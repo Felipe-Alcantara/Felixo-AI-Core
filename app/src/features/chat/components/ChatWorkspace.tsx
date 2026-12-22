@@ -192,7 +192,9 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
   const modelsBackendLoadedRef = useRef(false)
   const lastSentProjectIdsRef = useRef<Set<string>>(new Set())
   const messageThreadIdsRef = useRef<Map<string, string>>(new Map())
-  const streamHandlerRef = useRef(handleStreamEvent)
+  // Preenchidos por um efeito a cada renderização, antes de qualquer evento ou salvamento.
+  const streamHandlerRef = useRef<(event: StreamEvent) => void>(() => {})
+  const persistSessionRef = useRef<(messagesToPersist: ChatMessage[]) => void>(() => {})
   const {
     sessions: terminalSessions,
     startSession: startTerminalSession,
@@ -262,10 +264,6 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
     : 'Web'
 
   useEffect(() => {
-    streamHandlerRef.current = handleStreamEvent
-  })
-
-  useEffect(() => {
     messagesRef.current = messages
   }, [messages])
 
@@ -303,12 +301,11 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
     }
 
     const saveTimer = window.setTimeout(() => {
-      persistCurrentSession(messages)
+      persistSessionRef.current(messages)
     }, 500)
 
     return () => window.clearTimeout(saveTimer)
     // Persist only when messages change; refs keep the active session fresh.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages])
 
   useEffect(() => {
@@ -1313,6 +1310,12 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
 
     return `${currentContent}\n\n${formattedContent}`
   }
+
+  // Depois das funções que ele guarda: antes delas, o acesso seria a uma variável ainda não declarada.
+  useEffect(() => {
+    streamHandlerRef.current = handleStreamEvent
+    persistSessionRef.current = persistCurrentSession
+  })
 
   const hasMessages = messages.length > 0
   const isStreaming = activeSessionId !== null

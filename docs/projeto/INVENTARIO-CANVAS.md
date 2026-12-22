@@ -30,9 +30,9 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 154 (11 blocos, 18 ferramentas, 125 outras superfícies)
-- **Controles:** 610, dos quais 117 com teste específico
+- **Controles:** 612, dos quais 119 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 117 (alto 1, médio 66, baixo 50), em 72 tasks
+- **Lacunas:** 116 (alto 1, médio 65, baixo 50), em 72 tasks
 
 ## Moldura do canvas
 
@@ -47,7 +47,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Estado | Quando |
 | --- | --- |
-| normal | Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Atalhos, Configurações e recolher/expandir no de baixo. Com a janela baixa (altura mínima de 500 px) o trilho rola em vez de recortar os últimos ícones (overflow-y: auto, sem barra visível). |
+| normal | Sempre visível (52 px), expandida ou recolhida a sidebar: menu do canvas, Chat, Buscar, Projetos, Notificações e Ajuda no grupo de cima; Atalhos, Configurações e recolher/expandir no de baixo. A dica de Buscar traz Ctrl+K e a de Notificações ensina Alt+N. Com a janela baixa (altura mínima de 500 px) o trilho rola em vez de recortar os últimos ícones (overflow-y: auto, sem barra visível). |
 | pending | Sino com notificationCount > 0: badge numérico e contorno pulsante (felixo-activity-rail-button-highlight); Ajuda com novidades: ponto e rótulo com a contagem (helpButtonLabel). |
 | success | Botão da ferramenta aberta com is-active (Notificações, Atalhos, Ajuda e menu do canvas); aria-expanded nos que alternam. |
 
@@ -134,8 +134,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Modo seleção — Q para mover a tela` (button) | clique | onToggleMode alterna canvasMode entre "select" (arrastar no fundo desenha caixa de seleção) e "pan" (arrastar move a tela, cursor de mão); o rótulo vira "Selecionar"/"Mover". Mesmo efeito da tecla Q com foco no canvas. | Sem falha própria; o modo não persiste entre sessões. | — |
-| `onClick={onFitView}` (button) | clique | Enquadrar: fitCanvasViewSafely(240) calcula o viewport que cabe todos os blocos na área útil (desconta topbar, statusbar, sidebar, painel e inspector) e anima até ele. | Sem instância do React Flow não faz nada; sem área útil cai no fitView padrão e desloca para a área útil depois. | — |
+| `Modo seleção — Q para mover a tela` (button) | clique | onToggleMode alterna canvasMode entre "select" (arrastar no fundo desenha caixa de seleção) e "pan" (arrastar move a tela, cursor de mão); o rótulo vira "Selecionar"/"Mover". Mesmo efeito da tecla Q com foco no canvas. A dica cita Q e, no modo seleção, Shift+clique. | Sem falha própria; o modo não persiste entre sessões. | — |
+| `onClick={onFitView}` (button) | clique | Enquadrar: fitCanvasViewSafely(240) calcula o viewport que cabe todos os blocos na área útil (desconta topbar, statusbar, sidebar, painel e inspector) e anima até ele (sem animação no Modo Performance ou com reduced-motion). | Sem instância do React Flow não faz nada; sem área útil cai no fitView padrão e desloca para a área útil depois. | — |
 | `Adicione pelo menos dois blocos para organizá-los` (button) | clique | Corpo de Organizar: organize("single") arruma os blocos numa matriz na ordem do dock (arrangeNodesAsMatrix), salva as posições que mudaram (canvas:save) e enquadra a matriz (fitBoundsSafely). (desabilitado: menos de dois blocos organizáveis) | Nada muda quando os blocos já estão nas posições da matriz. | — |
 | `aria-controls="canvas-organize-modes"` (button) | clique | Setinha "Modos de organização": abre ou fecha o grupo inline com os três modos e foca o primeiro; Esc ou clique fora fecha e devolve o foco ao corpo. (desabilitado: menos de dois blocos organizáveis) | Sem falha própria. | — |
 | `Matriz única` (button) | clique | organize("single"): o mesmo do corpo do botão; fecha o grupo e devolve o foco. | Nada muda quando já está organizado. | — |
@@ -194,7 +194,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Estado | Quando |
 | --- | --- |
-| normal | Faixa de 3rem com a marca, o campo "Buscar blocos no canvas…" centralizado e, à direita, o botão de ditado. |
+| normal | Faixa de 3rem com a marca, o campo "Buscar blocos no canvas…" centralizado, com a tecla à vista (Ctrl+K, ⌘K no macOS), e, à direita, o botão de ditado. |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
@@ -337,7 +337,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 - **IPC:** nenhum
 - **Depende de:** `useReactFlow`, `Panel (@xyflow/react)`, `handleCanvasMove (CanvasView)`
 - **Sobreposição:** Panel do React Flow (bottom-left), margem esquerda var(--felixo-sidebar-width) + 1,25rem (4,5rem recolhida) e inferior statusbar + 0,5rem. Mora dentro do wrapper do React Flow, que tem z-index 0: fica abaixo de toda a moldura (statusbar 18, dock e painéis 20/30, sidebar 26).
-- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarPilulaDeZoom`, `src/features/canvas/components/canvas-layout-warning-z.test.ts`, `scripts/canvas-smoke.cjs` → `checarZoomVisual`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPainelDeFerramentaSobPilulaDeZoom`
+- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarPilulaDeZoom`, `src/features/canvas/components/CanvasZoomPill.test.tsx`, `src/features/canvas/components/canvas-layout-warning-z.test.ts`, `scripts/canvas-smoke.cjs` → `checarZoomVisual`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPainelDeFerramentaSobPilulaDeZoom`
 
 | Estado | Quando |
 | --- | --- |
@@ -346,9 +346,9 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Reduzir zoom` (button) | clique | zoomOut({ duration: 180 }) do React Flow; o número da pílula cai (até o mínimo 5%). | Sem falha própria; no mínimo não muda. | `scripts/canvas-smoke.cjs` → `checarZoomVisual` |
-| `Aumentar zoom` (button) | clique | zoomIn({ duration: 180 }) do React Flow; o número da pílula sobe. | Sem falha própria; no máximo não muda. | — |
-| `Enquadrar todos os blocos` (button) | clique | fitCanvasViewSafely(240), o mesmo Enquadrar da sidebar: enquadra todos os blocos dentro da área útil (sem sidebar, painéis e inspector). | Sem instância do React Flow não faz nada (herdado de fitCanvasViewSafely). | `scripts/canvas-smoke.cjs` → `checarZoomVisual` |
+| `Reduzir zoom` (button) | clique | zoomOut do React Flow em 180 ms (0 no Modo Performance ou com reduced-motion); o número da pílula cai (até o mínimo 5%). | Sem falha própria; no mínimo não muda. | `scripts/canvas-smoke.cjs` → `checarZoomVisual` |
+| `Aumentar zoom` (button) | clique | zoomIn do React Flow em 180 ms (0 no Modo Performance ou com reduced-motion); o número da pílula sobe. | Sem falha própria; no máximo não muda. | — |
+| `Enquadrar todos os blocos` (button) | clique | fitCanvasViewSafely(240), o mesmo Enquadrar da sidebar: enquadra todos os blocos dentro da área útil (sem sidebar, painéis e inspector); sem animação no Modo Performance ou com reduced-motion. | Sem instância do React Flow não faz nada (herdado de fitCanvasViewSafely). | `scripts/canvas-smoke.cjs` → `checarZoomVisual` |
 | `Travar o canvas` (button) | clique | onLockedChange(!locked) → setCanvasLocked: desliga nodesDraggable, nodesConnectable, elementsSelectable e a seleção por arrasto; o Remover da statusbar fica desabilitado. | A trava não persiste. Com ela ligada o onBeforeDelete do canvas recusa toda remoção (Delete/Backspace, Remover da barra, X do bloco e do grupo). | — |
 
 ### Área do canvas (React Flow)
@@ -1012,15 +1012,15 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `grupo-blocos-filhos` · **Dono:** `src/features/canvas/components/CanvasView.tsx`
 - **Persistência:** SQLite canvas_nodes.parent_id do filho (toPersistedNode grava, toFlowNode restaura com extent "parent")
 - **IPC:** `canvas:save`, `canvas:delete`
-- **Depende de:** `onNodeDragStop (CanvasView)`, `isInside (node-geometry)`, `orderedNodes (grupos antes dos filhos)`, `toPersistedNode / toFlowNode (useCanvasPersistence)`, `getElementsToRemove do @xyflow/system (remoção em cascata)`
+- **Depende de:** `onNodeDragStop (CanvasView)`, `isInside (node-geometry)`, `ungroupNode (CanvasView) / detachFromGroup (node-geometry)`, `orderedNodes (grupos antes dos filhos)`, `toPersistedNode / toFlowNode (useCanvasPersistence)`, `getElementsToRemove do @xyflow/system (remoção em cascata)`
 - **Sobreposição:** Grupos renderizam primeiro e ficam sob os filhos. Só a ponta superior esquerda conta no encaixe: um bloco maior que o grupo vira filho e fica preso aos limites dele.
-- **Testes:** `electron/services/storage/canvas-repository.test.cjs`, `scripts/canvas-smoke.cjs` → `checarOclusaoDoFixture`, `scripts/canvas-smoke.cjs` → `checarEncaixeNoGrupo`
+- **Testes:** `electron/services/storage/canvas-repository.test.cjs`, `src/features/canvas/services/node-geometry.test.ts`, `scripts/canvas-smoke.cjs` → `checarOclusaoDoFixture`, `scripts/canvas-smoke.cjs` → `checarEncaixeNoGrupo`, `scripts/canvas-smoke.cjs` → `checarTirarDoGrupo`
 
 | Estado | Quando |
 | --- | --- |
 | normal | Bloco solto cuja ponta superior esquerda cai dentro de um grupo ao fim do arrasto vira filho (parentId + extent "parent", posição relativa) e passa a se mover com o grupo. |
 | empty | Grupo sem filhos. |
-| disabled | Não há como desagrupar: o filho não sai do grupo (extent "parent" e onNodeDragStop ignora quem tem parentId), só some se for apagado; grupo não entra em outro grupo; canvas travado não arrasta. |
+| disabled | Arrastar não tira o filho do grupo (extent "parent" e onNodeDragStop ignora quem tem parentId): a saída é "Tirar do grupo" no menu de clique direito do bloco, que o mantém no mesmo ponto da tela; grupo não entra em outro grupo; canvas travado não arrasta nem tira do grupo. |
 
 Sem controle próprio: as ações vêm de outros elementos.
 
@@ -1037,7 +1037,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | De 1 a 8 painéis (MAX_DRAWER_PANES), cada um com o xterm vivo de um agente (attach + fit por contêiner) e o PTY de pé, arranjados num mosaico (terminal-mosaic.ts, modelo i3/bspwm): uma árvore de divisões cujas folhas são os painéis, desenhada em porcentagem e cobrindo a área inteira sem célula vazia. Entre dois painéis, uma divisória role="separator" ("Redimensionar entre X e Y") arrasta a proporção (rascunho local, gravado ao soltar), aceita setas (5%, Shift 15%) e Home, e dois cliques dividem ao meio; nenhum lado fica abaixo de MOSAIC_MIN_PANE (240×120). Arrastar o cabeçalho de um painel até a borda de outro (faixa de 25%) divide aquele painel e põe o arrastado naquele lado (moveMosaicPane, ação move, o arrastado fica em foco); a gaveta desenha a metade de destino (data-felixo-pane-drop, "Dividir: à esquerda" etc.). No meio, troca os dois ("Trocar de lugar"); empilhados ou com zoom, só a troca. Com 2 ou mais, a gaveta ganha uma barra própria (contagem de agentes, Maximizar, menu "⋯" com os arranjos colunas, linhas e grade, Fechar) e o painel em foco leva destaque e recebe o teclado, Prompts, Skills e ditado. Se algum painel ficaria abaixo de 240 px de largura, empilham e a barra avisa "empilhados: maximize para lado a lado". Cada cabeçalho mostra o nome, o estado do agente (ponto colorido e nome por extenso; "copiado" por 1,5 s depois de copiar) e no máximo quatro controles: dividir, Maximizar (só no painel único), o menu "⋯" (HeaderMenu, grupos Janela, Sessão e Visualização) e Fechar; a mais, só o que pede atenção: Trazer o terminal de volta e Voltar do zoom. Abaixo de 22rem o nome do estado fica só na dica e no leitor de tela, e o ponto continua. |
+| normal | De 1 a 8 painéis (MAX_DRAWER_PANES), cada um com o xterm vivo de um agente (attach + fit por contêiner) e o PTY de pé, arranjados num mosaico (terminal-mosaic.ts, modelo i3/bspwm): uma árvore de divisões cujas folhas são os painéis, desenhada em porcentagem e cobrindo a área inteira sem célula vazia. Entre dois painéis, uma divisória role="separator" ("Redimensionar entre X e Y") arrasta a proporção (rascunho local, gravado ao soltar), aceita setas (5%, Shift 15%) e Home, e dois cliques dividem ao meio; nenhum lado fica abaixo de MOSAIC_MIN_PANE (240×120). Arrastar o cabeçalho de um painel até a borda de outro (faixa de 25%) divide aquele painel e põe o arrastado naquele lado (moveMosaicPane, ação move, o arrastado fica em foco); a gaveta desenha a metade de destino (data-felixo-pane-drop, "Dividir: à esquerda" etc.). No meio, troca os dois ("Trocar de lugar"); empilhados ou com zoom, só a troca. Com 2 ou mais, a gaveta ganha uma barra própria (contagem de agentes, Maximizar, menu "⋯" com os arranjos colunas, linhas e grade, Fechar) e o painel em foco leva destaque e recebe o teclado, Prompts, Skills e ditado. Se algum painel ficaria abaixo de 240 px de largura, empilham e a barra avisa "empilhados: maximize para lado a lado". Cada cabeçalho mostra o nome, o estado do agente (ponto colorido e nome por extenso; "copiado" por 1,5 s depois de copiar) e no máximo quatro controles: dividir, Maximizar (só no painel único), o menu "⋯" (HeaderMenu, grupos Janela, Sessão e Visualização) e Fechar; a mais, só o que pede atenção: Trazer o terminal de volta e Voltar do zoom. Abaixo de 22rem o nome do estado fica só na dica e no leitor de tela, e o ponto continua. Os atalhos e gestos ficam à vista nos menus "⋯" (no do painel: links, Ctrl/⌘+A, Shift+Enter, Ctrl/⌘+C e Ctrl/⌘+V; no da gaveta dividida: arrastar o cabeçalho e Alt+Shift+setas) e nas dicas do Fechar (Esc) e das bordas de redimensionar (setas e Home). |
 | loading | Sem snapshot ou com activity "starting": "iniciando…" no cabeçalho e ponto amarelo no trilho recolhido. |
 | empty | Passar responsabilidade sem histórico ("Este terminal ainda não tem histórico para transferir.") ou prévia sem nano/vim ("Não achei nenhum arquivo aberto com nano/vim neste terminal.") em faixa vermelha. |
 | error | snapshot.message (spawn recusado, "encerrou sem produzir saída", ponte PTY ausente) em faixa vermelha; contextWarning e aviso de scrollback em faixa amarela (inclusive o corte da retomada: o reanexo trouxe só a cauda do replay e o começo está no Histórico arquivado). |
@@ -1216,7 +1216,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** canvas salvo (dados do nó): agentSession, resumeFailure, accountMode e responsible (campo "Responsável", editável aqui; vale a partir do próximo reinício do bloco); sessionStorage felixo:canvas-terminal-run (conversas esquecidas); processo principal: modo da sessão na cadeia de contas
 - **IPC:** `account-chain:set-session-mode`, `pty:cli-versions`
 - **Depende de:** `CanvasPanel`, `useSessionMetadata`, `useAccountChain`, `useCliAccountLabel`, `changeSessionAccountMode`, `explainAgentResume`, `AccountSwitchHistory`, `CanvasView.forgetAgentSession`, `terminal-run-registry`
-- **Sobreposição:** CanvasPanel absolute top-16 z-20 (focus-within z-30), à direita da sidebar; disputa a largura pelo coordenador de superfícies, mas não a posição com o painel de ferramenta aberto ao mesmo tempo.
+- **Sobreposição:** CanvasPanel absolute top-16 z-20 (focus-within z-30), à direita da sidebar, no mesmo lugar do painel de ferramenta: abrir uma ferramenta fecha os detalhes; abrir os detalhes com uma ferramenta já aberta os deixa por cima dela, que continua montada. Com a ferramenta em janela própria, os dois ficam à vista.
 - **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/account-chain-client.test.ts`, `src/features/canvas/services/account-chain-view.test.ts`, `src/features/canvas/terminal/session-metadata.test.ts`, `src/features/canvas/services/agent-session.test.ts`, `src/features/canvas/services/terminal-run-registry.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarDetalhesDoTerminalComFerramenta`, `src/features/canvas/components/TerminalDetailsPanel.test.tsx`
 
 | Estado | Quando |
@@ -1231,10 +1231,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Esquecer associação da conversa` (button) | clique | Depois de window.confirm, forgetAgentSession limpa agentSession e resumeFailure do nó (canvas salvo) e registra o ID esquecido em felixo:canvas-terminal-run, para o reanexo do mesmo PTY não regravá-lo; o terminal atual não é encerrado. (desabilitado: some sem conversa associada) | Cancelar o confirm não faz nada. | — |
 | `Copiar ${label}` (button) | clique | Botão repetido em cada detalhe copiável (pasta, ID do elemento, ID da sessão PTY, ID da conversa): navigator.clipboard.writeText do valor. (desabilitado: some quando o detalhe não tem valor copiável) | a recusa do clipboard mostra o ícone de alerta com o motivo; o ✓ só aparece depois de copiar. | — |
 | `Fixar nesta conta` (button) | clique | Um botão só, que troca de texto (o foco fica nele na troca; se ele some, vai para o texto do modo). "Fixar nesta conta": changeSessionAccountMode(pinned) → account-chain:set-session-mode; grava accountMode "pinned" no nó mesmo com o main fora (ficar fixo nunca troca nada). "Voltar para a cadeia": changeSessionAccountMode(chain); só grava accountMode "chain" no nó se o main aceitar. Vale para as próximas detecções e o próximo spawn, nunca toca o processo vivo. (desabilitado: aria-disabled com busy; "Fixar" só com conta própria em modo cadeia, "Voltar" só com conta própria, modo fixo e cadeia ligada) | Recusa ou main fora: mensagem em role="alert"; ao fixar, o modo fixo é gravado assim mesmo; ao voltar, nada é gravado. | `scripts/canvas-smoke-contas.cjs` → `checarFocoDoModoNoDetalhe` |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| O painel é um CanvasPanel (absolute top-16) aberto fora de activeTool: com uma ferramenta aberta, os dois ocupam o mesmo lugar e só o focus-within z-30 decide quem fica por cima. Medido com Buscar em 768 e 1280 px: a sobreposição é de 239 × 109 px e de 282 × 109 px (canvas-smoke-sobreposicoes.cjs → checarDetalhesDoTerminalComFerramenta). Defeito conhecido: qual fica por cima, ou se os detalhes fecham, é decisão do Felipe. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Menu Agente (novo terminal)
 
@@ -2852,7 +2848,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Som e avisos do sistema (Configurações)
 
 - **ID:** `settings-notificacoes` · **Dono:** `src/features/canvas/components/tools/NotificationSettingsSection.tsx`
-- **Persistência:** localStorage felixo:notification-preferences (volume, com 0 = mudo, último volume e aviso do sistema)
+- **Persistência:** localStorage felixo:notification-preferences (volume, com 0 = mudo, último volume e aviso do sistema, com o tempo mínimo de Terminou)
 - **IPC:** nenhum
 - **Depende de:** `updateNotificationPreferences`, `FelixoToggle`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Notificações, sem camada própria
@@ -2860,7 +2856,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Volume (0 = Mudo) com Testar som; interruptor do aviso do sistema e, ligado, um por categoria |
+| normal | Volume (0 = Mudo) com Testar som; interruptor do aviso do sistema e, ligado, um por categoria; com Terminou ligado, o campo de tempo mínimo de trabalho em segundos |
 | error | "O som foi bloqueado pelo sistema…" em role=alert |
 | disabled | Testar som desabilitado no mudo; sem a ponte do desktop, o aviso do sistema vira uma frase |
 
@@ -3469,10 +3465,12 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `onClick={onOpenWindow}` (button) | clique | Abrir em janela: terminal, nota, arquivo ou Página Web (esta pergunta antes); já aberta, traz a janela para a frente | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
+| `onClick={onOpenWindow}` (button) | clique | Abrir em janela: terminal, nota, arquivo ou Página Web (esta pergunta antes); já aberta, traz a janela para a frente. A dica mostra Ctrl/⌘+Shift+O | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
 | `Abrir em janela` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") | Sem falha própria além da do botão | — |
-| `onClick={onMoveToScreen}` (button) | clique | Mover para a próxima tela: o bloco vai para o centro da vista da janela seguinte (principal → tela 2 → …); a posição é gravada como a de qualquer arrasto. (desabilitado: só aparece com outra tela do canvas aberta) | Sem outra tela aberta o item nem aparece; bloco dentro de grupo não anda sozinho (aviso na barra de status). | — |
+| `onClick={onMoveToScreen}` (button) | clique | Mover para a próxima tela: o bloco vai para o centro da vista da janela seguinte (principal → tela 2 → …); a posição é gravada como a de qualquer arrasto. A dica mostra Ctrl+Alt+M (⌘⌥M no macOS), que leva a seleção. (desabilitado: só aparece com outra tela do canvas aberta) | Sem outra tela aberta o item nem aparece; bloco dentro de grupo não anda sozinho (aviso na barra de status). | — |
 | `Mover para a próxima tela` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") (desabilitado: só aparece com outra tela do canvas aberta) | Sem falha própria além da do botão | — |
+| `onClick={onUngroup}` (button) | clique | Tirar do grupo: o bloco perde parentId e extent e fica no mesmo ponto da tela (detachFromGroup converte a posição relativa em absoluta) → canvas:save; o terminal segue no mesmo processo. (desabilitado: só aparece em bloco de dentro de um grupo, com o canvas destravado) | Falha de canvas:save aparece na barra de status (o bloco volta ao grupo no próximo início). | `scripts/canvas-smoke.cjs` → `checarTirarDoGrupo` |
+| `Tirar do grupo` (role) | clique | O mesmo item exposto como menuitem (contado à parte pelo padrão role="menuitem") (desabilitado: só aparece em bloco de dentro de um grupo, com o canvas destravado) | Sem falha própria além da do botão | `scripts/canvas-smoke.cjs` → `checarTirarDoGrupo` |
 | `onClick={() => onSelect(color)}` (button) | clique | Uma por cor: updateNodeData(nodeId, { frameColor }) → canvas:save; o wrapper do bloco ganha felixo-frame felixo-frame-<cor> e a borda muda; o menu fecha. | Falha de canvas:save só no console (a cor some no próximo início). | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
 | `onClick={() => onSelect(undefined)}` (button) | clique | "Sem cor": grava frameColor indefinido, a classe de moldura sai e o menu fecha. (desabilitado: Sem cor ativa.) | Falha de canvas:save só no console. | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
 | `role="menuitem"` (role) | clique | O mesmo "Sem cor" exposto como item de menu (contado à parte pelo padrão role="menuitem"): mesmo efeito do botão. (desabilitado: Sem cor ativa.) | Sem falha própria além da do botão. | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
@@ -3937,7 +3935,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3eb91f95-497e-817d-baf1-fbf8f400f399` — 1 lacuna
 - `3eb91f95-497e-81b8-a70f-dfce2a446a3e` — 2 lacunas
 - `3eb91f95-497e-81bb-a374-eb2e336c73c6` — 1 lacuna
-- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 11 lacunas
+- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 10 lacunas
 - `3ec91f95-497e-8122-a08b-d26d4991acca` — 1 lacuna
 - `3ec91f95-497e-818f-b9f2-f9710605c303` — 2 lacunas
 - `3ec91f95-497e-81ca-8319-ee657b0b6492` — 7 lacunas

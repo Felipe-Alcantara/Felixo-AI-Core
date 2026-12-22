@@ -21,7 +21,7 @@ function montar(modelo: Model) {
     setItem: () => {},
     removeItem: () => {},
   })
-  const send = vi.fn(async (_pedido: { model: Model }) => ({ ok: true }))
+  const send = vi.fn<(pedido: { model: Model }) => Promise<{ ok: boolean }>>(async () => ({ ok: true }))
   ;(window as unknown as { felixo: unknown }).felixo = {
     cli: { send, onStream: () => () => {}, stop: vi.fn(), resetThread: vi.fn() },
     versions: {},

@@ -16,6 +16,7 @@ const notify = vi.fn(() => Promise.resolve())
 
 beforeEach(() => {
   vi.useFakeTimers()
+  notify.mockClear()
   instalarLocalStorageEmMemoria()
   saveNotificationPreferences({
     ...DEFAULT_NOTIFICATION_PREFERENCES,
