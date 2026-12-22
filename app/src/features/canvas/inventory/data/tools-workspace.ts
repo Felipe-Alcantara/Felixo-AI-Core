@@ -230,7 +230,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
         failure: 'sem falha própria no painel; a gravação do bloco é a do canvas',
       },
       {
-        locator: '<Pencil size={14}',
+        locator: '<Pencil size={16}',
         kind: 'button',
         effect: 'focusNode: centraliza o bloco de desenho leve e seleciona só ele',
         failure: 'bloco removido entre o render e o clique: nada acontece',
@@ -243,7 +243,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
         failure: 'falha do chunk do Excalidraw aparece no bloco, não no painel',
       },
       {
-        locator: '<PenTool size={14}',
+        locator: '<PenTool size={16}',
         kind: 'button',
         effect: 'focusNode: centraliza o bloco Excalidraw e seleciona só ele',
         failure: 'bloco removido entre o render e o clique: nada acontece',
@@ -255,7 +255,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
         failure: 'sem falha própria no painel; a gravação do bloco é a do canvas',
       },
       {
-        locator: '<Network size={14}',
+        locator: '<Network size={16}',
         kind: 'button',
         effect: 'focusNode: centraliza o bloco Diagrama e seleciona só ele',
         failure: 'bloco removido entre o render e o clique: nada acontece',
