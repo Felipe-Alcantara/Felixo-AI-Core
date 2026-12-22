@@ -159,37 +159,32 @@ async function checarPainelDeNotificacoes(page) {
   await esperar(page, () => window.__caiu === true, null, '"Limpar lidas" não reduziu o histórico')
 }
 
-/** Limpar (destrutivo): o confirm cancelado não apaga; aceito, o overlay de operação aparece enquanto limpa e some ao terminar. */
+/** Limpar (destrutivo): a confirmação cancelada não apaga; aceita, o overlay de operação aparece enquanto limpa e some ao terminar. */
 async function checarLimparComOverlay(page) {
   await prepararCenario(page)
   const antes = (await contarNos(page)).todos
-  const dialogos = []
-  const aoDialogo = (dialogo) => {
-    dialogos.push(dialogo.message().slice(0, 20))
-    void (dialogos.length === 1 ? dialogo.dismiss() : dialogo.accept()).catch(() => {})
-  }
-  page.on('dialog', aoDialogo)
-  try {
-    await exigirClique(page, '[data-felixo-region="sidebar"] .felixo-sidebar-content', /Excluir todos os blocos/, 'Limpar')
-    await page.waitForTimeout(500)
-    if ((await contarNos(page)).todos !== antes) falhar('cancelar o confirm apagou blocos')
+  const confirmacao = '[data-felixo-clear-canvas]'
+  await exigirClique(page, '[data-felixo-region="sidebar"] .felixo-sidebar-content', /Excluir todos os blocos/, 'Limpar')
+  await esperar(page, (sel) => document.querySelector(sel)?.open === true, confirmacao, 'o Limpar não abriu a confirmação')
+  if (await page.locator(`${confirmacao} input[type="checkbox"]`).isChecked()) falhar('a caixa do histórico abriu marcada')
+  await exigirClique(page, confirmacao, /^Cancelar$/, 'Cancelar da confirmação')
+  await page.waitForTimeout(500)
+  if ((await contarNos(page)).todos !== antes) falhar('cancelar a confirmação apagou blocos')
 
-    // A limpeza é rápida (poucos quadros): o overlay não dá para amostrar. Um observador instalado antes do clique registra se ele
-    // chegou a existir, e o fim confere que não ficou de pé.
-    const overlay = '[data-felixo-region="canvas"] div.cursor-wait[aria-hidden="true"]'
-    await page.evaluate((sel) => {
-      window.__viuOverlay = false
-      new MutationObserver(() => {
-        if (document.querySelector(sel)) window.__viuOverlay = true
-      }).observe(document.body, { childList: true, subtree: true })
-    }, overlay)
-    await exigirClique(page, '[data-felixo-region="sidebar"] .felixo-sidebar-content', /Excluir todos os blocos/, 'Limpar (aceitar)')
-    await esperar(page, () => Number(/(\d+)\D*bloco/.exec(document.querySelector('.felixo-canvas-statusbar')?.textContent ?? '')?.[1]) === 0, null, 'o Limpar aceito não apagou os blocos')
-    await esperar(page, (sel) => !document.querySelector(sel), overlay, 'o overlay de operação ficou de pé depois do Limpar')
-    if (!(await page.evaluate(() => window.__viuOverlay))) falhar('o overlay de operação nunca apareceu durante o Limpar')
-  } finally {
-    page.off('dialog', aoDialogo)
-  }
+  // A limpeza é rápida (poucos quadros): o overlay não dá para amostrar. Um observador instalado antes do clique registra se ele
+  // chegou a existir, e o fim confere que não ficou de pé.
+  const overlay = '[data-felixo-region="canvas"] div.cursor-wait[aria-hidden="true"]'
+  await page.evaluate((sel) => {
+    window.__viuOverlay = false
+    new MutationObserver(() => {
+      if (document.querySelector(sel)) window.__viuOverlay = true
+    }).observe(document.body, { childList: true, subtree: true })
+  }, overlay)
+  await exigirClique(page, '[data-felixo-region="sidebar"] .felixo-sidebar-content', /Excluir todos os blocos/, 'Limpar (aceitar)')
+  await exigirClique(page, confirmacao, /^Limpar canvas$/, 'Limpar canvas')
+  await esperar(page, () => Number(/(\d+)\D*bloco/.exec(document.querySelector('.felixo-canvas-statusbar')?.textContent ?? '')?.[1]) === 0, null, 'o Limpar aceito não apagou os blocos')
+  await esperar(page, (sel) => !document.querySelector(sel), overlay, 'o overlay de operação ficou de pé depois do Limpar')
+  if (!(await page.evaluate(() => window.__viuOverlay))) falhar('o overlay de operação nunca apareceu durante o Limpar')
 }
 
 /** Criar: Novo bloco, Grupo, Página Web válida, Abrir imagem e Abrir arquivo existente. */

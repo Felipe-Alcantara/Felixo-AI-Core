@@ -214,6 +214,39 @@ test('replace troca o arquivo inteiro da sessão (importação do canvas)', asyn
   assert.equal(page.start, 0)
 })
 
+test('clear apaga o histórico de todos os terminais, inclusive o de execuções anteriores', async () => {
+  const directory = tempDir()
+  const before = createPtyOutputArchive({ directory, logger: silentLogger() })
+  before.append('canvas:removido', 'bloco que saiu antes')
+  await before.closeAll()
+  fs.writeFileSync(path.join(directory, 'nao-e-do-arquivo.txt'), 'fica')
+
+  const archive = createPtyOutputArchive({ directory, logger: silentLogger() })
+  archive.append('canvas:a', 'gravado')
+  await archive.flush('canvas:a')
+  archive.append('canvas:a', 'ainda no lote')
+  await archive.clear()
+
+  assert.deepEqual(fs.readdirSync(directory), ['nao-e-do-arquivo.txt'])
+  assert.equal((await archive.read('canvas:a')).total, 0)
+  assert.equal((await archive.read('canvas:removido')).total, 0)
+  // O mesmo id volta quando um canvas exportado é importado: a sessão segue gravando.
+  archive.append('canvas:a', 'novo')
+  await archive.flush('canvas:a')
+  assert.equal((await archive.read('canvas:a')).text, 'novo')
+})
+
+test('clear rejeita quando um arquivo do histórico fica no disco', async (t) => {
+  const archive = createPtyOutputArchive({ directory: tempDir(), logger: silentLogger() })
+  archive.append('canvas:a', 'preso')
+  await archive.flush('canvas:a')
+  t.mock.method(require('node:fs/promises'), 'unlink', async () => {
+    throw Object.assign(new Error('arquivo preso'), { code: 'EPERM' })
+  })
+
+  await assert.rejects(archive.clear(), /1 arquivo\(s\)/)
+})
+
 test('falha de disco desliga só a sessão, avisa uma vez e não lança no append', async () => {
   // A raiz do arquivo fica embaixo de um arquivo comum: o mkdir do segmento falha.
   const blocker = path.join(tempDir(), 'arquivo-comum')

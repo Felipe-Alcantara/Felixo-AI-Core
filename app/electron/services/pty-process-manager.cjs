@@ -641,7 +641,9 @@ class PtyProcessManager {
       }
       // Também depois do renderer: por pedaço o arquivo só empilha (O(1)); o
       // disco é um lote assíncrono que nunca lança aqui.
-      this.outputArchive?.append(sessionId, text)
+      // Morto à força não grava mais: o resto que o SO ainda entrega recriaria o
+      // histórico que o "Limpar o canvas" acabou de apagar.
+      if (!entry.killed) this.outputArchive?.append(sessionId, text)
       // Depois do renderer, nunca antes: a vigia não atrasa o pedaço que a
       // pessoa vê. Por pedaço ela só marca "há texto novo" (O(1)).
       if (entry.watcher !== null) {
@@ -1062,6 +1064,7 @@ class PtyProcessManager {
     }
 
     if (options.force) {
+      entry.killed = true
       this.safeKill(entry.ptyProcess, 'SIGKILL')
       this.cleanup(sessionId, entry.ptyProcess)
       return true

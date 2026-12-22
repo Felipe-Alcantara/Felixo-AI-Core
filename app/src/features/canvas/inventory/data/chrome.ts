@@ -146,6 +146,35 @@ export const notificationsTool: InventoryElement = {
 
 export const chromeSurfaces: InventoryElement[] = [
   {
+    id: 'clear-canvas-dialog',
+    name: 'Confirmação do Limpar',
+    layer: 'modal',
+    owner: 'src/features/canvas/components/ClearCanvasDialog.tsx',
+    states: {
+      normal: '<dialog> modal aberto pelo "Limpar": o que será excluído, a caixa "Apagar também o histórico salvo dos terminais" (sempre desmarcada ao abrir) e a explicação dela. O foco começa em Cancelar.',
+    },
+    controls: [
+      { locator: 'Cancelar', kind: 'button', trigger: 'clique ou Esc', effect: 'Fecha sem mudar nada', failure: 'sem falha própria' },
+      {
+        locator: 'Limpar canvas',
+        kind: 'button',
+        effect: 'clearAll: limpa o canvas e, com a caixa marcada, pede pty:archive-clear depois de encerrar os terminais, apagando o Histórico arquivado de todos eles, inclusive o de blocos já removidos',
+        failure: 'Canvas que não pôde ser limpo não apaga o histórico; histórico que não pôde ser apagado vira window.alert',
+      },
+    ],
+    persistence: ['userData/pty-output (apagado só com a caixa marcada); a marcação não é lembrada'],
+    ipc: ['canvas:clear', 'pty:archive-clear'],
+    dependsOn: ['useCanvasTransfer', 'terminal-output-archive (clearArchivedOutput)'],
+    tests: [
+      { file: 'src/features/canvas/components/ClearCanvasDialog.test.tsx' },
+      { file: 'src/features/canvas/hooks/useCanvasTransfer.test.tsx' },
+      { file: 'electron/services/pty-output-archive.test.cjs' },
+      { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarLimparComOverlay' },
+    ],
+    gaps: [],
+    overlap: '<dialog> modal na camada de topo do navegador (max-w-md, rola por dentro); clique no fundo não fecha',
+  },
+  {
     id: 'chrome-activity-rail',
     name: 'Trilho de ícones da sidebar',
     layer: 'chrome',
@@ -266,8 +295,8 @@ export const chromeSurfaces: InventoryElement[] = [
       {
         locator: 'onClick={onClear}',
         kind: 'button',
-        effect: 'Limpar: clearAll pede window.confirm, cancela saves pendentes e chama canvas:clear (apaga nós, arestas e os .md do canvas no processo principal); depois limpa o store de terminais, fecha gaveta e ferramenta e zera nós e arestas na tela.',
-        failure: 'Recusa do processo principal vira window.alert com a mensagem ("Não foi possível limpar o canvas."); cancelar o confirm não muda nada.',
+        effect: 'Limpar: requestClear abre a confirmação (ClearCanvasDialog). Confirmada, clearAll cancela saves pendentes e chama canvas:clear (apaga nós, arestas e os .md do canvas no processo principal); depois limpa o store de terminais, fecha gaveta e ferramenta e zera nós e arestas na tela.',
+        failure: 'Recusa do processo principal vira window.alert com a mensagem ("Não foi possível limpar o canvas."); cancelar a confirmação não muda nada.',
         disabledWhen: 'isBusy (limpando, exportando ou importando)',
       },
     ],

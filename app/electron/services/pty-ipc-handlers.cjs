@@ -488,6 +488,21 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
     }
   })
 
+  // "Limpar o canvas" com a caixa marcada. O renderer chama depois de encerrar
+  // os terminais: vivos, eles voltariam a escrever.
+  ipcMain.handle('pty:archive-clear', async () => {
+    try {
+      const archive = manager.outputArchive
+      if (!archive) {
+        return { ok: false, message: 'O arquivo da saída dos terminais não está disponível.' }
+      }
+      await archive.clear()
+      return { ok: true }
+    } catch (error) {
+      return toErrorResult(error, 'Nao foi possivel apagar o historico salvo dos terminais.')
+    }
+  })
+
   const dispose = () => {
     // Antes de matar: o processo sai sem esperar promessa, e o último lote
     // (até 250 ms de saída) só chega ao disco se for gravado agora, síncrono.

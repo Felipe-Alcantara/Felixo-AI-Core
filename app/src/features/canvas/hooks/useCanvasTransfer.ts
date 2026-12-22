@@ -8,6 +8,7 @@ import {
   validateCanvasBundle,
 } from '../services/canvas-storage'
 import { allowWholeCanvasReplace } from '../services/canvas-removal-guard'
+import { clearArchivedOutput } from '../terminal/terminal-output-archive'
 import type { PersistedCanvasEdge } from '../types'
 
 function toPersistedEdge(edge: Edge): PersistedCanvasEdge {
@@ -58,22 +59,25 @@ export function useCanvasTransfer({
   const [isClearing, setIsClearing] = useState(false)
   const [isTransferring, setIsTransferring] = useState(false)
   const [canvasRevision, setCanvasRevision] = useState(0)
+  const [isConfirmingClear, setIsConfirmingClear] = useState(false)
 
-  const clearAll = useCallback(async () => {
+  const requestClear = useCallback(() => {
     if (!allowWholeCanvasReplace(locked, (message) => window.alert(message))) return
-    const confirmed = window.confirm(
-      'Limpar todo o canvas? Todos os blocos, conexões e arquivos .md do canvas serão excluídos permanentemente.',
-    )
-    if (!confirmed) {
-      return
-    }
+    setIsConfirmingClear(true)
+  }, [locked])
+
+  const cancelClear = useCallback(() => setIsConfirmingClear(false), [])
+
+  const clearAll = useCallback(async (deleteTerminalHistory: boolean) => {
+    setIsConfirmingClear(false)
+    if (!allowWholeCanvasReplace(locked, (message) => window.alert(message))) return
 
     setIsClearing(true)
     cancelPendingSaves()
     const result = await clearCanvas()
-    setIsClearing(false)
 
     if (!result.ok) {
+      setIsClearing(false)
       window.alert(result.message ?? 'Não foi possível limpar o canvas.')
       return
     }
@@ -82,6 +86,10 @@ export function useCanvasTransfer({
     onReset()
     setNodes(() => [])
     setEdges(() => [])
+    // Só depois de encerrar os terminais: vivos, eles voltariam a escrever.
+    const history = deleteTerminalHistory ? await clearArchivedOutput() : undefined
+    setIsClearing(false)
+    if (history && !history.ok) window.alert(history.message)
   }, [cancelPendingSaves, locked, onReset, setEdges, setNodes, store])
 
   const exportAll = useCallback(async (options: { includeTerminalOutput?: boolean } = {}) => {
@@ -203,6 +211,9 @@ export function useCanvasTransfer({
     isTransferring,
     isBusy: isClearing || isTransferring,
     canvasRevision,
+    isConfirmingClear,
+    requestClear,
+    cancelClear,
     clearAll,
     exportAll,
     importFile,

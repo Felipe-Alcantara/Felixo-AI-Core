@@ -770,6 +770,8 @@ declare global {
         readArchive?: (params: { sessionId: string; before?: number; maxBytes?: number }) => Promise<
           CliInvokeResult & { text?: string; start?: number; end?: number; total?: number; firstOffset?: number }
         >
+        /** Apaga o Histórico arquivado de todos os terminais ("Limpar o canvas" com a caixa marcada). */
+        clearArchive?: () => Promise<CliInvokeResult>
       }
       projects?: {
         pickFolder: () => Promise<string | null>

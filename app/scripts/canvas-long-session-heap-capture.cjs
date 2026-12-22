@@ -178,13 +178,13 @@ async function removeAllTerminalAndWebviewNodes() {
   return JSON.parse(result.saida)
 }
 
-/** Aceita o `window.confirm` nativo de "Limpar canvas" — precisa de UMA conexão CDP contínua (o clique some se a página se reconectar no meio). */
+/** Aciona "Limpar" e confirma no diálogo, numa única conexão CDP. */
 async function clearCanvasWithConfirm() {
   const state = devtools.readState({})
   const { browser, page } = await devtools.connect(state, {})
   try {
-    page.once('dialog', (dialog) => dialog.accept())
     await page.getByText('Limpar', { exact: true }).first().click()
+    await page.getByRole('button', { name: 'Limpar canvas', exact: true }).click()
     await sleep(1000)
   } finally {
     await browser.close()

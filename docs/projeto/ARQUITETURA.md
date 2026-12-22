@@ -977,7 +977,11 @@ manual de links, labels, prompts, retomada e remoção no Canvas real.
   sessão, e o `will-quit` grava o último lote síncrono. O `pty:archive-read`
   pagina por offset do fim ao começo (Histórico arquivado da gaveta). A saída é
   crua, sem redação, por decisão de 11/11/2026; o custo por pedaço é medido pela
-  variante `atual+arquivo` do `benchmark:pty-output`.
+  variante `atual+arquivo` do `benchmark:pty-output`. Remover um bloco não apaga o
+  arquivo dele. O **Limpar** só apaga com a caixa da confirmação marcada
+  (`pty:archive-clear`, de todas as sessões), e o renderer pede isso depois de
+  encerrar os terminais; processo morto à força deixa de gravar, para o resto
+  que o SO ainda entrega não recriar o que foi apagado.
 - O transporte para o renderer é agrupado (`pty-data-batcher.cjs`): a saída de
   todas as sessões sai numa mensagem `pty:data` a cada 8 ms (lista de
   `{ sessionId, data }`, concatenada por sessão; o preload desdobra), com saída

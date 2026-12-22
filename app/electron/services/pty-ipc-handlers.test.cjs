@@ -653,6 +653,19 @@ test('pty:archive-read devolve a página pedida e só repassa offset e tamanho v
   assert.equal(missing.ok, false)
 })
 
+test('pty:archive-clear apaga o arquivo e devolve a falha em vez de lançar', async () => {
+  const { manager, invoke } = setup()
+  let cleared = 0
+  manager.outputArchive = { clear: async () => { cleared += 1 } }
+  assert.deepEqual(await invoke('pty:archive-clear'), { ok: true })
+  assert.equal(cleared, 1)
+
+  manager.outputArchive = { clear: async () => { throw new Error('arquivo preso') } }
+  const failed = await invoke('pty:archive-clear')
+  assert.equal(failed.ok, false)
+  assert.match(failed.message, /arquivo preso/)
+})
+
 test('pty:archive-read sem arquivo configurado responde erro em vez de lançar', async () => {
   const { invoke } = setup()
   const result = await invoke('pty:archive-read', { sessionId: 'canvas:t1' })

@@ -2314,6 +2314,20 @@ test('Windows: o agente vai pelo cmd.exe com caminho absoluto, nunca pelo nome s
   assert.equal(launch.command, cmdDoSistema)
 })
 
+test('saída que chega depois do encerramento forçado não volta para o arquivo', () => {
+  const appended = []
+  const { fakePty, spawnPty } = createFakePty()
+  const manager = new PtyProcessManager({
+    spawnPty,
+    outputArchive: { append: (_id, text) => appended.push(text), close: async () => {} },
+  })
+  manager.spawn('canvas:term-limpo', { command: 'claude', onData: () => {} })
+  manager.kill('canvas:term-limpo', { force: true })
+  fakePty.emitData('resto do processo morto')
+
+  assert.equal(appended.includes('resto do processo morto'), false)
+})
+
 test('a saída inteira vai para o arquivo em disco e o reanexo avisa quando o replay cortou', async () => {
   const { createPtyOutputArchive } = require('./pty-output-archive.cjs')
   const archive = createPtyOutputArchive({

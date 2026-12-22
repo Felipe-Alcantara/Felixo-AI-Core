@@ -1153,7 +1153,7 @@ async function checarQaLoggerEmJanelaPequena(page) {
 
 /**
  * Risco: `chrome.ts` → o overlay de operação (limpar, importar) só bloqueia o ponteiro: o teclado continua chegando ao
- * canvas. Troca o `canvas:clear` por um que só responde quando o smoke manda (o contexto do main-eval não tem timers), aciona "Limpar" (o `confirm` é aceito) e, com o overlay de
+ * canvas. Troca o `canvas:clear` por um que só responde quando o smoke manda (o contexto do main-eval não tem timers), aciona "Limpar" (e confirma no diálogo) e, com o overlay de
  * pé, dispara Ctrl+K: se a Busca abre, o atalho vale durante a operação.
  */
 async function checarTecladoDuranteOperacaoEmAndamento(page) {
@@ -1164,11 +1164,10 @@ async function checarTecladoDuranteOperacaoEmAndamento(page) {
     page,
     `(() => { const ipc = mainWindow.webContents.ipc; ipc.removeHandler('canvas:clear'); ipc.handle('canvas:clear', () => new Promise((resolve) => { globalThis.__liberarClear = resolve })); return true })()`,
   )
-  const aceitar = (dialogo) => void dialogo.accept().catch(() => {})
-  page.on('dialog', aceitar)
   try {
     await garantirSidebarAberta(page)
     await page.locator('.felixo-sidebar-danger').first().dispatchEvent('click')
+    await page.locator('[data-felixo-clear-canvas] button', { hasText: 'Limpar canvas' }).click()
     const overlay = '[data-felixo-region="canvas"] div.cursor-wait[aria-hidden="true"]'
     const ocupado = await page.locator(overlay).first().waitFor({ state: 'attached', timeout: INTERACTION_TIMEOUT_MS }).then(() => true, () => false)
     if (!ocupado) return [naoMedido('teclado-durante-operacao', caso, 'o overlay de operação não apareceu')]
@@ -1184,7 +1183,6 @@ async function checarTecladoDuranteOperacaoEmAndamento(page) {
     const problemas = medidas.buscaAbriu ? [{ tipo: 'atalho-vale-durante-a-operacao', atalho: 'Ctrl+K' }] : []
     return [resultado('teclado-durante-operacao', caso, medidas, problemas)]
   } finally {
-    page.off('dialog', aceitar)
     await mainEval(page, `(() => { if (globalThis.__liberarClear) globalThis.__liberarClear({ ok: true }); mainWindow.webContents.ipc.removeHandler('canvas:clear'); return true })()`).catch(() => {})
     await page.waitForTimeout(800)
   }

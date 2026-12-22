@@ -1246,7 +1246,7 @@ Por segurança, o app só abre arquivos que estejam dentro de um projeto registr
 - Ao reiniciar um terminal pelo drawer lateral, o app reaproveita o `accountId` e o provedor persistidos no bloco. O restart continua no perfil selecionado; sem `accountId`, o terminal usa o login do sistema.
 - O histórico visual usa 20.000 linhas quando há até 9 terminais e 5.000 linhas quando o canvas já tem 10 ou mais. O limite é escolhido ao criar a sessão; terminais que já estavam abertos não são redimensionados nem perdem linhas quando outro terminal é adicionado.
 - Se o histórico visual ultrapassar o limite, o cartão e a gaveta avisam. Recarregar a janela ou voltar do Chat recria o terminal só com os últimos 200.000 caracteres da saída; quando o processo já tinha impresso mais que isso, o aviso diz que o começo ficou de fora. **Copiar** e **Handoff** usam o trecho que ainda está no buffer visual; com o Claude Code em tela cheia, a passagem e a troca de conta levam a conversa do arquivo da sessão dele.
-- A saída inteira de cada terminal fica guardada em disco por 14 dias, como saiu (sem esconder senha ou token que uma ferramenta tenha impresso). A opção **Histórico arquivado** (no menu **⋯** do cabeçalho do terminal) abre essa saída por cima do terminal, que segue rodando por baixo; **Carregar mais** traz o trecho anterior, até o começo, e **Voltar ao terminal** fecha. Cada processo novo do bloco começa com a linha "── [Felixo] novo processo em … ──". O que passou de 14 dias sem escrita, de 64 MB por terminal ou de 1 GB no total sai do disco, o mais antigo primeiro.
+- A saída inteira de cada terminal fica guardada em disco por 14 dias, como saiu (sem esconder senha ou token que uma ferramenta tenha impresso). A opção **Histórico arquivado** (no menu **⋯** do cabeçalho do terminal) abre essa saída por cima do terminal, que segue rodando por baixo; **Carregar mais** traz o trecho anterior, até o começo, e **Voltar ao terminal** fecha. Cada processo novo do bloco começa com a linha "── [Felixo] novo processo em … ──". O que passou de 14 dias sem escrita, de 64 MB por terminal ou de 1 GB no total sai do disco, o mais antigo primeiro. Para apagar tudo na hora, use **Limpar** com a caixa **Apagar também o histórico salvo dos terminais** marcada.
 - Quando um comando despeja saída mais rápido do que o terminal consegue desenhar, o app segura o processo até o terminal alcançar, sem perder nada. Se mesmo assim parte da saída não entrar na tela, o aviso amarelo diz quantos caracteres ficaram de fora; eles estão no Histórico arquivado.
 
 ### Agente na nuvem
@@ -1967,6 +1967,13 @@ ao terminal.
 O botão **Limpar** pede confirmação e exclui permanentemente todos os blocos,
 conexões e arquivos `.md` pertencentes ao canvas. Essa ação não remove outros tipos de
 arquivo que eventualmente estejam na pasta de dados.
+
+A confirmação tem a caixa **Apagar também o histórico salvo dos terminais**, que abre
+sempre desmarcada. Sem marcar, o Histórico arquivado continua no disco até vencer. Marcada,
+o app apaga o de todos os terminais, inclusive o de blocos removidos antes, sem como
+recuperar; importar depois um canvas exportado sem a saída não traz o histórico de volta.
+As conversas que as CLIs (Claude Code, Codex) guardam por conta própria continuam no
+computador. Remover um bloco sozinho não apaga o histórico dele.
 
 ## 5. Dados locais, banco e logs
 

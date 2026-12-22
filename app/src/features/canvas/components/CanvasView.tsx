@@ -225,6 +225,7 @@ import {
 } from '../services/terminal-node-data'
 import { HandoffDialog } from './HandoffDialog'
 import { PresetLaunchDialog } from './PresetLaunchDialog'
+import { ClearCanvasDialog } from './ClearCanvasDialog'
 import { MiniMapaDestacavel } from './MiniMapaDestacavel'
 import { restoreDrawerPanes, saveDrawerPanes } from './drawer-panes-memory'
 import { BLOCOS_COM_JANELA, openBlockInWindow } from '../services/open-block-in-window'
@@ -938,6 +939,9 @@ function CanvasInner({
     isClearing,
     isBusy,
     canvasRevision,
+    isConfirmingClear,
+    requestClear,
+    cancelClear,
     clearAll,
     exportAll,
     importFile,
@@ -3126,7 +3130,7 @@ function CanvasInner({
         onFitView={() => fitCanvasViewSafely(240)}
         onExport={(options) => void exportAll(options)}
         onImportFile={(event) => void importFile(event)}
-        onClear={() => void clearAll()}
+        onClear={requestClear}
         isBusy={isBusy}
         isClearing={isClearing}
         locked={canvasLocked}
@@ -3417,6 +3421,10 @@ function CanvasInner({
             drawerOutsideCloseAtRef.current = Date.now()
           }}
         />
+      )}
+
+      {isConfirmingClear && (
+        <ClearCanvasDialog onCancel={cancelClear} onConfirm={(deleteHistory) => void clearAll(deleteHistory)} />
       )}
 
       {pendingPreset && (

@@ -311,6 +311,45 @@ function createPtyOutputArchive(options = {}) {
   }
 
   /**
+   * "Limpar o canvas" com a caixa marcada: apaga o histórico salvo de todos os
+   * terminais, inclusive o de blocos removidos antes. Rejeita se sobrar algum
+   * arquivo, porque quem pediu para apagar um segredo precisa saber.
+   */
+  async function clear() {
+    // O lote em memória é descartado, e a escrita em curso termina antes de apagar.
+    await Promise.all(
+      [...sessions.values()].map((state) => {
+        takePending(state)
+        return enqueue(state, async () => {
+          await closeHandle(state)
+          state.segments = []
+          state.loaded = false
+          state.failed = false
+        })
+      }),
+    )
+
+    const entries = await fsp.readdir(directory, { withFileTypes: true }).catch((error) => {
+      if (error?.code === 'ENOENT') return []
+      throw error
+    })
+    let remaining = 0
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !SESSION_DIR_PATTERN.test(entry.name)) continue
+      const dir = path.join(directory, entry.name)
+      for (const segment of await listSegments(dir)) {
+        await fsp.unlink(segment.path).catch((error) => {
+          if (error?.code !== 'ENOENT') remaining += 1
+        })
+      }
+      await fsp.rmdir(dir).catch(() => {})
+    }
+    if (remaining > 0) {
+      throw new Error(`${remaining} arquivo(s) do histórico salvo não puderam ser apagados.`)
+    }
+  }
+
+  /**
    * Apaga o que passou de 14 dias sem escrita e, se a soma ainda passar do
    * teto, os segmentos mais antigos de qualquer sessão. Nunca apaga o
    * segmento em que uma sessão desta execução está escrevendo.
@@ -378,6 +417,7 @@ function createPtyOutputArchive(options = {}) {
     replace,
     close,
     closeAll,
+    clear,
     prune,
   }
 }

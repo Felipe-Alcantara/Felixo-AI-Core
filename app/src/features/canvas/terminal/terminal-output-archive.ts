@@ -52,6 +52,22 @@ export async function readArchivePage(ptySessionId: string, before?: number): Pr
 }
 
 /**
+ * Apaga o Histórico arquivado de todos os terminais. Sem a ponte (fora do app)
+ * não há arquivo em disco. A falha vira mensagem, para a pessoa saber que ficou.
+ */
+export async function clearArchivedOutput(): Promise<{ ok: boolean; message?: string }> {
+  const clearArchive = window.felixo?.pty?.clearArchive
+  if (!clearArchive) return { ok: true }
+  const failure = 'Não foi possível apagar o histórico salvo dos terminais.'
+  try {
+    const result = await clearArchive()
+    return result.ok ? { ok: true } : { ok: false, message: result.message ?? failure }
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : failure }
+  }
+}
+
+/**
  * Põe a página lida na frente da janela. Página que não encosta na primeira
  * (o arquivo foi trocado por uma importação ou podado no meio) recomeça a
  * janela nela, em vez de mostrar dois trechos colados como se fossem um.
