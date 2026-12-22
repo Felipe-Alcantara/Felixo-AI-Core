@@ -637,7 +637,8 @@ function criarSessaoDaCadeia(deps) {
     await confirmar.dblclick()
     await esperarBloco(passo, `${contas.segunda} · cadeia`)
     const depois = await exigirSpawns(passo, 'confirmar com clique duplo', antes.spawn + 1)
-    exigir(await nodeDaConta(`${contas.segunda} · cadeia`).count() === 1, passo, 'mais de um bloco novo na conta de destino')
+    // Pode ser 0: fora da vista, o canvas desmonta o bloco que `esperarBloco` acabou de ver.
+    exigir(await nodeDaConta(`${contas.segunda} · cadeia`).count() <= 1, passo, 'mais de um bloco novo na conta de destino')
     exigir(await bloco.count() === 1, passo, 'o bloco antigo sumiu')
     await bloco.locator('[data-terminal-chain-banner]', { hasText: 'continuado em' }).waitFor({ state: 'visible', timeout })
     const antigoVivo = await bloco.evaluate((node) => !/Encerrado|Erro/.test(node.textContent ?? ''))

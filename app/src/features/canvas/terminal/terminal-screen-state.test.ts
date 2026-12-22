@@ -556,6 +556,18 @@ describe('continuação automática do Claude no limite', () => {
     expect(isClaudeAutoContinueArmed(historico)).toBe(false)
   })
 
+  it.each([
+    ['entre palavras', '    Continuing automatically at 1:34pm ·\nEsc to cancel'],
+    ['no meio de uma palavra', '    Continuing automa\ntically at 1:34pm · Esc to canc\nel'],
+  ])('num bloco estreito, com o rodapé quebrado %s, continua armada', (_caso, tela) => {
+    expect(isClaudeAutoContinueArmed(tela)).toBe(true)
+  })
+
+  it('a linha do histórico quebrada em duas não conta', () => {
+    expect(isClaudeAutoContinueArmed('∷ Usage limit reached · set to continue\nautomatically at 1:34pm · esc to cancel')).toBe(false)
+    expect(isClaudeAutoContinueArmed('● Usage limit reached · continuing\nautomatically at 1:34pm · esc to cancel')).toBe(false)
+  })
+
   it('fora do limite não há nada armado', () => {
     expect(isClaudeAutoContinueArmed('')).toBe(false)
     expect(isClaudeAutoContinueArmed('❯ continuing automatically when the build ends, esc to cancel')).toBe(false)
