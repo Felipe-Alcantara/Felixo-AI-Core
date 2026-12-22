@@ -62,6 +62,18 @@ function centerBounds(defaultBounds, display) {
 }
 
 /**
+ * Tamanho mínimo que cabe em todas as telas. Com escala ou "Tamanho do texto" grandes no Windows a área útil
+ * fica menor que o mínimo, e o rodapé do app descia para trás da barra de tarefas (medido: 500 de altura em 448).
+ */
+function fitMinimumSize({ minWidth, minHeight }, displays) {
+  const areas = displays.map(displayWorkArea).filter(Boolean)
+  return {
+    minWidth: Math.min(minWidth, ...areas.map((area) => area.width)),
+    minHeight: Math.min(minHeight, ...areas.map((area) => area.height)),
+  }
+}
+
+/**
  * Pure decision for restoring a window safely in a changing multi-monitor setup.
  */
 function resolveWindowState(savedState, displays, primaryDisplay, defaultBounds) {
@@ -153,6 +165,7 @@ module.exports = {
   applyWindowState,
   boundsIntersect,
   captureWindowState,
+  fitMinimumSize,
   isBoundsVisible,
   normalizeWindowState,
   registerWindowStatePersistence,

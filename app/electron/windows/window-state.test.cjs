@@ -4,6 +4,7 @@ const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
 const {
   MAIN_WINDOW_STATE_KEY,
+  fitMinimumSize,
   registerWindowStatePersistence,
   resolveWindowState,
   revealWhenPainted,
@@ -62,6 +63,16 @@ test('preserves maximized and full-screen state while falling back to a visible 
   assert.equal(state.isMaximized, true)
   assert.equal(state.isFullScreen, true)
   assert.deepEqual(state.bounds, { x: 300, y: 160, width: 1320, height: 760 })
+})
+
+test('o tamanho mínimo encolhe até caber na menor área útil, e só então', () => {
+  const minimo = { minWidth: 720, minHeight: 500 }
+  // 1920×1080 a 150% de escala e 150% de texto: a área útil é menor que o mínimo.
+  const apertada = { workArea: { x: 0, y: 0, width: 854, height: 448 } }
+
+  assert.deepEqual(fitMinimumSize(minimo, [primary]), minimo)
+  assert.deepEqual(fitMinimumSize(minimo, [primary, apertada]), { minWidth: 720, minHeight: 448 })
+  assert.deepEqual(fitMinimumSize(minimo, []), minimo)
 })
 
 test('uses a stable settings key for the main window state', () => {

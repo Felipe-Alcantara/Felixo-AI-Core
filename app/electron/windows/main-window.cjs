@@ -6,6 +6,7 @@ const { registrarGuardaDeFechamento } = require('./close-guard.cjs')
 const { applyWindowGuards } = require('./window-guards.cjs')
 const {
   applyWindowState,
+  fitMinimumSize,
   registerWindowStatePersistence,
   resolveWindowState,
   revealWhenPainted,
@@ -65,14 +66,16 @@ function createMainWindow({ contarSessoesVivas, settingsRepository, screenApi = 
   } catch {
     // A janela precisa continuar abrindo se uma configuração antiga corrompeu.
   }
+  const displays = screenApi?.getAllDisplays?.() ?? []
   const state = resolveWindowState(
     savedState,
-    screenApi?.getAllDisplays?.() ?? [],
+    displays,
     screenApi?.getPrimaryDisplay?.(),
     mainWindowOptions,
   )
   const mainWindow = new BrowserWindow({
     ...mainWindowOptions,
+    ...fitMinimumSize(mainWindowOptions, displays),
     ...state.bounds,
     show: false,
     backgroundColor: readWindowBackground(settingsRepository),
