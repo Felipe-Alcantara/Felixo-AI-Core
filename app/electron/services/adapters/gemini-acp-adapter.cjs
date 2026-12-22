@@ -184,8 +184,9 @@ function parseResponse(payload) {
   return null
 }
 
-// O Gemini do chat nunca volta a uma conversa pelo ID: o `--resume <id>` do modo
-// `-p`/ACP não foi medido (só o terminal interativo, 0.57+). O histórico vai no pedido.
+// O ACP não volta pelo ID, e não chame `session/load`: medido em 22/12/2026, na 0.57 e na 0.62 ele
+// recusa a conversa e, na segunda tentativa, apaga o histórico dela do disco. A 0.74.1 carrega, mas
+// reenvia a conversa em `session/update`, que teria de ser filtrada. O histórico vai no pedido.
 function canResume() {
   return false
 }

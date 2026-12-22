@@ -8,6 +8,7 @@ import {
   resolveAgentResumeCapability,
   resumeDependsOnVersion,
   resumeProvenSince,
+  type AgentResumeMode,
   type AgentResumeRule,
 } from './agent-resume-capability'
 
@@ -20,6 +21,11 @@ const detector = require('../../../../electron/core/cli-detector.cjs') as {
   parseVersionFromOutput: (output: string) => string | null
 }
 
+type Adapter = { canResume: (context: { providerSessionId: string; cliVersion: string }) => boolean }
+const gemini = require('../../../../electron/services/adapters/gemini-adapter.cjs') as Adapter
+const geminiAcp = require('../../../../electron/services/adapters/gemini-acp-adapter.cjs') as Adapter
+const modeOf = (fixture: object) => ((fixture as { mode?: AgentResumeMode }).mode ?? 'interactive')
+
 describe('capacidade de retomada por versão (fixtures medidas)', () => {
   it.each(resumeFixtures.versions.map((fixture) => [fixture.provider, fixture.version, fixture] as const))(
     '%s %s',
@@ -27,7 +33,7 @@ describe('capacidade de retomada por versão (fixtures medidas)', () => {
       // O `--version` real vira a versão que o processo principal entrega…
       expect(main.normalizeCliVersion(detector.parseVersionFromOutput(fixture.versionOutput))).toBe(version)
       // …e a tabela resolve o método medido para ela.
-      expect(resolveAgentResumeCapability({ provider, version })).toEqual({
+      expect(resolveAgentResumeCapability({ provider, version, mode: modeOf(fixture) })).toEqual({
         provider,
         version,
         method: fixture.method,
@@ -38,7 +44,17 @@ describe('capacidade de retomada por versão (fixtures medidas)', () => {
 
   it('toda regra da tabela tem uma versão medida nas fixtures', () => {
     for (const rule of AGENT_RESUME_RULES) {
-      expect(resumeFixtures.versions.some((fixture) => fixture.provider === rule.provider), rule.provider).toBe(true)
+      const measured = resumeFixtures.versions.some((fixture) => fixture.provider === rule.provider && modeOf(fixture) === rule.mode)
+      expect(measured, `${rule.provider} ${rule.mode}`).toBe(true)
+    }
+  })
+
+  it('o chat do Gemini retoma pelo ID nas mesmas versões da tabela, e o ACP em nenhuma', () => {
+    const providerSessionId = '00000000-0000-4000-8000-000000000001'
+    for (const fixture of resumeFixtures.versions.filter((entry) => modeOf(entry) === 'headless')) {
+      const context = { providerSessionId, cliVersion: fixture.version }
+      expect(gemini.canResume(context), fixture.version).toBe(fixture.method === 'exact-id')
+      expect(geminiAcp.canResume(context), fixture.version).toBe(false)
     }
   })
 })

@@ -115,6 +115,7 @@ function confirmsSensitiveActions(settings, cliType) {
 }
 let chatAccountResolver = null
 let getAccountChainService = () => null
+let getCliVersion = () => null
 let terminalLogStore = null
 let mcpRegistry = null
 
@@ -174,6 +175,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
   mcpRegistry = dependencies.mcpRegistry ?? null
   getAccountChainService =
     typeof dependencies.getAccountChain === 'function' ? dependencies.getAccountChain : () => null
+  getCliVersion = typeof dependencies.getCliVersion === 'function' ? dependencies.getCliVersion : () => null
   chatAccountResolver = dependencies.cliAccounts
     ? createChatAccountResolver({
         accounts: dependencies.cliAccounts,
@@ -470,6 +472,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
       threadId,
       providerSessionId: threadSession.providerSessionId,
       isContinuation: threadSession.hasStarted,
+      cliVersion: getCliVersion(providerForCliType(cliType)),
       ...createSpawnPermissionContext({
         role: orchestrationContext.role,
         settings: orchestratorSettings,
@@ -665,6 +668,9 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
         handleOrchestrationPromise(orchestrationResult.promise)
 
         if (orchestrationResult.handled) {
+          // A delegação continua em outra thread, e a sessão desta não vê a resposta final:
+          // o próximo pedido da conversa vai com o histórico.
+          threadSession.providerSessionId = null
           if (cliEvent.type === 'awaiting_agents' || cliEvent.type === 'final_answer') {
             didComplete = true
           }
@@ -802,6 +808,24 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
         }
 
         if (didComplete) {
+          return
+        }
+
+        if (usesNativeResume && adapter.isResumeRefusal?.(code, stderrOutput)) {
+          // A CLI não achou a conversa: o mesmo pedido volta como conversa nova, com o histórico.
+          // O segundo não usa retomada, então não há laço.
+          threadSession.providerSessionId = null
+          threadSession.hasStarted = false
+          sendTerminalEvents(targetWebContents, threadId, [
+            {
+              source: 'system',
+              kind: 'lifecycle',
+              severity: 'warn',
+              title: 'A CLI não achou a conversa anterior',
+              chunk: 'O mesmo pedido foi refeito como conversa nova, com o histórico.',
+            },
+          ])
+          startCliRequest(params, targetWebContents, orchestrationContext, account)
           return
         }
 

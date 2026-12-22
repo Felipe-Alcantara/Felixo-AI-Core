@@ -32,11 +32,11 @@ export const AGENT_RESUME_METHODS: readonly AgentResumeMethod[] = Object.freeze(
 ])
 
 /**
- * Onde a CLI roda. Hoje só o terminal interativo do canvas decide retomada
- * por aqui; o chat (modo `-p`/stream-json e ACP) tem a própria task e entra
- * como outro modo quando for alinhado.
+ * Onde a CLI roda: `interactive` é o terminal do canvas; `headless` é o chat no
+ * modo `-p`/stream-json (hoje só o Gemini tem linha; quem decide lá é o adapter,
+ * no processo principal, e o teste confere os dois). O ACP não tem linha.
  */
-export type AgentResumeMode = 'interactive'
+export type AgentResumeMode = 'interactive' | 'headless'
 
 /**
  * Por que o método foi escolhido:
@@ -110,6 +110,16 @@ export const AGENT_RESUME_RULES: readonly AgentResumeRule[] = Object.freeze([
     otherwise: 'numeric-index',
     evidence:
       'Gemini CLI 0.57.0 e 0.62.0, medidos em 30/09/2026 (TTY, HOME isolada): `--resume <uuid>` reabriu a conversa; ID inexistente → "Error resuming session: Invalid session identifier "<id>"." e sai com 42. O `--help` só documenta `latest` e o índice.',
+  },
+  {
+    provider: 'gemini',
+    mode: 'headless',
+    method: 'exact-id',
+    basis: 'measured',
+    since: '0.57.0',
+    otherwise: 'numeric-index',
+    evidence:
+      'Gemini CLI 0.57.0, 0.62.0 e 0.74.1, medidos em 22/12/2026 (Linux e Windows, chave falsa, servidor falso): `--resume <uuid> --prompt` voltou à conversa; ID que não existe na pasta sai com 42. O ACP fica fora: o `session/load` da 0.57 e da 0.62 apaga a conversa.',
   },
 ])
 

@@ -38,9 +38,28 @@ test('gemini adapter passes provider model when configured', () => {
   ])
 })
 
-test('gemini adapter nunca manda o ID da conversa: a retomada pelo ID do chat não foi medida', () => {
-  assert.equal(adapter.canResume({ providerSessionId: '00000000-0000-4000-8000-000000000001' }), false)
-  assert.equal(adapter.getResumeArgs, undefined)
+test('gemini adapter retoma pelo ID só com a versão provada, com os mesmos argumentos do pedido novo', () => {
+  const providerSessionId = '00000000-0000-4000-8000-000000000001'
+  const can = (cliVersion) => adapter.canResume({ providerSessionId, cliVersion })
+
+  assert.equal(can('0.57.0'), true)
+  assert.equal(can('0.75.0-preview.1'), true)
+  assert.equal(can('0.56.2'), false)
+  assert.equal(can(null), false)
+  assert.equal(can('gemini'), false)
+  assert.equal(adapter.canResume({ cliVersion: '0.74.1' }), false)
+  assert.deepEqual(
+    adapter.getResumeArgs('Oi', { providerSessionId }).args,
+    ['--resume', providerSessionId, ...adapter.getSpawnArgs('Oi').args],
+  )
+})
+
+test('gemini adapter só trata como conversa perdida a saída 42 com a recusa da CLI', () => {
+  const refusal = 'Error resuming session: No previous sessions found for this project.\n'
+
+  assert.equal(adapter.isResumeRefusal(42, refusal), true)
+  assert.equal(adapter.isResumeRefusal(1, refusal), false)
+  assert.equal(adapter.isResumeRefusal(42, 'Outro erro de entrada'), false)
 })
 
 test('gemini adapter allows disabling yolo mode from environment', () => {
@@ -64,22 +83,6 @@ test('gemini adapter allows disabling yolo mode from environment', () => {
       process.env.FELIXO_GEMINI_FULL_ACCESS = previousValue
     }
   }
-})
-
-test('gemini adapter keeps native resume disabled to avoid stale provider context', () => {
-  assert.equal(
-    adapter.canResume({
-      providerSessionId: '00000000-0000-4000-8000-000000000001',
-    }),
-    false,
-  )
-  assert.equal(
-    adapter.canResume({
-      threadId: '00000000-0000-4000-8000-000000000002',
-    }),
-    false,
-  )
-  assert.equal(adapter.canResume({}), false)
 })
 
 test('gemini adapter parses init session metadata', () => {

@@ -1174,6 +1174,11 @@ app.whenReady().then(async () => {
     cliAccounts,
     // A cadeia nasce logo abaixo; o chat só a consulta quando a pessoa envia.
     getAccountChain: () => accountChain.service,
+    // Última versão lida, sem esperar; a releitura vencida corre por fora e vale no pedido seguinte.
+    getCliVersion: (provider) => {
+      void agentCliVersions.get(provider)
+      return agentCliVersions.peek(provider)
+    },
   })
   registerOfficialCliAccountIpcHandlers({
     getPtyManager: () => ptyHandlers?.manager ?? null,

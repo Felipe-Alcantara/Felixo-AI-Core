@@ -75,6 +75,82 @@
       "basis": "below-proven",
       "measuredIn": "Não medido: versão anterior à primeira provada. Fica com o que o `--help` garante (`latest` e índice).",
       "refusals": []
+    },
+    {
+      "provider": "gemini",
+      "mode": "headless",
+      "versionOutput": "0.57.0",
+      "version": "0.57.0",
+      "method": "exact-id",
+      "basis": "measured",
+      "measuredIn": "Linux e Windows, 22/12/2026, modo `-p` com chave falsa contra `fake-gemini-backend.cjs`: `--resume <uuid> --prompt` duas vezes seguidas, com a primeira mensagem chegando ao modelo; ID inexistente ou de outra pasta sai com 42.",
+      "acpSessionLoad": "`session/load` não serve: no mesmo minuto recusa (\"Invalid session identifier\"); minutos depois carrega uma vez. Na tentativa seguinte recusa e a conversa some do disco.",
+      "refusals": [
+        {
+          "output": "Error resuming session: Invalid session identifier \"<id>\".\n  Searched for sessions in /home/pessoa/.gemini/tmp/projeto/chats.\n  Use --list-sessions to see available sessions, then use --resume {number}, --resume {uuid}, or --resume latest.\n",
+          "exitCode": 42,
+          "reason": "expired"
+        },
+        {
+          "output": "Error resuming session: No previous sessions found for this project.\n",
+          "exitCode": 42,
+          "reason": "expired"
+        }
+      ]
+    },
+    {
+      "provider": "gemini",
+      "mode": "headless",
+      "versionOutput": "0.62.0",
+      "version": "0.62.0",
+      "method": "exact-id",
+      "basis": "measured",
+      "measuredIn": "Linux e Windows, 22/12/2026, modo `-p` com chave falsa contra `fake-gemini-backend.cjs`: `--resume <uuid> --prompt` duas vezes seguidas, com a primeira mensagem chegando ao modelo; ID inexistente ou de outra pasta sai com 42.",
+      "acpSessionLoad": "`session/load` não serve: no mesmo minuto recusa (\"Invalid session identifier\"); minutos depois carrega uma vez. Na tentativa seguinte recusa e a conversa some do disco.",
+      "refusals": [
+        {
+          "output": "Error resuming session: Invalid session identifier \"<id>\".\n  Searched for sessions in /home/pessoa/.gemini/tmp/projeto/chats.\n  Use --list-sessions to see available sessions, then use --resume {number}, --resume {uuid}, or --resume latest.\n",
+          "exitCode": 42,
+          "reason": "expired"
+        },
+        {
+          "output": "Error resuming session: No previous sessions found for this project.\n",
+          "exitCode": 42,
+          "reason": "expired"
+        }
+      ]
+    },
+    {
+      "provider": "gemini",
+      "mode": "headless",
+      "versionOutput": "0.74.1",
+      "version": "0.74.1",
+      "method": "exact-id",
+      "basis": "measured",
+      "measuredIn": "Linux e Windows, 22/12/2026, modo `-p` com chave falsa contra `fake-gemini-backend.cjs`: `--resume <uuid> --prompt` duas vezes seguidas, com a primeira mensagem chegando ao modelo; ID inexistente ou de outra pasta sai com 42.",
+      "acpSessionLoad": "`session/load` carrega duas vezes seguidas e reenvia a conversa em `session/update`; o app não usa.",
+      "refusals": [
+        {
+          "output": "Error resuming session: Invalid session identifier \"<id>\".\n  Searched for sessions in /home/pessoa/.gemini/tmp/projeto/chats.\n  Use --list-sessions to see available sessions, then use --resume {number}, --resume {uuid}, or --resume latest.\n",
+          "exitCode": 42,
+          "reason": "expired"
+        },
+        {
+          "output": "Error resuming session: No previous sessions found for this project.\n",
+          "exitCode": 42,
+          "reason": "expired"
+        }
+      ]
+    },
+    {
+      "provider": "gemini",
+      "mode": "headless",
+      "versionOutput": "0.56.2",
+      "version": "0.56.2",
+      "method": "numeric-index",
+      "basis": "below-proven",
+      "measuredIn": "Não medido: versão anterior à primeira provada; o chat manda o histórico no pedido.",
+      "refusals": []
     }
   ]
 }

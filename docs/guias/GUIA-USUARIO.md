@@ -2735,9 +2735,14 @@ que começou (a conta automática da cadeia conta como conta: ao trocar de conta
 a conversa recomeça). Se a pasta ou a conta mudou, o chat não retoma, abre uma
 sessão nova da CLI, reenvia o histórico no próprio pedido e escreve o motivo
 (**A conversa é de outra conta**, **A conversa nasceu em outra pasta**) acima do
-campo de mensagem, com os mesmos textos do canvas e sem nenhum ID. O Gemini do
-chat nunca volta a uma conversa pelo ID (o `--resume <id>` fora do terminal
-interativo ainda não foi medido): ele sempre recebe o histórico no pedido.
+campo de mensagem, com os mesmos textos do canvas e sem nenhum ID.
+
+No **Gemini CLI** a partir da 0.57, o chat também volta à conversa pelo ID e
+manda só a mensagem nova. Se o Gemini CLI responder que não achou a conversa
+(apagada ou expirada), o app refaz o mesmo pedido como conversa nova, com o
+histórico, sem você precisar reenviar. Abaixo da 0.57, ou enquanto o app não
+leu a versão, o histórico vai no pedido. O **Gemini ACP** não volta pelo ID:
+quando o processo dele encerra, o histórico vai no pedido.
 
 **Nada é apagado.**
 
@@ -3482,8 +3487,8 @@ Se estiver reportando um problema, inclua a versão do app, sistema operacional,
     nova pode mudar o texto; nesse caso o app não anota a falha, a mensagem da
     CLI continua visível no terminal, e o próximo **Reiniciar terminal** tenta a mesma
     conversa de novo;
-  - o Gemini não é retomado pelo ID: um bloco do Gemini com conversa registrada
-    sempre pede a escolha (ver a tabela de limites em
+  - o Gemini CLI anterior à 0.57 não é retomado pelo ID: o bloco com conversa
+    registrada pede a escolha (ver a tabela de limites em
     [Retomar conversas de agentes](#retomar-conversas-de-agentes));
   - o app só registra uma conversa quando consegue identificá-la sem dúvida. Duas
     conversas abertas ao mesmo tempo na mesma pasta ficam sem registro, e o bloco
