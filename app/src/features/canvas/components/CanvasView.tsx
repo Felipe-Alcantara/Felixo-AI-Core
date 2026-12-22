@@ -2700,8 +2700,8 @@ function CanvasInner({
       return {
         ok: true,
         message: [
-          `${open} ${open === 1 ? 'agente aberto' : 'agentes abertos'}.`,
-          waiting > 0 ? `${waiting} ${waiting === 1 ? 'task ficou esperando' : 'tasks ficaram esperando'}: ${plan.message}` : '',
+          translate(open === 1 ? 'blocos.view.abertos.um' : 'blocos.view.abertos.varios', { n: open }),
+          waiting > 0 ? `${translate(waiting === 1 ? 'blocos.view.esperando.um' : 'blocos.view.esperando.varios', { n: waiting })}: ${plan.message}` : '',
         ]
           .filter(Boolean)
           .join(' '),
@@ -2719,7 +2719,7 @@ function CanvasInner({
       if (tasks.length === 0) return { ok: false, message: translate('blocos.view.escrevaTask') }
       const result = await startTaskBatch(tasks, cwd)
       if (!result.ok || ignored === 0) return result
-      return { ok: true, message: `${result.message} ${ignored} passaram do máximo de ${MAX_BATCH_TASKS} e foram ignoradas.` }
+      return { ok: true, message: `${result.message} ${translate('blocos.view.ignoradas', { n: ignored, max: MAX_BATCH_TASKS })}` }
     },
     [startTaskBatch],
   )
@@ -3464,7 +3464,7 @@ function CanvasInner({
       {handoff && (
         <HandoffDialog
           sourceLabel={
-            nodes.find((node) => node.id === handoff.sourceId)?.data.label || 'agente anterior'
+            nodes.find((node) => node.id === handoff.sourceId)?.data.label || t('blocos.view.agenteAnterior')
           }
           projects={projects}
           onAddFolder={addProjectFolder}

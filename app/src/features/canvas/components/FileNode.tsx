@@ -1,3 +1,5 @@
+import { getLocale, translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { memo, useEffect, useRef, useState, type RefObject } from 'react'
 import { ALTURA_MINIMA_DA_MIDIA, NODE_MIN_SIZE } from '../services/node-geometry'
 import {
@@ -65,12 +67,12 @@ type FileNodeDataWithHandlers = FileNodeData & {
 }
 
 /** Short user-facing feedback for each diagnosis request outcome. */
-const DIAGNOSIS_FEEDBACK: Record<DiagnosisRequestStatus, string> = {
-  ok: 'Diagnóstico solicitado ao terminal conectado.',
-  'no-terminal': 'Ligue este arquivo a um terminal com agente primeiro.',
-  'no-file': 'Arquivo do bloco indisponível.',
-  'resolve-failed': 'Não foi possível resolver o caminho do arquivo.',
-  'send-failed': 'O pedido não chegou ao terminal do agente.',
+const DIAGNOSIS_FEEDBACK: Record<DiagnosisRequestStatus, Parameters<typeof translate>[0]> = {
+  ok: 'blocos.arquivo.diag.ok',
+  'no-terminal': 'blocos.arquivo.diag.semTerminal',
+  'no-file': 'blocos.arquivo.diag.semArquivo',
+  'resolve-failed': 'blocos.arquivo.diag.semCaminho',
+  'send-failed': 'blocos.arquivo.diag.semEnvio',
 }
 
 /**
@@ -86,6 +88,7 @@ const DIAGNOSIS_FEEDBACK: Record<DiagnosisRequestStatus, string> = {
  * that shared file is how humans and agents coordinate.
  */
 function FileNodeComponent({ id, data, selected }: NodeProps) {
+  const { t } = useI18n()
   const nodeData = (data ?? {}) as FileNodeDataWithHandlers
   const fileName = nodeData.fileName ?? ''
   const filePath = nodeData.filePath ?? ''
@@ -98,7 +101,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
   const isExternal = isImage || Boolean(filePath)
   const mediaKind = !isImage && filePath ? resolveMediaKind(filePath) : null
   const displayName = isExternal
-    ? (nodeData.fileLabel ?? (filePath || 'imagem gerada'))
+    ? (nodeData.fileLabel ?? (filePath || t('blocos.arquivo.imagemGerada')))
     : fileName
   const projectRoots = useProjectRoots()
   const document = useFileNodeDocument({
@@ -154,21 +157,21 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
         source: imagePreviewKey,
         dataUrl: '',
         loading: false,
-        error: 'A referência da imagem não está disponível neste canvas.',
+        error: t('blocos.arquivo.refImagem'),
       }
     : !isSafeImagePreviewMimeType(imageMetadata?.mimeType)
       ? {
           source: imagePreviewKey,
           dataUrl: '',
           loading: false,
-          error: 'Este formato não tem preview seguro; use abrir ou salvar uma cópia.',
+          error: t('blocos.arquivo.formatoSemPreview'),
         }
       : !imageReaderAvailable
         ? {
             source: imagePreviewKey,
             dataUrl: '',
             loading: false,
-            error: 'Preview de imagem indisponível nesta janela.',
+            error: t('blocos.arquivo.previewNaJanela'),
           }
         : imagePreview.source === imagePreviewKey
           ? imagePreview
@@ -215,7 +218,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
         source: imagePreviewKey,
         dataUrl: '',
         loading: false,
-        error: result?.message ?? 'Não foi possível abrir a imagem.',
+        error: result?.message ?? translate('blocos.view.falhaImagem'),
       })
     }).catch(() => {
       if (!cancelled) {
@@ -223,7 +226,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
           source: imagePreviewKey,
           dataUrl: '',
           loading: false,
-          error: 'Não foi possível abrir a imagem.',
+          error: translate('blocos.view.falhaImagem'),
         })
       }
     })
@@ -262,9 +265,9 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
     setDiagnosisFeedback('')
     try {
       const status = await nodeData.onGenerateDiagnosis(id)
-      setDiagnosisFeedback(DIAGNOSIS_FEEDBACK[status])
+      setDiagnosisFeedback(translate(DIAGNOSIS_FEEDBACK[status]))
     } catch (error) {
-      setDiagnosisFeedback(mensagemDeFalha(error, 'Não foi possível pedir o diagnóstico.'))
+      setDiagnosisFeedback(mensagemDeFalha(error, t('blocos.arquivo.falhaDiagnostico')))
     } finally {
       setDiagnosing(false)
     }
@@ -291,23 +294,23 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
 
   const openImageInSystem = async () => {
     if (!isImage || !absolutePath || !window.felixo?.files?.openImage) return
-    const opened = await resultadoDeIpc(() => window.felixo?.files?.openImage({ path: absolutePath }), 'Não foi possível abrir a imagem.')
-    setImageActionFeedback(opened.ok ? 'Imagem aberta no sistema.' : opened.message)
+    const opened = await resultadoDeIpc(() => window.felixo?.files?.openImage({ path: absolutePath }), t('blocos.view.falhaImagem'))
+    setImageActionFeedback(opened.ok ? t('blocos.arquivo.imagemAberta') : opened.message)
   }
 
   const openMediaInSystem = async () => {
     const opened = await resultadoDeIpc(
       () => window.felixo?.textFiles?.openInSystem?.({ path: filePath }),
-      'Não foi possível abrir o arquivo no sistema.',
+      t('blocos.arquivo.falhaSistema'),
     )
-    setMediaFeedback(opened.ok ? 'Arquivo aberto no sistema.' : opened.message)
+    setMediaFeedback(opened.ok ? t('blocos.arquivo.arquivoAberto') : opened.message)
   }
 
   const saveImageCopy = async () => {
     if (!isImage || !absolutePath || !window.felixo?.files?.saveImageCopy) return
-    const saved = await resultadoDeIpc(() => window.felixo?.files?.saveImageCopy({ path: absolutePath }), 'Não foi possível salvar a cópia.')
+    const saved = await resultadoDeIpc(() => window.felixo?.files?.saveImageCopy({ path: absolutePath }), t('blocos.arquivo.falhaCopia'))
     if (saved.ok && saved.value.canceled) return
-    setImageActionFeedback(saved.ok ? 'Cópia salva.' : saved.message)
+    setImageActionFeedback(saved.ok ? t('blocos.arquivo.copiaSalva') : saved.message)
   }
 
   const duplicateImage = async () => {
@@ -316,9 +319,9 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
     setImageActionFeedback('')
     try {
       const ok = await nodeData.onDuplicateImage(id)
-      setImageActionFeedback(ok ? 'Imagem duplicada no canvas.' : 'Não foi possível duplicar a imagem.')
+      setImageActionFeedback(ok ? t('blocos.arquivo.duplicada') : t('blocos.arquivo.falhaDuplicar'))
     } catch (error) {
-      setImageActionFeedback(mensagemDeFalha(error, 'Não foi possível duplicar a imagem.'))
+      setImageActionFeedback(mensagemDeFalha(error, t('blocos.arquivo.falhaDuplicar')))
     } finally {
       setDuplicating(false)
     }
@@ -330,9 +333,9 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
     setImageActionFeedback('')
     try {
       const ok = await nodeData.onRepairImage(id)
-      setImageActionFeedback(ok ? 'Referência da imagem reparada.' : 'A imagem não foi reparada.')
+      setImageActionFeedback(ok ? t('blocos.arquivo.reparada') : t('blocos.arquivo.naoReparada'))
     } catch (error) {
-      setImageActionFeedback(mensagemDeFalha(error, 'A imagem não foi reparada.'))
+      setImageActionFeedback(mensagemDeFalha(error, t('blocos.arquivo.naoReparada')))
     } finally {
       setRepairing(false)
     }
@@ -340,7 +343,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
 
   const removeTemporaryImage = async () => {
     if (!nodeData.onRemoveTemporaryImage) return
-    const removed = await resultadoDeIpc(() => nodeData.onRemoveTemporaryImage?.(id), 'Não foi possível remover o arquivo temporário.')
+    const removed = await resultadoDeIpc(() => nodeData.onRemoveTemporaryImage?.(id), t('blocos.arquivo.falhaRemoverTemp'))
     if (!removed.ok) {
       setImageActionFeedback(removed.message)
     }
@@ -353,7 +356,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
             ...current,
             dataUrl: '',
             loading: false,
-            error: 'O arquivo não é uma imagem válida ou está corrompido.',
+            error: translate('blocos.arquivo.corrompido'),
           }
         : current,
     )
@@ -367,11 +370,11 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
         minHeight={mediaKind ? ALTURA_MINIMA_DA_MIDIA : NODE_MIN_SIZE.file.height}
       />
       <FourSideHandles />
-      <BlocoDestacavel id={id} titulo={nodeData.label || displayName || 'Arquivo'}>
+      <BlocoDestacavel id={id} titulo={nodeData.label || displayName || t('blocos.arquivo.arquivo')}>
       <NodeHeader
         icon={isImage ? <ImageIcon size={13} /> : <FileText size={13} />}
         editableValue={nodeData.label ?? displayName}
-        placeholder={displayName || 'arquivo.md'}
+        placeholder={displayName || t('blocos.arquivo.arquivoMd')}
         onTitleChange={(label) => nodeData.onDataChange?.(id, { label })}
         className="bg-white/4 text-(--f-core-white)"
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
@@ -388,8 +391,8 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
           type="button"
           className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
           onClick={() => void copyPath()}
-          title="Copiar caminho do arquivo (para dar ao agente)"
-          aria-label="Copiar caminho"
+          title={t('blocos.arquivo.copiarCaminhoDica')}
+          aria-label={t('blocos.arquivo.copiarCaminho')}
         >
           {copied ? <Check size={13} className="text-(--f-core-white-soft)" /> : <Copy size={13} />}
         </button>
@@ -404,16 +407,16 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
             title={
               editing
                 ? previewKind === 'markdown'
-                  ? 'Visualizar como markdown'
-                  : 'Visualizar texto'
-                : 'Editar'
+                  ? t('blocos.arquivo.verMarkdown')
+                  : t('blocos.arquivo.verTexto')
+                : t('blocos.arquivo.editar')
             }
             aria-label={
               editing
                 ? previewKind === 'markdown'
-                  ? 'Visualizar como markdown'
-                  : 'Visualizar texto'
-                : 'Editar'
+                  ? t('blocos.arquivo.verMarkdown')
+                  : t('blocos.arquivo.verTexto')
+                : t('blocos.arquivo.editar')
             }
           >
             {editing ? <Eye size={13} /> : <Pencil size={13} />}
@@ -432,7 +435,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
           className="nodrag shrink-0 truncate border-b border-white/10 bg-white/4 px-2 py-1 text-[11px] text-(--f-core-secondary)"
           title={absolutePath || filePath}
         >
-          {absolutePath || 'Referência local indisponível — selecione reparar.'}
+          {absolutePath || t('blocos.arquivo.semReferencia')}
         </div>
       ) : (
         <div className="nodrag flex items-center gap-1 border-b border-white/10 bg-white/4 px-2 py-1 text-[11px]">
@@ -442,7 +445,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
               onClick={() => setMode('scratchpad')}
               className={`felixo-btn px-1.5 py-0.5 ${mode === 'scratchpad' ? 'bg-white/10 text-(--f-core-white)' : 'text-(--f-core-white-soft) hover:bg-white/5'}`}
               aria-pressed={mode === 'scratchpad'}
-              title="Modo scratchpad: log vivo e leve"
+              title={t('blocos.arquivo.modoScratchpad')}
             >
               Scratchpad
             </button>
@@ -451,9 +454,9 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
               onClick={() => setMode('plan')}
               className={`felixo-btn px-1.5 py-0.5 ${mode === 'plan' ? 'bg-white/10 text-(--f-core-white)' : 'text-(--f-core-white-soft) hover:bg-white/5'}`}
               aria-pressed={mode === 'plan'}
-              title="Modo plano: gerar diagnóstico do repositório"
+              title={t('blocos.arquivo.modoPlano')}
             >
-              Plano
+              {t('blocos.arquivo.plano')}
             </button>
           </span>
           {mode === 'plan' && (
@@ -462,10 +465,10 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
               onClick={() => void generateDiagnosis()}
               disabled={diagnosing}
               className="felixo-btn nodrag ml-auto inline-flex items-center gap-1 rounded-sm bg-white/10 px-1.5 py-0.5 text-(--f-core-white) hover:bg-white/16 disabled:opacity-50"
-              title="Pedir ao terminal conectado um diagnóstico do repositório"
+              title={t('blocos.arquivo.pedirDiagnostico')}
             >
               <Stethoscope size={12} />
-              {diagnosing ? 'Solicitando…' : 'Gerar diagnóstico'}
+              {diagnosing ? t('blocos.arquivo.solicitando') : t('blocos.arquivo.gerarDiagnostico')}
             </button>
           )}
         </div>
@@ -518,10 +521,10 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
               type="button"
               className="felixo-btn inline-flex items-center gap-1 rounded-sm bg-white/10 px-1.5 py-1 text-(--f-core-white) hover:bg-white/16"
               onClick={() => void openMediaInSystem()}
-              title="Abrir o arquivo no aplicativo padrão do sistema"
+              title={t('blocos.arquivo.abrirPadrao')}
             >
               <ExternalLink size={12} aria-hidden="true" />
-              Abrir no sistema
+              {t('blocos.arquivo.abrirNoSistema')}
             </button>
             {nodeData.temporary && (
               <RemoveTemporaryButton disabled={!filePath} onClick={() => void removeTemporaryImage()} />
@@ -541,8 +544,8 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
           ref={editorRef}
           value={content}
           onChange={(event) => save(event.target.value)}
-          aria-label="Conteúdo do arquivo"
-          placeholder={isExternal ? 'Arquivo vazio.' : '# Conteúdo do arquivo .md'}
+          aria-label={t('blocos.arquivo.conteudo')}
+          placeholder={isExternal ? t('blocos.arquivo.vazio') : t('blocos.arquivo.conteudoMd')}
           className="nodrag nowheel nopan min-h-0 w-full flex-1 resize-none overflow-auto bg-transparent p-3 font-mono text-xs text-zinc-200 outline-hidden"
         />
       ) : content.trim() ? (
@@ -564,7 +567,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
       ) : (
         <div className="nodrag nowheel nopan min-h-0 flex-1 overflow-auto p-3 text-sm">
           <span className="text-zinc-600">
-            Arquivo vazio. Clique no lápis para editar.
+            {t('blocos.arquivo.vazioLapis')}
           </span>
         </div>
       )}
@@ -629,6 +632,7 @@ function ImageArtifactPreview({
   repairing,
   feedback,
 }: ImageArtifactPreviewProps) {
+  const { t } = useI18n()
   const hasPreview = Boolean(preview.dataUrl) && !preview.error
 
   const handlePreviewKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -648,14 +652,14 @@ function ImageArtifactPreview({
     <div className="nodrag nowheel nopan flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden p-2">
       <div
         role="group"
-        aria-label={`Preview da imagem ${name}`}
+        aria-label={t('blocos.arquivo.previewDe', { nome: name })}
         tabIndex={0}
         onKeyDown={handlePreviewKeyDown}
         className="min-h-20 flex-1 overflow-auto rounded-sm border border-white/10 bg-black/20 outline-hidden focus:ring-2 focus:ring-white/25"
       >
         {preview.loading ? (
           <div className="flex h-full min-h-24 items-center justify-center text-xs text-(--f-core-secondary)">
-            Carregando preview…
+            {t('blocos.arquivo.carregandoPreview')}
           </div>
         ) : hasPreview ? (
           <div className="flex min-h-full min-w-full items-center justify-center p-2">
@@ -674,17 +678,17 @@ function ImageArtifactPreview({
             className="flex h-full min-h-24 flex-col items-center justify-center gap-2 px-4 text-center text-xs text-(--f-core-secondary)"
           >
             <ImageIcon size={22} className="opacity-60" aria-hidden="true" />
-            <span>{preview.error || 'Preview indisponível.'}</span>
+            <span>{preview.error || t('blocos.arquivo.semPreview')}</span>
             {onRepair && (
               <button
                 type="button"
                 className="felixo-btn inline-flex items-center gap-1 rounded-sm bg-white/10 px-2 py-1 text-(--f-core-white) hover:bg-white/16 disabled:opacity-50"
                 onClick={onRepair}
                 disabled={repairing}
-                title="Escolher novamente o arquivo de imagem"
+                title={t('blocos.arquivo.escolherDeNovo')}
               >
                 <RefreshCw size={12} aria-hidden="true" />
-                {repairing ? 'Reparando…' : 'Reparar referência'}
+                {repairing ? t('blocos.arquivo.reparando') : t('blocos.arquivo.reparar')}
               </button>
             )}
           </div>
@@ -699,8 +703,8 @@ function ImageArtifactPreview({
             className="felixo-btn-icon rounded-sm p-1 hover:bg-white/10 disabled:opacity-40"
             onClick={() => onZoomChange(Math.max(0.5, Number((zoom - 0.25).toFixed(2))))}
             disabled={!hasPreview || zoom <= 0.5}
-            title="Diminuir zoom"
-            aria-label="Diminuir zoom"
+            title={t('blocos.zoom.reduzirImagem')}
+            aria-label={t('blocos.zoom.reduzirImagem')}
           >
             <ZoomOut size={12} />
           </button>
@@ -709,8 +713,8 @@ function ImageArtifactPreview({
             className="felixo-btn-icon rounded-sm p-1 hover:bg-white/10 disabled:opacity-40"
             onClick={() => onZoomChange(Math.min(3, Number((zoom + 0.25).toFixed(2))))}
             disabled={!hasPreview || zoom >= 3}
-            title="Aumentar zoom"
-            aria-label="Aumentar zoom"
+            title={t('blocos.zoom.aumentar')}
+            aria-label={t('blocos.zoom.aumentar')}
           >
             <ZoomIn size={12} />
           </button>
@@ -719,8 +723,8 @@ function ImageArtifactPreview({
             className="felixo-btn-icon rounded-sm px-1 py-0.5 hover:bg-white/10 disabled:opacity-40"
             onClick={() => onZoomChange(1)}
             disabled={!hasPreview || zoom === 1}
-            title="Redefinir zoom"
-            aria-label="Redefinir zoom"
+            title={t('blocos.arquivo.redefinirZoom')}
+            aria-label={t('blocos.arquivo.redefinirZoom')}
           >
             100%
           </button>
@@ -735,30 +739,30 @@ function ImageArtifactPreview({
           className="felixo-btn inline-flex items-center gap-1 rounded-sm bg-white/10 px-1.5 py-1 text-[10px] text-(--f-core-white) hover:bg-white/16 disabled:opacity-40"
           onClick={onOpen}
           disabled={!path}
-          title="Abrir a imagem no aplicativo padrão do sistema"
+          title={t('blocos.arquivo.abrirImagemPadrao')}
         >
           <Eye size={12} aria-hidden="true" />
-          Abrir no sistema
+          {t('blocos.arquivo.abrirNoSistema')}
         </button>
         <button
           type="button"
           className="felixo-btn inline-flex items-center gap-1 rounded-sm bg-white/10 px-1.5 py-1 text-[10px] text-(--f-core-white) hover:bg-white/16 disabled:opacity-40"
           onClick={onSaveCopy}
           disabled={!path}
-          title="Salvar uma cópia da imagem"
+          title={t('blocos.arquivo.salvarCopiaDica')}
         >
           <Download size={12} aria-hidden="true" />
-          Salvar cópia
+          {t('blocos.arquivo.salvarCopia')}
         </button>
         <button
           type="button"
           className="felixo-btn inline-flex items-center gap-1 rounded-sm bg-white/10 px-1.5 py-1 text-[10px] text-(--f-core-white) hover:bg-white/16 disabled:opacity-40"
           onClick={onDuplicate}
           disabled={!path || duplicating}
-          title="Criar uma cópia interna deste artefato"
+          title={t('blocos.arquivo.duplicarDica')}
         >
           <CopyPlus size={12} aria-hidden="true" />
-          {duplicating ? 'Duplicando…' : 'Duplicar'}
+          {duplicating ? t('blocos.arquivo.duplicando') : t('blocos.arquivo.duplicar')}
         </button>
         {metadata?.temporary && <RemoveTemporaryButton disabled={!path} onClick={onRemoveTemporary} />}
       </div>
@@ -773,27 +777,29 @@ function ImageArtifactPreview({
 }
 
 function RemoveTemporaryButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
+  const { t } = useI18n()
   return (
     <button
       type="button"
       className="felixo-btn inline-flex items-center gap-1 rounded-sm bg-[color-mix(in_srgb,var(--color-error)_14%,transparent)] px-1.5 py-1 text-[10px] text-theme-error hover:bg-[color-mix(in_srgb,var(--color-error)_24%,transparent)] disabled:opacity-40"
       onClick={onClick}
       disabled={disabled}
-      title="Remover o arquivo temporário e este bloco"
+      title={t('blocos.arquivo.removerTempDica')}
     >
       <Trash2 size={12} aria-hidden="true" />
-      Remover temporário
+      {t('blocos.arquivo.removerTemp')}
     </button>
   )
 }
 
 function ImageMetadata({ metadata }: { metadata?: CanvasImageMetadata }) {
+  const { t } = useI18n()
   const items: Array<[string, string]> = []
   if (metadata?.prompt) items.push(['Prompt', metadata.prompt])
-  if (metadata?.model) items.push(['Modelo', metadata.model])
-  if (metadata?.createdAt) items.push(['Data', formatImageDate(metadata.createdAt)])
+  if (metadata?.model) items.push([t('blocos.arquivo.modelo'), metadata.model])
+  if (metadata?.createdAt) items.push([t('blocos.arquivo.data'), formatImageDate(metadata.createdAt)])
   if (typeof metadata?.cost === 'number') {
-    items.push(['Custo permitido', `US$ ${metadata.cost.toFixed(6)}`])
+    items.push([t('blocos.arquivo.custo'), `US$ ${metadata.cost.toFixed(6)}`])
   }
 
   if (items.length === 0) return null
@@ -815,7 +821,7 @@ function ImageMetadata({ metadata }: { metadata?: CanvasImageMetadata }) {
 function formatImageDate(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value.slice(0, 40)
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat(getLocale(), {
     dateStyle: 'short',
     timeStyle: 'short',
   }).format(date)
@@ -898,11 +904,12 @@ function LinkedAgentsPanel({
   onLink,
   onUnlink,
 }: LinkedAgentsPanelProps) {
+  const { t } = useI18n()
   return (
     <div className="felixo-agentes-ligados nodrag relative mt-auto shrink-0 border-t border-white/10 bg-white/4 px-2 py-1.5 text-[11px]">
       <div className="mb-1 flex items-center gap-1 text-(--f-core-white-soft)">
         <Link2 size={11} />
-        <span>Agentes ligados</span>
+        <span>{t('blocos.arquivo.agentesLigados')}</span>
         <span className="rounded-sm bg-white/8 px-1 text-[10px] text-(--f-core-white)">
           {connectedAgents.length}
         </span>
@@ -922,8 +929,8 @@ function LinkedAgentsPanel({
                   type="button"
                   onClick={() => onUnlink(agent.id)}
                   className="felixo-btn-icon rounded-sm p-0.5 text-(--f-core-secondary) opacity-0 hover:bg-black/20 hover:text-theme-error focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-white/40 group-hover:opacity-100"
-                  title="Desligar este agente"
-                  aria-label={`Desligar ${agent.label}`}
+                  title={t('blocos.arquivo.desligar')}
+                  aria-label={t('blocos.arquivo.desligarNome', { nome: agent.label })}
                 >
                   <Unlink size={11} />
                 </button>
@@ -932,7 +939,7 @@ function LinkedAgentsPanel({
           ))}
         </ul>
       ) : (
-        <p className="text-(--f-core-secondary)">Nenhum agente ligado ainda.</p>
+        <p className="text-(--f-core-secondary)">{t('blocos.arquivo.semAgenteLigado')}</p>
       )}
 
       {canLink && (
@@ -941,10 +948,10 @@ function LinkedAgentsPanel({
             type="button"
             onClick={onToggleMenu}
             className="felixo-btn inline-flex items-center gap-1 rounded-sm bg-white/10 px-1.5 py-0.5 text-(--f-core-white) hover:bg-white/16"
-            title="Ligar este arquivo a um agente do canvas"
+            title={t('blocos.arquivo.ligarDica')}
           >
             <Plus size={11} />
-            Ligar agente
+            {t('blocos.arquivo.ligar')}
           </button>
 
           {menuOpen && (
@@ -966,7 +973,7 @@ function LinkedAgentsPanel({
                 ))
               ) : (
                 <p className="px-2 py-1 text-(--f-core-secondary)">
-                  Nenhum agente disponível. Crie um terminal primeiro.
+                  {t('blocos.arquivo.semAgenteDisponivel')}
                 </p>
               )}
             </div>

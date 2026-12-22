@@ -40,7 +40,7 @@ export function McpPicker({ selected, onToggle }: Props) {
         {missing.map((id) => (
           <label key={id} className="flex items-start gap-2 text-xs text-zinc-500">
             <input type="checkbox" checked onChange={() => onToggle(id)} className="mt-0.5" />
-            <span>{id} · não está mais cadastrado</span>
+            <span>{id} · {t('blocos.mcp.naoCadastrado')}</span>
           </label>
         ))}
       </div>

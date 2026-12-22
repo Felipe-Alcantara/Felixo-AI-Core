@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useLayoutEffect, useRef, useState, type PropsWithChildren, type RefObject } from 'react'
 import { Loader2, Mic, MicOff, X } from 'lucide-react'
 import type { Dictation } from '../hooks/useDictation'
@@ -15,6 +16,7 @@ type Props = { dictation: Dictation; shortcutLabel: string }
  * tooltip) para a pessoa saber por que nada apareceu no terminal.
  */
 export function DictationButton({ dictation, shortcutLabel }: Props) {
+  const { t } = useI18n()
   const { state, elapsedMs, notice, toggle, confirmCost, cancel, dismiss } = dictation
   const recording = state.phase === 'recording'
   const transcribing = state.phase === 'transcribing'
@@ -29,10 +31,10 @@ export function DictationButton({ dictation, shortcutLabel }: Props) {
   useDismissOnOutside(failed || confirming || Boolean(notice), containerRef, dismiss)
 
   const title = recording
-    ? `Parar e transcrever (${shortcutLabel})`
+    ? t('blocos.ditado.parar', { atalho: shortcutLabel })
     : transcribing
-      ? 'Transcrevendo…'
-      : `Ditar por voz (${shortcutLabel})`
+      ? t('blocos.ditado.transcrevendo')
+      : t('blocos.ditado.ditar', { atalho: shortcutLabel })
 
   return (
     <div ref={containerRef} className="relative flex items-center gap-1">
@@ -58,7 +60,7 @@ export function DictationButton({ dictation, shortcutLabel }: Props) {
         {recording && (
           <>
             <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" aria-hidden />
-            <span role="timer" aria-label="Tempo de gravação">{formatElapsed(elapsedMs)}</span>
+            <span role="timer" aria-label={t('blocos.ditado.tempo')}>{formatElapsed(elapsedMs)}</span>
           </>
         )}
       </button>
@@ -66,19 +68,19 @@ export function DictationButton({ dictation, shortcutLabel }: Props) {
         <button
           type="button"
           onClick={cancel}
-          aria-label="Descartar gravação"
-          title="Descartar gravação"
+          aria-label={t('blocos.ditado.descartar')}
+          title={t('blocos.ditado.descartar')}
           className="felixo-btn-icon rounded-sm p-1 text-zinc-300 hover:bg-white/10"
         >
           <X size={12} aria-hidden />
         </button>
       )}
       {confirming && (
-        <DictationNotice anchorRef={containerRef} role="alertdialog" label="Confirmar o custo do ditado">
+        <DictationNotice anchorRef={containerRef} role="alertdialog" label={t('blocos.ditado.confirmarCusto')}>
           <p>{state.message}</p>
           <label className="mt-1.5 flex items-center gap-1.5 text-[10px] text-zinc-400">
             <input type="checkbox" checked={rememberCost} onChange={(event) => setRememberCost(event.target.checked)} />
-            Não perguntar de novo para este endereço e modelo
+            {t('blocos.ditado.naoPerguntar')}
           </label>
           <div className="mt-1.5 flex gap-1.5">
             <button
@@ -90,14 +92,14 @@ export function DictationButton({ dictation, shortcutLabel }: Props) {
               }}
               className="felixo-btn felixo-primary-action flex-1 px-2 py-1 text-[11px]"
             >
-              Gravar
+              {t('blocos.ditado.gravar')}
             </button>
             <button
               type="button"
               onClick={dismiss}
               className="felixo-btn rounded-sm px-2 py-1 text-[11px] ring-1 ring-white/15 hover:bg-white/6"
             >
-              Cancelar
+              {t('blocos.cancelar')}
             </button>
           </div>
         </DictationNotice>
@@ -106,7 +108,7 @@ export function DictationButton({ dictation, shortcutLabel }: Props) {
         <DictationNotice anchorRef={containerRef} role={failed ? 'alert' : 'status'}>
           <p className={failed ? 'text-red-300' : undefined}>{failed ? state.message : notice}</p>
           <button type="button" onClick={dismiss} className="mt-1 text-[10px] opacity-70 hover:opacity-100">
-            Fechar
+            {t('blocos.ditado.fechar')}
           </button>
         </DictationNotice>
       )}
