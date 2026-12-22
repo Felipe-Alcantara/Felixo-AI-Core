@@ -249,6 +249,11 @@ function mergeArchivedSessions(
 
   for (const session of archivedSessions) {
     const currentSession = currentSessions[session.sessionId]
+    // O teto levou todos os eventos do arquivo: fica a janela que a tela ainda tem, marcada.
+    if (session.historyTruncated && session.chunks.length === 0 && currentSession) {
+      merged.set(session.sessionId, { ...currentSession, historyTruncated: true })
+      continue
+    }
     merged.set(session.sessionId, {
       ...session,
       parentThreadId: currentSession?.parentThreadId ?? session.parentThreadId,

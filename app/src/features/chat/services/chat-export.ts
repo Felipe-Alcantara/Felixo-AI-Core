@@ -128,6 +128,7 @@ function createJsonExport(
         startedAt: session.startedAt,
         updatedAt: session.updatedAt,
         outputSize: session.outputSize,
+        historyTruncated: session.historyTruncated,
         events: session.chunks.length,
       })),
     },
@@ -349,6 +350,13 @@ function appendCliLogsSection(
     return
   }
 
+  if (terminalSessions.some((session) => session.historyTruncated)) {
+    lines.push(
+      '> O começo desta execução foi descartado pelo teto de 256 MB: as sessões marcadas abaixo estão incompletas.',
+      '',
+    )
+  }
+
   terminalSessions.forEach((session, sessionIndex) => {
     lines.push(
       `### CLI ${sessionIndex + 1} - ${session.sessionId}`,
@@ -359,7 +367,13 @@ function appendCliLogsSection(
       `- Eventos logicos: ${session.totalChunkCount}`,
       `- Eventos visiveis: ${session.chunks.length}`,
       `- Eventos fora da janela visual: ${session.droppedChunkCount}`,
-      `- Historico completo disponivel: ${session.historyAvailable ? 'sim' : 'nao'}`,
+      `- Historico completo disponivel: ${
+        session.historyTruncated
+          ? 'nao (o começo foi descartado pelo teto de 256 MB)'
+          : session.historyAvailable
+            ? 'sim'
+            : 'nao'
+      }`,
       `- Tamanho acumulado: ${session.outputSize} B`,
     )
     if (session.parentThreadId) {

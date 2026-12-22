@@ -1960,7 +1960,7 @@ Se estiver reportando um problema, inclua a versão do app, sistema operacional,
 
 - O app depende das CLIs externas estarem instaladas, autenticadas e acessíveis no `PATH`.
 - O modo de chat está depreciado: pode ser usado para compatibilidade, exportação de histórico e exclusão de conversas antigas, mas não recebe novos fluxos de produto; use o canvas para trabalho novo.
-- No painel **Logs da CLI** do chat, a tela mostra uma janela limitada para permanecer navegável. A exportação **Markdown para análise** conserva o histórico completo da execução enquanto o app estiver aberto; limpar os logs ou encerrar o app remove esse arquivo temporário. Uma linha que a CLI imprime fora do formato esperado aparece ali como **Linha não reconhecida**, do jeito que veio, e a resposta continua.
+- No painel **Logs da CLI** do chat, a tela mostra uma janela limitada para permanecer navegável. A exportação **Markdown para análise** leva a saída que o app guardou da execução atual, até 256 MB; passando disso, o começo é descartado, e a exportação e o `felixo canvas ler` avisam quais sessões ficaram incompletas. Limpar os logs ou encerrar o app remove esse arquivo temporário. Uma linha que a CLI imprime fora do formato esperado aparece ali como **Linha não reconhecida**, do jeito que veio, e a resposta continua.
 - **Leitura do terminal:**
   - só o Claude Code, o Codex e o Gemini CLI têm leitura formatada. As regras
     vêm de gravações das versões 2.1.286 e 0.156.1 (Claude e Codex) e 0.69.0

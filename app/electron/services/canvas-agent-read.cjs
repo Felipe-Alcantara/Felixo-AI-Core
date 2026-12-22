@@ -117,7 +117,16 @@ async function lerElemento({ id, nodes, terminalSessions, lerTerminalDoPty = nul
     if (!session) {
       return { ok: true, id, type: node.type, label, content: '', message: 'Terminal sem saída registrada ainda.' }
     }
-    return { ok: true, id, type: node.type, label, content: redact(ultimasLinhasDaSessao(session, maxLinhasTerminal)) }
+    return {
+      ok: true,
+      id,
+      type: node.type,
+      label,
+      content: redact(ultimasLinhasDaSessao(session, maxLinhasTerminal)),
+      ...(session.historyTruncated && {
+        message: 'O começo desta execução foi descartado pelo teto de 256 MB: a saída deste terminal está incompleta.',
+      }),
+    }
   }
 
   if (node.type === 'note') {

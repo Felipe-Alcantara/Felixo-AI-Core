@@ -177,6 +177,8 @@ type TerminalLogSession = {
   droppedChunkCount: number
   visibleChars: number
   historyAvailable: boolean
+  /** O teto do arquivo da execução já descartou o começo desta sessão. */
+  historyTruncated?: boolean
   startMetadata?: TerminalOutputEvent['metadata']
 }
 

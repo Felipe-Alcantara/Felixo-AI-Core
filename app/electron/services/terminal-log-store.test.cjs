@@ -252,6 +252,50 @@ test('agrega 20.000 eventos que não se mesclam numa sessão em tempo linear', (
   assert.ok(elapsedMs < 400, `levou ${Math.round(elapsedMs)} ms`)
 })
 
+test('marca a sessão cujo começo saiu pelo teto, e não a que começou depois', async () => {
+  const directory = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'felixo-terminal-log-store-'))
+  const store = createTerminalLogStore({ directory, maxBytes: 8 * 1024 })
+  const encher = (quantas) => {
+    for (let index = 0; index < quantas; index += 1) {
+      store.append(makeEvent('ruido', 'x'.repeat(100), { kind: 'tool' }))
+    }
+  }
+  const porId = async () => new Map((await store.getSessions()).map((item) => [item.sessionId, item]))
+
+  try {
+    store.append(makeEvent('terminou-cedo', 'pronto', { kind: 'metrics', title: 'Concluído', parentThreadId: 'mae' }))
+    store.append(makeEvent('longa', 'primeira linha', { kind: 'tool' }))
+    const inicio = (await porId()).get('longa').startedAt
+    encher(25)
+    // Um revezamento só: o arquivo anterior continua no disco, nada saiu.
+    assert.ok([...(await porId()).values()].every((item) => !item.historyTruncated))
+
+    encher(40)
+    store.append(makeEvent('longa', 'última linha', { kind: 'tool' }))
+    store.append(makeEvent('nova', 'oi', { kind: 'tool' }))
+    const sessions = await porId()
+
+    assert.equal(sessions.get('longa').historyTruncated, true)
+    assert.equal(sessions.get('longa').startedAt, inicio)
+    assert.ok(!sessions.get('longa').chunks.some((item) => item.chunk === 'primeira linha'))
+    assert.equal(sessions.get('nova').historyTruncated, undefined)
+    // Sem nenhum evento sobrando, a sessão continua na lista, marcada.
+    const cedo = sessions.get('terminou-cedo')
+    assert.deepEqual(
+      [cedo.historyTruncated, cedo.chunks.length, cedo.status, cedo.parentThreadId],
+      [true, 0, 'completed', 'mae'],
+    )
+
+    // Limpar os logs é escolha da pessoa, não o teto: a marca sai junto.
+    await store.clear()
+    store.append(makeEvent('longa', 'depois de limpar', { kind: 'tool' }))
+    assert.equal((await porId()).get('longa').historyTruncated, undefined)
+  } finally {
+    await store.dispose().catch(() => {})
+    await fsPromises.rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('passa do teto: reveza dois arquivos e descarta o trecho mais antigo', async () => {
   const directory = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'felixo-terminal-log-store-'))
   const store = createTerminalLogStore({ directory, maxBytes: 8 * 1024 })

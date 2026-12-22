@@ -532,7 +532,7 @@ function HistoryWindowNotice({ session }: { session: TerminalOutputSession }) {
   const retained = session.chunks.length
   const total = Math.max(session.totalChunkCount, retained)
   const exportMessage = session.historyAvailable
-    ? 'A exportação de análise mantém o histórico completo enquanto o app estiver aberto.'
+    ? 'A exportação de análise leva o que o app ainda guarda: passando de 256 MB por execução, o começo é descartado.'
     : 'O histórico completo não está disponível nesta execução.'
 
   return (

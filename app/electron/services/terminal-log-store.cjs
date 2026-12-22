@@ -50,7 +50,12 @@ function createTerminalLogStore(options = {}) {
     Math.floor((Number.isFinite(options.maxBytes) ? options.maxBytes : DEFAULT_MAX_BYTES) / 2),
   )
   let currentBytes = 0
-  // Arquivo que encheu: `{ filePath, done }`, onde `done` termina o writer dele.
+  // Para marcar quem perdeu o começo no teto: o primeiro `sequence` de cada sessão e o menor que
+  // ainda está no disco. O resto é o que sobra dela na lista se todos os eventos saírem.
+  const knownSessions = new Map()
+  let currentFirstSequence = 1
+  let retainedFromSequence = 1
+  // Arquivo que encheu: `{ filePath, firstSequence, done }`, onde `done` termina o writer dele.
   let previous = null
   let pendingRemoval = Promise.resolve()
 
@@ -80,7 +85,11 @@ function createTerminalLogStore(options = {}) {
     if (currentBytes > 0 && currentBytes + lineBytes > segmentBytes) {
       rotate()
     }
+    if (currentBytes === 0) {
+      currentFirstSequence = record.sequence
+    }
     currentBytes += lineBytes
+    rememberSession(record)
 
     const currentWriter = getWriter()
     currentWriter.pending += 1
@@ -101,10 +110,21 @@ function createTerminalLogStore(options = {}) {
     return true
   }
 
+  function rememberSession({ sequence, capturedAt, event }) {
+    let known = knownSessions.get(event.sessionId)
+    if (!known) {
+      known = { firstSequence: sequence, session: createArchivedSession(event, capturedAt) }
+      knownSessions.set(event.sessionId, known)
+    }
+    known.session.updatedAt = capturedAt
+    known.session.status = inferSessionStatusFromTerminalEvent(event, known.session.status)
+  }
+
   function rotate() {
     const dropped = previous
     previous = {
       filePath,
+      firstSequence: currentFirstSequence,
       done: writer ? finishWriter(writer).catch(() => {}) : Promise.resolve(),
     }
     generation += 1
@@ -113,6 +133,7 @@ function createTerminalLogStore(options = {}) {
     currentBytes = 0
 
     if (dropped) {
+      retainedFromSequence = previous.firstSequence
       pendingRemoval = pendingRemoval
         .then(() => dropped.done)
         .then(() => fsPromises.rm(dropped.filePath, { force: true }))
@@ -123,6 +144,9 @@ function createTerminalLogStore(options = {}) {
   async function getSessions() {
     const currentWriter = writer
     const filePaths = previous ? [previous.filePath, filePath] : [filePath]
+    const truncated = [...knownSessions.values()]
+      .filter((known) => known.firstSequence < retainedFromSequence)
+      .map((known) => ({ ...known.session, chunks: [], historyTruncated: true }))
     await previous?.done
     if (currentWriter) {
       await flushWriter(currentWriter)
@@ -131,7 +155,7 @@ function createTerminalLogStore(options = {}) {
 
     // Em fluxo, linha a linha: o arquivo pode ter centenas de MB, e lê-lo inteiro numa string (e
     // depois o array das linhas) dobrava ou triplicava esse pico no processo principal.
-    const aggregator = createTerminalLogAggregator()
+    const aggregator = createTerminalLogAggregator(truncated)
     for (const currentFilePath of filePaths) {
       await readLogLines(currentFilePath, aggregator.addLine)
     }
@@ -156,6 +180,7 @@ function createTerminalLogStore(options = {}) {
     writer = null
     currentBytes = 0
     previous = null
+    knownSessions.clear()
 
     if (previousWriter) {
       await finishWriter(previousWriter)
@@ -310,8 +335,8 @@ function aggregateTerminalLogRecords(content) {
   return aggregator.result()
 }
 
-function createTerminalLogAggregator() {
-  const sessions = new Map()
+function createTerminalLogAggregator(initialSessions = []) {
+  const sessions = new Map(initialSessions.map((session) => [session.sessionId, session]))
 
   return {
     addLine(line) {

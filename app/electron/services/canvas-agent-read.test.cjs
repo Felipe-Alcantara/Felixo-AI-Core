@@ -119,6 +119,20 @@ test('lerElemento: terminal sem sessão registrada devolve ok:true com aviso, n�
   assert.match(resultado.message, /sem saída registrada/)
 })
 
+test('lerElemento: avisa quando o teto descartou o começo da sessão', async () => {
+  const resultado = await lerElemento({
+    id: 'terminal-1',
+    nodes: [{ id: 'terminal-1', type: 'terminal', data: {} }],
+    terminalSessions: [{ sessionId: 'terminal-1', historyTruncated: true, chunks: [] }],
+    readFile: readFileInexistente,
+    redact: semRedacao,
+    canvasFilesDir: '/x',
+  })
+
+  assert.equal(resultado.ok, true)
+  assert.match(resultado.message, /começo desta execução foi descartado/)
+})
+
 test('lerElemento: nota devolve data.text redigido', async () => {
   const nodes = [{ id: 'note-1', type: 'note', data: { text: 'segredo: xyz' } }]
   const resultado = await lerElemento({
