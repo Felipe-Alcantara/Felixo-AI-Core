@@ -666,6 +666,12 @@ contextBridge.exposeInMainWorld('felixo', {
     addMarketplace: (params) => ipcRenderer.invoke('cli-plugins:add-marketplace', params),
     removeMarketplace: (params) => ipcRenderer.invoke('cli-plugins:remove-marketplace', params),
   },
+  // Celular Android: aparelhos ligados por adb, espelhamento (scrcpy) e captura de tela.
+  androidDevice: {
+    status: () => ipcRenderer.invoke('android:status'),
+    mirror: (params) => ipcRenderer.invoke('android:mirror', params),
+    screenshot: (params) => ipcRenderer.invoke('android:screenshot', params),
+  },
   // Cadeia de contas: o main decide tudo (elegibilidade, ordem, espera,
   // proposta, ticket); a interface só lê, confirma e recusa.
   accountChain: {
