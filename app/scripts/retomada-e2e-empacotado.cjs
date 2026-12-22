@@ -5,7 +5,9 @@
  *
  * Roda no job `.github/workflows/retomada-e2e-empacotado.yml`. Semeia o canvas
  * com um cartão por desfecho, dirige o app por `felixo devtools --packaged` e
- * falha (saída 1) se algum desfecho divergir do medido no Windows em 30/09/2026.
+ * falha (saída 1) se algum desfecho divergir do esperado.
+ * Sem CLAUDE_CODE_OAUTH_TOKEN roda só os desfechos que não pedem login e lista o
+ * resto em `naoExecutados` no `cartoes.json`.
  *
  *   node scripts/retomada-e2e-empacotado.cjs --exe <app> --config-dir <pasta> --out <pasta>
  *
@@ -21,6 +23,16 @@ const { randomUUID } = require('node:crypto')
 
 const FELIXO_CLI = path.join(__dirname, '..', 'electron', 'cli', 'felixo.cjs')
 const DIA_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Sem token (vazio é o que o CI entrega sem o secret), a conversa no disco fica de
+ * fora: a CLI responde "Not logged in" e o desfecho não prova a retomada.
+ */
+function escolherModo(env) {
+  const comLogin = Boolean(env.CLAUDE_CODE_OAUTH_TOKEN)
+  const semLogin = { desfecho: 'disco', motivo: 'sem login: CLAUDE_CODE_OAUTH_TOKEN não está no ambiente' }
+  return { comLogin, naoExecutados: comLogin ? [] : [semLogin] }
+}
 
 /** Mesma regra do Claude Code para a pasta de projetos: tudo que não é letra/dígito vira "-". */
 function codificarPasta(cwd) {
@@ -75,8 +87,8 @@ function noTerminal(id, indice, { cwd, agentCwd = cwd, sessionId, provider = 'cl
   }
 }
 
-function montarCenario({ projeto, movido, ids }) {
-  return [
+function montarCenario({ projeto, movido, ids, comLogin = true }) {
+  const cartoes = [
     noTerminal('e2e-ausente', 0, { cwd: projeto, sessionId: ids.ausente }),
     noTerminal('e2e-disco', 1, { cwd: projeto, sessionId: ids.disco }),
     // A conversa nasceu em `projeto`; o bloco aponta para `movido`.
@@ -84,6 +96,7 @@ function montarCenario({ projeto, movido, ids }) {
     noTerminal('e2e-conta', 3, { cwd: projeto, sessionId: ids.conta, extra: { accountId: 'conta-removida-e2e', providerId: 'claude', accountMode: 'pinned' } }),
     noTerminal('e2e-gemini', 4, { cwd: projeto, sessionId: ids.gemini, provider: 'gemini' }),
   ]
+  return comLogin ? cartoes : cartoes.filter((cartao) => cartao.id !== 'e2e-disco')
 }
 
 function devtools(args, { tolerar = false } = {}) {
@@ -118,7 +131,7 @@ async function principal() {
   const configDir = argumento('--config-dir')
   const out = argumento('--out')
   if (!exe || !configDir || !out) throw new Error('uso: --exe <app> --config-dir <pasta> --out <pasta>')
-  if (!process.env.CLAUDE_CODE_OAUTH_TOKEN) throw new Error('CLAUDE_CODE_OAUTH_TOKEN não está no ambiente do script.')
+  const { comLogin, naoExecutados } = escolherModo(process.env)
   fs.mkdirSync(out, { recursive: true })
 
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-retomada-'))
@@ -134,16 +147,18 @@ async function principal() {
   escreverConversa({ configDir, cwd: projeto, sessionId: ids.vizinha, titulo: 'Conversa vizinha mais nova', diasAtras: 1 })
   const antes = listarConversas(configDir, projeto)
 
-  const resultado = { passos: [], cartoes: {} }
+  const resultado = { passos: [], naoExecutados, cartoes: {} }
   const registrar = (nome) => resultado.passos.push(nome)
   try {
     devtools(['launch', '--packaged', exe, '--timeout', '60000'])
-    const nos = montarCenario({ projeto, movido, ids })
+    const nos = montarCenario({ projeto, movido, ids, comLogin })
     devtools(['eval', `(async () => { const b = window.felixo.canvas; await b.clear(); for (const n of ${JSON.stringify(nos)}) { const r = await b.save(n); if (!r?.ok) throw new Error(r?.message || n.id) } setTimeout(() => location.reload(), 100); return 'ok' })()`])
     registrar('canvas semeado')
 
     // Conversa ausente: a CLI recusa o ID, a faixa aparece e a falha fica persistida.
-    await esperar('resumeFailure=expired na conversa ausente', lerNos, (l) => dadosDe(l, 'e2e-ausente')?.resumeFailure?.reason === 'expired', 120_000)
+    // Lê só a falha: se a CLI pedir login antes de conferir o ID, a mensagem de erro mostra reason=auth.
+    const falhaDoAusente = () => dadosDe(lerNos(), 'e2e-ausente')?.resumeFailure ?? null
+    await esperar('resumeFailure=expired na conversa ausente', falhaDoAusente, (f) => f?.reason === 'expired', 120_000)
     registrar('ausente: resumeFailure=expired persistida')
 
     const texto = devtools(['text'])
@@ -155,13 +170,15 @@ async function principal() {
     // Conversa no disco: retomada exata, sem falha, sem conversa nova e sem trocar o ID.
     await dormir(20_000)
     const lidos = lerNos()
-    const disco = dadosDe(lidos, 'e2e-disco')
-    if (disco.agentSession?.sessionId !== ids.disco) throw new Error('a conversa no disco trocou de ID')
-    if (disco.resumeFailure) throw new Error(`a conversa no disco registrou falha: ${JSON.stringify(disco.resumeFailure)}`)
-    if (disco.previousAgentSession) throw new Error('a conversa no disco ganhou previousAgentSession')
-    const novas = listarConversas(configDir, projeto).filter((f) => !antes.includes(f))
-    if (novas.length) throw new Error(`a retomada criou conversa nova: ${novas.join(', ')}`)
-    registrar('disco: mesmo ID, sem falha, sem conversa nova')
+    if (comLogin) {
+      const disco = dadosDe(lidos, 'e2e-disco')
+      if (disco.agentSession?.sessionId !== ids.disco) throw new Error('a conversa no disco trocou de ID')
+      if (disco.resumeFailure) throw new Error(`a conversa no disco registrou falha: ${JSON.stringify(disco.resumeFailure)}`)
+      if (disco.previousAgentSession) throw new Error('a conversa no disco ganhou previousAgentSession')
+      const novas = listarConversas(configDir, projeto).filter((f) => !antes.includes(f))
+      if (novas.length) throw new Error(`a retomada criou conversa nova: ${novas.join(', ')}`)
+      registrar('disco: mesmo ID, sem falha, sem conversa nova')
+    }
 
     // Os três cartões que a faixa bloqueia não podem ter trocado de conversa.
     for (const chave of ['movido', 'conta', 'gemini']) {
@@ -182,9 +199,10 @@ async function principal() {
   }
   console.log(`E2E da retomada: ${resultado.passos.length} desfechos conferidos`)
   for (const passo of resultado.passos) console.log(`  ok  ${passo}`)
+  for (const { desfecho, motivo } of naoExecutados) console.log(`  --  ${desfecho}: não executado (${motivo})`)
 }
 
-module.exports = { codificarPasta, configuracaoClaude, escreverConversa, listarConversas, montarCenario }
+module.exports = { codificarPasta, configuracaoClaude, escolherModo, escreverConversa, listarConversas, montarCenario }
 
 if (require.main === module) {
   principal().catch((erro) => { console.error(`FALHOU: ${erro.message}`); process.exit(1) })

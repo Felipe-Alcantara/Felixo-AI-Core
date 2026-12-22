@@ -1,10 +1,13 @@
 # E2E da retomada de conversa no app EMPACOTADO, com o Claude Code real, nos três SOs.
 #
-# Só manual (`workflow_dispatch`): cada run usa a conta do Claude cadastrada no secret
-# CLAUDE_CODE_OAUTH_TOKEN e gasta uso dela. Não publica nada: empacota com
+# Só manual (`workflow_dispatch`). Não publica nada: empacota com
 # `electron-builder --dir --publish never` (sem instalador, sem release, sem GH_TOKEN).
 #
-# Decisão de 18/11/2026: por ora não há conta de teste nem secret; este job fica sem uso. Se um dia houver,
+# Sem o secret CLAUDE_CODE_OAUTH_TOKEN roda só os desfechos que não pedem login, sem credencial nenhuma; a
+# conversa no disco fica como não executada no `cartoes.json`. Com o secret, ela também roda, na conta dele.
+# O script não envia prompt ao modelo; o consumo de um run com login ainda não foi medido.
+#
+# Decisão de 18/11/2026: por ora não há conta de teste nem secret. Se um dia houver,
 # o secret vai num environment `retomada-e2e` (revisor: Felipe, branch main), não no nível do repositório, e o
 # job passa a declarar esse environment antes de rodar (detalhes no guia abaixo).
 #
@@ -13,8 +16,8 @@
 #   2. GitHub > Settings > Secrets and variables > Actions > New repository secret:
 #      nome CLAUDE_CODE_OAUTH_TOKEN, valor o token.
 #
-# O Claude Code valida o ID de `--resume` antes de qualquer chamada ao modelo, então o desfecho
-# "conversa ausente" não gasta nada; só "conversa no disco" chega a abrir a sessão autenticada.
+# O Claude Code valida o ID de `--resume` antes do login (medido no Windows), então o desfecho
+# "conversa ausente" não precisa de conta; só "conversa no disco" abre a sessão autenticada.
 name: Retomada E2E empacotado
 
 on:
@@ -28,22 +31,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  secret:
-    name: Conferir o secret
-    runs-on: ubuntu-latest
-    steps:
-      - name: Falhar cedo sem o secret
-        env:
-          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: |
-          if [ -z "$TOKEN" ]; then
-            echo "::error title=Secret não configurado::O secret CLAUDE_CODE_OAUTH_TOKEN não está configurado. Gere com 'claude setup-token' e cadastre em Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-
   e2e:
     name: Retomada E2E ${{ matrix.os }}
-    needs: secret
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -111,6 +100,9 @@ jobs:
           CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-config
           EXE: ${{ steps.exe.outputs.exe }}
         run: |
+          if [[ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]]; then
+            echo "::notice title=Sem login::Secret CLAUDE_CODE_OAUTH_TOKEN ausente: a conversa no disco não é executada."
+          fi
           run=(node scripts/retomada-e2e-empacotado.cjs --exe "$EXE" --config-dir "$CLAUDE_CONFIG_DIR" --out "$RUNNER_TEMP/retomada-e2e")
           if [[ "$RUNNER_OS" == "Linux" ]]; then
             xvfb-run -a "${run[@]}"
