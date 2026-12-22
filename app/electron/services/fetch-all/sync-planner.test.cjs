@@ -1,4 +1,5 @@
 require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
+require('../../../scripts/test-support/git-de-teste.cjs') // git sem a configuração da máquina
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -130,7 +131,7 @@ test('executePlan faz o push do que está realmente à frente do remoto', async 
   const results = await executePlan(plan)
 
   assert.equal(results.length, 1)
-  assert.equal(results[0].ok, true)
+  assert.equal(results[0].ok, true, results[0].message)
   assert.equal(results[0].action, 'push')
   assert.equal(git(local, 'rev-parse', 'HEAD'), git(local, 'rev-parse', 'origin/main'))
 })
@@ -149,6 +150,7 @@ test('executeAutoCommits commita e envia o repositório sujo ao remoto', async (
       ['commit', true],
       ['push', true],
     ],
+    results.map((result) => result.message).join(' | '),
   )
   assert.equal(git(local, 'status', '--porcelain').trim(), '')
 })
