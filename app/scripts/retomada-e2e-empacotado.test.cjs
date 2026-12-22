@@ -36,4 +36,7 @@ test('montarCenario cria os cinco cartões; o movido nasceu em outra pasta', () 
   assert.equal(movido.data.cwd, '/m')
   assert.equal(movido.data.agentSession.cwd, '/p')
   assert.equal(nos.find((n) => n.id === 'e2e-gemini').data.agentSession.provider, 'gemini')
+  // Conta removida: a conversa nasceu nela, senão o bloco para em "outra conta" sem tentar abrir.
+  const conta = nos.find((n) => n.id === 'e2e-conta')
+  assert.equal(conta.data.agentSession.accountId, conta.data.accountId)
 })

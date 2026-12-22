@@ -67,7 +67,8 @@ function noTerminal(id, indice, { cwd, agentCwd = cwd, sessionId, provider = 'cl
       command: provider,
       cwd,
       label: id,
-      agentSession: { version: 1, provider, sessionId, cwd: agentCwd, capturedAt: Date.now() - 3 * DIA_MS },
+      // A conversa nasceu na conta do bloco: sem isso o app para em "outra conta" e nunca confere se ela existe.
+      agentSession: { version: 1, provider, sessionId, cwd: agentCwd, capturedAt: Date.now() - 3 * DIA_MS, accountId: extra.accountId },
       sessionStartedAt: Date.now() - 3 * DIA_MS,
       ...extra,
     },
@@ -146,7 +147,7 @@ async function principal() {
     registrar('ausente: resumeFailure=expired persistida')
 
     const texto = devtools(['text'])
-    for (const frase of ['A CLI não encontrou a conversa', 'A conversa nasceu em outra pasta', 'Retomada automática indisponível no Gemini', 'A conta selecionada não existe mais']) {
+    for (const frase of ['A CLI não encontrou a conversa', 'A conversa nasceu em outra pasta', 'Retomada pelo ID indisponível nesta versão do Gemini CLI', 'A conta selecionada não existe mais']) {
       if (!texto.includes(frase)) throw new Error(`faixa ausente na tela: "${frase}"`)
     }
     registrar('faixas: ausente, projeto movido, Gemini e conta removida')
