@@ -1257,6 +1257,23 @@ para sempre.
   não muda. O desinstalador novo só olha a própria pasta.
 - **`customUnInstallCheck`/`customUnInstallCheckCurrentUser`.** São iguais ao
   padrão, com `/SD IDOK` no `MessageBox`: em `/S`, a falha vira código de saída 2.
+- **`customInstall` (saída de %TEMP%).** Um release smoke antigo instalava com
+  `/S /D=%TEMP%\felixo-release-smoke-*`, e o atualizador reinstala sempre em
+  `InstallLocation`: a pasta errada se mantinha a cada versão. No fim da seção,
+  com a pasta antiga já atualizada e registrada, o instalador copia o app para a
+  pasta padrão do mesmo tipo de instalação (`Arquivos de Programas` ou
+  `%LOCALAPPDATA%\Programs`) e troca registro, atalhos e associações. Só vale se
+  a instalação anterior já era aquela pasta e ela fica em `$TEMP` ou em
+  `\AppData\Local\Temp\` (elevado por outra conta, `$TEMP` é de quem elevou). Se
+  a cópia falhar, a antiga segue registrada e a próxima atualização tenta de novo.
+- **A outra metade, no app (`electron/core/mudanca-de-pasta.cjs`).** O instalador
+  não apaga a pasta antiga: deixa `instalacao-nova.txt` nela e
+  `instalacao-anterior.txt` na nova. Quem abre a antiga é levado para a nova. A
+  nova, com a janela carregada, corrige o "iniciar com o Windows" e os ícones
+  fixados da pessoa e só então apaga a antiga, começando pelo exe, que o Windows
+  não deixa apagar enquanto roda. O resto que guarda o caminho do app se refaz na
+  abertura: `bin\felixo.cmd`, os atalhos `node`/`npm` das CLIs e o comando dos
+  MCPs npm do catálogo.
 - **Armadilhas do build.** O electron-builder compila com `-WX`. Definir
   `customCheckAppRunning` desliga o `!include "getProcessInfo.nsh"` e o `Var pid`
   dos templates (o arquivo os repõe). Inserir a checagem padrão duas vezes na
@@ -1269,7 +1286,8 @@ para sempre.
   em 38 s e 43 s (run 37625032022). O `release.yml` roda I e L com `-Verificar`
   no Windows, depois do smoke do canvas no pacote. O workflow manual
   `reproduzir-nsis-app-aberto.yml` constrói o instalador de um commit e roda os
-  mesmos cenários.
+  mesmos cenários, mais a saída de %TEMP% (M a S) por cima da v0.1.689, com um
+  controle negativo.
 - **Fora do escopo, documentado.** Um usuário sem admin rodando `/S` sobre uma
   instalação para todos para no pedido de elevação do Windows (UAC). Isso é do
   sistema; o guia do usuário orienta a rodar elevado ou instalar por usuário.

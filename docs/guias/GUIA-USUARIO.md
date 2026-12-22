@@ -69,6 +69,10 @@ Para instalar ou atualizar sem janelas, rode o instalador com `/S` (e, se quiser
 
 Instalação "para todos os usuários" pede administrador. Um usuário sem admin rodando `/S` numa máquina com instalação para todos fica parado no pedido de elevação do Windows (UAC). Em script, rode o instalador elevado ou use a instalação por usuário, que é o padrão do Felixo.
 
+#### Felixo instalado na pasta temporária
+
+O Windows apaga a pasta temporária (`%TEMP%`) de tempos em tempos. Se o seu Felixo foi instalado lá, a próxima atualização o muda sozinha para a pasta padrão, com os atalhos, o "iniciar com o sistema" e os seus dados no lugar. A cópia antiga só é apagada depois que a nova abre. Quem escolheu outra pasta continua nela.
+
 ### macOS
 
 **Requisito: macOS 13 (Ventura) ou mais novo.** O app usa o Electron 45, que não roda no macOS 12 (Monterey) nem em anteriores; nesses sistemas o macOS recusa abrir o app e mostra que a versão é antiga demais.
