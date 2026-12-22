@@ -107,6 +107,12 @@ contextBridge.exposeInMainWorld('felixo', {
       executionId: request?.executionId,
     }),
     executions: (request) => ipcRenderer.invoke('n8n:executions', { workflowId: request?.workflowId }),
+    watchFailures: (ligado) => ipcRenderer.invoke('n8n:watch-failures', ligado === true),
+    onFailures: (callback) => {
+      const handler = (_event, falhas) => callback(falhas)
+      ipcRenderer.on('n8n:failures', handler)
+      return () => ipcRenderer.removeListener('n8n:failures', handler)
+    },
     retryExecution: (request) => ipcRenderer.invoke('n8n:execution-retry', { id: request?.id, confirmed: request?.confirmed === true }),
     stopExecution: (request) => ipcRenderer.invoke('n8n:execution-stop', { id: request?.id, confirmed: request?.confirmed === true }),
     setApiKey: (key) => ipcRenderer.invoke('n8n:set-api-key', String(key ?? '')),

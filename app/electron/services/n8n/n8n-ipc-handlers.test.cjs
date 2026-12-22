@@ -71,6 +71,18 @@ test('um perfil que a pessoa já chamou de "n8n" é reaproveitado', async () => 
   assert.equal(enviados[0][1].profileId, 'meu-n8n-1234')
 })
 
+test('a checagem ligada pela tela manda as falhas à janela', async () => {
+  const ipcMain = ipcFalso()
+  const { janela, enviados } = janelaFalsa()
+  const executions = { falhas: async () => [{ id: '1' }] }
+  registerN8nIpcHandlers({ keys: chaveFalsa(), ipcMain, getMainWindow: () => janela, profiles: perfisFalsos(), service: {}, executions })
+
+  assert.deepEqual(await ipcMain.chamar('n8n:watch-failures', true), { ok: true })
+  await new Promise(setImmediate)
+  await ipcMain.chamar('n8n:watch-failures', false) // sem isto o temporizador segura o processo do teste
+  assert.deepEqual(enviados, [['n8n:failures', [{ id: '1' }]]])
+})
+
 test('uma ação de cada vez: um segundo clique durante a instalação é recusado', async () => {
   const ipcMain = ipcFalso()
   let liberar

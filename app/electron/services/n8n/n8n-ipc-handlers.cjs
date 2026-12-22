@@ -18,7 +18,7 @@ const { createN8nService } = require('./n8n-service.cjs')
 const { createN8nPull } = require('./n8n-pull.cjs')
 const { createN8nApiClient } = require('./n8n-api-client.cjs')
 const { createN8nKeyStore } = require('./n8n-key-store.cjs')
-const { createN8nExecutionsService } = require('./n8n-executions-service.cjs')
+const { createN8nExecutionsService, createN8nFailureWatch } = require('./n8n-executions-service.cjs')
 const { createN8nMcp } = require('./n8n-mcp.cjs')
 const { instalarSkillsDoN8n, removerSkillsDoN8n, N8N_SKILLS_PASTA } = require('./n8n-skills.cjs')
 
@@ -26,6 +26,8 @@ const { instalarSkillsDoN8n, removerSkillsDoN8n, N8N_SKILLS_PASTA } = require('.
 const N8N_PROFILE_ID = 'n8n'
 /** Main → tela: `{ baixadoMb, totalMb }` durante o download das imagens; `null` quando acaba. */
 const N8N_PROGRESS_CHANNEL = 'n8n:progress'
+/** Main → tela: as falhas recentes, enquanto há um bloco de execuções no canvas. */
+const N8N_FAILURES_CHANNEL = 'n8n:failures'
 const HEALTH_TIMEOUT_MS = 5000
 
 /** `<userData>/addons/n8n/config.json`: modo (`nenhum`, `local`, `remoto`) e a URL da instância por URL. Sem segredos. */
@@ -186,6 +188,15 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
       return { ok: false, message: `Falha inesperada no n8n: ${String(error?.message ?? error).slice(0, 200)}` }
     }
   }
+  const vigia = createN8nFailureWatch({
+    // Sem janela (app no Dock do macOS) não há quem avisar.
+    consultar: async () => (getMainWindow?.()?.isDestroyed() === false ? execucoes.falhas() : null),
+    avisar: (falhas) => getMainWindow?.()?.webContents.send(N8N_FAILURES_CHANNEL, falhas),
+  })
+  ipcMain.handle('n8n:watch-failures', protegido((ligado) => {
+    vigia.ligar(ligado === true)
+    return { ok: true }
+  }))
   ipcMain.handle('n8n:executions', protegido((request) => execucoes.listar({ workflowId: request?.workflowId })))
   ipcMain.handle('n8n:execution-retry', protegido((request) => execucoes.repetir(request)))
   ipcMain.handle('n8n:execution-stop', protegido((request) => execucoes.parar(request)))

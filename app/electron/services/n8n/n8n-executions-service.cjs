@@ -7,6 +7,8 @@
  *
  * Com a instância no ar, a lista vai direto na API (sem `docker` a cada consulta). Quando a API não
  * responde e o estado confirma que o n8n está fora, só o estado é consultado até ele voltar.
+ *
+ * Com o bloco fora da tela, `createN8nFailureWatch` consulta só as falhas, de tempos em tempos.
  */
 
 const { resumirErro } = require('./n8n-api-client.cjs')
@@ -16,6 +18,8 @@ const ID_VALIDO = /^[A-Za-z0-9_-]{1,64}$/
 const FALHAS = new Set(['error', 'crashed'])
 const EM_CURSO = new Set(['running', 'waiting', 'new'])
 const CACHE_DE_ERROS = 200
+const INTERVALO_AVISO_MS = 5 * 60_000
+const RECUO_AVISO_MS = 15 * 60_000
 
 /**
  * @param {object} deps
@@ -25,6 +29,7 @@ const CACHE_DE_ERROS = 200
  */
 function createN8nExecutionsService({ n8n, client, chaves }) {
   const erros = new Map()
+  const nomesDeWorkflow = new Map()
   let fora = false
 
   async function estadoFora() {
@@ -96,6 +101,39 @@ function createN8nExecutionsService({ n8n, client, chaves }) {
     }
   }
 
+  /**
+   * Só as falhas recentes, sem os dados das execuções: é o que o aviso usa com o bloco fora da tela.
+   * `null` sem chave (nenhuma requisição); n8n fora ou chave recusada lançam.
+   */
+  async function falhas() {
+    const base = n8n.editorUrl()
+    const chave = chaves.ler(base)
+    if (!chave) return null
+    const [comErro, travadas] = await Promise.all([
+      client.listarExecucoes(base, chave, { limite: LIMITE, status: 'error' }),
+      // O filtro `error` do n8n não traz as que travaram; um n8n antigo pode recusar `crashed`.
+      client.listarExecucoes(base, chave, { limite: LIMITE, status: 'crashed' }).catch(() => []),
+    ])
+    const itens = [...comErro, ...travadas]
+    const nomeDe = (item) => nomesDeWorkflow.get(`${base} ${item.workflowId}`)
+    // A lista de workflows só é relida quando aparece um que ainda não tem nome.
+    if (itens.some((item) => !nomeDe(item))) {
+      for (const w of await client.listarWorkflows(base, chave)) nomesDeWorkflow.set(`${base} ${w.id}`, w.name)
+      for (const item of itens) {
+        if (!nomeDe(item)) nomesDeWorkflow.set(`${base} ${item.workflowId}`, `Workflow ${item.workflowId}`)
+      }
+    }
+    return itens
+      .map((item) => ({
+        id: String(item.id),
+        workflowId: String(item.workflowId),
+        workflowName: nomeDe(item),
+        status: String(item.status ?? 'error'),
+        startedAt: item.startedAt ?? null,
+      }))
+      .sort((a, b) => String(b.startedAt ?? '').localeCompare(String(a.startedAt ?? '')))
+  }
+
   function acao(metodo, feito) {
     return async (request) => {
       if (request?.confirmed !== true) return { ok: false, needsConfirmation: true, message: 'Confirme a ação.' }
@@ -127,7 +165,40 @@ function createN8nExecutionsService({ n8n, client, chaves }) {
     return salvo.ok ? { ok: true, message: 'Chave salva.' } : salvo
   }
 
-  return { listar, repetir: acao('repetir', 'Execução repetida.'), parar: acao('parar', 'Pedido de parada enviado.'), salvarChave }
+  return { listar, falhas, repetir: acao('repetir', 'Execução repetida.'), parar: acao('parar', 'Pedido de parada enviado.'), salvarChave }
 }
 
-module.exports = { createN8nExecutionsService }
+/**
+ * Checagem periódica das falhas. `ligar(true)` consulta na hora e recomeça o intervalo; enquanto a
+ * consulta falha (n8n fora, chave recusada), o intervalo dobra até o teto.
+ *
+ * @param {object} deps
+ * @param {() => Promise<object[] | null>} deps.consultar - `null` = nada a consultar.
+ * @param {(falhas: object[]) => void} deps.avisar
+ */
+function createN8nFailureWatch({ consultar, avisar }) {
+  let timer
+  let vez = 0
+
+  async function rodada(minha, espera) {
+    let proxima = INTERVALO_AVISO_MS
+    try {
+      const falhas = await consultar()
+      if (falhas && minha === vez) avisar(falhas)
+    } catch {
+      proxima = Math.min(espera * 2, RECUO_AVISO_MS)
+    }
+    // Desligado ou religado durante a consulta: esta corrente termina aqui.
+    if (minha === vez) timer = setTimeout(rodada, proxima, minha, proxima)
+  }
+
+  return {
+    ligar(ligado) {
+      vez += 1
+      clearTimeout(timer)
+      if (ligado) void rodada(vez, INTERVALO_AVISO_MS)
+    },
+  }
+}
+
+module.exports = { createN8nExecutionsService, createN8nFailureWatch }

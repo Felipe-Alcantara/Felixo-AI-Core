@@ -32,6 +32,9 @@ export type N8nExecution = {
   erro: string | null
 }
 
+/** Uma falha como o aviso recebe: sem duração nem erro, que o bloco mostra. */
+export type N8nFailure = Pick<N8nExecution, 'id' | 'workflowId' | 'workflowName' | 'status' | 'startedAt'>
+
 export type N8nExecutionsResult = {
   ok: boolean
   message?: string

@@ -9,7 +9,7 @@ const path = require('node:path')
 
 const { createN8nApiClient, resumirErro } = require('./n8n-api-client.cjs')
 const { createN8nKeyStore } = require('./n8n-key-store.cjs')
-const { createN8nExecutionsService } = require('./n8n-executions-service.cjs')
+const { createN8nExecutionsService, createN8nFailureWatch } = require('./n8n-executions-service.cjs')
 
 const URL_LOCAL = 'http://127.0.0.1:5678'
 
@@ -132,6 +132,75 @@ test('n8n fora do ar: informa o estado e para de consultar até voltar', async (
   noAr = true
   n8n.estadoAtual.estado = 'rodando'
   assert.equal((await servico.listar()).execucoes.length, 2)
+})
+
+test('falhas do aviso: só error e crashed, sem os dados, e os workflows são lidos uma vez', async () => {
+  const porStatus = {
+    error: [{ id: '1', workflowId: 'w1', status: 'error', startedAt: '2026-12-12T09:00:00.000Z' }],
+    crashed: [{ id: '2', workflowId: 'w9', status: 'crashed', startedAt: '2026-12-12T10:00:00.000Z' }],
+  }
+  const falso = n8nFalso({
+    '/executions?': (caminho) => resposta(200, { data: porStatus[new URLSearchParams(caminho.split('?')[1]).get('status')] }),
+    '/workflows?': { data: [{ id: 'w1', name: 'Relatório do dia' }] },
+  })
+  const servico = createN8nExecutionsService({ n8n: servicoN8n(), client: createN8nApiClient({ fetchImpl: falso.fetchImpl }), chaves: chavesEmMemoria({ url: URL_LOCAL, chave: 'k' }) })
+
+  assert.deepEqual(await servico.falhas(), [
+    { id: '2', workflowId: 'w9', workflowName: 'Workflow w9', status: 'crashed', startedAt: '2026-12-12T10:00:00.000Z' },
+    { id: '1', workflowId: 'w1', workflowName: 'Relatório do dia', status: 'error', startedAt: '2026-12-12T09:00:00.000Z' },
+  ])
+  await servico.falhas()
+  assert.equal(falso.pedidos.filter((p) => p.url.includes('/workflows?')).length, 1)
+  assert.equal(falso.pedidos.filter((p) => p.url.includes('includeData')).length, 0)
+})
+
+test('checagem das falhas: sem chave não pede nada; a cada 5 minutos; n8n fora recua até 15', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const passar = async (minutos) => {
+    for (let i = 0; i < minutos; i += 1) {
+      t.mock.timers.tick(60_000)
+      await new Promise(setImmediate)
+    }
+  }
+
+  const falso = n8nFalso(ROTAS)
+  const semChave = createN8nExecutionsService({ n8n: servicoN8n(), client: createN8nApiClient({ fetchImpl: falso.fetchImpl }), chaves: chavesEmMemoria() })
+  const avisos = []
+  const calado = createN8nFailureWatch({ consultar: semChave.falhas, avisar: (f) => avisos.push(f) })
+  calado.ligar(true)
+  await passar(20)
+  calado.ligar(false)
+  assert.equal(falso.pedidos.length, 0)
+  assert.equal(avisos.length, 0)
+
+  let consultas = 0
+  let noAr = false
+  const vigia = createN8nFailureWatch({
+    consultar: async () => {
+      consultas += 1
+      if (!noAr) throw new Error('n8n fora')
+      return []
+    },
+    avisar: (f) => avisos.push(f),
+  })
+  vigia.ligar(true)
+  await new Promise(setImmediate) // a primeira consulta falha e agenda a próxima antes do relógio andar
+  await passar(9)
+  assert.equal(consultas, 1)
+  await passar(1) // 10 min
+  assert.equal(consultas, 2)
+  await passar(14)
+  assert.equal(consultas, 2)
+  await passar(1) // 25 min: o recuo para em 15
+  assert.equal(consultas, 3)
+  noAr = true
+  await passar(15) // 40 min
+  assert.deepEqual([consultas, avisos.length], [4, 1])
+  await passar(5) // voltou: de novo a cada 5 min
+  assert.deepEqual([consultas, avisos.length], [5, 2])
+  vigia.ligar(false)
+  await passar(60)
+  assert.equal(consultas, 5)
 })
 
 test('chave recusada vira mensagem fixa', async () => {

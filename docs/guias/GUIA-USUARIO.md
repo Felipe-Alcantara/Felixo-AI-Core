@@ -1058,10 +1058,22 @@ e, nas que falharam, a primeira linha do erro (sem senhas, tokens nem e-mails).
    e **Parar** pedem confirmação. Uma falha nova deixa o bloco com borda vermelha
    até você clicar em **Marcar como vista**.
 
-O bloco só consulta enquanto está na tela e o app está em primeiro plano. Com o
-n8n desligado, ele diz isso e oferece **Ligar**. A chave dá acesso total à sua
-instância (o n8n só limita o alcance no plano Enterprise): o app a usa para ler,
-repetir e parar.
+O bloco só consulta enquanto está na tela e o app está em primeiro plano.
+
+**Aviso de falha.** Com o bloco no canvas e a chave salva, o app também procura
+falhas a cada 5 minutos, mesmo com o bloco fora da tela. Uma falha nova aparece no
+sino **Notificações**, com **Ver execuções** e **Marcar como vistas** (marcar no
+sino ou no bloco vale para os dois); com um workflow escolhido no filtro, só as
+dele. Se **Avisar pelo sistema com o app fora de foco** e a categoria **Falhou**
+estiverem ligados, sai também a notificação do sistema. Com o app fechado nada é
+checado: ao abrir, o que falhou nesse meio tempo entra no sino. O mesmo vale para
+a tela de Chat: a checagem volta junto com o canvas. Sem chave não há consulta;
+com o n8n fora do ar, o intervalo sobe até 15 minutos. Para não receber avisos,
+remova o bloco.
+
+Com o n8n desligado, o bloco diz isso e oferece **Ligar**. A chave dá acesso
+total à sua instância (o n8n só limita o alcance no plano Enterprise): o app a usa
+para ler, repetir e parar.
 
 #### Agentes do canvas usando o n8n
 

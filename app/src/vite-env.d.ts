@@ -2,7 +2,7 @@
 
 import type { AgentDailySummaryData } from './features/canvas/services/agent-daily-summary'
 import type { AgentSchedule, AgentScheduleNotice } from './features/canvas/services/agent-schedule'
-import type { N8nActionResult, N8nExecutionsResult, N8nProgress, N8nStatus } from './features/settings/topicos/n8n-types'
+import type { N8nActionResult, N8nExecutionsResult, N8nFailure, N8nProgress, N8nStatus } from './features/settings/topicos/n8n-types'
 import type {
   AutomationDefinition,
   GitCommit,
@@ -533,6 +533,9 @@ declare global {
         disconnect: () => Promise<N8nActionResult>
         openEditor: (request?: { workflowId?: string; executionId?: string }) => Promise<N8nActionResult>
         executions: (request?: { workflowId?: string }) => Promise<N8nExecutionsResult>
+        /** Liga a checagem periódica das falhas no main; `true` de novo consulta na hora. */
+        watchFailures: (ligado: boolean) => Promise<{ ok: boolean }>
+        onFailures: (callback: (falhas: N8nFailure[]) => void) => () => void
         retryExecution: (request: { id: string; confirmed: boolean }) => Promise<N8nActionResult>
         stopExecution: (request: { id: string; confirmed: boolean }) => Promise<N8nActionResult>
         setApiKey: (key: string) => Promise<N8nActionResult>

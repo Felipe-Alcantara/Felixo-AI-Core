@@ -9,7 +9,7 @@ export const notificationsTool: InventoryElement = {
   layer: 'panel',
   owner: 'src/features/canvas/components/NotificationsPanel.tsx',
   states: {
-    normal: 'Painel aberto pelo sino do trilho (activeTool === "notifications"), dentro do CanvasPanel, no filtro "Não lidas": agentes que pediram atenção, do mais novo para o mais antigo. Só entram notificações de blocos de terminal que ainda existem no canvas.',
+    normal: 'Painel aberto pelo sino do trilho (activeTool === "notifications"), dentro do CanvasPanel, no filtro "Não lidas": agentes que pediram atenção, do mais novo para o mais antigo. Só entram notificações de blocos de terminal que ainda existem no canvas. Falhas novas do n8n (com o bloco "Execuções do n8n" no canvas) viram um item fixo no topo.',
     loading: 'Atualização baixando: item fixo no topo com barra de progresso (presentation.progress !== null e !presentation.canInstall).',
     empty: 'Nada a mostrar e sem atualização nem proposta: "Nenhum agente aguardando ação." (Não lidas), "Nenhuma notificação encontrada." (com busca) ou "Nenhuma notificação nos últimos 7 dias." (Histórico).',
     pending: 'Proposta de troca de conta pendente (chainItems): item fixo "A cadeia tem uma proposta de troca" com [Ver opções]; nada troca sem o clique.',
@@ -97,6 +97,18 @@ export const notificationsTool: InventoryElement = {
       failure: 'O desfecho (aceitar, recusar, proposta já vencida) é do diálogo; sem onViewChainOptions o botão não é renderizado.',
     },
     {
+      locator: 'Ver execuções',
+      kind: 'button',
+      effect: 'Item das falhas do n8n: centraliza o bloco "Execuções do n8n" e fecha o painel.',
+      failure: 'Sem falha própria; o item só existe com o bloco no canvas.',
+    },
+    {
+      locator: 'Marcar como vistas',
+      kind: 'button',
+      effect: 'Grava falhasVistasAte no bloco do n8n (a mesma marca do "Marcar como vistas" do bloco): o item some e sai do badge.',
+      failure: 'Sem falha própria.',
+    },
+    {
       locator: 'aria-pressed={active}',
       kind: 'button',
       effect: 'FilterTab (as duas abas "Não lidas" e "Histórico"): troca o filtro (setFilter) e marca a aba ativa com aria-pressed; o número entre parênteses vem do histórico.',
@@ -108,7 +120,7 @@ export const notificationsTool: InventoryElement = {
     'localStorage felixo:notification-preferences (volume, com 0 = mudo, último volume e aviso do sistema)',
     'nenhuma para filtro, busca e "Depois" da atualização (estado de React)',
   ],
-  ipc: ['updates:install', 'desktop-attention:notify', 'desktop-attention:set-unread', 'desktop-attention:open'],
+  ipc: ['updates:install', 'desktop-attention:notify', 'desktop-attention:set-unread', 'desktop-attention:open', 'n8n:watch-failures', 'n8n:failures'],
   dependsOn: [
     'CanvasPanel',
     'desktop-attention (planDesktopAttention)',
@@ -119,8 +131,10 @@ export const notificationsTool: InventoryElement = {
     'notification-history-storage',
     'notification-preferences',
     'notification-category',
+    'useN8nFailureNotices',
   ],
   tests: [
+    { file: 'src/features/canvas/hooks/useN8nFailureNotices.test.tsx' },
     { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarPainelDeNotificacoes' },
     { file: 'src/features/shared/ipc/ipc-failures-2.test.ts' },
     { file: 'scripts/canvas-smoke.cjs', check: 'checarInteracoes' },

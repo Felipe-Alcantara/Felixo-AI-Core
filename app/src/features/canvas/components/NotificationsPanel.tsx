@@ -14,6 +14,7 @@ import {
 import { useState } from 'react'
 import type { Node } from '@xyflow/react'
 import { openSettings } from '../../settings/settings-events'
+import type { N8nFailure } from '../../settings/topicos/n8n-types'
 import { formatRelativeTime } from './notification-time'
 import type { SessionSnapshot } from '../terminal/terminal-session-store'
 import type { CanvasNotification } from '../terminal/canvas-notifications'
@@ -34,12 +35,20 @@ export type UpdateNotificationItem = {
   onDismiss: () => void
 }
 
+/** Falhas do n8n ainda não vistas, da mais nova para a mais antiga. */
+export type N8nNotificationItem = {
+  blocoId: string
+  falhas: readonly N8nFailure[]
+  onMarcarVistas: () => void
+}
+
 type NotificationsPanelProps = {
   nodes: Node<CanvasNodeData>[]
   notifications: CanvasNotification[]
   updateItem: UpdateNotificationItem | null
   /** Propostas de troca de conta pendentes, agrupadas por conta e detecção. */
   chainItems?: readonly PendingProposalGroup[]
+  n8nItem?: N8nNotificationItem | null
   /** Abre o diálogo "Trocar de conta?"; só por clique, nunca sozinho. */
   onViewChainOptions?: (proposalId: string, trigger: HTMLElement | null) => void
   /** 0 = mudo. */
@@ -70,6 +79,7 @@ export function NotificationsPanel({
   notifications,
   updateItem,
   chainItems = [],
+  n8nItem = null,
   onViewChainOptions,
   volume,
   onFocusNode,
@@ -187,6 +197,16 @@ export function NotificationsPanel({
         )}
       </div>
 
+      {n8nItem && (
+        <N8nFailuresRow
+          item={n8nItem}
+          onView={() => {
+            onFocusNode(n8nItem.blocoId)
+            onClose()
+          }}
+        />
+      )}
+
       {chainItems.map((group) => (
         <ChainProposalRow key={group.key} group={group} onView={onViewChainOptions} />
       ))}
@@ -195,7 +215,7 @@ export function NotificationsPanel({
         <UpdateNotificationRow item={updateItem} />
       )}
 
-      {visibleItems.length === 0 && !showUpdateItem && chainItems.length === 0 ? (
+      {visibleItems.length === 0 && !showUpdateItem && !n8nItem && chainItems.length === 0 ? (
         <div className="flex items-center gap-2 px-1 py-5 text-xs text-zinc-500">
           <CheckCircle2 size={15} className="text-(--f-core-white-soft)" />
           {filter === 'unread'
@@ -338,6 +358,49 @@ function UpdateNotificationRow({ item }: { item: UpdateNotificationItem }) {
         >
           <X size={13} />
         </button>
+      </div>
+    </div>
+  )
+}
+
+/** Item fixo das falhas do n8n: some ao marcar como vistas, aqui ou no bloco. */
+function N8nFailuresRow({ item, onView }: { item: N8nNotificationItem; onView: () => void }) {
+  const [ultima] = item.falhas
+  const quantas = item.falhas.length
+  return (
+    <div
+      role="status"
+      className="rounded-md border border-[color-mix(in_srgb,var(--color-error)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-error)_12%,transparent)] px-2.5 py-2"
+    >
+      <div className="flex items-start gap-2">
+        <AlertCircle size={15} className="mt-0.5 shrink-0 text-theme-error" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-baseline gap-2">
+            <span className="min-w-0 flex-1 text-sm text-zinc-100">
+              n8n: {quantas} {quantas === 1 ? 'falha nova' : 'falhas novas'}
+            </span>
+            <span className="shrink-0 text-[10px] text-zinc-500">
+              {formatRelativeTime(Date.parse(ultima.startedAt ?? ''))}
+            </span>
+          </p>
+          <p className="mt-0.5 truncate text-xs text-zinc-400">{ultima.workflowName}</p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={onView}
+              className="felixo-btn rounded-md bg-white/90 px-2.5 py-1 text-xs font-medium text-slate-950 hover:bg-(--f-core-active)"
+            >
+              Ver execuções
+            </button>
+            <button
+              type="button"
+              onClick={item.onMarcarVistas}
+              className="felixo-btn rounded-md px-2.5 py-1 text-xs text-slate-300 hover:bg-white/10"
+            >
+              Marcar como vistas
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   )

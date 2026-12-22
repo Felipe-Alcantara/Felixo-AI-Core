@@ -3,7 +3,7 @@
 // services/node-geometry.ts, as regras de ligação arquivo↔terminal em
 // services/file-terminal-links.ts, e a UI de toolbar/painéis em
 // CanvasToolbar.tsx e CanvasToolPanels.tsx.
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import {
   ReactFlow,
   Background,
@@ -251,6 +251,7 @@ import { OnboardingMount } from '../../onboarding/OnboardingMount'
 import { WATCHES_CANVAS_NODE_TYPES, nodeTypesKeyOf } from '../../onboarding/onboarding-canvas-triggers'
 import { countArrangeableNodes } from '../services/canvas-matrix-layout'
 import { useCanvasNotifications } from '../hooks/useCanvasNotifications'
+import { useN8nFailureNotices } from '../hooks/useN8nFailureNotices'
 import { useCanvasPrompts } from '../hooks/useCanvasPrompts'
 import { useImageNodeActions } from '../hooks/useImageNodeActions'
 import { useMatrixArrange } from '../hooks/useMatrixArrange'
@@ -877,11 +878,6 @@ function CanvasInner({
   useEffect(() => {
     void window.felixo?.desktopAttention?.setUnread(systemAttentionEnabled ? unreadAgentCount : 0)
   }, [systemAttentionEnabled, unreadAgentCount])
-  // Clique na notificação do sistema: o main traz a janela e o agente abre aqui.
-  useEffect(
-    () => window.felixo?.desktopAttention?.onOpen(({ nodeId }) => openTerminal(nodeId)),
-    [openTerminal],
-  )
   // Rótulo de cada agente no minimapa, por id: antes era um `nodes.find` por
   // bloco desenhado (O(N²), 2 ms por quadro com 1.000 blocos).
   const miniMapLabels = useMemo(
@@ -1531,6 +1527,16 @@ function CanvasInner({
     },
     [centerNodeInSafeArea, nodes, setNodes],
   )
+
+  // Falhas do n8n com o bloco fora da tela: item no sino e aviso do sistema.
+  const blocoN8n = structuralNodes.find((node) => node.type === 'n8nExecutions')
+  const falhasDoN8n = useN8nFailureNotices(blocoN8n, updateNodeData, systemNotifications)
+  // Clique na notificação do sistema: o main traz a janela; o agente abre aqui, o n8n leva ao bloco.
+  const abrirDaNotificacao = useEffectEvent((nodeId: string) => {
+    if (nodeId === blocoN8n?.id) focusNode(nodeId)
+    else openTerminal(nodeId)
+  })
+  useEffect(() => window.felixo?.desktopAttention?.onOpen(({ nodeId }) => abrirDaNotificacao(nodeId)), [])
 
   // Elementos → seleciona. A vista só vai até o bloco com "Centralizar ao
   // clicar" ligado; sem ele, o clique não desfaz a vista que a pessoa organizou.
@@ -3098,7 +3104,7 @@ function CanvasInner({
         sidebarCollapsed={sidebarCollapsed}
         onSidebarCollapsedChange={onSidebarCollapsedChange}
         sidebarResize={sidebarResize}
-        notificationCount={notificationCount}
+        notificationCount={notificationCount + (falhasDoN8n.novas.length ? 1 : 0)}
         updatePresentation={updates.presentation}
         onInstallUpdate={updates.install}
         onCheckUpdate={updates.check}
@@ -3173,6 +3179,11 @@ function CanvasInner({
                 notifications={notificationHistory}
                 updateItem={updateNotificationItem}
                 chainItems={accountContinuation.pendingGroups}
+                n8nItem={
+                  falhasDoN8n.blocoId && falhasDoN8n.novas.length
+                    ? { blocoId: falhasDoN8n.blocoId, falhas: falhasDoN8n.novas, onMarcarVistas: falhasDoN8n.marcarVistas }
+                    : null
+                }
                 onViewChainOptions={accountContinuation.openProposal}
                 volume={notificationVolume}
                 onToggleMuted={toggleNotificationMuted}
