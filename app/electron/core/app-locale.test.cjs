@@ -1,7 +1,7 @@
 'use strict'
 const test = require('node:test')
 const assert = require('node:assert')
-const { appText, registerAppLocaleIpc, setAppLocale } = require('./app-locale.cjs')
+const { appText, onAppLocaleChange, registerAppLocaleIpc, setAppLocale } = require('./app-locale.cjs')
 
 test('o idioma vem do que está gravado, muda pelo IPC e ignora valor desconhecido', (t) => {
   t.after(() => setAppLocale('pt-BR'))
@@ -17,4 +17,14 @@ test('o idioma vem do que está gravado, muda pelo IPC e ignora valor desconheci
   receber({}, 'pt-BR')
   assert.strictEqual(appText('Sim', 'Yes'), 'Sim')
   assert.strictEqual(gravado.get('app.locale'), 'pt-BR')
+})
+
+test('quem monta texto uma vez é avisado só quando o idioma muda', (t) => {
+  t.after(() => setAppLocale('pt-BR'))
+  let avisos = 0
+  t.after(onAppLocaleChange(() => { avisos += 1 }))
+  setAppLocale('pt-BR')
+  setAppLocale('en')
+  setAppLocale('en')
+  assert.strictEqual(avisos, 1)
 })

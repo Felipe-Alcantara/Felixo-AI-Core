@@ -20,6 +20,7 @@
  * parâmetro, e o teste usa um app e uma bandeja falsos.
  */
 
+const { appText } = require('../core/app-locale.cjs')
 /**
  * A bandeja vale neste processo?
  *
@@ -68,7 +69,7 @@ function trayIconVisible({ platformName, env = {}, execFileSync }) {
 /** O texto da dica da bandeja: diz quantos agentes seguem rodando. */
 function trayTooltip(appName, sessoesVivas) {
   if (!(sessoesVivas > 0)) return appName
-  return `${appName} — ${sessoesVivas === 1 ? '1 agente rodando' : `${sessoesVivas} agentes rodando`}`
+  return `${appName} — ${sessoesVivas === 1 ? appText('1 agente rodando', '1 agent running') : appText(`${sessoesVivas} agentes rodando`, `${sessoesVivas} agents running`)}`
 }
 
 /**
@@ -123,14 +124,18 @@ function createTrayController({
   function garantirBandeja() {
     if (tray) return
     tray = new Tray(nativeImage.createFromPath(iconPath))
-    tray.setContextMenu(
+    montarMenu()
+    tray.on('click', abrir)
+  }
+
+  function montarMenu() {
+    tray?.setContextMenu(
       Menu.buildFromTemplate([
-        { label: `Abrir o ${appName}`, click: abrir },
+        { label: appText(`Abrir o ${appName}`, `Open ${appName}`), click: abrir },
         { type: 'separator' },
-        { label: 'Sair', click: sair },
+        { label: appText('Sair', 'Quit'), click: sair },
       ]),
     )
-    tray.on('click', abrir)
   }
 
   function atualizarDica() {
@@ -178,6 +183,11 @@ function createTrayController({
     abrir,
     sair,
     existe: () => tray !== null,
+    /** O idioma do app mudou: o menu e a dica são refeitos. */
+    refazerTextos() {
+      montarMenu()
+      if (tray) atualizarDica()
+    },
   }
 }
 

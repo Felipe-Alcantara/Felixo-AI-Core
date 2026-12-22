@@ -31,7 +31,7 @@ const { confirmarAtualizacao } = require('./windows/close-guard.cjs')
 const { watchBoot } = require('./windows/boot-probe.cjs')
 const { createMainWindowLifecycle } = require('./windows/main-window-lifecycle.cjs')
 const { registerWindowThemeIpc } = require('./core/window-background.cjs')
-const { appText, registerAppLocaleIpc } = require('./core/app-locale.cjs')
+const { appText, onAppLocaleChange, registerAppLocaleIpc } = require('./core/app-locale.cjs')
 const { readCloseBehavior, registerCloseBehaviorIpc } = require('./core/close-behavior.cjs')
 const { createAuxWindowManager } = require('./windows/aux-windows.cjs')
 const { createTrayController, trayEnabled, trayIconVisible } = require('./windows/tray-controller.cjs')
@@ -898,6 +898,11 @@ app.whenReady().then(async () => {
   // no macOS entrega ⌘+W para fechar a janela — atalho que ninguém escolheu e
   // que quem vem do Windows acerta sem querer, matando os terminais junto.
   instalarMenuDoApp({ Menu })
+  // Menu e bandeja são montados uma vez: refeitos quando o idioma muda.
+  onAppLocaleChange(() => {
+    instalarMenuDoApp({ Menu })
+    trayController?.refazerTextos()
+  })
 
   // Função, não número: `ptyHandlers` só é criado algumas linhas abaixo. Lido
   // agora daria sempre zero, e a guarda nunca perguntaria nada.

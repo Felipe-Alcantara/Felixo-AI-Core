@@ -14,8 +14,18 @@ function appText(pt, en) {
   return locale === 'en' ? en : pt
 }
 
+const ouvintes = new Set()
+
+/** Para o que é montado uma vez (menu e bandeja) se refazer. */
+function onAppLocaleChange(ouvinte) {
+  ouvintes.add(ouvinte)
+  return () => ouvintes.delete(ouvinte)
+}
+
 function setAppLocale(value) {
-  if (LOCALES.includes(value)) locale = value
+  if (!LOCALES.includes(value) || value === locale) return
+  locale = value
+  for (const ouvinte of ouvintes) ouvinte()
 }
 
 function registerAppLocaleIpc({ ipcMain, settingsRepository }) {
@@ -35,4 +45,4 @@ function registerAppLocaleIpc({ ipcMain, settingsRepository }) {
   })
 }
 
-module.exports = { APP_LOCALE_KEY, appText, registerAppLocaleIpc, setAppLocale }
+module.exports = { APP_LOCALE_KEY, appText, onAppLocaleChange, registerAppLocaleIpc, setAppLocale }
