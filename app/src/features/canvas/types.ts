@@ -629,6 +629,32 @@ export type CanvasAgentQuestion = {
   resolvidoEm?: string
 }
 
+/** Rotina do sistema que um agente propõe criar ou remover (`felixo rotina`), à espera da pessoa. */
+export type CanvasRoutineRequest = {
+  id: string
+  pedidoEm: string
+  origem: string
+  titulo: string
+  detalhes: string[]
+  /** Rótulo do botão de aceitar ("Criar" ou "Remover"). */
+  aceitar: string
+}
+
+/** Uma rotina que o app registrou no agendador do sistema. */
+export type CanvasRoutine = {
+  id: string
+  nome: string
+  /** Frases prontas: o que faz e quando. */
+  oque: string
+  quando: string
+  pausada: boolean
+  concluida: boolean
+  /** `false` quando a tarefa sumiu do sistema (apagada por fora ou na desinstalação). */
+  noSistema: boolean
+  proxima: number | null
+  ultima: { em: string; ok: boolean; mensagem?: string } | null
+}
+
 /**
  * Script de usuário (Tampermonkey nativo) que um agente propõe instalar
  * (`felixo browser script add`), à espera da pessoa: ela lê o código e o

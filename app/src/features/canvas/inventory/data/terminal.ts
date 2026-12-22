@@ -1179,7 +1179,7 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'overlay',
     owner: 'src/features/canvas/components/ApprovalPanel.tsx',
     states: {
-      normal: 'Pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes; com "Teto de custo" ligado o item mostra o gasto informado ou avisa que aquela CLI fica sem teto, e no teto o botão vira "Abrir N agentes acima do teto"), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes.',
+      normal: 'Pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos para criar ou remover uma rotina do sistema (felixo rotina propor/remover: o item diz o que faz, quando e até quando, com Criar ou Remover e Recusar; no aceite de abrir programa o main abre o diálogo de arquivo), pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes; com "Teto de custo" ligado o item mostra o gasto informado ou avisa que aquela CLI fica sem teto, e no teto o botão vira "Abrir N agentes acima do teto"), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes.',
       empty: 'Sem pedido pendente: não renderiza nada.',
       pending: 'busyKey enquanto responde: os botões de todos os pedidos ficam com aria-disabled (o clique é ignorado).',
       error: 'Resposta recusada (pedido que o main já não tem, CLI que parou, pergunta inválida): mensagem em vermelho (role="alert") presa ao pedido que falhou.',
@@ -1202,7 +1202,7 @@ export const terminalSurfaces: InventoryElement[] = [
       },
     ],
     persistence: ['nenhuma no renderer; os pedidos vivem no processo principal (sessões persistentes, fila de pedidos de agente e avisos do agendador, em memória) e, o bloqueio do terminal, no store de sessões'],
-    ipc: ['cli:provider-switch:list', 'cli:provider-switch:respond', 'canvas:list-questions', 'canvas:answer-question', 'canvas:agent-questions', 'canvas:list-agent-launches', 'canvas:decide-agent-launch', 'canvas:agent-launches', 'approvals:window', 'agent-schedule:pending', 'agent-schedule:confirm', 'agent-schedule:dismiss', 'agent-schedule:due'],
+    ipc: ['cli:provider-switch:list', 'cli:provider-switch:respond', 'canvas:list-questions', 'canvas:answer-question', 'canvas:agent-questions', 'canvas:list-agent-launches', 'canvas:decide-agent-launch', 'canvas:agent-launches', 'canvas:list-routine-requests', 'canvas:decide-routine-request', 'canvas:routine-requests', 'approvals:window', 'agent-schedule:pending', 'agent-schedule:confirm', 'agent-schedule:dismiss', 'agent-schedule:due'],
     dependsOn: ['approval-queue (buildApprovalQueue, runApprovalAction)', 'orchestrated-agents (buildOrchestratedAgentOptions)', 'useApprovalQueue', 'useProviderSwitchRequests (chat)', 'useSessionSnapshotsSelector (terminais em permissão)', 'window.felixo.cli', 'window.felixo.canvas', 'window.felixo.agentSchedule', 'window.felixo.approvalWindows'],
     tests: [
       { file: 'src/features/canvas/services/approval-queue.test.ts' },
@@ -1210,6 +1210,7 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'electron/services/agent-schedule-service.test.cjs' },
       { file: 'electron/services/approval-window-reminder.test.cjs' },
       { file: 'electron/services/agent-launch-ipc-handlers.test.cjs' },
+      { file: 'electron/services/routines-ipc-handlers.test.cjs' },
       { file: 'src/features/canvas/services/orchestrated-agents.test.ts' },
     ],
     gaps: [

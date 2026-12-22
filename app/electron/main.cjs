@@ -460,7 +460,7 @@ if (routineId) {
   app.disableHardwareAcceleration()
   app.dock?.hide()
   const sessionData = path.join(app.getPath('userData'), 'rotinas-sessao')
-  require('node:fs').mkdirSync(sessionData, { recursive: true })
+  fs.mkdirSync(sessionData, { recursive: true })
   app.setPath('sessionData', sessionData)
   app
     .whenReady()

@@ -6,6 +6,7 @@ import { AutoStartSection } from '../../shared/autostart/AutoStartSection'
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import { FelixoToggle } from '../../shared/components/FelixoToggle'
 import { RelaunchButton } from '../../shared/graphics/RelaunchButton'
+import { RoutinesSection } from '../../shared/routines/RoutinesSection'
 import { resultadoDeIpc } from '../../shared/ipc/ipc-result'
 import { baixarAtualizacao, definirBaixarAutomaticamente } from '../../updates/update-actions'
 import { useAppVersion } from '../../updates/useAppVersion'
@@ -328,6 +329,9 @@ export function Geral() {
     <div className="flex flex-col gap-3">
       <TopicSection id="iniciar-com-o-sistema">
         <AutoStartSection />
+      </TopicSection>
+      <TopicSection id="rotinas">
+        <RoutinesSection />
       </TopicSection>
       <TopicSection id="ao-fechar-a-janela">
         <CloseBehaviorField />

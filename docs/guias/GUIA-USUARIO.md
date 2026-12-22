@@ -819,7 +819,7 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 
 | Tópico | O que fica lá |
 |---|---|
-| **Geral** | iniciar com o sistema, o que o X da janela faz, idioma (tradução parcial), tutorial, atualizações e instalação automática das CLIs |
+| **Geral** | iniciar com o sistema, rotinas, o que o X da janela faz, idioma (tradução parcial), tutorial, atualizações e instalação automática das CLIs |
 | **Aparência** | tema, inclusive seguindo o do sistema |
 | **Desempenho** | Modo Performance e, nas opções avançadas, modo gráfico e placa de vídeo |
 | **Notificações** | volume, testar o som e aviso pelo sistema |
@@ -833,6 +833,17 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 | **GitHub** | contas, conta padrão e identidade dos commits |
 | **Navegador** | permissões que os sites receberam |
 | **Privacidade e segurança** | avisos de custo que você desligou, com o desfazer; onde as chaves ficam guardadas e quantas têm cópia no cofre do sistema |
+
+### Rotinas do computador
+
+Peça a um agente, em palavras simples: "abre o OBS quando eu ligar o computador" ou, no Mac, "todo dia às 9h roda meu atalho Backup". O preset **Rotinas do PC** já vem preparado para isso. O agente só **propõe**: o pedido aparece no painel de aprovações do canvas com o que faz, quando e até quando, e nada muda no computador antes do seu clique, nem com o agente em acesso total.
+
+- O que uma rotina pode fazer: abrir um programa (você escolhe o arquivo na hora de aceitar) ou rodar um atalho do macOS. Não há comando livre, e limpeza de temporários ainda não existe.
+- Quando: todo dia, toda semana, uma vez em uma data, ou ao entrar no computador. Com o computador desligado ou dormindo no horário, o sistema roda assim que der (no Mac desligado, essa vez é pulada).
+- A rotina é registrada no próprio sistema, só para o seu usuário e sem administrador (Windows: Agendador de Tarefas, pasta `Felixo AI Core`; macOS: `~/Library/LaunchAgents`; Linux: timers do systemd do usuário). Ela roda com o app fechado.
+- **Configurações, Geral, Rotinas** lista tudo o que o app criou, com a próxima e a última execução, e deixa pausar e remover. Tarefas criadas por fora do app não aparecem ali.
+- Desinstalar no Windows remove as rotinas (atualizar, não). No macOS e no Linux, remova pela lista antes de apagar o app.
+- Criar rotina só funciona no app instalado. No macOS o sistema avisa "itens em segundo plano adicionados": é a rotina.
 
 ### Modo Performance em computador mais fraco
 

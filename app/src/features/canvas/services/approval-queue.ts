@@ -24,6 +24,7 @@ import type {
   CanvasAgentQuestion,
   CanvasAgentScriptRequest,
   CanvasGithubRequest,
+  CanvasRoutineRequest,
 } from '../types'
 
 export type ApprovalAction = {
@@ -37,7 +38,7 @@ export type ApprovalAction = {
 
 export type ApprovalItem = {
   key: string
-  source: 'decision' | 'question' | 'launch' | 'script' | 'github' | 'terminal' | 'schedule'
+  source: 'decision' | 'question' | 'launch' | 'script' | 'routine' | 'github' | 'terminal' | 'schedule'
   /** Id do pedido no processo principal (decisionId ou id do arquivo de pedido); em `terminal`, o bloco. */
   requestId: string
   /** Só em `schedule`: o bloco que recebe o prompt. */
@@ -114,6 +115,23 @@ const SCRIPT_LINHAS_VISIVEIS = 24
 /** O alcance dito com todas as letras: quem aceita precisa saber onde o script vai rodar. */
 function describeScriptScope(match: string[]): string {
   return match.some((padrao) => /^(\*|https?):\/\/\*\/\*$/.test(padrao)) ? 'TODAS as páginas web' : match.join(', ')
+}
+
+function fromRoutine(request: CanvasRoutineRequest): ApprovalItem {
+  return {
+    key: `routine:${request.id}`,
+    source: 'routine',
+    requestId: request.id,
+    title: request.titulo,
+    details: request.detalhes,
+    origin: request.origem ? `Agente em ${request.origem}` : 'Agente',
+    requestedAt: toMs(request.pedidoEm),
+    timeoutNote: 'nada muda no computador.',
+    actions: [
+      { id: 'accept', label: request.aceitar, tone: 'accept' },
+      { id: 'refuse', label: 'Recusar', tone: 'refuse' },
+    ],
+  }
 }
 
 function fromScript(request: CanvasAgentScriptRequest): ApprovalItem {
@@ -296,6 +314,7 @@ export function buildApprovalQueue(input: {
   /** Se a CLI que os pedidos vão abrir informa custo (ver `orchestratedAgentReportsCost`). */
   agentReportsCost?: boolean
   scripts?: CanvasAgentScriptRequest[] | null
+  routines?: CanvasRoutineRequest[] | null
   github?: CanvasGithubRequest[] | null
   terminals?: Array<ApprovalBlockedTerminal & { label: string }> | null
   schedules?: Array<AgentScheduleNotice & { label?: string }> | null
@@ -307,6 +326,7 @@ export function buildApprovalQueue(input: {
       .filter((launch) => launch.estado === 'pendente')
       .map((launch) => fromLaunch(launch, input.agentReportsCost !== false)),
     ...(input.scripts ?? []).filter((script) => script.estado === 'pendente').map(fromScript),
+    ...(input.routines ?? []).map(fromRoutine),
     ...(input.github ?? []).filter((pedido) => pedido.estado === 'pendente').map(fromGithub),
     ...(input.terminals ?? []).map(fromTerminal),
     ...(input.schedules ?? []).map(fromSchedule),
@@ -323,6 +343,7 @@ export type ApprovalTransport = {
   }) => Promise<ProviderSwitchRespondResult>
   answerQuestion: (params: { id: string; indice: number | null }) => Promise<{ ok: boolean; message?: string }>
   decideScript: (params: { id: string; aceitar: boolean }) => Promise<{ ok: boolean; message?: string }>
+  decideRoutine: (params: { id: string; aceitar: boolean }) => Promise<{ ok: boolean; message?: string }>
   decideGithub: (params: { id: string; decisao: 'aprovar' | 'liberar' | 'recusar' }) => Promise<{ ok: boolean; message?: string }>
   decideLaunch: (params: { id: string; aceitar: boolean; acimaDoTeto?: boolean }) => Promise<{
     ok: boolean
@@ -398,6 +419,11 @@ export async function runApprovalAction(
 
   if (item.source === 'script') {
     const result = await transport.decideScript({ id: item.requestId, aceitar: actionId === 'accept' })
+    return result.ok ? { ok: true } : { ok: false, message: result.message ?? 'Não foi possível decidir o pedido.' }
+  }
+
+  if (item.source === 'routine') {
+    const result = await transport.decideRoutine({ id: item.requestId, aceitar: actionId === 'accept' })
     return result.ok ? { ok: true } : { ok: false, message: result.message ?? 'Não foi possível decidir o pedido.' }
   }
 

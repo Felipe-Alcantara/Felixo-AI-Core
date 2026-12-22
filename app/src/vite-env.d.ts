@@ -43,6 +43,8 @@ import type {
   CanvasAgentScriptRequest,
   UserScript,
   UserScriptRun,
+  CanvasRoutine,
+  CanvasRoutineRequest,
   CanvasGithubRequest,
   CanvasAgentLaunchTask,
   CanvasImageArtifact,
@@ -568,6 +570,11 @@ declare global {
       closeBehavior?: {
         get: () => Promise<{ ok: boolean; behavior?: 'tray' | 'quit'; supported?: boolean }>
         set: (behavior: 'tray' | 'quit') => Promise<{ ok: boolean; behavior?: 'tray' | 'quit'; supported?: boolean; message?: string }>
+      }
+      routines?: {
+        list: () => Promise<CliInvokeResult & { rotinas?: CanvasRoutine[] }>
+        remove: (id: string) => Promise<CliInvokeResult & { rotinas?: CanvasRoutine[] }>
+        setPaused: (id: string, pausada: boolean) => Promise<CliInvokeResult & { rotinas?: CanvasRoutine[] }>
       }
       autostart?: {
         getConfig: () => Promise<{
@@ -1100,6 +1107,9 @@ declare global {
         listAgentScripts: () => Promise<CliInvokeResult & { requests?: CanvasAgentScriptRequest[] }>
         decideAgentScript: (params: { id: string; aceitar: boolean }) => Promise<CliInvokeResult & { resolved?: CanvasAgentScriptRequest | null }>
         onAgentScripts: (callback: (data: { requests: CanvasAgentScriptRequest[] }) => void) => () => void
+        listRoutineRequests: () => Promise<CliInvokeResult & { requests?: CanvasRoutineRequest[] }>
+        decideRoutineRequest: (params: { id: string; aceitar: boolean }) => Promise<CliInvokeResult>
+        onRoutineRequests: (callback: (data: { requests: CanvasRoutineRequest[] }) => void) => () => void
         listGithubRequests: () => Promise<CliInvokeResult & { requests?: CanvasGithubRequest[] }>
         decideGithubRequest: (params: {
           id: string
