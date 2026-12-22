@@ -248,9 +248,18 @@ function criarSessaoDeJanelas(deps) {
     await esperar(passo, 'a gaveta fechar', async () => (await quantos(page, DRAWER)) === 0)
     await digitar(passo, janela, 'com-a-gaveta-fechada')
     // Sem painel esperando, o xterm precisa sair da janela antes de ela morrer; a saída que chega
-    // depois, com ele solto, é o que derrubava o app.
+    // depois, com ele solto, é o que derrubava o app. Só dá para ver agora, porque reabrir a gaveta o
+    // traz de qualquer jeito: a principal guarda o elemento enquanto ele ainda está na janela.
+    const achou = await page.evaluate((nome) => {
+      window.__xtermSolto = window.open('', nome).document.querySelector('.xterm')
+      return Boolean(window.__xtermSolto)
+    }, `felixo-aux-t-${TERMINAL_ID}`)
+    if (!achou) falhar(passo, 'o xterm não está na janela do terminal')
     await fecharPeloX(janela)
     await esperarFechar(passo, janela)
+    if (!(await page.evaluate(() => window.__xtermSolto.ownerDocument === document))) {
+      falhar(passo, 'o xterm ficou no documento da janela que fechou')
+    }
     const escrito = await page.evaluate((sessionId) =>
       window.felixo.pty.write({ sessionId, data: 'com-o-terminal-solto\r' }), PTY_ID)
     if (escrito?.delivered !== true) falhar(passo, 'o PTY não recebeu a escrita com o terminal solto', escrito)
