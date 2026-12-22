@@ -2276,7 +2276,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/McpCatalogSection.tsx`,
     states: {
-      normal: 'Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, o agente que ainda não consegue entrar (quando há), riscos, ferramentas que agem fora (e, no item com lista fechada, o que o agente recebe e o que pede o sim da pessoa) e pré-requisitos, depois segredos ou passos de login, teste e conclusão. Entrada presa a um projeto (Supabase) pede o link antes do teste e tem a caixa de deixar o Claude alterar, desligada por padrão, com o aviso ao lado. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha. Entrada com mais de um endereço (Firecrawl) mostra antes "Como usar", em botões de opção (sem conta, com a minha conta, com chave): a escolha muda o endereço, o login e os segredos; a primeira vem marcada.',
+      normal: 'Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, o agente que ainda não consegue entrar (quando há), riscos, ferramentas que agem fora (e, no item com lista fechada, o que o agente recebe e o que pede o sim da pessoa) e pré-requisitos, depois segredos ou passos de login, teste e conclusão. Entrada presa a um projeto (Supabase) pede o link antes do teste e tem a caixa de deixar o Claude alterar, desligada por padrão, com o aviso ao lado. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha. Entrada com mais de um endereço (Firecrawl) mostra antes "Como usar", em botões de opção (sem conta, com a minha conta, com chave): a escolha muda o endereço, o login e os segredos; a primeira vem marcada. Itens avançados (hoje o controle da tela do Windows) só entram na lista com a caixa "Mostrar itens avançados" marcada ou depois de instalados; o controle da tela diz na confiança que agente em yolo não o recebe.',
       empty: '"O catálogo está vazio."',
       pending: '"Instalando…" com a última linha do instalador, "Testando…" ou "Concluindo…".',
       error: 'role="alert" com a recusa do processo principal; teste reprovado aparece como "O teste falhou".',
@@ -2287,12 +2287,6 @@ export const agentToolSurfaces: InventoryElement[] = [
         kind: 'button',
         effect: 'Só no cartão de uma entrada sem instalação (por exemplo, Filesystem aberto pela busca do registro): volta à lista.',
         failure: 'Nenhuma: só troca a tela.',
-      },
-      {
-        locator: 'onChange={(event) => setAvancados(event.target.checked)}',
-        kind: 'toggle',
-        effect: 'Caixa "Mostrar itens avançados": os itens avançados (hoje o controle da tela do Windows) ficam fora da lista de saída; o que já está instalado aparece sempre. O controle da tela diz na confiança que agente em yolo não o recebe.',
-        failure: 'Nenhuma: só muda o que a lista mostra.',
       },
       {
         locator: 'aria-label={`Ver e instalar ${felixo.nome}`}',
