@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 
 /** Quadros seguidos com a mesma largura para o canvas contar como parado. */
 const STABLE_FRAMES = 3
-/** Quadros à espera da largura da gaveta (~1 s). Gaveta noutra janela não ocupa o canvas: depois disso, centraliza. */
+/** Quadros à espera da gaveta (~1 s). Gaveta noutra janela não ocupa o canvas: depois disso, centraliza. */
 const QUADROS_SEM_LARGURA = 60
+
+const gavetaAnimando = () => (document.querySelector('[data-canvas-terminal-drawer]')?.getAnimations?.().length ?? 0) > 0
 
 /**
  * `focusNode` para quem pode abrir a gaveta no mesmo clique. Ela encolhe o
@@ -11,8 +13,9 @@ const QUADROS_SEM_LARGURA = 60
  * e deixaria o bloco fora do centro. O pedido espera a largura parar; um
  * pedido novo substitui o anterior.
  *
- * `gavetaSemLargura`: a gaveta está aberta e ainda não ocupou o canvas. Ela monta com largura zero, e numa máquina
- * lenta esse zero durava os três quadros e passava por parado.
+ * `gavetaSemLargura`: a gaveta está aberta e ainda não ocupou o canvas. Ela monta com largura zero, e a animação só
+ * parte quando o navegador apresenta o primeiro quadro: numa máquina lenta a largura inicial durava os três quadros
+ * e passava por parada. Por isso a contagem também espera a gaveta não ter animação em curso.
  */
 export function useFocusAfterLayout(
   containerRef: RefObject<HTMLElement | null>,
@@ -36,7 +39,7 @@ export function useFocusAfterLayout(
     let esperas = 0
     const check = () => {
       const width = containerRef.current?.getBoundingClientRect().width
-      const esperando = gavetaSemLarguraRef.current && (esperas += 1) <= QUADROS_SEM_LARGURA
+      const esperando = (gavetaSemLarguraRef.current || gavetaAnimando()) && (esperas += 1) <= QUADROS_SEM_LARGURA
       stableFrames = width === lastWidth && !esperando ? stableFrames + 1 : 1
       lastWidth = width
       if (stableFrames >= STABLE_FRAMES) {
