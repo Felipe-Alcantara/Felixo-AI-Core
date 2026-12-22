@@ -1110,7 +1110,9 @@ snapshots de sessão só o conjunto de blocos que pedem ação
 (`useSessionActivity`). Dois pontos seguram o memo de quem não se mexeu: os
 handlers `onNode*` do `<ReactFlow>` têm identidade estável (o React Flow os
 repassa a todo NodeWrapper) e a lista Elementos (`TerminalsPanel`, memoizada)
-recebe a lista estrutural. A bancada pura do quadro de arrasto é opt-in com
+recebe a lista estrutural. O que fica fora do React Flow e renderiza junto com
+o canvas também não pode varrer o DOM no render: a pilha dos avisos de baixo
+(`NoticeStackItem`) é procurada só entre os filhos do `body`. A bancada pura do quadro de arrasto é opt-in com
 `$env:FELIXO_CANVAS_DRAG_BENCHMARK='1'; npx vitest run src/features/canvas/services/canvas-drag-frame-benchmark.test.ts`.
 
 Para medir o renderer, a bancada `npm run benchmark:canvas-connections --
