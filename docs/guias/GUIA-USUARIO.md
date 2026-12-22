@@ -163,8 +163,9 @@ por um agente ou por outro programa (a extensão do Claude no navegador mantém 
 `claude` aberto o tempo todo), é atualizada assim mesmo: os agentes que já estavam
 abertos seguem na versão antiga até serem reiniciados, e os novos já abrem na nova. Se o
 npm encontrar algum arquivo travado, o app tenta de novo sozinho 5 minutos depois. Sem
-acesso ao registry, a cópia do app usa a última versão/hash conhecida pelo release e a
-instalação do sistema não é tocada.
+acesso ao registry, a cópia do app usa a última versão/hash conhecida pelo release (sem
+nunca voltar para uma versão mais antiga que a já instalada) e a instalação do sistema
+não é tocada.
 
 CLIs e ferramentas detectadas pelo app:
 
