@@ -184,6 +184,8 @@ const { observarScripts } = require('./services/agent-userscripts.cjs')
 const { registerAgentScriptIpcHandlers } = require('./services/agent-script-ipc-handlers.cjs')
 const { createRoutineService } = require('./services/routines-service.cjs')
 const { registerRoutineIpcHandlers } = require('./services/routines-ipc-handlers.cjs')
+const { createSystemRecipeService } = require('./services/system-recipes/service.cjs')
+const { registerSystemRecipeIpcHandlers } = require('./services/system-recipes-ipc-handlers.cjs')
 const {
   instalarComandoDoAgente: installAgentCommand,
 } = require('./services/agent-command-install.cjs')
@@ -355,6 +357,7 @@ let agentReviewWatching = null
 let agentLaunchWatching = null
 let agentScriptWatching = null
 let routineWatching = null
+let systemRecipeWatching = null
 let stopAccountChainSweeper = null
 
 // Espera o renderer pedir com `file:get-pending`. Na primeira abertura o Windows e
@@ -1608,6 +1611,7 @@ app.whenReady().then(async () => {
   agentLaunchWatching = registerAgentLaunchIpcHandlers({ getMainWindow, appPaths, database: storageDatabase })
   agentScriptWatching = registerAgentScriptIpcHandlers({ getMainWindow, appPaths })
   routineWatching = registerRoutineIpcHandlers({ getMainWindow, appPaths, service: createAppRoutineService(appPaths.config) })
+  systemRecipeWatching = registerSystemRecipeIpcHandlers({ getMainWindow, appPaths, service: createSystemRecipeService({ userData: appPaths.userData }) })
   registerAutoUpdateHandlers(getMainWindow, { settingsRepository })
   // Com a janela carregada, a instalação nova provou que abre: a de %TEMP% pode sair.
   getMainWindow()?.webContents.once('did-finish-load', () => {
@@ -1914,6 +1918,8 @@ app.on('will-quit', (event) => {
 
   routineWatching?.pararDeObservarPedidos()
   routineWatching = null
+  systemRecipeWatching?.pararDeObservarPedidos()
+  systemRecipeWatching = null
 
   if (agentUsageWatching) {
     try {

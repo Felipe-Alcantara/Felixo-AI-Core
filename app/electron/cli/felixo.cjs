@@ -35,6 +35,7 @@ const { loadAgentScanState, saveAgentScanState } = require('./agent-scan-state.c
 const { AJUDA, formatarDominio, formatarElementos, formatarLeitura, formatarPlano } = require('./agent-command-output.cjs')
 const { executarContexto } = require('./context-command.cjs')
 const { executarRevisao } = require('./review-command.cjs')
+const { executarSistema } = require('./system-command.cjs')
 const { consultarDominio: consultarDominioPadrao } = require('../services/domains/registro-br-rdap.cjs')
 
 /**
@@ -381,6 +382,20 @@ async function executar(argumentos, dependencias = {}) {
     }
 
     return { saida: `${AJUDA}\n\n${obterAjudaDevtools()}`, codigo: 2 }
+  }
+
+  if (ferramenta === 'sistema') {
+    const { esperar = esperarPadrao, esperaMaximaMs = PERGUNTAR_ESPERA_MAXIMA_MS } = dependencias
+    return executarSistema(
+      { verbo, argumento, opcoes },
+      {
+        criarServico: dependencias.criarServicoDoSistema,
+        criarPedidos,
+        diretorioAtual,
+        aguardar: (id) =>
+          aguardarResolucao(criarPedidos(), id, esperar, { maximoMs: esperaMaximaMs, intervaloMs: PERGUNTAR_ESPERA_INTERVALO_MS }),
+      },
+    )
   }
 
   if (FERRAMENTAS_ROTINA.includes(ferramenta)) {
@@ -1006,7 +1021,7 @@ function descreverPedido(pedido, agora = Date.now()) {
       `  estado: ${pedido.estado} (${desfecho})`,
     ].join('\n')
   }
-  if (pedido.acao === 'rotina-criar' || pedido.acao === 'rotina-remover') {
+  if (['rotina-criar', 'rotina-remover', 'sistema-aplicar', 'sistema-desfazer'].includes(pedido.acao)) {
     const desfecho = {
       pendente: 'esperando a pessoa confirmar no app',
       aceito: 'confirmado e feito pelo app',
@@ -1017,6 +1032,7 @@ function descreverPedido(pedido, agora = Date.now()) {
       `  ação: ${pedido.acao}`,
       `  estado: ${pedido.estado} (${desfecho ?? 'desconhecido'})`,
       pedido.resultado?.rotinaId ? `  rotina: ${pedido.resultado.rotinaId}` : null,
+      pedido.resultado?.mudancaId ? `  mudança: ${pedido.resultado.mudancaId}` : null,
     ]
       .filter(Boolean)
       .join('\n')

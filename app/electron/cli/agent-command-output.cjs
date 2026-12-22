@@ -307,6 +307,18 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       NUNCA acontecem sozinhos. Não use schtasks, crontab nem launchctl: o app
       não ficaria sabendo da rotina.
 
+  felixo sistema listar
+  felixo sistema ler <receita>
+  felixo sistema propor <receita> [--parametro=valor]
+  felixo sistema desfazer <id>
+  felixo sistema historico
+      Ajustes do computador, só os de "listar" (tema, programas que abrem com o
+      Windows, diagnóstico de rede). Leia antes de propor. Propor e desfazer
+      BLOQUEIAM até a pessoa confirmar no painel de aprovações (5 minutos) e
+      NUNCA acontecem sozinhos; o valor anterior fica guardado. Não faça o mesmo
+      com PowerShell, reg ou gsettings: não haveria como desfazer. Código 3 = a
+      pessoa (ou o app) recusou; 1 = ninguém respondeu a tempo; 2 = uso errado.
+
   felixo canvas abrir-agentes --arquivo=<tasks.json> [--json]
   felixo canvas abrir-agentes "<task 1>" "<task 2>" ... [--json]
       Coordenador: pede um agente por task. Task com contexto vai no arquivo,
