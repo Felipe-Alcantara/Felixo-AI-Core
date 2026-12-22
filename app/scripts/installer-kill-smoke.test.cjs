@@ -27,6 +27,7 @@ const {
   parsePosixProcessTable,
   parseWindowsProcessTable,
   redactDetail,
+  runDriver,
   runInstallerKillSmoke,
   waitForDisappearance,
   waitForHold,
@@ -255,6 +256,37 @@ test('writeKillFixture grava um pacote com postinstall e um hold.cjs de sintaxe 
     assert.ok(hold.includes(`process.env.${HOLD_ENV_KEY}`), 'o hold.cjs precisa gravar o pid no arquivo que o driver espera')
     assert.ok(hold.includes('300000'), 'sem autodesligamento, um kill que falha deixaria lixo na máquina')
   } finally {
+    fs.rmSync(raiz, { recursive: true, force: true })
+  }
+})
+
+test('o driver ignora FELIXO_MANAGED_CLI_ROOT: o smoke não regrava os atalhos das CLIs de quem roda', async () => {
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-kill-raiz-'))
+  const antes = process.env.FELIXO_MANAGED_CLI_ROOT
+  const pastaDeQuemRoda = path.join(raiz, 'clis-de-quem-roda')
+  process.env.FELIXO_MANAGED_CLI_ROOT = pastaDeQuemRoda
+  try {
+    const userData = path.join(raiz, 'user-data')
+    const holdFile = path.join(raiz, 'hold.json')
+    // npm de mentira: grava o hold e sai, para o driver terminar sem instalar nada.
+    const npmCli = path.join(raiz, 'npm-cli.js')
+    fs.writeFileSync(npmCli, `require('node:fs').writeFileSync(${JSON.stringify(holdFile)}, '{"pid":0,"grandchildPid":0}')`)
+
+    await runDriver([
+      '--scenario', 'cancel',
+      '--user-data', userData,
+      '--electron-dir', path.join(__dirname, '..', 'electron'),
+      '--npm-cli', npmCli,
+      '--fixture', raiz,
+      '--hold-file', holdFile,
+      '--out', path.join(raiz, 'driver.json'),
+    ])
+
+    assert.equal(fs.existsSync(pastaDeQuemRoda), false)
+    assert.equal(fs.existsSync(path.join(userData, 'clis', 'runtime-bin')), true)
+  } finally {
+    if (antes === undefined) delete process.env.FELIXO_MANAGED_CLI_ROOT
+    else process.env.FELIXO_MANAGED_CLI_ROOT = antes
     fs.rmSync(raiz, { recursive: true, force: true })
   }
 })
