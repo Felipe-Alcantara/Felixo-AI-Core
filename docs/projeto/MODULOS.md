@@ -1,6 +1,6 @@
 # Módulos de agente
 
-Status: **proposta**. Nada disto está implementado. Três decisões de produto estão em aberto (seção 7).
+Status: **proposta**. Nada disto está implementado. As decisões de produto foram tomadas em 25/11/2026 (seção 7).
 Base medida: `main` em `34ffba5c`, em 25/11/2026.
 
 Legenda, usada em todo o texto:
@@ -75,7 +75,8 @@ Arquivo JSON com `format: "felixo-module"` e `version: 1`. Importar recusa vers�
 | `name`, `description` | sim | até 60 e 160 caracteres | `PRESET_NAME_MAX` (`agent-preset.ts:24`) e `normalizePreset` |
 | `areas` | sim | ids da seção 4: `programacao`, `produtividade`, `criativo`, `social`, `sistemas`, `escritorio`, `video`, `audio-live` | [PROPOSTA] |
 | `moduleVersion`, `minAppVersion` | sim | semver do módulo; versão mínima do app (hoje `0.1.0`, `package.json:5`) | [PROPOSTA] |
-| `author`, `license` | sim | nome de exibição; identificador SPDX | `LICENSE` é MIT; decisão Q3 (seção 7) |
+| `author`, `license` | sim | nome de exibição; identificador SPDX | `LICENSE` é MIT; decisão de licença (seção 7) |
+| `publisher`, `signature` | só no catálogo | opcionais em módulo local e obrigatórios em módulo do catálogo. `publisher` identifica quem publicou; `signature` assina o arquivo e é conferida antes de instalar. Formato e algoritmo ainda não definidos | [PROPOSTA]; decisão do catálogo (seção 7) |
 | `presets` | sim (um ou mais) | presets no formato portátil: sem `id`, `cwd` e `native`; cada um com `role` (`agente`, `coordenador`, `produtor` ou `checador`) | a saída já omite `id`, `cwd` e `native` (`agent-preset.ts:128-130`) |
 | `team` | não | `links`: pares de índices em `presets` que dizem quem entrega a quem | generaliza `handsOffTo` (`agent-team-template.ts:19`, `:79-81`) |
 | `prompts` | não | lista de ids do catálogo (`default-…`) | o texto já está no app; v1 não aceita prompt novo |
@@ -132,7 +133,7 @@ Módulo que monta uma peça que já existe (piloto A, seção 5):
 }
 ```
 
-Os sistemas do exemplo são suposição a conferir antes de publicar. A CLI `notion-tasks` é externa ao repositório e não foi testada aqui.
+O exemplo é um módulo local, por isso não tem `publisher` nem `signature`. Os sistemas do exemplo são suposição a conferir antes de publicar. A CLI `notion-tasks` é externa ao repositório e não foi testada aqui.
 
 ### Regras de validação [PROPOSTA]
 
@@ -144,10 +145,11 @@ Os sistemas do exemplo são suposição a conferir antes de publicar. A CLI `not
 6. `team.links` só com índices válidos em `presets`.
 7. Nenhum campo aceita caminho absoluto, `cwd` ou valor de segredo. A saída já deixa `cwd` de fora (`agent-preset.ts:128-130`); o resto é regra nova.
 8. Antes de instalar, tela com requisitos, custo, permissões, skills e servidores MCP. Confirmação explícita.
+9. Módulo do catálogo sem `publisher`, sem licença SPDX válida ou com assinatura ausente ou que não confere não é instalado.
 
 ## 4. Áreas-alvo
 
-Ids usados em `areas`. A ordem da última coluna é recomendação; a escolha das três primeiras é a Q1 (seção 7).
+Ids usados em `areas`. As três primeiras áreas são Programação, Produtividade e Criativo (seção 7). A ordem da última coluna é recomendação: a decisão escolheu as áreas, não a ordem.
 
 | Área (id) | Já existe (código) | Falta | Bloqueio | Ordem |
 | --- | --- | --- | --- | --- |
@@ -196,45 +198,41 @@ O terceiro candidato da task de origem, configuração de sistemas, não entra: 
 
 ## 6. Distribuição, confiança e segurança [PROPOSTA]
 
-- **Distribuição (v1):** arquivo `.fxmodule`, importado pela tela de presets, no mesmo modelo do `.fxpreset`. Catálogo público depende da Q2.
+- **Distribuição:** o módulo local é um arquivo `.fxmodule`, importado pela tela de presets, no mesmo modelo do `.fxpreset`. Módulos de terceiros são publicados num catálogo público, com moderação (seção 7). O catálogo vem depois do formato.
+- **Requisitos do catálogo:**
+  - revisão: nenhum módulo é publicado sem moderação humana;
+  - assinatura: o módulo publicado é assinado, e o app a confere antes de instalar. Mudar o arquivo depois de publicado invalida a assinatura;
+  - permissões declaradas: CLIs, contas, chaves pelo nome, servidores MCP, pastas, o que escreve e o custo, mostrados antes de instalar;
+  - licença declarada: identificador SPDX;
+  - por consequência: publicador identificado, retirada de módulo com motivo registrado e o app aplicando o que foi declarado, não só mostrando.
+- **A definir antes de implementar o catálogo:** quem revisa, com que critérios e em que prazo; o algoritmo de assinatura, de quem é a chave e como ela é guardada e trocada.
 - **Confiança:** módulo não executa código. O risco é o texto: `contextPrompt`, skills e a comunidade. As skills da comunidade não são baixadas; o agente lê a URL de origem quando precisa (`skills-catalog.cjs:1-18`). Um módulo de terceiro pode trazer instrução maliciosa para um agente com acesso a arquivos. Por isso a tela de confirmação mostra o que o módulo pede, inclusive as URLs.
 - **Permissões:** `yolo` proibido. Pastas sempre escolhidas pela pessoa. `permissions.writesTo` declara o que o módulo escreve, mas o app não aplica isso hoje: é regra nova.
 - **Segredos:** o módulo declara nome e finalidade. O valor fica no cofre do app (`mcp-registry.cjs`, com `safeStorage`) e nunca no arquivo.
 - **Custo:** declarado antes de instalar. Quem paga é a conta de quem usa.
-- **Licença e Windows:** a licença atual é MIT (`LICENSE`). A task de Release no Notion registra que a assinatura gratuita do SignPath exige licença "sem dual-licensing comercial", e que um plano de módulos pagos pode tirar o projeto desse caminho. Por isso a Q3.
+- **Licença e Windows:** o AI Core e os módulos curados seguem MIT (`LICENSE`). Módulo de terceiro escolhe a própria licença, não é relicenciado pelo projeto e não entra no instalador do app (este último ponto, a confirmar na frente do catálogo). A assinatura gratuita do instalador pelo SignPath exige que nenhum componente seja proprietário nem haja licença comercial dupla (`docs/guias/GUIA-ASSINATURA-DE-RELEASE.md`): conferir na release.
 - **n8n:** módulo de n8n só depois da task de desenho da integração, que trata da licença Sustainable Use. O texto da licença citado na task de origem (lido em 15/10/2026) não foi reverificado aqui.
 - **Conteúdo interno:** o catálogo de 95 papéis de agente, segundo a task correspondente no Notion, vem de um plano interno e não está no repositório. Módulos públicos não trazem esse material. O comentário de `src/features/canvas/services/agent-team-template.ts:6` cita o nome desse plano: candidato a limpeza.
 
-## 7. Decisões de produto (em aberto)
+## 7. Decisões de 25/11/2026
 
-Três perguntas. A recomendação vem primeiro. Q2 e Q3 são decisões críticas: são públicas e difíceis de desfazer. Por isso há uma task dedicada a elas, aberta junto com este documento.
+### Áreas primeiras: Programação, Produtividade e Criativo
 
-### Q1. Quais três áreas entram primeiro?
+- Data: 25/11/2026.
+- Motivo: o que essas áreas usam já existe no app (a imagem tem custo e exige saldo). Escritório pediria antes uma tela de instalação de MCP, e Configuração de sistemas, a allowlist de terminal, só planejada.
+- Efeito: os três pilotos da seção 5 estão nessas áreas. A ordem de implementação não foi decidida.
 
-- Por que é decisão de produto: define a prioridade e o que a landing mostra.
-- Opções:
-  1. Programação, Produtividade e Criativo (imagem) (Recomendado). Tudo já existe no app; a imagem tem custo e exige saldo.
-  2. Programação, Produtividade e Escritório (planilhas). Exige uma tela de instalação de MCP, que não existe.
-  3. Programação, Produtividade e Configuração de sistemas. Exige a allowlist de terminal, só planejada; risco alto para um módulo.
-- Fica parado: as fichas B e C (seção 5). O contrato (seção 3) não depende disso.
+### Terceiros: catálogo público, com moderação
 
-### Q2. Módulos só curados pela equipe, ou também de terceiros?
+- Data: 25/11/2026.
+- Motivo: abrir os módulos a quem não é da equipe. A moderação, a assinatura e as permissões declaradas existem porque o texto de um módulo orienta um agente com acesso a arquivos.
+- Efeito: os requisitos da seção 6. O catálogo fica fora da v1 (seção 8).
 
-- Por que é decisão de produto: muda o modelo de confiança e a distribuição. É a decisão mais cara de desfazer.
-- Opções:
-  1. Só curados pela equipe (Recomendado). Importar arquivo de fora fica desligado na v1; a confiança fica com o projeto.
-  2. Arquivo de qualquer pessoa, com confirmação. Mais aberto; quem importa precisa ler o que o módulo pede.
-  3. Catálogo público de terceiros. Exige revisão contínua e fila de curadoria.
-- Fica parado: a importação de arquivo de fora e o catálogo.
+### Licença: tudo MIT; terceiros escolhem a própria
 
-### Q3. Algum módulo sai pago, ou tudo continua MIT?
-
-- Por que é decisão de produto: é licença. Depois que um módulo circula, não se volta atrás com facilidade. Também mexe na assinatura do Windows.
-- Opções:
-  1. Tudo MIT (Recomendado). Bate com o `LICENSE` atual e mantém o SignPath gratuito possível.
-  2. Módulos pagos fora do repositório. O código segue MIT; exige decidir a assinatura do Windows (o SignPath pode deixar de aceitar; o caminho seria certificado pago).
-  3. Decidir antes do primeiro módulo publicado. Nada muda agora; o campo `license` já é obrigatório.
-- Fica parado: a publicação do primeiro módulo. Nenhum código depende disso.
+- Data: 25/11/2026.
+- Motivo: é a licença que o repositório já usa (`LICENSE`) e mantém possível a assinatura gratuita do Windows pelo SignPath. O projeto não relicencia módulo de terceiro, só exige que a licença dele esteja declarada.
+- Efeito: `license` é obrigatório, com identificador SPDX (seção 3).
 
 ## 8. Fora da v1
 
@@ -246,7 +244,7 @@ Cada corte tem a menor versão que fica:
 - Instalar MCP pelo módulo: fica declarar o `id` que já existe no registro.
 - Código ou script: nunca entra na v1.
 - Atualização automática: fica reinstalar o arquivo.
-- Marketplace e assinatura de módulo: só depois da Q2.
+- Catálogo público e conferência de assinatura: decididos (seção 7), mas vêm depois do formato. Fica o arquivo `.fxmodule` local, com `publisher` e `signature` já previstos no contrato.
 
 ## 9. Tasks e docs relacionados
 
@@ -256,5 +254,6 @@ Cada corte tem a menor versão que fica:
 - Escritor de tasks (Notion): base do piloto A.
 - Instalar um MCP uma vez (Notion): dona da tela de instalação que as áreas de escritório exigem.
 - n8n e Release/SignPath (Notion): licença e assinatura, citadas na seção 6.
-- `docs/projeto/ROADMAP.md:121` lista "plugins e marketplace de skills" como ideia de longo prazo. Atualizar depois da Q2.
+- Catálogo público de módulos (Notion): já tem decisão (seção 7); vem depois da task do formato `felixo-module` v1.
+- `docs/projeto/ROADMAP.md`, em "Ideias de longo prazo", lista "plugins e marketplace de skills". Atualizar depois, como direção, não como recurso.
 - `docs/projeto/INVENTARIO-CANVAS.md` é gerado pelo código (`src/features/canvas/inventory/canvas-inventory.ts`) e não repete este inventário.
