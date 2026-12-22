@@ -24,6 +24,8 @@
  */
 
 const os = require('node:os')
+// Perguntas ao terminal (atributos, posição do cursor, modo, cor): o xterm responde a cada uma que lê.
+const TERMINAL_QUERIES = /\x1b\[(?:[>=?]?\d*c|\??[56]n|>\d*q|\??\d+\$p)|\x1b\]1[0-2];\?(?:\x07|\x1b\\)/g
 const { criarFilaDeEscrita } = require('./pty-write-queue.cjs')
 const { createReplayBuffer } = require('./pty-replay-buffer.cjs')
 const path = require('node:path')
@@ -934,6 +936,11 @@ class PtyProcessManager {
   adopt(sessionId, ptyProcess) {
     if (this.sessions.has(sessionId)) return false
     const { meta, tail = '', chars = tail.length, missed = 0 } = ptyProcess
+    // O que o app anterior já mostrou já teve resposta: relido no reanexo, o xterm responderia de novo e a
+    // resposta entraria como digitação no agente. O que saiu com o app fora segue inteiro, à espera dela.
+    const seen = tail.length - Math.min(missed, tail.length)
+    const replay = tail.slice(0, seen).replace(TERMINAL_QUERIES, '') + tail.slice(seen)
+    const emitted = chars - (tail.length - replay.length)
     const entry = {
       ptyProcess,
       cols: ptyProcess.cols,
@@ -945,9 +952,9 @@ class PtyProcessManager {
       disposeMcp: this.releaseSessionMcp ? () => this.releaseSessionMcp(sessionId) : undefined,
       cwd: meta.cwd,
       outputBuffer: createReplayBuffer(MAX_REPLAY_BUFFER_CHARS),
-      outputChars: chars,
+      outputChars: emitted,
       // Só o que saiu com o app fora (e depois) é novo para a vigia: a falha já vista não volta.
-      watchFrom: chars - missed,
+      watchFrom: emitted - missed,
       exitEvent: null,
       discoveryTimer: null,
       discoveryCommand: meta.discoveryCommand ?? null,
@@ -968,7 +975,7 @@ class PtyProcessManager {
       watcher: null,
       watcherInPaste: false,
     }
-    entry.outputBuffer.append(tail)
+    entry.outputBuffer.append(replay)
     entry.watcher = this.createSessionOutputWatcher(sessionId, entry, { command: entry.requestedCommand })
     entry.filaDeEscrita = criarFilaDeEscrita({
       escrever: (dados) => ptyProcess.write(dados),

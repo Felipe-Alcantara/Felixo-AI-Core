@@ -148,8 +148,9 @@ test('atualizar solta o agente, e o app seguinte o adota com a tela e a saída c
   const first = await openApp()
   const before = first.open('canvas:a')
   await esperarAte(() => fake.all.length === 1, 'o PTY abrir no serviço')
-  fake.all[0].emit('um ')
-  await esperarAte(() => before.output === 'um ', 'a saída chegar')
+  // A pergunta de atributos que o primeiro xterm já respondeu.
+  fake.all[0].emit('um \x1b[c')
+  await esperarAte(() => before.output === 'um \x1b[c', 'a saída chegar')
   assert.equal(first.local.all.length, 0)
   assert.equal(first.manager.contarSessoesVivas({ foraDoServico: true }), 0)
 
@@ -159,18 +160,20 @@ test('atualizar solta o agente, e o app seguinte o adota com a tela e a saída c
   first.update()
   assert.equal(first.manager.has('canvas:a'), false)
   await new Promise((resolve) => setTimeout(resolve, 50))
-  fake.all[0].emit('dois ')
+  // Perguntada com o app fora: essa ainda espera resposta.
+  fake.all[0].emit('dois \x1b[6n')
 
   const second = await openApp()
   assert.deepEqual(second.keeper.survivors(), ['canvas:a'])
   assert.deepEqual(second.adopted, [['canvas:a']])
   const after = second.open('canvas:a')
-  assert.equal(after.output, 'um dois ', 'a tela de volta, com o que saiu sem o app')
+  assert.equal(after.output, 'um dois \x1b[6n', 'a tela de volta, sem repetir a pergunta já respondida')
+  assert.equal(second.manager.replayTruncated('canvas:a'), false)
   assert.equal(fake.all.length, 1, 'o mesmo processo, sem agente novo')
   assert.equal(second.manager.listarSessoesVivas()[0].command, 'claude')
 
   fake.all[0].emit('três')
-  await esperarAte(() => after.output === 'um dois três', 'a saída continuar')
+  await esperarAte(() => after.output === 'um dois \x1b[6ntrês', 'a saída continuar')
   second.manager.write('canvas:a', 'oi\r')
   await esperarAte(() => fake.all[0].written.length === 1, 'a escrita chegar')
   assert.equal(fake.all[0].killed, false)
