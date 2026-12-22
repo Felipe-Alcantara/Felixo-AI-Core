@@ -146,7 +146,7 @@ function noTerminal(id, indice, { cwd, agentCwd = cwd, sessionId, provider = 'cl
   }
 }
 
-/** `contaCodex` é o id de uma conta criada no app. */
+/** `contaCodex` é o id de uma conta criada no app; sem ele, o cartão dela fica de fora. */
 function montarCenario({ projeto, movido, ids, contaCodex }) {
   return [
     noTerminal('e2e-ausente', 0, { cwd: projeto, sessionId: ids.ausente }),
@@ -157,7 +157,7 @@ function montarCenario({ projeto, movido, ids, contaCodex }) {
     noTerminal('e2e-gemini', 4, { cwd: projeto, sessionId: ids.gemini, provider: 'gemini' }),
     noTerminal('e2e-codex-ausente', 5, { cwd: projeto, sessionId: ids['codex-ausente'], provider: 'codex' }),
     noTerminal('e2e-codex-disco', 6, { cwd: projeto, sessionId: ids['codex-disco'], provider: 'codex' }),
-    noTerminal('e2e-codex-conta', 7, { cwd: projeto, sessionId: ids['codex-conta'], provider: 'codex', extra: { accountId: contaCodex, providerId: 'codex', accountMode: 'pinned' } }),
+    ...(contaCodex ? [noTerminal('e2e-codex-conta', 7, { cwd: projeto, sessionId: ids['codex-conta'], provider: 'codex', extra: { accountId: contaCodex, providerId: 'codex', accountMode: 'pinned' } })] : []),
   ]
 }
 

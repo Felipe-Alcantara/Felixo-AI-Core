@@ -131,7 +131,7 @@ import { createFlowControl, type FlowControl } from './terminal-flow-control'
 import { createRollingText, type RollingText } from './rolling-text'
 import { loadClaudeTerminalScroll, shouldUseClassicScreen } from '../services/terminal-scroll-preference'
 import { copiarTexto } from '../../shared/ipc/copy-text'
-import { attachAgentScrollbar, marcarSemHistorico, scrollsOwnConversation, wheelInput, type AgentScrollbar } from './terminal-agent-scrollbar'
+import { attachAgentScrollbar, claudeConversationReader, marcarSemHistorico, scrollsOwnConversation, wheelInput, type AgentScrollbar } from './terminal-agent-scrollbar'
 import {
   TERMINAL_REPLAY_BUFFER_CHARS,
   describeTerminalScrollbackUsage,
@@ -1835,14 +1835,7 @@ export class TerminalSessionStore {
       },
       send,
       focus: () => terminal.focus(),
-      // Só a conversa do Claude o app lê: é dela que sai o ponto no meio.
-      readConversation:
-        providerIdentity(session.command).id === 'claude'
-          ? async () => {
-              const read = await window.felixo?.pty?.readConversation?.({ sessionId: session.ptySessionId })
-              return read?.ok ? (read.text ?? null) : null
-            }
-          : undefined,
+      readConversation: claudeConversationReader(session),
     })
     terminal.onWriteParsed(session.scrollbar.refresh)
   }
