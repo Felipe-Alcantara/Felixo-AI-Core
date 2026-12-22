@@ -72,6 +72,12 @@ describe('estilos do app (CSS)', () => {
     }
   })
 
+  it('a entrada da janelinha não mexe em tamanho nem posição: ela mede a si mesma para se posicionar', () => {
+    const quadros = cssDoEstilo('colorido').split('@keyframes felixo-surge {')[1].split('\n}')[0]
+    expect(quadros).toContain('opacity: 0')
+    expect(quadros).not.toMatch(/transform|scale|translate|margin|width|height/)
+  })
+
   it('no papel da nota o anel de foco é tinta escura, não o branco do tema', () => {
     expect(regra(cssDoEstilo('colorido'), '.felixo-canvas-card-note .felixo-node-header')).toContain('--color-accent: #262626;')
   })

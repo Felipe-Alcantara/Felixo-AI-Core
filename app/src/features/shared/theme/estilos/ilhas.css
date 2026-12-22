@@ -1,9 +1,9 @@
 /* Colorido (o padrão: vale também sem `data-visual` ou com um valor que não existe) e Preto e branco:
    painéis soltos sobre o canvas e uma cor por tipo de bloco. O Preto e branco só troca as variáveis. */
 
+/* Só opacidade: a janelinha mede a si mesma para se posicionar, e um `transform` na entrada mudaria a medida. */
 @keyframes felixo-surge {
-  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
 }
 
 @layer base {
@@ -340,7 +340,6 @@
   .felixo-flyout,
   .felixo-header-menu {
     animation: felixo-surge var(--f-motion-fast) var(--f-core-ease);
-    transform-origin: top;
   }
 
   &:root[data-performance-mode='on'] :is(.felixo-selo, .felixo-sidebar-action > svg:first-child, .felixo-split-button > button:first-child > svg) {
