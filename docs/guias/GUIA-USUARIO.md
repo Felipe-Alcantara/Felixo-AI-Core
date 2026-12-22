@@ -370,18 +370,24 @@ estado, e o botão **Ir para o bloco**. Uma recusa de permissão ou de teto de c
 feita com motivo aparece como **pedido no chat**, sem destino. O registro nunca guarda
 o histórico do terminal, chaves ou caminhos de perfil.
 
-**Resumo do dia por pessoa.** A aba **Resumo** do mesmo painel mostra, para o dia
-escolhido (hoje por padrão), o que cada pessoa fez com os agentes: sessões,
-interações, tempo ativo, agente e modelo, e um aviso para o que merece atenção
-(sessão ainda aberta, interrompida porque o app fechou, ou sem nenhuma
+**Resumo por pessoa.** A aba **Resumo** do mesmo painel mostra, para o período
+escolhido (**Dia**, **Semana** de segunda a domingo, **Mês** ou **Ano** em torno
+da **Data**; o dia de hoje por padrão), o total de sessões, interações e tempo
+ativo e o que cada pessoa fez com os agentes, por agente e modelo, com um aviso
+para o que merece atenção (sessão ainda aberta, interrompida porque o app fechou, ou sem nenhuma
 interação). A pessoa é o campo **Responsável** do bloco do agente: quem cria o
 bloco escolhe (campo opcional no menu de criação) e dá para mudar nos detalhes
 do bloco, valendo a partir do próximo reinício dele. Blocos sem responsável
 aparecem no fim, como "Sem responsável". O resumo só lê o registro de sessões,
 que guarda metadados (nunca o que foi digitado), só é montado quando você abre a
-aba, troca a data ou clica em **Atualizar**, e nada dele sai do app. O resultado
-das tarefas e as aprovações pendentes ainda não são registrados, então não
-aparecem.
+aba, troca o período ou a data ou clica em **Atualizar**, e nada dele sai do app
+sozinho. O resultado das tarefas e as aprovações pendentes ainda não são
+registrados, então não aparecem.
+
+**Exportar o registro.** No fim da mesma aba, escolha o **Formato** e clique em
+**Exportar registro**: o app pergunta onde salvar. O arquivo cobre o período
+escolhido. O **CSV** (para planilha) traz uma linha por sessão; o **JSON** traz
+as sessões e os totais por dia, semana, mês e ano, contados no horário UTC.
 
 **O que o registro guarda de cada envio.** Cada Enter é marcado como digitado,
 do catálogo (prompt, skill, preset ou gerador) ou de contexto (o que o próprio

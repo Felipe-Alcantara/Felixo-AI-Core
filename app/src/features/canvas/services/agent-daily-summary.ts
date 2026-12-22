@@ -27,15 +27,44 @@ export function localDateString(date: Date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-/** Início e fim (ISO, UTC) do dia local `AAAA-MM-DD`: o registro guarda UTC, a pessoa pensa no dia dela. */
-export function localDayBounds(day: string): { from: string; to: string } | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
+export type SummaryPeriod = 'day' | 'week' | 'month' | 'year'
+
+/**
+ * Início e fim (ISO, UTC) do dia, da semana (segunda a domingo), do mês ou do ano locais que contêm
+ * `AAAA-MM-DD`: o registro guarda UTC, a pessoa pensa no calendário dela.
+ */
+export function localPeriodBounds(value: string, period: SummaryPeriod = 'day'): { from: string; to: string } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
   if (!match) return null
   const [year, month, date] = [Number(match[1]), Number(match[2]) - 1, Number(match[3])]
-  const start = new Date(year, month, date)
+  const day = new Date(year, month, date)
   // Dia que não existe (31/02) o Date rola para o mês seguinte; recusar evita resumo do dia errado.
-  if (start.getMonth() !== month || start.getDate() !== date) return null
-  return { from: start.toISOString(), to: new Date(year, month, date + 1).toISOString() }
+  if (day.getMonth() !== month || day.getDate() !== date) return null
+  const monday = date - ((day.getDay() + 6) % 7)
+  const [from, to] = {
+    day: [day, new Date(year, month, date + 1)],
+    week: [new Date(year, month, monday), new Date(year, month, monday + 7)],
+    month: [new Date(year, month, 1), new Date(year, month + 1, 1)],
+    year: [new Date(year, 0, 1), new Date(year + 1, 0, 1)],
+  }[period]
+  return { from: from.toISOString(), to: to.toISOString() }
+}
+
+/** Primeiro e último dia local cobertos por [from, to); um só quando o período é um dia. */
+function coveredDays(from: string, to: string): Date[] {
+  const first = new Date(from)
+  const last = new Date(Date.parse(to) - 1)
+  return localDateString(first) === localDateString(last) ? [first] : [first, last]
+}
+
+/** `22/12/2026` ou `21/12/2026 a 27/12/2026`. */
+export function periodLabel(from: string, to: string): string {
+  return coveredDays(from, to).map((day) => day.toLocaleDateString('pt-BR')).join(' a ')
+}
+
+/** Nome sugerido ao salvar o registro: `registro-de-sessoes-2026-12-21-a-2026-12-27.csv`. */
+export function exportFileName(from: string, to: string, format: 'csv' | 'json'): string {
+  return `registro-de-sessoes-${coveredDays(from, to).map((day) => localDateString(day)).join('-a-')}.${format}`
 }
 
 /** `1 h 05 min`, `12 min` ou `menos de 1 min`. */
