@@ -206,6 +206,24 @@ por `npm root --global` do npm do PATH (`system-cli-update.cjs` e
 `planSystemUpdates`). A do sistema só é atualizada com alvo confirmado no registry,
 nunca é rebaixada e conta como sucesso só com a versão nova no disco.
 
+O Codex e o Claude publicam o pacote principal primeiro e o binário de cada
+plataforma depois (de segundos a mais de duas horas). Nesse intervalo o npm instala a
+versão sem o programa e termina com código 0. Por isso o alvo é a versão mais nova cujo
+binário **desta** plataforma já está no registry (`getPlatformBinaryRelease`): o do Codex
+é uma versão do próprio pacote e já vem no `time`; o do Claude é um pacote separado
+(`@anthropic-ai/claude-code-win32-x64`) e custa uma consulta a mais, com todas as versões
+dele. A que falta volta em `publishingVersion`: não é erro, fica só no log, e a rodada se
+repete de 5 em 5 minutos por até uma hora (`PUBLISHING_CHECKS`).
+
+Enquanto o npm troca uma CLI que abre, `cli-update-guard.cjs` guarda a versão atual em
+`clis-anterior`, com links físicos (cópia comum se for outro disco). Se no fim a CLI não
+abrir, o pacote e os atalhos anteriores voltam, na cópia do app e na do npm do sistema, e
+o item sai com `restored`. No pnpm e no Volta, quem reinstala a versão anterior é o
+próprio gerenciador, o que depende da rede ou do cache dele. A cópia do app que já está
+incompleta (sem o binário ou sem o atalho) entra na fila em toda abertura, mesmo com
+falha registrada para o mesmo alvo; reinstalar também apaga as sobras `.codex*-XXXX` de
+uma troca interrompida.
+
 As CLIs fora do npm (instalador nativo do Claude, Homebrew, pnpm, Volta) entram na
 mesma rodada por `external-cli-update.cjs` e `planExternalUpdates`: a origem vem só
 do caminho do executável no PATH (nada é executado para descobrir), a versão vem de
@@ -241,7 +259,8 @@ Se o registry falhar, a rodada usa a versão/hash do
 instalador consulta novamente o `dist.integrity` da versão exata e recusa uma
 divergência; a tentativa registrada também guarda o alvo para não repetir o
 mesmo erro em toda abertura (a do sistema usa a chave `sistema:<id>`). Um alvo
-novo libera uma nova tentativa.
+novo libera uma nova tentativa. A mensagem da falha é em português e diz o que fazer; o
+texto original do npm ou do Codex vai só para o log.
 Defina `FELIXO_AUTO_INSTALL_CLIS=0` somente para desativar a rodada em uma
 automação isolada.
 
