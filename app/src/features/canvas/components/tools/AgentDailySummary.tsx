@@ -101,14 +101,15 @@ function SessionReport({ from, to }: { from: string; to: string }) {
         )}
       </div>
       {markdown !== null && (
-        <pre
+        // `div`, não `pre`: o tema só estiliza a barra de rolagem de `div`.
+        <div
           role="region"
           aria-label="Relatório da sessão"
           tabIndex={0}
           className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md border border-white/10 bg-black/20 px-2.5 py-2 text-[11px] text-zinc-300"
         >
           {markdown}
-        </pre>
+        </div>
       )}
     </div>
   )

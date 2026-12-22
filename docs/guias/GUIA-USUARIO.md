@@ -394,7 +394,8 @@ sessão que passou da meia-noite, use **De / até**) e clique em **Gerar
 relatório**. O texto mostra as horas ativas, as pausas de mais de 30 minutos sem
 atividade e o tempo por frente (o projeto de cada bloco), no fuso do computador.
 Conta como atividade o texto enviado a um agente ou uma sessão aberta; o que o
-agente faz sozinho não conta. **Copiar relatório** e **Salvar relatório** são as
+agente faz sozinho não conta. O tempo ativo do relatório pode ser maior que o do
+resumo acima: o resumo só soma intervalos de até 5 minutos entre um envio e outro. **Copiar relatório** e **Salvar relatório** são as
 únicas saídas: nada é enviado sozinho.
 
 **O que o registro guarda de cada envio.** Cada Enter é marcado como digitado,
