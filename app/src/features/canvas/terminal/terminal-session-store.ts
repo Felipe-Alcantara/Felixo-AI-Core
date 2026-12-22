@@ -39,6 +39,7 @@ import {
   isImagePasteShortcut,
 } from './terminal-image-paste'
 import { isSubmissionPending } from './terminal-submission'
+import { clearTerminalContainer, isElementNode, isInNarrowDrawer } from './terminal-container'
 import {
   buildContextFileReferences,
   buildInlineFallback,
@@ -689,40 +690,6 @@ export function countLineFeeds(data: string): number {
     count += 1
   }
   return count
-}
-
-/**
- * Tira do container de montagem tudo que não for `keep` (o xterm a mostrar).
- * O container é só dos terminais: a gaveta o reaproveita entre blocos, e um
- * xterm que ficasse ali continuaria recebendo cliques e teclas.
- */
-/**
- * `instanceof Element` falha para um nó de outra janela (cada janela tem o seu
- * `Element`): o xterm movido para uma auxiliar entrega nós que a principal não reconhece.
- */
-function isElementNode(node: EventTarget | null): node is Element {
-  return (node as Node | null)?.nodeType === 1
-}
-
-function clearTerminalContainer(container: HTMLElement, keep?: Element | null): void {
-  for (const child of Array.from(container.children)) {
-    if (child !== keep) {
-      container.removeChild(child)
-    }
-  }
-}
-
-/**
- * Gaveta recolhida, ou com a largura ainda animando: a caixa do terminal tem poucas colunas, e encaixar nela apara a
- * linha que estava sendo digitada. O `transitionend` da gaveta (`terminal-fit-lifecycle.ts`) refaz o encaixe.
- */
-function isInNarrowDrawer(element: HTMLElement): boolean {
-  const drawer = element.closest?.<HTMLElement>('[data-felixo-terminal-drawer-collapsed]')
-  if (!drawer) return false
-  return (
-    drawer.dataset.felixoTerminalDrawerCollapsed === 'true' ||
-    Boolean(drawer.getAnimations?.().some((animation) => (animation as CSSTransition).transitionProperty === 'width'))
-  )
 }
 
 function readScrollbackStatus(
