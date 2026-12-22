@@ -550,6 +550,11 @@ describe('Escritor de tasks (nativo)', () => {
     expect(escritor.promptIds).toEqual(['default-notion-safe-ops', 'default-notion-crosslink'])
   })
 
+  it('com a CLI sem importar-tarefas (a publicada no PyPI), pergunta antes de gravar de outro jeito', () => {
+    expect(escritor.contextPrompt).toContain('não conhecer `importar-tarefas`')
+    expect(escritor.contextPrompt).toContain('antes de gravar')
+  })
+
   it('pede anotações (primeiro pedido), o database do Notion e o limite de subagentes, e exige a CLI', () => {
     expect(escritor.inputs?.map((input) => [input.id, input.type, input.required, input.main === true])).toEqual([
       ['anotacoes', 'texto', true, true],
