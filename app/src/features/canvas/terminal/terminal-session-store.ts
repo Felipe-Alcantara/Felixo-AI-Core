@@ -862,7 +862,13 @@ export class TerminalSessionStore {
       fontFamily:
         'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
       fontSize: 13,
-      theme: { background: '#0b0f14' },
+      theme: {
+        background: '#0b0f14',
+        // O cinza de fábrica da barra (20%) some neste fundo; os mesmos tons de `.felixo-agent-scrollbar`.
+        scrollbarSliderBackground: 'rgba(255, 255, 255, 0.34)',
+        scrollbarSliderHoverBackground: 'rgba(255, 255, 255, 0.5)',
+        scrollbarSliderActiveBackground: 'rgba(255, 255, 255, 0.65)',
+      },
       // A seleção de mouse deste app força Option no macOS para vencer o
       // "mouse tracking" das CLIs de tela cheia (ver terminal-mouse-selection.ts).
       // Sem esta opção, Option-arrastar cairia no modo de seleção em coluna do

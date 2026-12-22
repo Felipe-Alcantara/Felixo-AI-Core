@@ -2531,6 +2531,14 @@
   padding: 0.35rem;
 }
 
+/* A barra do próprio xterm (shell, modo clássico) sumia assim que o mouse saía: com histórico para rolar, fica à
+   vista. O `visibility` desfaz o utilitário `.invisible` do Tailwind, que casa com a classe do xterm. */
+.xterm .xterm-scrollable-element > .invisible.fade.vertical {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
 /* Claude e Codex em tela cheia (`terminal-agent-scrollbar.ts`): ocupa os 14 px que o encaixe do xterm já
    reserva para a barra. Branco fixo, porque a tela do terminal é escura em qualquer tema e em qualquer janela. */
 .felixo-agent-scrollbar {
