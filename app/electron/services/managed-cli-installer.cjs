@@ -17,6 +17,7 @@ const platformAdapter = require('../core/platform/index.cjs')
 const { createNodeEnv } = require('../core/node-runtime.cjs')
 const { createCliEnv } = require('./cli-process-manager.cjs')
 const { killProcessTree } = require('../core/process-tree.cjs')
+const { runSupervisedProcess } = require('../core/supervised-process.cjs')
 const { getPlatformBinaryRelease } = require('../core/managed-cli-manifest.cjs')
 const { compareCliVersions, coreVersion } = require('./cli-auto-install-plan.cjs')
 
@@ -586,21 +587,15 @@ function readInstalledPackageVersion(layout, packageName) {
 }
 
 /**
- * Roda um comando, com dois jeitos de interromper: o `timeoutMs` de sempre e um
- * `signal` (`AbortSignal`) para cancelamento pedido de fora — hoje nenhuma camada
- * acima oferece cancelamento externo de instalação; este é o ponto que passa a
- * aceitar, para quem vier a oferecer (ex.: um botão "cancelar" na interface).
+ * Roda um comando do instalador no executor único (`core/supervised-process.cjs`: prazo,
+ * cancelamento por `signal` e a árvore inteira encerrada antes de resolver) e traduz o
+ * resultado para o formato daqui.
  *
- * Nos dois casos, a árvore de processos inteira é encerrada antes de resolver —
- * não só o processo imediato do `npm`. Um `npm install` roda scripts de
- * pós-instalação como processos-filho do próprio npm; matar só o npm deixa esses
- * netos vivos (reproduzido com processo real em `core/process-tree.test.cjs`).
- * No POSIX isso exige nascer com `detached: true` (vira líder de um grupo de
- * processos próprio, que é o que `killProcessTree` consegue matar por inteiro);
- * sem isso o processo herdaria o grupo do próprio app, e matar o grupo mataria
- * o app junto — por isso o `detached` é condicional à plataforma, nunca fixo.
+ * `output` é stdout e stderr misturados, na ordem em que chegam, e `onLog` recebe cada
+ * pedaço na hora. `stdout` vai separado porque um aviso do npm no stderr estragaria a
+ * leitura da resposta do `npm view`.
  */
-function runCommand({
+async function runCommand({
   command,
   args,
   env,
@@ -610,117 +605,49 @@ function runCommand({
   spawn,
   timeoutMs,
   platformName,
-  killTree = killProcessTree,
+  killTree,
   successMessage,
   failureMessage,
   outputLimit = OUTPUT_LIMIT,
 }) {
-  if (signal?.aborted) {
-    return Promise.resolve({ ok: false, cancelled: true, message: `${failureMessage} A instalacao foi cancelada.`, output: '' })
-  }
-
-  return new Promise((resolve) => {
-    let output = ''
-    // Separados do `output` misturado: um aviso do npm no stderr estragaria a
-    // leitura da resposta do `npm view`.
-    let stdout = ''
-    let stderr = ''
-    let settled = false
-
-    const child = spawn(command, args, {
-      cwd,
-      env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-      // Só no POSIX: no Windows não existe kill de grupo por sinal, e
-      // `killProcessTree` usa `taskkill /T` ali, que não depende disto.
-      detached: platformName !== 'win32',
-    })
-
-    const keep = (buffer, text) => `${buffer}${text}`.slice(-(outputLimit ?? OUTPUT_LIMIT))
-    const collect = (chunk) => {
-      const text = String(chunk)
-      output = keep(output, text)
+  let output = ''
+  const outcome = await runSupervisedProcess({
+    command,
+    args,
+    env,
+    cwd,
+    signal,
+    spawn,
+    timeoutMs,
+    platformName,
+    killTree,
+    outputLimit,
+    onOutput: (text) => {
+      output = `${output}${text}`.slice(-outputLimit)
       onLog?.(text)
-    }
-
-    child.stdout?.on('data', (chunk) => {
-      stdout = keep(stdout, chunk)
-      collect(chunk)
-    })
-    child.stderr?.on('data', (chunk) => {
-      stderr = keep(stderr, chunk)
-      collect(chunk)
-    })
-
-    const cleanup = () => {
-      clearTimeout(timer)
-      signal?.removeEventListener('abort', onAbort)
-    }
-
-    const finish = (result) => {
-      if (settled) return
-      settled = true
-      cleanup()
-      resolve({ ...result, output: output.trim(), stdout: stdout.trim(), stderr: stderr.trim() })
-    }
-
-    // Espera a tentativa de matar a árvore terminar antes de resolver: quem
-    // chama isto pode, na sequência, apagar a pasta temporária da instalação
-    // (`cwd`) — resolver cedo demais arriscaria apagar um diretório que um
-    // script de pós-instalação ainda não tinha soltado.
-    //
-    // Quem mata a árvore é quem resolve. No POSIX o SIGTERM derruba o npm na
-    // hora, e o `close` dele chega enquanto o `killProcessTree` ainda espera a
-    // graça antes do SIGKILL: se o `close` resolvesse primeiro, o resultado
-    // sairia como "codigo null", sem `cancelled`, antes de a árvore morrer (visto
-    // no macOS e no Ubuntu do CI em 21/10/2026). Daí o `killing`.
-    let killing = false
-    const finishAfterKill = async (result) => {
-      if (settled || killing) return
-      killing = true
-      try {
-        await killTree({ pid: child.pid, platformName })
-      } catch {
-        // Melhor esforço: um kill que falha não pode deixar a instalação pendurada.
-      }
-      finish(result)
-    }
-
-    const timer = setTimeout(() => {
-      void finishAfterKill({
-        ok: false,
-        timedOut: true,
-        message: `${failureMessage} A instalacao passou do tempo limite.`,
-      })
-    }, timeoutMs)
-
-    const onAbort = () => {
-      void finishAfterKill({
-        ok: false,
-        cancelled: true,
-        message: `${failureMessage} A instalacao foi cancelada.`,
-      })
-    }
-    signal?.addEventListener('abort', onAbort, { once: true })
-
-    child.once('error', (error) => {
-      finish({
-        ok: false,
-        ...(typeof error?.code === 'string' ? { errorCode: error.code } : {}),
-        message: `${failureMessage} ${error?.message ?? ''}`.trim(),
-      })
-    })
-
-    child.once('close', (code) => {
-      if (killing) return
-      finish(
-        code === 0
-          ? { ok: true, message: successMessage }
-          : { ok: false, message: `${failureMessage} (codigo ${code})` },
-      )
-    })
+    },
   })
+
+  const cancelled = { ok: false, cancelled: true, message: `${failureMessage} A instalacao foi cancelada.` }
+  if (outcome.skipped) return { ...cancelled, output: '' }
+
+  let result
+  if (outcome.error) {
+    result = {
+      ok: false,
+      ...(outcome.errorCode ? { errorCode: outcome.errorCode } : {}),
+      message: `${failureMessage} ${outcome.error.message ?? ''}`.trim(),
+    }
+  } else if (outcome.timedOut) {
+    result = { ok: false, timedOut: true, message: `${failureMessage} A instalacao passou do tempo limite.` }
+  } else if (outcome.cancelled) {
+    result = cancelled
+  } else if (outcome.code === 0) {
+    result = { ok: true, message: successMessage }
+  } else {
+    result = { ok: false, message: `${failureMessage} (codigo ${outcome.code})` }
+  }
+  return { ...result, output: output.trim(), stdout: outcome.stdout.trim(), stderr: outcome.stderr.trim() }
 }
 
 module.exports = {

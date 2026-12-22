@@ -518,6 +518,14 @@ describe('runCommand com processo de verdade', () => {
     assert.equal(result.errorCode, 'ENOENT')
     assert.match(result.message, /^Não instalou\. spawn .*ENOENT$/)
   })
+
+  it('acento partido entre dois pedaços chega inteiro', async () => {
+    const { result, log } = await roda(
+      'process.stdout.write(Buffer.from([0xc3])); setTimeout(() => process.stdout.write(Buffer.from([0xa3])), 200)',
+    )
+    assert.equal(log, 'ã')
+    assert.equal(result.stdout, 'ã')
+  })
 })
 
 describe('chooseNewestPublishedVersion', () => {

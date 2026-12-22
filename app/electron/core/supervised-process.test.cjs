@@ -23,6 +23,23 @@ function criarFilho(pid = 4321) {
 }
 
 describe('runSupervisedProcess', () => {
+  it('entrega cada pedaço de stdout e de stderr a onOutput, na ordem em que chega', async () => {
+    const filho = criarFilho()
+    filho.stderr = new EventEmitter() // sem `setEncoding`, como os filhos de mentira dos chamadores
+    const pedacos = []
+    const promessa = runSupervisedProcess({ command: 'x', spawn: () => filho, onOutput: (p) => pedacos.push(p) })
+
+    filho.stdout.emit('data', 'um')
+    filho.stderr.emit('data', Buffer.from('aviso'))
+    filho.stdout.emit('data', 'dois')
+    filho.emit('close', 0, null)
+    const result = await promessa
+
+    assert.deepEqual(pedacos, ['um', 'aviso', 'dois'])
+    assert.equal(result.stdout, 'umdois')
+    assert.equal(result.stderr, 'aviso')
+  })
+
   it('guarda o FIM da saída, até o limite, e devolve código e sinal', async () => {
     const filho = criarFilho()
     const promessa = runSupervisedProcess({ command: 'x', outputLimit: 4, spawn: () => filho })
