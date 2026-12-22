@@ -927,6 +927,11 @@ manual de links, labels, prompts, retomada e remoção no Canvas real.
   continuam executando em background quando o bloco é recolhido.
 - `TerminalSessionStore` mantém a sessão fora da árvore React para que mover o
   terminal entre o bloco e a gaveta não reinicie o processo.
+- `CanvasView.tsx` e `terminal-session-store.ts` têm teto de linhas, cobrado por
+  `app/src/features/canvas/teto-de-tamanho.test.ts`. Funcionalidade nova nasce em
+  módulo ou hook próprio, fora dos dois; quem mexer num trecho deles o leva para
+  fora, com teste, e baixa o teto, que só desce. Não há refatoração ampla
+  planejada.
 - O scrollback visual é adaptativo por sessão: 20.000 linhas até 9 terminais e
   5.000 a partir de 10. `CanvasView` passa apenas o total renderizado; o dado
   não é persistido e uma sessão viva não é redimensionada depois. O processo
