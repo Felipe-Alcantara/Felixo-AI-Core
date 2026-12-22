@@ -44,6 +44,8 @@ const MCP_ACTIONS = [
   'rollback_cloudflare', 'disconnect_cloudflare',
   // Gastar.
   'buy', 'purchase', 'refund', 'create_payment', 'create_invoice', 'generate', 'upscale',
+  // Firecrawl: rastrear, acompanhar e navegar na nuvem gastam créditos (`*crawl*` pegaria o nome do servidor).
+  'firecrawl_crawl', 'firecrawl_monitor_create', 'firecrawl_monitor_update', 'firecrawl_monitor_run', 'firecrawl_interact',
   // Stripe: uma ferramenta só faz reembolso, cobrança e cancelamento, e o nome dela não diz qual.
   'stripe_api_write', 'transfer_money', 'convert_currency',
   // Zapier: a escrita genérica e o agente dando a si mesmo uma ação nova.
