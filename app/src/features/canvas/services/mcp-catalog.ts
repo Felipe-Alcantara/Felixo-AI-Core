@@ -55,6 +55,8 @@ export type McpCatalogItem = {
   compativel: boolean
   /** Só em MCP de navegador: o que este computador já tem; `null` = o app vai baixar o Chromium. */
   navegador?: 'msedge' | 'chrome' | null
+  /** CLIs do login do sistema que já recebem este servidor por plugin ou extensão. */
+  peloPlugin?: string[]
 }
 
 export type McpHealth = { ok: boolean; message: string; precisaLogin?: boolean; cancelled?: boolean }
