@@ -1580,7 +1580,10 @@ app.whenReady().then(async () => {
     authorizeProjectDirectory: projectsHandlers.authorizeProjectDirectory,
   })
   registerChatHistoryIpcHandlers({ database: storageDatabase })
-  registerGitIpcHandlers({ getGitEnv: getGlobalGitEnv })
+  registerGitIpcHandlers({
+    getGitEnv: getGlobalGitEnv,
+    listLiveSessions: () => ptyHandlers?.manager?.listarSessoesVivas?.() ?? [],
+  })
   // Na automação que pediu, o seletor de pastas das raízes "escolhe" a pasta combinada (a mesma dos projetos).
   registerFetchAllIpcHandlers(getMainWindow, appPaths, automationProjectDialog ? { dialog: automationProjectDialog } : {})
   notionHandlers = registerNotionIpcHandlers({

@@ -1830,6 +1830,40 @@ declare global {
           branches?: string[]
           current?: string | null
         }>
+        worktreeInspect: (params: {
+          projectPath: string
+          name: string
+        }) => Promise<{
+          ok: boolean
+          message?: string
+          currentBranch?: string
+          defaultBranch?: string
+          branch?: string
+          path?: string
+          warning?: string
+        }>
+        worktreeCreate: (params: {
+          projectPath: string
+          name: string
+          base: 'head' | 'default'
+        }) => Promise<
+          { ok: boolean; message?: string; warnings?: string[] } & Partial<
+            import('./features/canvas/types').TerminalWorktree
+          >
+        >
+        worktreeStatus: (params: {
+          worktree: import('./features/canvas/types').TerminalWorktree
+        }) => Promise<{ ok: boolean; message?: string; exists?: boolean; changes?: number; ahead?: number | null }>
+        worktreeDiff: (params: {
+          worktree: import('./features/canvas/types').TerminalWorktree
+        }) => Promise<{ ok: boolean; message?: string; diff?: string; truncated?: boolean; untracked?: string[] }>
+        worktreeMerge: (params: {
+          worktree: import('./features/canvas/types').TerminalWorktree
+        }) => Promise<{ ok: boolean; message?: string; commits?: number }>
+        worktreeRemove: (params: {
+          worktree: import('./features/canvas/types').TerminalWorktree
+          force?: boolean
+        }) => Promise<{ ok: boolean; message?: string; removed?: boolean; reason?: 'dirty' | 'live' }>
         switchBranch: (params: { projectPath: string; branch: string }) => Promise<{
           ok: boolean
           message?: string

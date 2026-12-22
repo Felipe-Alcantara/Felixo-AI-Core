@@ -16,8 +16,33 @@ const {
   unstageAllChanges,
   unstageFile,
 } = require('./git-service.cjs')
+const worktrees = require('./git-worktree-service.cjs')
 
-function registerGitIpcHandlers({ getGitEnv = () => ({ ok: true, env: process.env }) } = {}) {
+function registerGitIpcHandlers({
+  getGitEnv = () => ({ ok: true, env: process.env }),
+  listLiveSessions = () => [],
+} = {}) {
+  // Agente isolado numa worktree. O descarte confere aqui, no processo principal, os terminais abertos.
+  const handleWorktree = (channel, fallback, run) =>
+    ipcMain.handle(channel, async (_event, params) => {
+      try {
+        return { ok: true, ...(await run(params ?? {})) }
+      } catch (error) {
+        return { ok: false, message: getGitErrorMessage(error, fallback) }
+      }
+    })
+  handleWorktree('git:worktree-inspect', 'Falha ao ler o repositorio.', (params) => worktrees.inspectWorktree(params))
+  handleWorktree('git:worktree-create', 'Falha ao criar a worktree.', (params) => worktrees.createWorktree(params))
+  handleWorktree('git:worktree-status', 'Falha ao ler a worktree.', (params) => worktrees.getWorktreeStatus(params.worktree))
+  handleWorktree('git:worktree-diff', 'Falha ao ler as diferencas.', (params) => worktrees.getWorktreeDiff(params.worktree))
+  handleWorktree('git:worktree-merge', 'Falha ao juntar a worktree.', (params) => worktrees.mergeWorktree(params.worktree))
+  handleWorktree('git:worktree-remove', 'Falha ao descartar a worktree.', (params) =>
+    worktrees.removeWorktree(params.worktree, {
+      force: params.force === true,
+      liveCwds: listLiveSessions().map((session) => session.cwd),
+    }),
+  )
+
   // Push e pull falam com o GitHub: usam a conta global; deslogada, nem roda o git.
   const comContaGlobal = (run) => (projectPath) => {
     const resultado = getGitEnv()

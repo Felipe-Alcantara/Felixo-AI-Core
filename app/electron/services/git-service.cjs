@@ -173,7 +173,85 @@ function assertAllowedGitArgs(args) {
     return
   }
 
+  if (isAllowedWorktreeArgs(args)) {
+    return
+  }
+
   throw new Error('Comando Git nao permitido.')
+}
+
+/**
+ * Formas do agente isolado numa worktree. So mexem em branch `felixo/<apelido>` e em pasta irma
+ * `<repositorio>.wt/<apelido>`: criar, listar, comparar, juntar por avanco rapido e descartar.
+ */
+function isAllowedWorktreeArgs(args) {
+  const chave = args.join('\0')
+  const fixas = [
+    ['rev-parse', '--git-common-dir'],
+    ['worktree', 'list', '--porcelain'],
+    ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'],
+    ['ls-files', '--others', '--ignored', '--exclude-from=.worktreeinclude', '-z'],
+    ['ls-files', '--others', '--exclude-standard', '-z'],
+  ]
+  if (fixas.some((forma) => forma.join('\0') === chave)) return true
+
+  const [comando, opcao] = args
+
+  if (comando === 'worktree' && opcao === 'add' && args.length === 6 && args[2] === '-b') {
+    assertFelixoBranch(args[3])
+    assertWorktreePath(args[4])
+    assertSafeBranchName(args[5])
+    return true
+  }
+  if (comando === 'worktree' && opcao === 'remove') {
+    if (args.length === 3) return Boolean(assertWorktreePath(args[2]))
+    if (args.length === 4 && args[2] === '--force') return Boolean(assertWorktreePath(args[3]))
+  }
+  if (args.length === 3 && ((comando === 'branch' && opcao === '-D') || (comando === 'merge' && opcao === '--ff-only'))) {
+    return Boolean(assertFelixoBranch(args[2]))
+  }
+  if (comando === 'diff' && opcao === '--merge-base' && args[2] === '--unified=3' && args.length === 4) {
+    return Boolean(assertSafeBranchName(args[3]))
+  }
+  if (comando === 'rev-list' && opcao === '--count') {
+    // Commits de um lado que o outro nao tem; um dos lados e sempre a branch do agente.
+    if (args.length === 3) {
+      const lados = String(args[2]).split('..')
+      if (lados.length !== 2 || !lados.some((lado) => lado.startsWith('felixo/'))) return false
+      lados.forEach(assertSafeBranchName)
+      return true
+    }
+    // Commits que so existem na branch do agente (nem na de origem, nem num remoto).
+    if (args.length === 6 && args[3] === '--not' && args[5] === '--remotes') {
+      assertFelixoBranch(args[2])
+      assertSafeBranchName(args[4])
+      return true
+    }
+  }
+
+  return false
+}
+
+function assertFelixoBranch(valor) {
+  assertSafeBranchName(valor)
+  if (!valor.startsWith('felixo/')) {
+    throw new Error('Nome de branch invalido.')
+  }
+  return valor
+}
+
+/** Caminho absoluto de uma worktree do app: sempre dentro de uma pasta `<repositorio>.wt`. */
+function assertWorktreePath(valor) {
+  if (
+    typeof valor !== 'string' ||
+    valor.includes('\0') ||
+    !path.isAbsolute(valor) ||
+    path.resolve(valor) !== path.normalize(valor) ||
+    !path.dirname(path.resolve(valor)).endsWith('.wt')
+  ) {
+    throw new Error('Caminho de worktree invalido.')
+  }
+  return valor
 }
 
 /** Historico em registros separados por 0x1e, campos por 0x1f — nenhum dos dois aparece em mensagem de commit. */
@@ -682,6 +760,7 @@ module.exports = {
   parseBranchTracking,
   pullCurrentBranch,
   pushCurrentBranch,
+  runGit,
   readRepoFile,
   switchBranch,
   normalizeGitProjectPath,

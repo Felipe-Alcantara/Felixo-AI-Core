@@ -179,6 +179,14 @@ export type PreviousAgentSession = {
   replacedAt: number
 }
 
+/** Worktree em que o app isolou o agente: a pasta do bloco (`path`) e o repositório de onde saiu. */
+export type TerminalWorktree = {
+  repoRoot: string
+  path: string
+  branch: string
+  baseBranch: string
+}
+
 export type TerminalNodeData = {
   /** Optional binary to launch; defaults to the shell on the backend. */
   command?: string
@@ -186,6 +194,10 @@ export type TerminalNodeData = {
   args?: string[]
   /** Working directory to open the terminal in; defaults to the app cwd. */
   cwd?: string
+  /** Presente quando o agente nasceu isolado; só vale enquanto `cwd` é a pasta dela. */
+  worktree?: TerminalWorktree
+  /** A pasta da worktree sumiu. Lido do disco a cada abertura, nunca gravado. */
+  worktreeRemoved?: boolean
   /** Human label shown on the node header. */
   label?: string
   /**
