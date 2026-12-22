@@ -142,7 +142,8 @@ describe('catálogo do tutorial: textos', () => {
     )
   })
 
-  it('toda âncora do catálogo está marcada no código da interface do canvas', () => {
+  // Lê do disco, de forma síncrona, todos os .tsx de canvas/components: em disco lento passa dos 5 s padrão.
+  it('toda âncora do catálogo está marcada no código da interface do canvas', { timeout: 30_000 }, () => {
     const sources = canvasSources().join('\n')
     const missing = (Object.keys(ONBOARDING_ANCHORS) as AnchorId[])
       .filter((anchor) => anchor !== 'canvas')
