@@ -317,6 +317,11 @@ async function subirPaiComNeto() {
   return { pasta, pai, netoPid }
 }
 
+// A foto guarda só o que o teste criou: outro descendente do runner não é órfão desta árvore.
+const fotografar = (...criados) => descendantsOf(process.pid, listProcesses())
+  .filter((entry) => criados.includes(entry.pid))
+  .map(({ pid, name }) => ({ pid, name }))
+
 test('processo real: listProcesses + descendantsOf enxergam o neto e a própria sonda não aparece na árvore', async () => {
   const { pasta, pai, netoPid } = await subirPaiComNeto()
   try {
@@ -337,8 +342,10 @@ test('processo real: listProcesses + descendantsOf enxergam o neto e a própria 
 
 test('controle negativo real: matar só o pai (como o child.kill de antes do PR #84) deixa o neto, e a sonda o enxerga como órfão', async () => {
   const { pasta, pai, netoPid } = await subirPaiComNeto()
+  // Um descendente do runner que não é desta árvore (conhost, outro nascido no intervalo): fica vivo e não é órfão.
+  const alheio = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 120000)'], { stdio: 'ignore' })
   try {
-    const gravado = descendantsOf(process.pid, listProcesses()).map(({ pid, name }) => ({ pid, name }))
+    const gravado = fotografar(pai.pid, netoPid)
     assert.ok(gravado.some((entry) => entry.pid === netoPid))
 
     process.kill(pai.pid, 'SIGKILL') // sem árvore, de propósito
@@ -347,7 +354,7 @@ test('controle negativo real: matar só o pai (como o child.kill de antes do PR 
     assert.deepEqual(sobreviventes.map((entry) => entry.pid), [netoPid], 'só o neto devia ter sobrado')
     assert.ok(isAlive(netoPid))
   } finally {
-    killLeftovers([{ pid: pai.pid }, { pid: netoPid }])
+    killLeftovers([{ pid: pai.pid }, { pid: netoPid }, { pid: alheio.pid }])
     assert.ok(await esperar(() => !isAlive(netoPid), { timeoutMs: 5000 }), 'a limpeza do teste não derrubou o neto')
     fs.rmSync(pasta, { recursive: true, force: true })
   }
@@ -356,7 +363,7 @@ test('controle negativo real: matar só o pai (como o child.kill de antes do PR 
 test('processo real: com killProcessTree a árvore some e a sonda não acusa órfão', async () => {
   const { pasta, pai, netoPid } = await subirPaiComNeto()
   try {
-    const gravado = descendantsOf(process.pid, listProcesses()).map(({ pid, name }) => ({ pid, name }))
+    const gravado = fotografar(pai.pid, netoPid)
     assert.ok(gravado.some((entry) => entry.pid === netoPid))
 
     await killProcessTree({ pid: pai.pid, graceMs: 200 })
