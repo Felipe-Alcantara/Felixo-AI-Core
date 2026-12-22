@@ -146,6 +146,7 @@ describe('janela de outro programa no painel vazio', () => {
     const pilha = document.body.appendChild(document.createElement('div'))
     pilha.className = 'felixo-notice-stack'
     pilha.innerHTML = '<div><p>Atualização pronta</p><button>Fechar</button></div>'
+    pilha.getBoundingClientRect = () => ({ width: 200, height: 100 }) as DOMRect
     vi.stubGlobal('innerWidth', 600)
     vi.stubGlobal('innerHeight', 400)
     medirJanela('vazio:2', { x: 0, y: 0, width: 600, height: 400 })
