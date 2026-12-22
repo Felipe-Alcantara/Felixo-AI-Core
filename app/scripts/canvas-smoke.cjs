@@ -1342,6 +1342,27 @@ async function checarMesaComNotaEPaginaWeb(page, base) {
   if (!(await paginaIntacta())) falhar('a Página Web recarregou na tela cheia')
   await capturar('tela-cheia')
 
+  // Trabalhar no bloco não o marca no canvas, e o Delete num botão do painel não o apaga.
+  await page.locator('[data-felixo-mesa-slot="fixture-note"] textarea').click()
+  await page.locator('[data-felixo-pane-drag="fixture-note"] [data-felixo-header-menu="painel"]').focus()
+  await page.keyboard.press('Delete')
+  const cartaoDaNota = await page.locator('.react-flow__node[data-id="fixture-note"]').evaluateAll((nos) => ({ blocos: nos.length, marcado: nos[0]?.classList.contains('selected') }))
+  if (cartaoDaNota.blocos !== 1 || cartaoDaNota.marcado) falhar('a mesa mexeu no cartão do canvas', cartaoDaNota)
+  // O pedido de um agente aparece por cima da gaveta em tela cheia.
+  const pedir = (requests) =>
+    page.evaluate((codigo) => window.felixo.devtools.mainEval(codigo), `mainWindow.webContents.send('agent-webpage-act:requests', ${JSON.stringify({ requests })})`)
+  await pedir([{ id: 'mesa', idDoElemento: 'fixture-webpage', tipo: 'clicar', x: 1, y: 1 }])
+  await exigir(
+    () =>
+      page.evaluate(() => {
+        const cartao = document.querySelector('[data-felixo-agent-webpage-act]')
+        const box = cartao?.getBoundingClientRect()
+        return Boolean(box && cartao.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)))
+      }),
+    'o pedido do agente ficou atrás da gaveta em tela cheia',
+  )
+  await pedir([])
+
   // Fechar os painéis devolve cada conteúdo ao cartão, como estava.
   for (const painel of ['fixture-webpage', 'fixture-note']) {
     await page.locator(`[data-felixo-pane-drag="${painel}"] [aria-label="Fechar painel"]`).click()
