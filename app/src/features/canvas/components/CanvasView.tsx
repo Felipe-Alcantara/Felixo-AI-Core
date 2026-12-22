@@ -242,6 +242,7 @@ import { WATCHES_CANVAS_NODE_TYPES, nodeTypesKeyOf } from '../../onboarding/onbo
 import { countArrangeableNodes } from '../services/canvas-matrix-layout'
 import { useCanvasNotifications } from '../hooks/useCanvasNotifications'
 import { useN8nFailureNotices } from '../hooks/useN8nFailureNotices'
+import { useDomainNotices } from '../hooks/useDomainNotices'
 import { useCanvasPrompts } from '../hooks/useCanvasPrompts'
 import { useImageNodeActions } from '../hooks/useImageNodeActions'
 import { useMatrixArrange } from '../hooks/useMatrixArrange'
@@ -1521,6 +1522,7 @@ function CanvasInner({
   // Falhas do n8n com o bloco fora da tela: item no sino e aviso do sistema.
   const blocoN8n = structuralNodes.find((node) => node.type === 'n8nExecutions')
   const falhasDoN8n = useN8nFailureNotices(blocoN8n, updateNodeData, systemNotifications)
+  const dominiosNoSino = useDomainNotices() // "Meus domínios" perto de vencer
   // Clique na notificação do sistema: o main traz a janela; o agente abre aqui, o n8n leva ao bloco.
   const abrirDaNotificacao = useEffectEvent((nodeId: string) => {
     if (nodeId === blocoN8n?.id) focusNode(nodeId)
@@ -3057,7 +3059,7 @@ function CanvasInner({
         sidebarCollapsed={sidebarCollapsed}
         onSidebarCollapsedChange={onSidebarCollapsedChange}
         sidebarResize={sidebarResize}
-        notificationCount={notificationCount + (falhasDoN8n.novas.length ? 1 : 0)}
+        notificationCount={notificationCount + (falhasDoN8n.novas.length ? 1 : 0) + (dominiosNoSino?.avisos.length ?? 0)}
         updatePresentation={updates.presentation}
         onInstallUpdate={updates.install}
         onCheckUpdate={updates.check}
@@ -3139,6 +3141,7 @@ function CanvasInner({
                     ? { blocoId: falhasDoN8n.blocoId, falhas: falhasDoN8n.novas, onMarcarVistas: falhasDoN8n.marcarVistas }
                     : null
                 }
+                dominiosItem={dominiosNoSino}
                 onViewChainOptions={accountContinuation.openProposal}
                 volume={notificationVolume}
                 onToggleMuted={toggleNotificationMuted}

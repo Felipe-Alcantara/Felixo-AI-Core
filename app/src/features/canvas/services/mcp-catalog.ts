@@ -17,7 +17,8 @@ export type McpCatalogEntry = {
     naoCurado?: boolean
     /** Ausente = servidor. Os outros não instalam nada: os campos de servidor não vêm. */
     tipo?: 'servidor' | 'nativo' | 'recusado' | 'modulo'
-    funcao?: { abre: string; descricao: string }
+    /** Sem `abre`, a função mora no próprio cartão. */
+    funcao?: { abre?: string; descricao: string }
     motivo?: string
     conteudo?: string[]
     naoOferecidos?: string[]

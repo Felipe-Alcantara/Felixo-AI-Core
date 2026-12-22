@@ -9,6 +9,7 @@ import type { CanvasTool } from './CanvasToolsMenu'
 import { isCanvasTool, requestCanvasTool } from '../../services/open-tool-request'
 import { GithubMcpEscrita } from './GithubMcpEscrita'
 import { ObsConexao } from './ObsConexao'
+import { MeusDominios } from './MeusDominios'
 import { closeSettings, openSettings } from '../../../settings/settings-events'
 
 const CAMPO = 'felixo-control w-full text-xs'
@@ -178,6 +179,7 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
       <p className="text-xs text-zinc-500">{description}</p>
       {felixo.motivo && <p className="text-xs text-(--color-warning)">Por que não: {felixo.motivo}</p>}
       {felixo.funcao && <p className="text-xs text-zinc-400">{felixo.funcao.descricao}</p>}
+      {felixo.id === 'registro-br' && <MeusDominios />}
       {isCanvasTool(felixo.funcao?.abre) && (
         <button
           type="button"

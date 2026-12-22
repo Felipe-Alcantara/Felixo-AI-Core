@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/registro-br",
+  "title": "Domínios .br (Registro.br)",
+  "description": "Saber quando um domínio .br vence e onde está o DNS dele.",
+  "version": "1",
+  "websiteUrl": "https://rdap.registro.br/",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "registro-br",
+    "nome": "Domínios .br (Registro.br)",
+    "categoria": "negocios/dominios",
+    "tipo": "nativo",
+    "funcao": {
+      "descricao": "Não precisa instalar nem entrar em conta: pergunte a um agente (ele usa \"felixo dominio nome.com.br\") ou acompanhe o vencimento abaixo. A resposta vem do serviço público de consulta (RDAP) do Registro.br, do NIC.br."
+    },
+    "riscos": [
+      "Só consulta: não diz preço, não registra, não renova e não muda DNS; isso é feito no painel do Registro.br.",
+      "O Registro.br proíbe copiar e redistribuir os dados dele e usá-los para publicidade."
+    ],
+    "origem": {
+      "oficial": true,
+      "licenca": "Política de Uso e Privacidade do Registro.br",
+      "mantenedor": "NIC.br"
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": ["https://registro.br/upp"]
+  }
+}

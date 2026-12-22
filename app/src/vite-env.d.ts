@@ -1411,6 +1411,13 @@ declare global {
         codexHealth: () => Promise<CliInvokeResult & { contas?: import('./features/canvas/services/mcp-saude').McpContaCodex[] }>
         onHealthChanged: (callback: (servidores: import('./features/canvas/services/mcp-saude').McpSaude[]) => void) => () => void
       }
+      /** "Meus domínios" .br: consulta no máximo diária e avisos de vencimento. */
+      dominios?: {
+        conferir: () => Promise<import('./features/canvas/services/dominios').DominiosResposta>
+        adicionar: (nome: string) => Promise<import('./features/canvas/services/dominios').DominiosResposta>
+        remover: (dominio: string) => Promise<import('./features/canvas/services/dominios').DominiosResposta>
+        marcarVisto: (dominio: string, chave: string) => Promise<import('./features/canvas/services/dominios').DominiosResposta>
+      }
       /** Catálogo curado: `prepare` instala arquivos, `test` confere, `finish` cadastra; `discard` cancela. */
       mcpCatalog?: {
         list: () => Promise<CliInvokeResult & { items?: import('./features/canvas/services/mcp-catalog').McpCatalogItem[] }>

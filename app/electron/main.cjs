@@ -46,6 +46,9 @@ const { registerMcpIpcHandlers } = require('./services/mcp/mcp-ipc-handlers.cjs'
 const { createGithubMcp } = require('./services/mcp/github-mcp.cjs')
 const { createBundledMcpCatalog } = require('./services/mcp/mcp-catalog-app.cjs')
 const { createObsMcp } = require('./services/mcp/obs-mcp.cjs')
+const { criarConsulta } = require('./services/domains/registro-br-rdap.cjs')
+const { createMeusDominios } = require('./services/domains/meus-dominios.cjs')
+const { registerDominiosIpcHandlers } = require('./services/domains/dominios-ipc-handlers.cjs')
 const { createNotionAgentEnv } = require('./services/notion-agent-env.cjs')
 const { createCliAccountStore } = require('./services/cli-account-store.cjs')
 const { createAccountChainRepository } = require('./services/storage/account-chain-repository.cjs')
@@ -1335,6 +1338,12 @@ app.whenReady().then(async () => {
   })
   registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog, cliSync: mcpCliSync, importer: mcpImporter, codexLogin: mcpCodexLogin, githubMcp, obsMcp, saude: mcpSaude, codexStatus: mcpCodexStatus })
   mcpSaude.iniciar()
+  registerDominiosIpcHandlers({
+    servico: createMeusDominios({
+      filePath: path.join(appPaths.config, 'meus-dominios.json'),
+      consultar: criarConsulta({ fetch: (...args) => net.fetch(...args) }),
+    }),
+  })
   const resolveGhPathAsync = async () => ghPathCache ?? (await detectGhPath())
   githubLogin = createGithubLogin({
     cliAccounts,

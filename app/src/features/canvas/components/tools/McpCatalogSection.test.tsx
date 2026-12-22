@@ -15,6 +15,9 @@ const STRIPE = require('../../../../../resources/mcp-catalogo/stripe.json') as M
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
 const ELEVENLABS = require('../../../../../resources/mcp-catalogo/elevenlabs.json') as McpCatalogEntry
+  })
+
+const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp']) {
   const items = (): McpCatalogItem[] =>
@@ -315,6 +318,39 @@ describe('catálogo de MCPs (tela)', () => {
     expect(api.prepare).not.toHaveBeenCalled()
     await clicar('Voltar ao catálogo')
     expect(screen.getByRole('list', { name: 'Catálogo: Sistema' })).toBeTruthy()
+  })
+
+  it('Registro.br é função do app: origem, limites e "Meus domínios", sem instalar nada', async () => {
+    const salvo = { dominio: 'exemplo.com.br', situacao: 'registrado', zona: 'Registro.br', venceEm: '2027-04-12T02:54:57Z' }
+    const dominios = {
+      conferir: vi.fn(async () => ({ ok: true, dominios: [] })),
+      adicionar: vi.fn(async (nome: string) => (nome === 'exemplo.com.br' ? { ok: true, dominios: [salvo] } : { ok: false, message: 'Informe o domínio completo.' })),
+      remover: vi.fn(async () => ({ ok: true, dominios: [] })),
+    }
+    montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: REGISTRO_BR, instalado: false, compativel: true }] })) })
+    window.felixo = { ...window.felixo, dominios } as unknown as typeof window.felixo
+    await act(async () => {})
+
+    const cartao = screen.getByRole('list', { name: 'Catálogo: Negócios' }).textContent ?? ''
+    for (const trecho of ['função do app', 'Não precisa instalar', 'NIC.br', 'não diz preço', 'proíbe copiar e redistribuir']) {
+      expect(cartao).toContain(trecho)
+    }
+    expect(screen.queryByRole('button', { name: /Ver e instalar/ })).toBeNull()
+
+    const campo = screen.getByRole('textbox', { name: 'Domínio .br para acompanhar' })
+    fireEvent.change(campo, { target: { value: 'exemplo' } })
+    await clicar('Acompanhar')
+    expect(screen.getByRole('alert').textContent).toBe('Informe o domínio completo.')
+
+    fireEvent.change(campo, { target: { value: 'exemplo.com.br' } })
+    await clicar('Acompanhar')
+    const lista = screen.getByRole('list', { name: 'Meus domínios' })
+    expect(lista.textContent).toContain('exemplo.com.br · vencimento em 12/04/2027 · DNS: Registro.br')
+    expect((campo as HTMLInputElement).value).toBe('')
+
+    await clicar('Parar de acompanhar exemplo.com.br')
+    expect(dominios.remover).toHaveBeenCalledWith('exemplo.com.br')
+    expect(lista.textContent).toBe('')
   })
 
   it('desinstalar confirma e diz o que fazer fora do app', async () => {
