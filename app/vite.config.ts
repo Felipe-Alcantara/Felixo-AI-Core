@@ -185,6 +185,9 @@ export default defineConfig({
       'highlight.js/lib/languages/python',
       'highlight.js/lib/languages/typescript',
       'highlight.js/lib/languages/xml',
+      // Só o worker do bloco Diagrama importa estes dois: descobertos no meio do uso, o Vite recarregaria a página.
+      'elkjs/lib/elk-api.js',
+      'jsonc-parser',
     ],
   },
   server: {

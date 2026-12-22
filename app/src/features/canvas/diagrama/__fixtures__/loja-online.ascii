@@ -1,0 +1,34 @@
+# Loja online
+# direcao: baixo
+
+           +----------+
+           | Cliente  |
+           | (pessoa) |
+           +----------+
+                | compra
++-- Loja -------|-----------------------------------------+
+|               v                                         |
+|  +--------------------+                                 |
+|  | Site               |                                 |
+|  | (tela)             |                                 |
+|  | Onde a pessoa      |                                 |
+|  | escolhe e compra   |                                 |
+|  +--------------------+                                 |
+|               | envia o pedido                          |
+|               v                                         |
+|  +--------------------+               +--------------+  |
+|  | API                |               | Avisos       |  |
+|  | (servico)          |..pedido pago.>| (servico)    |  |
+|  | Confere e registra |               | Manda e-mail |  |
+|  | o pedido           |               | a cada etapa |  |
+|  +--------------------+               +--------------+  |
+|      |             |                                    |
++------|-------------|------------------------------------+
+       | cobra       | grava
+       v             +--------+
++----------------+            v
+| Pagamento      |   +--------------------+
+| (externo)      |   | Banco de dados     |
+| Cobra o cartão |   | (dados banco)      |
++----------------+   | Pedidos e produtos |
+                     +--------------------+
