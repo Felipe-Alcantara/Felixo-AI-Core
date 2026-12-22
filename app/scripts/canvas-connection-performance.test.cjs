@@ -53,6 +53,20 @@ test('o relatório apresenta o modo visual antes do tamanho e do cenário', () =
   assert.match(benchmark.formatReport(report), /^performance \| 100 \| render-inicial \|/m)
 })
 
+test('--screens monta a tabela de 1 e 2 vistas', () => {
+  assert.equal(benchmark.parseArgs([]).screens, false)
+  assert.equal(benchmark.parseArgs(['--screens']).screens, true)
+
+  const linha = (views, secondViewFps) => ({ size: 100, performanceMode: 'normal', views, fps: 60, secondViewFps, stepP50Ms: 4, stepP95Ms: 6 })
+  const tabela = benchmark.formatScreensReport({
+    method: { idleFps: 60, frames: 90, iterations: 2 },
+    results: [linha(1, null), linha(2, 59.94)],
+  })
+
+  assert.match(tabela, /^normal \| 100 \| 1 \| 60 \| — \| 4\.00 ms \| 6\.00 ms$/m)
+  assert.match(tabela, /^normal \| 100 \| 2 \| 60 \| 59\.9 \| 4\.00 ms \| 6\.00 ms$/m)
+})
+
 test('valida uma matriz completa e denuncia heap ou Profiler ausente', () => {
   const options = benchmark.parseArgs([
     '--sizes=100',

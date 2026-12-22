@@ -70,6 +70,7 @@ function parseArgs(argv = []) {
     iterations: DEFAULT_ITERATIONS,
     timeoutMs: DEFAULT_TIMEOUT_MS,
     outputPath: null,
+    screens: false,
     check: false,
     help: false,
   }
@@ -77,6 +78,10 @@ function parseArgs(argv = []) {
   for (const argument of argv) {
     if (argument === '--help') {
       options.help = true
+      continue
+    }
+    if (argument === '--screens') {
+      options.screens = true
       continue
     }
     if (argument === '--check') {
@@ -205,6 +210,26 @@ function findP50(report, comparison, mode) {
   )
 }
 
+// Uma linha por tamanho, modo visual e número de vistas (`--screens`).
+function formatScreensReport(report) {
+  return [
+    `Tela em repouso: ${report.method.idleFps} quadros/s; ${report.method.frames} quadros por arrasto, ${report.method.iterations} repetições`,
+    'modo | nós | vistas | quadros/s | 2ª vista quadros/s | passo p50 | passo p95',
+    '---|---:|---:|---:|---:|---:|---:',
+    ...report.results.map((row) =>
+      [
+        row.performanceMode,
+        row.size,
+        row.views,
+        row.fps,
+        row.secondViewFps === null ? '—' : row.secondViewFps.toFixed(1),
+        formatMilliseconds(row.stepP50Ms),
+        formatMilliseconds(row.stepP95Ms),
+      ].join(' | '),
+    ),
+  ].join('\n')
+}
+
 function validateReport(report, options) {
   const failures = []
   const expectedResults = options.sizes.length * options.scenarios.length * options.modes.length * options.performanceModes.length
@@ -325,6 +350,7 @@ Opções:
   --iterations=5                   repetições por combinação (2–${MAX_ITERATIONS})
   --timeout-ms=120000              timeout de cada commit (máx. ${MAX_TIMEOUT_MS})
   --out=arquivo.json               salva o relatório JSON
+  --screens                        mede o arrasto com 1 e 2 vistas (build de produção: npx vite build)
   --check                          falha se Profiler, heap, GC ou DOM estiverem incompletos
   --help                           mostra esta ajuda
 
@@ -366,9 +392,17 @@ async function run(argv = process.argv.slice(2)) {
     webPreferences: {
       backgroundThrottling: false,
       sandbox: false,
+      // Só em memória: a tela extra lembrada não passa de uma execução para outra.
+      partition: 'canvas-benchmark',
     },
   })
   browserWindow.webContents.setBackgroundThrottling(false)
+  // A segunda vista (`--screens`) também nasce fora da tela e sem pegar o foco.
+  browserWindow.webContents.setWindowOpenHandler(() => ({
+    action: 'allow',
+    overrideBrowserWindowOptions: { x: -10000, y: -10000, width: 1600, height: 1000, focusable: false, skipTaskbar: true },
+  }))
+  browserWindow.webContents.on('did-create-window', (child) => child.webContents.setBackgroundThrottling(false))
   attachDiagnostics(browserWindow)
 
   try {
@@ -385,7 +419,7 @@ async function run(argv = process.argv.slice(2)) {
     }
     await waitForHarness(browserWindow, options.timeoutMs)
     console.log('[canvas-benchmark] harness pronto')
-    const report = await executeRenderer(browserWindow, 'run', options)
+    const report = await executeRenderer(browserWindow, options.screens ? 'runScreens' : 'run', options)
     const host = {
       platform: process.platform,
       arch: process.arch,
@@ -406,7 +440,7 @@ async function run(argv = process.argv.slice(2)) {
       },
     }
 
-    console.log(formatReport(completeReport))
+    console.log(options.screens ? formatScreensReport(completeReport) : formatReport(completeReport))
     const encoded = JSON.stringify(completeReport, null, 2)
     if (options.outputPath) {
       fs.mkdirSync(path.dirname(options.outputPath), { recursive: true })
@@ -417,7 +451,7 @@ async function run(argv = process.argv.slice(2)) {
     console.log(encoded)
     console.log('CANVAS_CONNECTION_PERFORMANCE_JSON_END')
 
-    if (options.check) {
+    if (options.check && !options.screens) {
       const failures = validateReport(completeReport, options)
       if (failures.length > 0) {
         throw new Error(`Falha na bancada:\n- ${failures.join('\n- ')}`)
@@ -464,6 +498,13 @@ async function runWithDevelopmentServer(argv = commandLineArguments()) {
     waitForFelixoVite,
   } = require('./dev-runner.cjs')
   const electronPath = require('electron')
+  // Quadros por segundo só valem no build de produção, carregado do disco: sem Vite.
+  if (options.screens) {
+    const env = { ...process.env }
+    delete env.VITE_DEV_SERVER_URL
+    const child = spawn(electronPath, [__filename, ...argv], { cwd: path.join(__dirname, '..'), env, stdio: 'inherit' })
+    return (await waitForChild(child)).code
+  }
   const initialVite = await probeFelixoVite()
   if (initialVite.status === 'foreign') {
     throw new Error(
@@ -529,6 +570,7 @@ module.exports = {
   MAX_ITERATIONS,
   MAX_TIMEOUT_MS,
   formatReport,
+  formatScreensReport,
   parseArgs,
   percentile,
   validateReport,
