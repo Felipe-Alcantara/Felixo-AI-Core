@@ -58,6 +58,7 @@
     "inventory:package": "node scripts/package-inventory.cjs",
     "repro:cli-auto-install": "node scripts/cli-auto-install-real-repro.cjs",
     "repro:pty-kill": "node scripts/repro-pty-kill.cjs",
+    "repro:pty-saida": "node scripts/repro-pty-saida-final.cjs",
     "release:smoke": "node scripts/release-smoke.cjs",
     "lint": "eslint .",
     "pretest": "node scripts/preparar-node-pty.cjs",
