@@ -45,7 +45,7 @@ const leitura = (id: string, extra: Partial<AgentUsageSessionReading> = {}, toke
 })
 
 const conta = (id: string, providerId: string, ownLogin: boolean, metrics: AgentUsageMetric[], measuredAt: string) =>
-  ({ id, providerId, ownLogin, latestSample: { metrics, collectedAt: measuredAt, metadata: {} } }) as unknown as AgentUsageAccount
+  ({ id, providerId, ownLogin, logins: [{ id, ownLogin }], latestSample: { metrics, collectedAt: measuredAt, metadata: {} } }) as unknown as AgentUsageAccount
 
 describe('janela da conta do terminal', () => {
   it('usa a medição mais nova entre o painel e os agentes da mesma conta, a mais apertada primeiro e sem a reserva de um modelo', () => {
@@ -63,7 +63,10 @@ describe('janela da conta do terminal', () => {
     const metrics = [janela('primary', 'Últimas 5 h', 20)]
     const contas = [conta('maquina', 'codex', false, metrics, iso(2)), conta('c1', 'codex', true, [], iso(1))]
     expect(pickAccountWindow('codex', null, contas, [])?.metrics).toEqual(metrics)
-    expect(pickAccountWindow('codex', null, [...contas, conta('manual', 'codex', false, metrics, iso(1))], [])).toBeNull()
+    // Linha antiga sem login neste computador nunca responde pelo terminal do login do sistema.
+    const semLogin = { ...conta('manual', 'codex', false, [], iso(1)), logins: [] }
+    expect(pickAccountWindow('codex', null, [semLogin, ...contas], [])?.metrics).toBe(metrics)
+    expect(pickAccountWindow('codex', null, [semLogin], [])).toBeNull()
   })
 
   it('"não sei" nunca vira 0%: sem fonte é traço com motivo, velha é dita com a idade', () => {

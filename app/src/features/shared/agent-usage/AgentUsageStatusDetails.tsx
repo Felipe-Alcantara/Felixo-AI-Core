@@ -86,16 +86,16 @@ function isSafeExternalUrl(value: AgentUsageStatusDetailValue): value is string 
 }
 
 /**
- * Exibe o retorno seguro do `/status` sem despejar a saída bruta do PTY.
- * `open` é intencional: quem abriu o /status completo de uma conta no painel
- * (ou o modal de limites do chat) quer ver os dados, não mais um clique.
+ * O retorno seguro do `/status`, sem despejar a saída bruta do PTY. Fechado: é o detalhe do detalhe.
  */
 export function AgentUsageStatusDetailsView({
   sample,
   excludeKeys = [],
+  footnote,
 }: {
   sample: AgentUsageSample | null
   excludeKeys?: string[]
+  footnote?: string
 }) {
   const details = getAgentUsageStatusDetails(sample)
   if (!details) {
@@ -110,12 +110,13 @@ export function AgentUsageStatusDetailsView({
   }
 
   return (
-    <details open className="mt-2 rounded-md border border-white/6 bg-black/15 px-2 py-1.5">
-      <summary className="cursor-pointer text-[10px] font-medium text-zinc-400">
+    <details className="felixo-settings-item py-2">
+      <summary className="cursor-pointer text-xs font-medium text-zinc-300">
         Dados completos do /status
       </summary>
       <div className="mt-2 border-t border-white/6 pt-2">
         <DetailValue value={visibleDetails} />
+        {footnote && <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">{footnote}</p>}
       </div>
     </details>
   )
@@ -130,7 +131,7 @@ function DetailValue({
 }) {
   if (Array.isArray(value)) {
     return (
-      <ul className="space-y-0.5 text-[10px] text-zinc-500">
+      <ul className="space-y-0.5 text-[11px] text-zinc-500">
         {value.map((item, index) => (
           <li key={`${index}-${String(item)}`} className="wrap-break-word">
             {typeof item === 'object' ? <DetailValue value={item} depth={depth + 1} /> : String(item)}
@@ -146,7 +147,7 @@ function DetailValue({
         {Object.entries(value).map(([key, item]) => (
           key === 'lines' ? (
             <details key={key} open className="rounded-sm border border-white/5 px-1.5 py-1">
-              <summary className="cursor-pointer text-[10px] text-zinc-600">
+              <summary className="cursor-pointer text-[11px] text-zinc-500">
                 Texto completo publicado pela CLI
               </summary>
               <div className="mt-1">
@@ -155,19 +156,19 @@ function DetailValue({
             </details>
           ) : key === 'usagePage' && isSafeExternalUrl(item) ? (
             <div key={key} className="min-w-0">
-              <span className="text-[10px] text-zinc-600">{DETAIL_LABELS[key]}: </span>
+              <span className="text-[11px] text-zinc-500">{DETAIL_LABELS[key]}: </span>
               <a
                 href={item}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="wrap-break-word text-[10px] text-zinc-400 underline decoration-white/20 hover:text-zinc-200"
+                className="wrap-break-word text-[11px] text-zinc-400 underline decoration-white/20 hover:text-zinc-200"
               >
                 {item}
               </a>
             </div>
           ) : (
             <div key={key} className="min-w-0">
-              <span className="text-[10px] text-zinc-600">{DETAIL_LABELS[key] ?? key}: </span>
+              <span className="text-[11px] text-zinc-500">{DETAIL_LABELS[key] ?? key}: </span>
               <DetailValue value={item} depth={depth + 1} />
             </div>
           )
@@ -176,5 +177,5 @@ function DetailValue({
     )
   }
 
-  return <span className="wrap-break-word text-[10px] text-zinc-500">{String(value)}</span>
+  return <span className="wrap-break-word text-[11px] text-zinc-500">{String(value)}</span>
 }

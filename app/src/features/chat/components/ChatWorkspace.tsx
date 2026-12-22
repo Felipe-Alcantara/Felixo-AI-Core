@@ -93,6 +93,7 @@ import { useChatAccount } from '../hooks/useChatAccount'
 import { formatProviderSwitchWaitingStatus } from '../services/provider-switch'
 import { AutomationsModal } from './AutomationsModal'
 import { AgentUsageLimitsModal } from './AgentUsageLimitsModal'
+import { requestTerminalOnCanvas } from '../../canvas/services/pending-terminal'
 import { ChatExportModal } from './ChatExportModal'
 import { CodePanel } from './CodePanel'
 import { ModelConfigModal } from './ModelConfigModal'
@@ -1485,6 +1486,10 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
       <AgentUsageLimitsModal
         isOpen={isAgentUsageOpen}
         onClose={() => setIsAgentUsageOpen(false)}
+        onOpenLogin={(terminal) => {
+          requestTerminalOnCanvas(terminal)
+          onBack?.()
+        }}
       />
 
       <SkillsModal

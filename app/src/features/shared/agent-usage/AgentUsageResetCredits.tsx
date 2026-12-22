@@ -15,8 +15,6 @@ type ResetActionResult = {
 
 type AgentUsageResetCreditsViewProps = {
   sample: AgentUsageSample | null
-  /** Exibe o estado explícito mesmo quando esta conta ainda não tem a leitura. */
-  showUnavailable?: boolean
   /** Só fica true quando os detalhes vieram da leitura mais recente da conta. */
   canUse?: boolean
   onUse?: (creditId: string) => Promise<ResetActionResult>
@@ -31,44 +29,42 @@ type AgentUsageResetCreditsViewProps = {
  */
 export function AgentUsageResetCreditsView({
   sample,
-  showUnavailable = false,
   canUse = false,
   onUse,
 }: AgentUsageResetCreditsViewProps) {
   const resetCredits = getAgentUsageResetCredits(sample)
 
-  if (!resetCredits) {
-    return showUnavailable ? <UnavailableResetCreditsCard /> : null
+  // Sem reset guardado não há o que mostrar nem o que fazer.
+  if (!resetCredits || (resetCredits.availableCount === 0 && resetCredits.credits.length === 0)) {
+    return null
   }
 
   return (
     <section
-      className="mt-3 rounded-lg border border-white/10 bg-[color-mix(in_srgb,var(--f-core-active)_4%,transparent)] p-2.5"
-      aria-label="Resets bancados desta conta"
+      className="felixo-settings-item"
+      aria-label="Resets guardados desta conta"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2">
-          <span className="mt-0.5 rounded-md bg-(--f-core-active)/10 p-1.5 text-(--f-core-white)">
-            <Gift size={13} aria-hidden="true" />
+          <span className="mt-0.5 text-zinc-400">
+            <Gift size={14} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h5 className="text-[11px] font-medium text-zinc-200">Resets bancados</h5>
-            <p className="mt-0.5 text-[10px] leading-snug text-zinc-500">
-              Créditos desta conta que podem zerar a janela antes do reset automático.
+            <h4 className="text-xs font-medium text-zinc-200">Resets guardados</h4>
+            <p className="mt-0.5 text-[11px] leading-snug text-zinc-500">
+              Cada um zera a janela desta conta antes da hora, uma vez só.
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full border border-white/10 bg-(--f-core-active)/10 px-2 py-1 text-[10px] font-medium text-(--f-core-white)">
+        <span data-tone={resetCredits.availableCount > 0 ? 'ok' : undefined} className="felixo-settings-pill">
           {resetCredits.availableCount} disponível
           {resetCredits.availableCount === 1 ? '' : 'is'}
         </span>
       </div>
 
       {resetCredits.credits.length === 0 ? (
-        <p className="mt-2 rounded-md border border-white/6 bg-black/10 px-2 py-1.5 text-[10px] leading-snug text-zinc-500">
-          {resetCredits.availableCount > 0
-            ? 'A CLI informou a quantidade, mas não trouxe os detalhes individuais destes créditos.'
-            : 'Nenhum reset bancado disponível para esta conta.'}
+        <p className="mt-2 text-xs text-zinc-500">
+          A ferramenta informou a quantidade, mas não os detalhes de cada um.
         </p>
       ) : (
         <div className="mt-2 space-y-2">
@@ -84,33 +80,10 @@ export function AgentUsageResetCreditsView({
       )}
 
       {!canUse && resetCredits.availableCount > 0 && (
-        <p className="mt-2 text-[10px] leading-snug text-(--color-warning)">
-          Atualize os limites para habilitar o uso seguro dos créditos desta conta.
+        <p className="mt-2 text-[11px] leading-snug text-(--color-warning)">
+          Atualize esta conta para poder usar.
         </p>
       )}
-    </section>
-  )
-}
-
-function UnavailableResetCreditsCard() {
-  return (
-    <section
-      className="mt-3 rounded-lg border border-white/8 bg-white/2 p-2.5"
-      aria-label="Resets bancados desta conta"
-    >
-      <div className="flex items-center gap-2">
-        <span className="rounded-md bg-zinc-400/10 p-1.5 text-zinc-400">
-          <Gift size={13} aria-hidden="true" />
-        </span>
-        <div>
-          <h5 className="text-[11px] font-medium text-zinc-300">Resets bancados</h5>
-          <p className="mt-0.5 text-[10px] text-zinc-600">Indisponível nesta coleta</p>
-        </div>
-      </div>
-      <p className="mt-2 text-[10px] leading-snug text-zinc-500">
-        A CLI ainda não informou a quantidade ou os detalhes dos créditos desta conta.
-        Atualize os limites depois de confirmar o login.
-      </p>
     </section>
   )
 }
@@ -134,7 +107,7 @@ function ResetCreditCard({
       return
     }
 
-    const title = credit.title ?? 'Reset bancado'
+    const title = credit.title ?? 'Reset guardado'
     const validity = credit.expiresAt
       ? `Validade: até ${formatAgentUsageDate(credit.expiresAt)}`
       : 'Validade: não informada pela CLI'
@@ -172,11 +145,11 @@ function ResetCreditCard({
             ) : (
               <Clock3 size={12} className="shrink-0 text-zinc-500" aria-hidden="true" />
             )}
-            <h6 className="truncate text-[11px] font-medium text-zinc-200">
-              {credit.title ?? 'Reset bancado'}
-            </h6>
+            <h5 className="truncate text-[11px] font-medium text-zinc-200">
+              {credit.title ?? 'Reset guardado'}
+            </h5>
           </div>
-          <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-zinc-500">
+          <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-zinc-500">
             <span>{formatAgentUsageResetCreditStatus(credit.status)}</span>
             <span>{formatAgentUsageResetCreditType(credit.resetType)}</span>
           </div>
@@ -187,7 +160,7 @@ function ResetCreditCard({
             type="button"
             disabled={busy}
             onClick={() => void handleUse()}
-            className="felixo-btn flex shrink-0 items-center gap-1 rounded-md bg-(--f-core-active)/15 px-2 py-1 text-[10px] font-medium text-(--f-core-white) ring-1 ring-white/25 hover:bg-(--f-core-active)/25 disabled:cursor-wait disabled:opacity-50"
+            className="felixo-btn felixo-settings-btn"
           >
             <RotateCcw size={11} className={busy ? 'animate-spin' : undefined} aria-hidden="true" />
             {busy ? 'Usando…' : 'Usar reset'}
@@ -196,10 +169,10 @@ function ResetCreditCard({
       </div>
 
       {credit.description && (
-        <p className="mt-1.5 text-[10px] leading-snug text-zinc-400">{credit.description}</p>
+        <p className="mt-1.5 text-[11px] leading-snug text-zinc-400">{credit.description}</p>
       )}
 
-      <div className="mt-1.5 grid gap-x-3 gap-y-0.5 text-[10px] text-zinc-600 sm:grid-cols-2">
+      <div className="mt-1.5 grid gap-x-3 gap-y-0.5 text-[11px] text-zinc-500 sm:grid-cols-2">
         <span>Concedido: {formatAgentUsageDate(credit.grantedAt)}</span>
         <span>
           Validade:{' '}
@@ -210,12 +183,12 @@ function ResetCreditCard({
       </div>
 
       {isAvailable && !hasAction && canUse && (
-        <p className="mt-1 text-[10px] text-zinc-600">
+        <p className="mt-1 text-[11px] text-zinc-500">
           A CLI não forneceu um identificador utilizável para este crédito.
         </p>
       )}
       {message && (
-        <p className="mt-1.5 text-[10px] text-(--color-warning)" role="status">
+        <p className="mt-1.5 text-[11px] text-(--color-warning)" role="status">
           {message}
         </p>
       )}

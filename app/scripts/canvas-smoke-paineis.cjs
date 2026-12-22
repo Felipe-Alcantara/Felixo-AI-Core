@@ -676,107 +676,98 @@ async function checarExportarEImportarCanvas(page) {
   if (!Array.isArray(completo.nodes) || completo.nodes.length !== antes + 1) falhar('o pacote com a saída dos terminais não tem os blocos do canvas', { esperado: antes + 1, exportados: completo.nodes?.length })
 }
 
+/** A rodada de Limites e uso acabou: o Atualizar está na tela e solto. `aria-disabled`, para o botão não perder o foco. */
+const rodadaDeLimitesTerminou = (page, painel) =>
+  page
+    .waitForFunction((sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && b.getAttribute('aria-disabled') !== 'true'), painel, { timeout: 90_000, polling: POLLING_MS })
+    .then(() => true, () => false)
+
 /**
- * Limites e uso (aba Uso): Atualizar e Reconectar terminam a rodada sem erro, "Adicionar outra conta" cadastra uma conta local
- * (conferida no main) e Remover (com a confirmação aceita) a apaga. A conta de fixture é removida no fim mesmo se um passo falhar.
+ * Limites e uso (aba Uso): o Atualizar e o Recomeçar terminam a rodada sem erro, e o painel segue as contas cadastradas no app sem
+ * ninguém pedir: a conta nova aparece, a renomeada troca de nome e a removida some, na tela e no main.
  */
 async function checarLimitesEUso(page) {
   await prepararJanela(page)
   await abrirFerramenta(page, 'Limites e uso', 'agent-usage')
   const painel = '[data-felixo-canvas-panel="agent-usage"]'
   const rotulo = `Conta do smoke ${Date.now() % 100000}`
-  const contasDoMain = () => page.evaluate(async () => { const r = await window.felixo.agentUsage.list(); return JSON.stringify(r?.dashboard ?? r) })
-  const aceitar = (dialogo) => void dialogo.accept().catch(() => {})
-  page.on('dialog', aceitar)
+  const renomeada = `${rotulo} nova`
+  const contasDoMain = () => page.evaluate(async () => JSON.stringify((await window.felixo.agentUsage.list()).accounts ?? []))
+  const naTela = (nome) => esperar(page, ([sel, n]) => (document.querySelector(sel)?.innerText ?? '').includes(n), [painel, nome], `"${nome}" não apareceu no painel`)
+  let criada = null
   try {
-    const carregou = await page.waitForFunction((sel) => !/Consultando as CLIs/.test(document.querySelector(sel)?.innerText ?? '') && document.querySelector(`${sel} [role="tabpanel"] button`) !== null, painel, { timeout: TIMEOUT_MS, polling: POLLING_MS }).then(() => true, () => false)
-    if (!carregou) falhar('a aba Uso não terminou de carregar', (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 500))
-    // Atualizar e Reconectar: o botão volta a ficar habilitado (a rodada terminou) e o painel segue com conteúdo.
     // A rodada consulta as CLIs de verdade (lenta em máquina com CLIs instaladas): o prazo é largo e o que se confere é que ela termina.
-    const atualizarHabilitado = () => page.evaluate((sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled && b.ariaDisabled !== 'true'), painel)
-    // A rodada inicial (aberta junto com o painel) também precisa terminar antes do primeiro clique.
-    await page.waitForFunction((sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled && b.ariaDisabled !== 'true'), painel, { timeout: 90_000, polling: POLLING_MS }).catch(() => {})
-    for (const [padrao, nome] of [[/^Atualizar$/, 'Atualizar'], [/^Reconectar$/, 'Reconectar']]) {
-      await exigirClique(page, painel, padrao, nome)
-      const terminou = await page.waitForFunction((sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Atualizar$/.test((b.textContent ?? '').trim()) && !b.disabled && b.ariaDisabled !== 'true'), painel, { timeout: 90_000, polling: POLLING_MS }).then(() => true, () => false)
-      if (!terminou || !(await atualizarHabilitado())) falhar(`${nome}: a rodada de consulta não terminou`, (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 400))
-    }
-    if (/Nenhuma CLI foi detectada/.test(await textoDoPainel(page, painel))) {
-      // Runner sem CLI instalada: não há provider para receber a conta; Atualizar e Reconectar já foram conferidos.
-      console.log('[canvas-smoke:paineis] checarLimitesEUso: nenhuma CLI detectada neste ambiente, Adicionar/Remover conta não verificados')
-      return
-    }
-    if (!/Adicionar outra conta/.test(await textoDoPainel(page, painel))) falhar('o painel não oferece "Adicionar outra conta" (nenhum provider listado)', (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 500))
-    await exigirClique(page, painel, /Adicionar outra conta/, 'Adicionar outra conta')
-    await preencher(page, `${painel} input[placeholder^="Nome local"]`, rotulo)
-    await exigirClique(page, painel, /^Adicionar ao painel$/, 'Adicionar ao painel')
-    await esperar(page, ([sel, n]) => (document.querySelector(sel)?.innerText ?? '').includes(n), [painel, rotulo], 'a conta adicionada não apareceu no painel')
-    if (!(await contasDoMain()).includes(rotulo)) falhar('a conta adicionada não está no main')
-    await exigirClique(page, painel, new RegExp(`^Remover a conta "${rotulo}" do painel$`), 'Remover a conta')
-    await esperar(page, ([sel, n]) => !(document.querySelector(sel)?.innerText ?? '').includes(n), [painel, rotulo], 'Remover não tirou a conta do painel')
-    if ((await contasDoMain()).includes(rotulo)) falhar('Remover não apagou a conta no main')
+    if (!(await rodadaDeLimitesTerminou(page, painel))) falhar('a rodada da abertura não terminou', (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 500))
+    await exigirClique(page, painel, /^Atualizar$/, 'Atualizar')
+    if (!(await rodadaDeLimitesTerminou(page, painel))) falhar('Atualizar: a rodada de consulta não terminou', (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 400))
+
+    // O Recomeçar só existe durante a rodada: clica o Atualizar e, no quadro seguinte, o Recomeçar que surgiu.
+    const recomecou = await page.evaluate(async (sel) => {
+      const botao = (nome) => [...document.querySelectorAll(`${sel} button`)].find((b) => (b.textContent ?? '').trim() === nome)
+      botao('Atualizar')?.click()
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const recomecar = botao('Recomeçar')
+      recomecar?.click()
+      return Boolean(recomecar)
+    }, painel)
+    if (!recomecou) falhar('o Recomeçar não apareceu durante a rodada')
+    if (!(await rodadaDeLimitesTerminou(page, painel))) falhar('Recomeçar: a rodada de consulta não terminou', (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 400))
+
+    criada = await page.evaluate(async (label) => (await window.felixo.cliAccounts.create({ providerId: 'codex', label }))?.account?.id ?? null, rotulo)
+    if (!criada) falhar('não foi possível cadastrar a conta de fixture')
+    await naTela(rotulo)
+    if (!(await contasDoMain()).includes(rotulo)) falhar('a conta nova não está no main')
+    await page.evaluate(([accountId, label]) => window.felixo.cliAccounts.rename({ accountId, label }), [criada, renomeada])
+    await naTela(renomeada)
+    await page.evaluate((id) => window.felixo.cliAccounts.remove(id, { confirmed: true }), criada)
+    await esperar(page, ([sel, n]) => !(document.querySelector(sel)?.innerText ?? '').includes(n), [painel, rotulo], 'a conta removida continuou no painel')
+    if ((await contasDoMain()).includes(rotulo)) falhar('a conta removida continua no main')
+    criada = null
   } finally {
-    page.off('dialog', aceitar)
-    await page.evaluate(async (n) => {
-      const r = await window.felixo.agentUsage.list()
-      const grupos = r?.dashboard?.providers ?? r?.providers ?? []
-      for (const g of grupos) for (const c of g.accounts ?? []) if (c.label === n) await window.felixo.agentUsage.removeAccount(c.id)
-    }, rotulo).catch(() => {})
+    if (criada) await page.evaluate((id) => window.felixo.cliAccounts.remove(id, { confirmed: true }), criada).catch(() => {})
   }
 }
 
 /**
- * Limites e uso, filtro das contas: com seis contas a barra de busca aparece; digitar o nome de uma deixa só ela ("1 de N contas"),
- * "Limpar filtro" traz as outras de volta, o atalho "Precisa de atenção" liga e desliga (aria-pressed) e "Atualizar a conta" gira
- * (aria-busy) e termina. As contas de fixture são locais (provider codex, sem sessão) e saem no fim, mesmo se um passo falhar.
+ * Limites e uso, busca: com seis contas o campo aparece; digitar o nome de uma deixa só ela, um texto que nenhuma tem diz isso, e
+ * limpar traz as outras de volta. "Atualizar a conta" gira (aria-busy) e termina. As contas de fixture são locais (Codex, sem sessão)
+ * e saem no fim, mesmo se um passo falhar.
  */
 async function checarFiltroDasContas(page) {
   await prepararJanela(page)
   const marca = `Filtro${Date.now() % 100000}`
   const rotulos = Array.from({ length: 6 }, (_, i) => `${marca}x${i + 1}`)
-  const remover = () => page.evaluate(async (m) => {
-    const r = await window.felixo.agentUsage.list()
-    const grupos = r?.dashboard?.providers ?? r?.providers ?? []
-    for (const g of grupos) for (const c of g.accounts ?? []) if ((c.label ?? '').startsWith(m)) await window.felixo.agentUsage.removeAccount(c.id)
-  }, marca).catch(() => {})
+  let criadas = []
   try {
-    const criadas = await page.evaluate(async (nomes) => {
-      let ok = 0
-      for (const label of nomes) {
-        const r = await window.felixo.agentUsage.addAccount({ providerId: 'codex', label })
-        if (r?.account || r?.ok !== false) ok += 1
-      }
-      return ok
+    criadas = await page.evaluate(async (nomes) => {
+      const ids = []
+      for (const label of nomes) ids.push((await window.felixo.cliAccounts.create({ providerId: 'codex', label }))?.account?.id)
+      return ids.filter(Boolean)
     }, rotulos)
-    if (criadas !== rotulos.length) falhar('não foi possível cadastrar as contas de fixture do filtro', { criadas })
+    if (criadas.length !== rotulos.length) falhar('não foi possível cadastrar as contas de fixture da busca', { criadas: criadas.length })
     await abrirFerramenta(page, 'Limites e uso', 'agent-usage')
     const painel = '[data-felixo-canvas-panel="agent-usage"]'
-    const barra = `${painel} [data-felixo-agent-usage-filter]`
-    const barraApareceu = await page.waitForFunction((sel) => document.querySelector(sel) !== null, barra, { timeout: 90_000, polling: POLLING_MS }).then(() => true, () => false)
-    if (!barraApareceu) {
-      console.log('[canvas-smoke:paineis] checarFiltroDasContas: o painel não listou as contas de fixture neste ambiente, filtro não verificado')
-      return
-    }
-    // Busca digitada: só a conta procurada sobra e o contador diz isso.
-    await preencher(page, `${barra} input[type="search"]`, rotulos[2])
-    await esperar(page, ([sel, n]) => /^1 de \d+ contas?$/.test((document.querySelector(`${sel} [role="status"]`)?.textContent ?? '').trim()) && (document.querySelector(sel)?.parentElement?.innerText ?? '').includes(n), [barra, rotulos[2]], 'digitar o nome da conta não deixou só ela na lista')
-    // Atualizar a conta: o botão da conta filtrada gira e a leitura termina (o botão volta a ficar livre).
+    const busca = `${painel} input[data-felixo-agent-usage-filter]`
+    await esperar(page, (sel) => document.querySelector(sel) !== null, busca, 'com seis contas a busca não apareceu')
+    const visiveis = ([sel, nomes]) => nomes.filter((nome) => (document.querySelector(sel)?.innerText ?? '').includes(nome)).join()
+
+    await preencher(page, busca, rotulos[2])
+    await page.waitForFunction(([sel, nomes, so]) => nomes.filter((nome) => (document.querySelector(sel)?.innerText ?? '').includes(nome)).join() === so, [painel, rotulos, rotulos[2]], { timeout: TIMEOUT_MS, polling: POLLING_MS })
+      .catch(async () => falhar('digitar o nome da conta não deixou só ela', await page.evaluate(visiveis, [painel, rotulos])))
+
+    // Atualizar a conta: o botão da conta achada gira e a leitura termina.
+    if (!(await rodadaDeLimitesTerminou(page, painel))) falhar('a rodada da abertura não terminou')
     const botao = `${painel} [data-felixo-agent-usage-refresh-account]`
-    await exigirClique(page, painel, new RegExp(`^Atualizar a conta "${rotulos[2]}"$`), 'Atualizar a conta')
-    const terminou = await page.waitForFunction((sel) => { const b = document.querySelector(sel); return b !== null && b.getAttribute('aria-busy') !== 'true' && !b.disabled }, botao, { timeout: 90_000, polling: POLLING_MS }).then(() => true, () => false)
+    await exigirClique(page, painel, new RegExp(`^Atualizar a conta ${rotulos[2]}$`), 'Atualizar a conta')
+    const terminou = await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-busy') === 'false', botao, { timeout: 90_000, polling: POLLING_MS }).then(() => true, () => false)
     if (!terminou) falhar('Atualizar a conta não terminou', (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 400))
-    // Limpar filtro: as outras contas voltam e o contador some.
-    await exigirClique(page, barra, /^Limpar filtro$/, 'Limpar filtro')
-    await esperar(page, ([sel, n]) => (document.querySelector(sel)?.parentElement?.innerText ?? '').includes(n) && document.querySelector(`${sel} [role="status"]`) === null, [barra, rotulos[5]], 'Limpar filtro não trouxe as outras contas de volta')
-    // Atalho "Precisa de atenção": liga e desliga.
-    const atalho = (sel) => page.evaluate((s) => [...document.querySelectorAll(`${s} button`)].find((b) => /^Precisa de atenção/.test((b.textContent ?? '').trim()))?.getAttribute('aria-pressed'), sel)
-    await exigirClique(page, barra, /^Precisa de atenção/, 'Precisa de atenção (ligar)')
-    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Precisa de atenção/.test((b.textContent ?? '').trim()) && b.getAttribute('aria-pressed') === 'true'), barra, 'o atalho "Precisa de atenção" não ficou ligado')
-    await exigirClique(page, barra, /^Precisa de atenção/, 'Precisa de atenção (desligar)')
-    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} button`)].some((b) => /^Precisa de atenção/.test((b.textContent ?? '').trim()) && b.getAttribute('aria-pressed') === 'false'), barra, 'o atalho "Precisa de atenção" não desligou')
-    if ((await atalho(barra)) !== 'false') falhar('o atalho ficou ligado depois de desligar')
+
+    await preencher(page, busca, `${marca}inexistente`)
+    await esperar(page, (sel) => /Nenhuma conta com/.test(document.querySelector(sel)?.innerText ?? ''), painel, 'a busca sem resultado não disse que não achou')
+    await preencher(page, busca, '')
+    await esperar(page, ([sel, nomes]) => nomes.every((nome) => (document.querySelector(sel)?.innerText ?? '').includes(nome)), [painel, rotulos], 'limpar a busca não trouxe as outras contas de volta')
   } finally {
-    await remover()
+    await page.evaluate(async (ids) => { for (const id of ids) await window.felixo.cliAccounts.remove(id, { confirmed: true }) }, criadas).catch(() => {})
   }
 }
 

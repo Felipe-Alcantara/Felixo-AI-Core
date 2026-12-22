@@ -492,7 +492,9 @@ function criarSessaoDaCadeia(deps) {
     const consultas = openRouter.chaves.length
     await abrirLimitesEUso(passo)
     await page.getByRole('tabpanel').getByRole('button', { name: 'Atualizar', exact: true }).click()
-    const resta = `Resta ${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(saldo.total_credits - saldo.total_usage)} US$`
+    const dolares = (valor) => `US$ ${valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    const sobra = saldo.total_credits - saldo.total_usage
+    const resta = sobra < 0 ? `devendo ${dolares(-sobra)}` : `${dolares(sobra)} de ${dolares(saldo.total_credits)}`
     await esperar(passo, `o painel mostrar "${resta}"`, (texto) =>
       document.querySelector('[role="tabpanel"]')?.textContent?.replace(/\s/g, ' ').includes(texto), resta)
     exigir(openRouter.chaves.length > consultas, passo, 'o saldo não veio do OpenRouter falso')

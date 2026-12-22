@@ -21,6 +21,17 @@ const WITHOUT_WINDOW: Record<string, string> = {
 
 export const accountKey = (providerId: string, accountId: string | null | undefined) => accountId || `sistema:${providerId}`
 
+/** A conta real do login em que o terminal nasceu; sem conta, o login do sistema. */
+export function findUsageAccount(accounts: AgentUsageAccount[], providerId: string, accountId: string | null | undefined): AgentUsageAccount | null {
+  return (
+    accounts.find(
+      (account) =>
+        account.providerId === providerId &&
+        account.logins.some((login) => (accountId ? login.id === accountId : !login.ownLogin)),
+    ) ?? null
+  )
+}
+
 /** A medição mais nova da conta: a do painel ou a que um agente dela acabou de ler. */
 export function pickAccountWindow(
   providerId: string,
@@ -28,12 +39,14 @@ export function pickAccountWindow(
   accounts: AgentUsageAccount[],
   readings: AgentUsageSessionReading[],
 ): AccountWindow | null {
-  const ofProvider = accounts.filter((account) => account.providerId === providerId)
-  // Sem conta própria, o terminal usa o login da máquina; com duas linhas assim não há como saber qual.
-  const system = ofProvider.filter((account) => !account.ownLogin)
-  const account = accountId ? ofProvider.find((item) => item.id === accountId) : system.length === 1 ? system[0] : undefined
+  const account = findUsageAccount(accounts, providerId, accountId)
+  // Outro login da mesma conta gasta a mesma janela: a medição dele vale igual.
+  const sameAccount = (reading: AgentUsageSessionReading) =>
+    account
+      ? findUsageAccount(accounts, providerId, reading.accountId) === account
+      : accountKey(providerId, reading.accountId) === accountKey(providerId, accountId)
   const candidates: AccountWindow[] = readings
-    .filter((reading) => reading.providerId === providerId && accountKey(providerId, reading.accountId) === accountKey(providerId, accountId))
+    .filter((reading) => reading.providerId === providerId && sameAccount(reading))
     .map((reading) => ({ metrics: reading.accountWindows, measuredAt: reading.measuredAt }))
   const sample = account ? getDisplayedAgentUsageSample(account) : null
   if (sample) candidates.push({ metrics: sample.metrics, measuredAt: sample.collectedAt })

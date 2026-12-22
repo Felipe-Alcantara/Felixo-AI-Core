@@ -76,6 +76,7 @@ import type {
   AgentUsageSessionBatch,
   AgentUsageSessionReading,
   AgentUsageDashboard,
+  AgentUsageProgress,
   ClaudeStatuslineState,
   AgentUsageMutationResult,
 } from './features/shared/agent-usage/agent-usage'
@@ -1428,15 +1429,11 @@ declare global {
           consumerId: 'canvas-panel' | 'chat-modal',
           state: { visible: boolean; performanceMode: boolean },
         ) => void
-        /** Só a consulta desta conta (a do login da máquina, para quem não tem login próprio). */
+        /** Só a consulta desta conta; vale o id de qualquer login dela. */
         refreshAccount: (accountId: string) => Promise<AgentUsageDashboard>
         /** Abandona a rodada travada (encerra a consulta) e refaz do zero. */
         reconnect: () => Promise<AgentUsageDashboard>
-        addAccount: (params: {
-          providerId: string
-          label: string
-          identityHint?: string
-        }) => Promise<AgentUsageMutationResult>
+        /** Só para conta sem login neste computador; as outras saem em Configurações. */
         removeAccount: (accountId: string) => Promise<AgentUsageMutationResult>
         consumeResetCredit: (params: {
           accountId: string
@@ -1454,6 +1451,9 @@ declare global {
         ) => () => void
         onAccountChanged: (
           callback: (account: AgentUsageAccount) => void,
+        ) => () => void
+        onProgress: (
+          callback: (progress: AgentUsageProgress) => void,
         ) => () => void
         listSessions: () => Promise<AgentUsageSessionReading[]>
         onSessionsChanged: (

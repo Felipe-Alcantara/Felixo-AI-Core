@@ -203,6 +203,7 @@ import type {
   NewTerminalOptions,
   NewCloudSessionOptions,
 } from '../services/new-terminal-options'
+import { takePendingTerminal } from '../services/pending-terminal'
 import {
   resolveTerminalSpawnPlan,
   terminalSpawnCacheDeps,
@@ -2327,6 +2328,11 @@ function CanvasInner({
   useEffect(() => {
     openCloudTerminalRef.current = addTerminalNode
   }, [addTerminalNode])
+  // Terminal pedido no Chat ("Entrar" numa conta): só com os blocos salvos já na tela, senão a carga o apagaria.
+  useEffect(() => {
+    const requested = hydrated ? takePendingTerminal() : null
+    if (requested) addTerminalNode(requested)
+  }, [addTerminalNode, hydrated])
 
   // Conta do Claude por chave de API: em vez do terminal, o bloco de
   // conversa. O contexto do canvas é o mesmo que o terminal receberia.
