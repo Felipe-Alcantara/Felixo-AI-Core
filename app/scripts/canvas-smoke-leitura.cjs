@@ -18,6 +18,8 @@
  * - F6 programa sem perfil (Openia): a saída como veio, com o aviso.
  * - F7 tema, tamanho de janela e movimento reduzido: capturas e nada vaza
  *   para os lados.
+ * - F8 o selo do cartão segue o que o Claude anuncia por OSC 7501: trabalhando,
+ *   pedido de permissão (com a pílula de aprovações) e repouso.
  *
  * As gravações têm 100×50: a janela é ampliada e a gaveta maximizada para o
  * xterm ter pelo menos esse tamanho, senão a tela da CLI sairia embaralhada.
@@ -393,6 +395,39 @@ function criarSessaoDaLeitura(deps) {
   }
 
   /**
+   * A gravação `claude-estado` é o Claude Code de verdade anunciando cada
+   * estado. Ela toca depressa, então um observador anota por onde o cartão
+   * passou. A pílula de aprovações só existe com o pedido anunciado por OSC
+   * 7501: a leitura da tela não sabe separar permissão de outra pergunta.
+   */
+  async function seloSegueOPrograma() {
+    const passo = 'F8 selo pelo OSC 7501'
+    const terminal = { ...TERMINALS[0], recording: 'claude-estado' }
+    await page.setViewportSize(VIEWPORT)
+    await abrirGaveta(passo, terminal)
+    await selecionarAba(passo, 'terminal')
+    await maximizar(passo)
+    await page.evaluate((id) => {
+      const visto = { estados: [], aprovacao: false }
+      window.__seloSmoke = visto
+      new MutationObserver(() => {
+        const estado = document.querySelector(`.react-flow__node[data-id="${id}"] [data-activity]`)?.getAttribute('data-activity')
+        if (estado && visto.estados.at(-1) !== estado) visto.estados.push(estado)
+        if (/1 aprovação pendente/.test(document.body.textContent)) visto.aprovacao = true
+      }).observe(document.body, { subtree: true, childList: true, attributes: true })
+    }, terminal.id)
+    await tocarGravacao(passo, terminal, 'Erro de propósito da gravação')
+    const visto = await page.evaluate(() => window.__seloSmoke)
+    const trabalhou = visto.estados.indexOf('working')
+    const parou = visto.estados.indexOf('waiting_approval', trabalhou + 1)
+    exigir(trabalhou >= 0 && parou > trabalhou && visto.estados.at(-1) === 'idle',
+      passo, 'o cartão não passou por trabalhando, pedindo a pessoa e repouso', visto.estados)
+    exigir(visto.aprovacao, passo, 'o pedido de permissão anunciado não entrou nas aprovações pendentes', visto.estados)
+    await fecharGaveta()
+    log(`${passo}: ok`)
+  }
+
+  /**
    * Cada tema nas duas larguras, com movimento reduzido. Na larga, o Claude em
    * tela cheia (a gravação precisa de 100 colunas). Na estreita, a gaveta
    * divide o espaço com os painéis e não chega a 100 colunas: usa o Openia,
@@ -457,6 +492,7 @@ function criarSessaoDaLeitura(deps) {
       await codexERolagem()
       await programaSemPerfil()
       await temaTamanhoEMovimento()
+      await seloSegueOPrograma()
       return { capturas }
     },
   }
