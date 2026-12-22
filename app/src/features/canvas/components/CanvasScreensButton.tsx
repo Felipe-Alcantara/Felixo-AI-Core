@@ -1,8 +1,9 @@
 // "Telas", na barra de cima do canvas: abre o MESMO canvas em outro monitor, uma
 // janela por tela, cada uma com a própria vista. A principal segue sendo a tela 1.
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Monitor } from 'lucide-react'
+import { FelixoToggle } from '../../shared/components/FelixoToggle'
 import { useSuperficiesDestacadas } from '../../shared/janelas/superficie-contexto'
 import { destacarSuperficie, devolverSuperficie } from '../../shared/janelas/superficies'
 import {
@@ -17,6 +18,7 @@ import {
   type ScreenDisplay,
   type ScreenTarget,
 } from '../services/canvas-screens'
+import { isContinuousEnabled, setContinuousEnabled, subscribeContinuous } from '../services/canvas-continuous'
 import { restoreFocusIfLost } from '../services/restore-focus'
 
 type Lista = { targets: ScreenTarget[]; placement: boolean; motivo: string }
@@ -33,6 +35,9 @@ export function CanvasScreensButton() {
   const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null)
   const [lista, setLista] = useState<Lista | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const continuo = useSyncExternalStore(subscribeContinuous, isContinuousEnabled)
+  // O modo contínuo precisa saber onde cada monitor está, o mesmo que escolher o monitor (falta no Wayland).
+  const semPosicao = lista !== null && !lista.placement
   const abertas = useSuperficiesDestacadas().flatMap((item) => {
     const number = screenNumberOf(item.id)
     return number === null ? [] : [number]
@@ -123,7 +128,10 @@ export function CanvasScreensButton() {
           className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[26rem] max-w-[90vw] flex-col gap-2 felixo-flyout rounded-lg bg-zinc-800 p-3 classico:p-2 shadow-xl ring-1 ring-white/10"
         >
           <p className="px-1 text-xs text-zinc-400">
-            Cada tela mostra o mesmo canvas e navega por conta própria. Para levar um bloco para outra tela, use o clique direito nele ou Ctrl+Alt+M.
+            {continuo && !semPosicao
+              ? 'As telas formam um canvas só: mover ou dar zoom numa vale em todas.'
+              : 'Cada tela mostra o mesmo canvas e navega por conta própria.'}{' '}
+            Para levar um bloco para outra tela, use o clique direito nele ou Ctrl+Alt+M.
           </p>
           {!lista ? (
             <p className="px-1 text-xs text-zinc-400">Lendo os monitores…</p>
@@ -157,7 +165,17 @@ export function CanvasScreensButton() {
               {aviso}
             </p>
           )}
-          <p className="px-1 text-xs text-zinc-500">Modo contínuo (o canvas atravessando a borda entre os monitores): ainda não disponível.</p>
+          <div className="flex items-start justify-between gap-2 px-1 text-xs text-zinc-200">
+            <span>
+              Modo contínuo
+              <span className="block text-zinc-400">
+                {semPosicao
+                  ? 'Indisponível no Wayland: o app não sabe onde fica cada monitor.'
+                  : 'O canvas atravessa a borda entre os monitores: um bloco arrastado para fora de uma tela aparece na vizinha.'}
+              </span>
+            </span>
+            <FelixoToggle checked={continuo && !semPosicao} disabled={semPosicao} onChange={setContinuousEnabled} label="Modo contínuo" />
+          </div>
         </div>,
         document.body,
       )}

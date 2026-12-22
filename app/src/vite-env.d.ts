@@ -1406,6 +1406,9 @@ declare global {
           placement: boolean
           motivo: string
         }>
+        /** Modo contínuo: a área de desenho de cada janela do canvas e os monitores, em DIP. */
+        screenLayout?: () => Promise<import('./features/canvas/services/canvas-continuous').ScreenLayout>
+        onScreenLayout?: (callback: (layout: import('./features/canvas/services/canvas-continuous').ScreenLayout) => void) => () => void
         showMain: () => Promise<boolean>
       }
       /** Sessões do GitHub por conta; o token nunca chega ao renderer. */

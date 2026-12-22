@@ -601,6 +601,13 @@ contextBridge.exposeInMainWorld('felixo', {
     place: (id, displayId) => ipcRenderer.invoke('aux-window:place', id, displayId),
     fullScreen: (id, valor) => ipcRenderer.invoke('aux-window:full-screen', id, valor),
     listScreens: () => ipcRenderer.invoke('screens:list'),
+    // Modo contínuo: onde cada janela do canvas e cada monitor está, agora e a cada mudança.
+    screenLayout: () => ipcRenderer.invoke('screens:layout'),
+    onScreenLayout: (callback) => {
+      const handler = (_event, layout) => callback(layout)
+      ipcRenderer.on('screens:layout-changed', handler)
+      return () => ipcRenderer.removeListener('screens:layout-changed', handler)
+    },
     showMain: () => ipcRenderer.invoke('aux-window:show-main'),
     // Enquanto uma destacada é arrastada: onde soltar para encaixar de volta (null quando o arrasto acaba).
     onDockHint: (callback) => {

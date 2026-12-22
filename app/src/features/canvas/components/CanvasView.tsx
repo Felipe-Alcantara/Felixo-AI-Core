@@ -35,6 +35,8 @@ import { CanvasScreensButton } from './CanvasScreensButton'
 import { CanvasScreens, type NodeMenuAt } from './CanvasScreens'
 import { atalhoDeMoverParaTela } from '../services/canvas-screens-shortcut'
 import { MAIN_VIEW_ID, nextWindowWithView, positionsCenteredOn, registerViewCenter, viewCenter, windowsWithView } from '../services/canvas-screens'
+import { syncContinuousFrom } from '../services/canvas-continuous'
+import { useContinuousCanvas } from '../hooks/useContinuousCanvas'
 import { useQuickQuestionSettings } from '../hooks/useQuickQuestionSettings'
 import { useAgentPresets } from '../hooks/useAgentPresets'
 import { useDictation } from '../hooks/useDictation'
@@ -595,6 +597,7 @@ function CanvasInner({
     event: unknown,
     viewport: { zoom: number },
   ) => {
+    syncContinuousFrom(MAIN_VIEW_ID)
     // `event` é null para movimento programático (nosso ajuste, botões de zoom, foco).
     autoFitStateRef.current = registerViewportMove(
       autoFitStateRef.current,
@@ -1951,6 +1954,7 @@ function CanvasInner({
       }),
     [],
   )
+  const continuousAutoPan = useContinuousCanvas(flowContainerRef, flowInstanceRef, getSafeCanvasScreenRect, detachedSurfaces)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isCapturingShortcut(event.target) || !atalhoDeMoverParaTela(event)) return
@@ -3304,6 +3308,7 @@ function CanvasInner({
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
           onMove={handleCanvasMove}
+          {...continuousAutoPan}
           // O primeiro enquadramento acontece no efeito abaixo, depois que o
           // flow container e as superfícies publicaram suas medidas. Assim a
           // restauração não começa com um grupo escondido sob a topbar.
@@ -3386,6 +3391,7 @@ function CanvasInner({
             elementsSelectable: !canvasLocked,
             selectionOnDrag: canvasMode === 'select' && !canvasLocked,
             panOnDrag: canvasMode === 'select' ? [1, 2] : true,
+            ...continuousAutoPan,
           }}
         />
         </CanvasLockContext.Provider>

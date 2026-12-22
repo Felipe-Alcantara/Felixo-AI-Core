@@ -516,6 +516,35 @@ test('no macOS a tela do canvas não entra na tela cheia nativa, que criaria um 
   assert.deepEqual(chamadas, ['maximizada'])
 })
 
+test('modo contínuo: o layout traz janelas e monitores, e é reenviado quando uma janela muda', () => {
+  const ctx = montar()
+  const enviados = []
+  ctx.principal.webContents.send = (canal, dados) => enviados.push([canal, dados])
+  let minimizada = false
+  Object.assign(ctx.principal, { isMinimized: () => minimizada, getContentBounds: () => ({ x: 0, y: 30, width: 1920, height: 1050 }) })
+  ctx.tela.dipToScreenRect = (_janela, b) => ({ x: b.x * 2, y: b.y * 2, width: b.width * 2, height: b.height * 2 })
+  ctx.tela.getAllDisplays = () => [{ ...MONITOR_A, bounds: MONITOR_A.workArea, scaleFactor: 2 }]
+  const handlers = new Map()
+  ctx.gerenciador.attachTo(ctx.principal)
+  ctx.gerenciador.registerIpc({ handle: (canal, fn) => handlers.set(canal, fn) }, { platformName: 'win32', env: {} })
+  const filha = janelaFalsa()
+  filha.getContentBounds = () => ({ x: 1920, y: 30, width: 1080, height: 1800 })
+  ctx.gerenciador.onDidCreateWindow(filha, { frameName: 'felixo-aux-s-screen-2-abc' })
+
+  filha.emit('resize')
+  const [canal, layout] = enviados.at(-1)
+  assert.equal(canal, 'screens:layout-changed')
+  assert.deepEqual(layout, handlers.get('screens:layout')())
+  assert.equal(layout.available, true)
+  assert.deepEqual(Object.keys(layout.windows), ['principal', 's-screen-2-abc'])
+  assert.deepEqual(layout.monitors[0].physical, { x: 0, y: 0, width: 3840, height: 2160 })
+
+  // Minimizada não entra: a posição dela não diz nada.
+  minimizada = true
+  ctx.principal.emit('move')
+  assert.deepEqual(Object.keys(enviados.at(-1)[1].windows), ['s-screen-2-abc'])
+})
+
 test('screens:list e aux-window:place respondem pelo registro', async () => {
   const ctx = montar()
   const handlers = new Map()

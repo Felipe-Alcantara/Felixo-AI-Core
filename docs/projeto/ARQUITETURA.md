@@ -3398,8 +3398,16 @@ usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland 
 - **Conferido em 22/12/2026** nas máquinas do GitHub, com monitor virtual vertical ao lado do horizontal: Windows (100% e
   150%), macOS e sway (Wayland). Abrir, mover terminal (mesmo PID), fechar e reabrir, desligar e religar o monitor passaram
   no app publicado. Ficaram de fora monitores físicos e o macOS com "Monitores têm Spaces separados" desligado.
-- **Não feito (tasks abertas)**: o modo contínuo (vistas deslocadas pela posição real e pelo `scaleFactor` dos monitores, com
-  "Enquadrar todos" pela união das telas).
+- **Modo contínuo** (`canvas/services/canvas-continuous.ts`, chave no painel Telas, `felixo.canvas.telas.continuo`): as janelas
+  viram vigias de um plano só. `screens:layout` (pedido) e `screens:layout-changed` (a cada mover, redimensionar ou mudança de
+  monitor) dão a área de desenho de cada janela em DIP; a vista compartilhada é `canto da caixa + x, y` e o zoom é o mesmo em
+  DIP, então um bloco não muda de tamanho ao atravessar além do que o sistema muda em qualquer janela. O movimento de qualquer
+  janela é repassado às outras (guarda de reentrada); quando o layout muda, a principal é a âncora. A autorrolagem da borda é
+  desligada. **No Windows**, o ponteiro preso à janela e levado a um monitor de outra escala chega medido com a escala de
+  origem: um ouvinte em captura reescreve `clientX/Y` (`pointOnRealMonitor`, com os limites físicos de `dipToScreenRect`)
+  antes de o React Flow ler; macOS e X11 não precisam. "Enquadrar todos" usa o melhor retângulo dentro da **união** das áreas
+  visíveis (`fitIntoUnion`), nunca o retângulo que as envolve. Indisponível no Wayland.
+- **Não conferido**: o modo contínuo em monitores de escalas diferentes (a conta do ponteiro só tem teste unitário).
 
 ## Janelas auxiliares (multijanela, mesmo renderer)
 
