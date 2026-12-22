@@ -32,8 +32,10 @@ import {
 } from 'lucide-react'
 import {
   useSessionActivity,
+  useSessionField,
   useTerminalSessions,
 } from '../../terminal/terminal-session-context'
+import { waitingLabel } from '../../terminal/session-metadata'
 import { toSubmittedTerminalText } from '../../terminal/terminal-input'
 import type { SessionActivity } from '../../terminal/terminal-session-store'
 import type { CanvasNodeData, CanvasNodeType } from '../../types'
@@ -918,6 +920,9 @@ function ElementRow({
   const terminalData = node.data as CanvasNodeData & { command?: string; accountId?: string | null }
   // Só a atividade: a linha não re-renderiza a cada prévia nova da sessão.
   const activity = useSessionActivity(node.id)
+  const subject = useSessionField(node.id, 'subject')
+  const blockKind = useSessionField(node.id, 'blockKind')
+  const waiting = isWaitingApproval(activity) ? waitingLabel(blockKind) : undefined
   const Icon = TYPE_ICON[(node.type as CanvasNodeType) ?? 'note']
 
   return (
@@ -979,6 +984,13 @@ function ElementRow({
             {isTerminal && (
               <AgentUsageBadge nodeId={node.id} command={terminalData.command} accountId={terminalData.accountId} />
             )}
+            {isTerminal && (waiting || subject) && (
+              <span data-terminal-subject className="block truncate text-[11px] text-zinc-400" title={subject}>
+                {waiting && <span className="text-(--color-warning)">{waiting}</span>}
+                {waiting && subject && ' · '}
+                {subject}
+              </span>
+            )}
           </span>
           {isTerminal &&
             (activity === 'working' ? (
@@ -999,7 +1011,7 @@ function ElementRow({
           {broadcastStatus === 'sending' && 'enviando…'}
           {broadcastStatus === 'delivered' && 'entregue'}
           {broadcastStatus === 'failed' && 'falhou: o texto foi mantido'}
-          {!broadcastStatus && 'aguardando aprovação: a mensagem viraria resposta à pergunta dele'}
+          {!broadcastStatus && `${waiting}: a mensagem viraria resposta à pergunta dele`}
         </p>
       )}
       {composeMode && isTerminal && (

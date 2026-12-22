@@ -1,3 +1,4 @@
+import type { ProgramBlockKind } from './program-status'
 import type { SessionActivity } from './terminal-session-store'
 import type { AgentSessionReference } from '../services/agent-session'
 import type { PromptInsertion, PromptInsertionMetadata } from '../../shared/types/prompt-insertion'
@@ -53,6 +54,13 @@ export function formatSessionStart(startedAt: number | undefined): string {
     return 'início indisponível'
   }
   return new Date(startedAt).toLocaleString('pt-BR')
+}
+
+/** O selo de quem parou esperando a pessoa. Sem `blockKind` (estado lido da tela) vale a aprovação. */
+export function waitingLabel(blockKind: ProgramBlockKind | undefined): string {
+  if (blockKind === 'question') return 'aguardando resposta'
+  if (blockKind === 'auth') return 'precisa de login'
+  return 'aguardando aprovação'
 }
 
 export function activityLabel(activity: SessionActivity): string {

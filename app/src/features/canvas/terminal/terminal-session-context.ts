@@ -120,3 +120,15 @@ export function useSessionActivity(sessionId: string): SessionActivity {
 
   return useSyncExternalStore(subscribe, getActivity, getActivity)
 }
+
+/** Um campo de texto da sessão, pelo mesmo motivo: a prévia nova não re-renderiza a linha. */
+export function useSessionField<K extends 'subject' | 'blockKind'>(sessionId: string, field: K) {
+  const store = useTerminalSessions()
+  const subscribe = useCallback(
+    (listener: () => void) => store.subscribe(sessionId, () => listener()),
+    [store, sessionId],
+  )
+  const getField = useCallback(() => store.getSnapshot(sessionId)?.[field], [store, sessionId, field])
+
+  return useSyncExternalStore(subscribe, getField, getField)
+}

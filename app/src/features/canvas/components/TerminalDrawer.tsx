@@ -30,6 +30,7 @@ import {
 import { HeaderMenu, HeaderMenuGroup, HeaderMenuItem } from './TerminalHeaderMenu'
 import { TerminalReadingPanel } from './TerminalReadingPanel'
 import { ptySessionIdForNode } from '../terminal/pty-session-id'
+import { waitingLabel } from '../terminal/session-metadata'
 import type { SessionActivity } from '../terminal/terminal-session-api'
 import { AgentUsageBadge } from './AgentUsageBadge'
 import type { ReadingProfile } from '../terminal/reading/reading-profiles'
@@ -1137,7 +1138,9 @@ function TerminalPane({
   }
   const estado = awaitingResumeChoice
     ? ({ nome: TERMINAL_RESUME_PENDING_LABEL, tom: 'aviso' } as const)
-    : ESTADO_DO_AGENTE[snapshot?.activity ?? 'starting']
+    : snapshot?.activity === 'waiting_approval'
+      ? ({ nome: waitingLabel(snapshot.blockKind), tom: 'aviso' } as const)
+      : ESTADO_DO_AGENTE[snapshot?.activity ?? 'starting']
   const mountRef = useRef<HTMLDivElement>(null)
   // Já na primeira pintura: a janela deste agente pode ter sobrevivido à gaveta, e o encaixe do painel não a esvazia.
   const [detachedTerminal, setDetachedTerminal] = useState<DetachedTerminal | null>(() => janelaDoTerminal(sessionId))
@@ -1379,6 +1382,12 @@ function TerminalPane({
             >
               <span className="felixo-pane-status-text">{copiado ? 'copiado' : estado.nome}</span>
             </span>
+            {/* Só ocupa a sobra: o assunto trunca antes de o nome do agente encolher. */}
+            {snapshot?.subject && (
+              <span data-terminal-subject className="min-w-0 flex-1 truncate text-xs text-zinc-400" title={snapshot.subject}>
+                {snapshot.subject}
+              </span>
+            )}
           </div>
         )}
         <div className={`felixo-header-actions ${solo && collapsed ? 'flex-col' : ''}`}>

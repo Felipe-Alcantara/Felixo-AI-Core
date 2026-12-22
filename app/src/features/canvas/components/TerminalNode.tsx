@@ -27,6 +27,8 @@ import {
   useTerminalSessions,
 } from '../terminal/terminal-session-context'
 import type { SessionActivity } from '../terminal/terminal-session-store'
+import { waitingLabel } from '../terminal/session-metadata'
+import type { ProgramBlockKind } from '../terminal/program-status'
 import { AgentUsageBadge } from './AgentUsageBadge'
 import { terminalScrollbackNotice } from '../terminal/terminal-scrollback'
 import { repositoryLabel } from '../services/repository-grouping'
@@ -558,6 +560,7 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
         <ActivityBadge
           activity={activity}
           exitCode={snapshot?.exitCode}
+          blockKind={snapshot?.blockKind}
           awaitingResumeChoice={awaitingResumeChoice}
         />
         {promptDisplay && (
@@ -649,10 +652,12 @@ function TerminalSideHandles() {
 function ActivityBadge({
   activity,
   exitCode,
+  blockKind,
   awaitingResumeChoice = false,
 }: {
   activity: SessionActivity
   exitCode?: number
+  blockKind?: ProgramBlockKind
   /** Retomada pendente e nenhum processo: o bloco espera a escolha da pessoa. */
   awaitingResumeChoice?: boolean
 }) {
@@ -669,7 +674,7 @@ function ActivityBadge({
     starting: { label: 'iniciando…', className: 'text-(--color-warning)' },
     working: { label: 'trabalhando', className: 'text-(--f-core-white-soft)' },
     waiting_approval: {
-      label: 'aguardando aprovação',
+      label: waitingLabel(blockKind),
       className: 'text-(--color-warning)',
     },
     idle: { label: 'aguardando', className: 'text-(--f-core-white-soft)' },

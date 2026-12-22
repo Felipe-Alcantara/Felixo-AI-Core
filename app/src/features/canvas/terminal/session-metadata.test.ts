@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityLabel, formatSessionAge, formatSessionStart } from './session-metadata'
+import { activityLabel, formatSessionAge, formatSessionStart, waitingLabel } from './session-metadata'
 
 describe('session metadata formatters', () => {
   it('formata duração curta, longa e com dias', () => {
@@ -13,6 +13,14 @@ describe('session metadata formatters', () => {
   it('não inventa duração quando o início não está disponível', () => {
     expect(formatSessionAge(undefined, 10_000)).toBe('tempo indisponível')
     expect(formatSessionStart(undefined)).toBe('início indisponível')
+  })
+
+  it('diz o motivo do bloqueio por blockKind', () => {
+    expect(waitingLabel('question')).toBe('aguardando resposta')
+    expect(waitingLabel('auth')).toBe('precisa de login')
+    expect(waitingLabel('permission')).toBe('aguardando aprovação')
+    // Estado lido da tela, sem motivo anunciado pela CLI.
+    expect(waitingLabel(undefined)).toBe('aguardando aprovação')
   })
 
   it('expõe o estado em linguagem de produto', () => {

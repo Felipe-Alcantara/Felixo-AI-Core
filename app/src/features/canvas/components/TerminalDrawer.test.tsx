@@ -677,6 +677,20 @@ describe('TerminalDrawer (controles)', () => {
     })
   })
 
+  describe('Assunto e motivo do bloqueio no cabeçalho', () => {
+    const inicial = estado.snapshot
+    afterEach(() => {
+      estado.snapshot = inicial
+    })
+
+    it('mostra o assunto da conversa e por que o agente parou', () => {
+      estado.snapshot = { activity: 'waiting_approval', blockKind: 'auth', subject: 'Corrigir o login', generation: 1 }
+      montar()
+      expect(document.querySelector('.felixo-pane-status')?.textContent).toBe('precisa de login')
+      expect(screen.getByTitle('Corrigir o login').textContent).toBe('Corrigir o login')
+    })
+  })
+
   describe('Recolher e Expandir', () => {
     it('Recolher vira Expandir, recolhe a gaveta e lembra a escolha', async () => {
       montar()

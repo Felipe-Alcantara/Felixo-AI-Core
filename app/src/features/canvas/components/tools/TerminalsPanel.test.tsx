@@ -47,6 +47,27 @@ describe('selo de consumo na lista Elementos', () => {
   })
 })
 
+describe('assunto e motivo do bloqueio na lista Elementos', () => {
+  beforeEach(() => instalarLocalStorageEmMemoria())
+  afterEach(cleanup)
+
+  it('só a linha do agente parado diz o motivo; o assunto aparece sempre que existe', () => {
+    const sessoes: Record<string, object> = {
+      a: { activity: 'waiting_approval', blockKind: 'question', subject: 'Revisar o PR' },
+      // `blockKind` que sobrou de um processo encerrado não é motivo de espera.
+      b: { activity: 'exited', blockKind: 'auth', subject: 'Build' },
+    }
+    const comSessoes = { getSnapshot: (id: string) => sessoes[id], subscribe: () => () => {} } as unknown as TerminalSessionStoreApi
+    const { container } = render(
+      <TerminalSessionContext.Provider value={comSessoes}>
+        <TerminalsPanel nodes={nodes} activeTerminalId={null} onSelectNode={() => {}} onExpandNode={() => {}} onReorder={() => {}} />
+      </TerminalSessionContext.Provider>,
+    )
+    const linhas = [...container.querySelectorAll('[data-element-row]')].map((linha) => linha.querySelector('[data-terminal-subject]')?.textContent)
+    expect(linhas).toEqual(['aguardando resposta · Revisar o PR', 'Build', undefined])
+  })
+})
+
 describe('"Centralizar ao clicar" na lista Elementos', () => {
   beforeEach(() => instalarLocalStorageEmMemoria())
   afterEach(cleanup)
