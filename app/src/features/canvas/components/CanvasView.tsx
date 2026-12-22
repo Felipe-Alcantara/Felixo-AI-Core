@@ -49,6 +49,7 @@ import { agentUsageLiveStore } from '../../shared/agent-usage/agent-usage-live-s
 import { initialAutoFitState, markAutoFitExecuted, planAutoFit, registerViewportMove } from '../services/viewport-auto-fit'
 import { DrawingNode } from './DrawingNode'
 import { ExcalidrawDrawingNode } from './ExcalidrawDrawingNode'
+import { DiagramNode } from './DiagramNode'
 import { GroupNode } from './GroupNode'
 import { FileNode } from './FileNode'
 import { WebpageNode } from './WebpageNode'
@@ -1589,6 +1590,15 @@ function CanvasInner({
     [setNodes, persistNode],
   )
 
+  /** Pedido do bloco Diagrama: enviado com Enter ao terminal que a pessoa escolheu. */
+  const sendPromptToAgent = useCallback(
+    (terminalId: string, text: string) =>
+      store
+        .sendText(terminalId, toSubmittedTerminalText(text), { kind: 'manual-prompt' })
+        .then((result) => result.delivered, () => false),
+    [store],
+  )
+
   // Activate a skill: type its "use the file at <path>" instruction into the
   // expanded terminal if one is open (sem Enter: a pessoa revisa e envia);
   // otherwise copy it for manual pasting.
@@ -1770,6 +1780,15 @@ function CanvasInner({
         }))
       }
 
+      if (node.type === 'diagram') {
+        return reuseData(node.id, [node.data, terminalsSignature], () => ({
+          ...node.data,
+          onDataChange: updateNodeData,
+          agents: terminals.map((terminal) => ({ id: terminal.id, label: agentLabelOf(terminal) })),
+          onSendToAgent: sendPromptToAgent,
+        }))
+      }
+
       if (
         node.type === 'note' ||
         node.type === 'group' ||
@@ -1853,6 +1872,7 @@ function CanvasInner({
     openCloudTerminal,
     writeTasksFromNotion,
     openNotionBatch,
+    sendPromptToAgent,
     openTerminal,
     openTerminalInWindow,
     projects,
@@ -2970,6 +2990,7 @@ function CanvasInner({
       note: NoteNode,
       drawing: DrawingNode,
       excalidrawDrawing: ExcalidrawDrawingNode,
+      diagram: DiagramNode,
       group: GroupNode,
       file: FileNode,
       webpage: WebpageNode,
@@ -3208,6 +3229,7 @@ function CanvasInner({
               onAddNote={() => addNode('note', { text: '' })}
               onAddDrawing={() => addNode('drawing', { strokes: '' })}
               onAddExcalidrawDrawing={() => addNode('excalidrawDrawing', { scene: '' })}
+              onAddDiagram={() => addNode('diagram', { label: 'Diagrama', text: '' })}
               onAddTerminal={addTerminalNode}
               onProjectsChanged={reloadProjects}
               onRemoveFolder={removeProjectFolder}

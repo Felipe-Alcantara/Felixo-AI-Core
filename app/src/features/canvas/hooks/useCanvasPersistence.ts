@@ -227,6 +227,8 @@ const TRANSIENT_DATA_KEYS = new Set<string>([
   'canvasProjects',
   // Bloco de conversa do Claude por chave: a lista de contas é lida ao vivo.
   'apiAccounts',
+  // Terminais abertos, a quem o bloco Diagrama pode pedir o desenho: também lidos ao vivo.
+  'agents',
 ])
 
 function stripFunctions(data: Record<string, unknown>): CanvasNodeData {

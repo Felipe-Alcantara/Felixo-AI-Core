@@ -49,6 +49,7 @@ type CanvasToolPanelsProps = {
   onAddDrawing: () => void
   /** Creates a new full Excalidraw drawing block on the canvas (lazy-loaded). */
   onAddExcalidrawDrawing: () => void
+  onAddDiagram: () => void
   /** Abre um terminal no canvas (o "Abrir terminal da conta" do painel de Limites). */
   onAddTerminal: (options: NewTerminalOptions) => void
   onOpenPreset: (preset: AgentPreset) => void
@@ -176,6 +177,7 @@ export function CanvasToolPanels({
   onAddNote,
   onAddDrawing,
   onAddExcalidrawDrawing,
+  onAddDiagram,
   onAddTerminal,
   onOpenPreset,
   onProjectsChanged,
@@ -244,6 +246,7 @@ export function CanvasToolPanels({
             onAddNote={onAddNote}
             onAddDrawing={onAddDrawing}
             onAddExcalidrawDrawing={onAddExcalidrawDrawing}
+            onAddDiagram={onAddDiagram}
             onClose={closeActiveTool}
             toolsMenuOpen={toolsMenuOpen}
           />

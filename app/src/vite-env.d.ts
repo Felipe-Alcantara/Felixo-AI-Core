@@ -117,6 +117,7 @@ type PersistedCanvasNode = {
     | 'n8nExecutions'
     | 'drawing'
     | 'excalidrawDrawing'
+    | 'diagram'
     | 'cloud-session'
     | 'claude-api'
   parentId?: string | null
