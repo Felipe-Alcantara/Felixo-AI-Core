@@ -3079,6 +3079,8 @@ function CanvasInner({
         onAddFolder={addProjectFolder}
         onAddFile={addFileNode}
         onOpenFile={() => void pickAndOpenTextFile()}
+        canvasFileNamesInUse={() => nodesRef.current.map((node) => node.data.fileName)}
+        onReopenFile={(fileName, label) => addNode('file', { fileName, label })}
         onOpenImage={() => void pickAndOpenImageFile()}
         onAddGroup={(name) => addNode('group', { label: name || 'Grupo' })}
         onAddWebpage={(url, name, profileId) =>

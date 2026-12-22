@@ -1224,9 +1224,13 @@ continuam podendo ser escolhidos explicitamente pelo seletor de arquivos.
 Um bloco de arquivo pode apontar para um arquivo que já existe no disco, para ler e editar sem sair do canvas. Duas formas de abrir:
 
 - na aba **Projetos**, navegue até o arquivo e use o botão de abrir no canvas (ao lado do de rodar);
-- no botão **Arquivo** da barra, escolha **Abrir arquivo existente…** para pegar qualquer arquivo pelo seletor do sistema.
+- em **Criar → Novo bloco**, na barra, escolha **Abrir arquivo existente…** para pegar qualquer arquivo pelo seletor do sistema.
 
 O bloco não é dono desse arquivo: ele não cria nem apaga nada, só lê e grava no lugar. O caminho aparece logo abaixo do título, e o bloco acompanha o arquivo ao vivo — se um agente editar por fora, o conteúdo se atualiza sozinho.
+
+### Reabrir o arquivo de um bloco removido
+
+Remover um bloco criado por **Novo bloco** não apaga o `.md` dele. Para trazer o texto de volta, abra **Criar → Novo bloco → Reabrir arquivo do canvas…**: a lista mostra os arquivos que nenhum bloco usa, do mais novo ao mais antigo, com o nome e a data de criação; um clique abre o arquivo num bloco novo. Só **Limpar** (ou importar outro canvas por cima) apaga esses arquivos.
 
 No topo do bloco, o lápis alterna entre editar e visualizar. Em `.md`, `.markdown` e `.mdx` a visualização mostra o markdown formatado; em qualquer outro arquivo mostra o texto como está, em fonte monoespaçada, preservando indentação e quebras de linha — formatar markdown num `.py` comeria justamente a indentação, que ali é o programa.
 
