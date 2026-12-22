@@ -1530,6 +1530,33 @@ relatório, deixe uma nota no canvas e aceite a escrita quando ele pedir.
   yolo ele clica, envia e roda código na página sem perguntar.
 - **Não aponte o agente para o próprio Felixo AI Core.**
 
+#### Higgsfield (imagem e vídeo pagos por crédito)
+
+A entrada **Higgsfield** liga o agente ao servidor oficial da empresa: imagem,
+vídeo, áudio e 3D. Precisa de **assinatura paga**, e cada geração gasta créditos.
+Não há chave para copiar: depois de concluir, entre pelo navegador (no
+**Claude**, `/mcp` e **Authenticate**). Para começar, abra o preset **Estúdio de
+imagem e vídeo** e peça, por exemplo, "uma capa 16:9 para o vídeo de amanhã,
+mostrando o custo antes".
+
+- **Nada é gasto sozinho.** O Higgsfield não tem teto de gasto, então no
+  **Claude** tudo que gasta crédito, envia arquivo ou publica pede o seu sim, até
+  no modo yolo. Não há um teto diário com liberação automática: cada geração é
+  aprovada uma a uma. O preset pede ao agente que mostre o custo e o saldo antes.
+- **Rede caiu ou deu erro?** A geração pode já ter sido cobrada. Confira no
+  Higgsfield antes de aprovar de novo.
+- **No Codex e no Gemini o agente só consulta** saldo, custo, modelos e galeria.
+- **O app só libera o que conferiu.** Voz, influenciador, assinatura, concurso,
+  execução de código e segredos de site ficam fora, e o mesmo vale para
+  ferramenta que o Higgsfield criar depois.
+- **A proteção vale para o agente com o Higgsfield marcado** no app (no preset ou
+  em **MCPs do agente**). Se o seu Claude usa o conector do claude.ai, um agente
+  sem ele marcado não passa por ela.
+- O resultado é um link do Higgsfield; o preset anota link, modelo e custo numa
+  nota do canvas.
+- O login dá acesso à conta inteira. Para tirar, revogue o conector na sua conta
+  Higgsfield.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às
@@ -1656,8 +1683,9 @@ O catálogo mostra o **Google Flow** só para explicar por que ele não entra: n
 há API nem servidor MCP, e os créditos do seu plano Google AI não valem para
 agentes. Não contorne isso com automação do site ou serviço que resolve captcha:
 um bloqueio atinge a conta Google inteira, com Gmail e Drive. O Veo por agente
-existe em serviços pagos por crédito: a [ElevenLabs](#elevenlabs-voz-paga-por-crédito),
-que está no catálogo, e o Higgsfield, que ainda não está (conferido em 22/12/2026).
+existe em serviços pagos por crédito: a [ElevenLabs](#elevenlabs-voz-paga-por-crédito)
+e o [Higgsfield](#higgsfield-imagem-e-vídeo-pagos-por-crédito), que estão no catálogo
+(conferido em 22/12/2026).
 
 #### Buscar no registro oficial (não curado)
 

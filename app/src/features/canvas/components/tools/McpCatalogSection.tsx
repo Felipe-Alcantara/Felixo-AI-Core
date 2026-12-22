@@ -490,7 +490,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               : felixo.exigeConfirmacao
               ? 'No modo yolo as ferramentas que agem fora ficam de fora do agente; sem yolo, a CLI pede a sua confirmação antes de cada uma.'
               : felixo.confirmacao
-              ? `${pedemSim.length > 8 ? `${pedemSim.length} das ferramentas que agem fora` : pedemSim.join(', ')} ${pedemSim.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. No modo yolo o agente usa as outras ferramentas sem perguntar.`
+              ? `${pedemSim.length > 8 ? `${pedemSim.length} das ferramentas que agem fora` : pedemSim.join(', ')} ${pedemSim.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. ${felixo.ferramentasLivres ? `Só ${felixo.ferramentasLivres.length} ferramentas de consulta rodam sem perguntar; as que o app não conferiu não rodam.` : 'No modo yolo o agente usa as outras ferramentas sem perguntar.'}`
               : `No modo yolo o agente usa ${bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}
           </p>
           {felixo.autorizacao.tipo === 'conta-github' && (

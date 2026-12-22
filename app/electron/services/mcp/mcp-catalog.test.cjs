@@ -482,6 +482,30 @@ test('ElevenLabs: o que apaga, publica voz para gente ou clona voz não entra na
   }
 })
 
+test('Higgsfield: o que gasta ou publica pede o sim, voz e influenciador ficam fora e nada novo entra sozinho', async () => {
+  const { catalog, registry } = montar()
+  assert.deepEqual(await catalog.preparar('higgsfield'), { ok: true })
+  const salvo = await catalog.concluir('higgsfield')
+  assert.equal(salvo.url, 'https://mcp.higgsfield.ai/mcp')
+  assert.deepEqual([salvo.segredos, salvo.gravarNasClis, salvo.conectorClaude], [[], false, 'claude.ai Higgsfield'])
+  const { ferramentas: pedemSim, aviso } = salvo.confirmacao
+  for (const tool of ['generate_image', 'generate_video', 'generate_audio', 'generate_3d', 'generate_video_batch', 'upscale_video', 'execute_preset', 'media_upload', 'media_import_url', 'deploy_website', 'publish_website', 'tiktok_prepare_publish']) {
+    assert.ok(pedemSim.includes(tool), tool)
+  }
+  for (const tool of ['cancel_trial_auto_renewal', 'participate_in_contest', 'sandbox_exec', 'create_voice', 'voice_change', 'ai_influencer_generate']) {
+    assert.ok(salvo.ferramentasForaDaSessao.includes(tool), tool)
+  }
+  const livres = salvo.ferramentasLivres
+  assert.ok(livres.includes('balance') && livres.includes('estimate_video_cost'))
+  // Nada do que gasta, publica, grava ou está bloqueado pode rodar sem pergunta.
+  assert.deepEqual(livres.filter((tool) => pedemSim.includes(tool) || salvo.ferramentasForaDaSessao.includes(tool)), [])
+  assert.deepEqual(livres.filter((tool) => /^(generate|create|delete|publish|deploy|save|update|select)_/.test(tool)), [])
+  assert.match(aviso, /créditos/)
+  // O registro corta o aviso em 600: cortado, a pessoa leria meia frase na hora de aprovar.
+  assert.equal(aviso, require('../../../resources/mcp-catalogo/higgsfield.json').felixo.confirmacao.aviso)
+  assert.ok(registry.resolve(['higgsfield'])[0].ferramentasLivres.length > 0)
+})
+
 test('Stripe: nenhum dos três agentes recebe ferramenta que escreve, e o cadastro não vai para as CLIs', async () => {
   const { catalog, registry } = montar()
   await catalog.preparar('stripe')

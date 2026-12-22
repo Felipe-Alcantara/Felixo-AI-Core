@@ -1317,7 +1317,7 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`, `chrome-devtools`, `context7`, `descript`, `elevenlabs`, `excel`, `figma`, `github`, `godaddy`, `microsoft-365`, `obs`, `office`, `porkbun`, `shopify-dev`, `shopify-loja`, `stripe`, `zapier` e
+instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`, `chrome-devtools`, `context7`, `descript`, `elevenlabs`, `excel`, `figma`, `github`, `godaddy`, `higgsfield`, `microsoft-365`, `obs`, `office`, `porkbun`, `shopify-dev`, `shopify-loja`, `stripe`, `zapier` e
 `zernio`; a `filesystem` e a `registro-br`, que levam a uma função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
 (`tipo: "recusado"`): `fetch` e `google-flow`. A `registro-br` não abre
@@ -1328,8 +1328,6 @@ pacote `@porkbunllc/mcp-server` 0.65.32 (`dist/profiles.js` diz o que cada
 endereço esconde). Ao subir a versão, confira ferramenta nova que mude DNS também
 em `claude-ask-risky-rules.cjs`. As quatro skills dela são de terceiros, na fonte,
 e só aparecem para quem recebe o MCP (`mcp` em `skills-catalog.cjs`).
-O `motivo` da `google-flow` diz que o Higgsfield ainda não está no catálogo:
-ajuste quando entrar.
 O processo principal lê a pasta (`mcp-catalog.cjs`), instala por tipo
 (`mcp-installers.cjs`) e testa a saúde (`mcp-health.cjs`); a tela fica em
 Configurações (`McpCatalogSection.tsx`).
@@ -1371,6 +1369,7 @@ campos com a versão 1 é erro:
 | `exigeConfirmacao` | As `ferramentasQueAgemFora` só entram em sessão que pede confirmação. No yolo (ou com `approval_policy = "never"` no Codex) elas saem da sessão, o MCP nunca é gravado nas CLIs do sistema e o chat do Gemini não o recebe. No Claude viram regras `permissions.ask` |
 | `confirmarSempre` | No Claude, toda ferramenta do MCP pede confirmação, em qualquer modo (regra `permissions.ask` no `--settings` da sessão; sem conseguir gravá-la, as ferramentas ficam bloqueadas). Com o `zapier`, o mesmo arquivo leva o gancho `PostToolUse` que conta as ações do bloco. Codex e Gemini não têm essa regra |
 | `confirmacao` | Ferramentas que só rodam com o sim da pessoa (`ferramentas`, `aviso` e, se houver, `padroes`; a `descript` usa em `publish_project` e a `figma`, em tudo que grava ou gasta crédito). No Claude viram regra `ask`, que pergunta até no yolo, mais um hook (`claude-confirm-hook.cjs`) que mostra o aviso e preenche o que o agente não disse; sem como gravar essas regras, saem do terminal. No Codex e no Gemini saem da sessão. O MCP não é gravado na configuração global |
+| `ferramentasLivres` | Lista fechada, exige `confirmacao` (a `higgsfield` usa): só estas rodam sem pergunta, e o que não está aqui nem em `confirmacao` não roda, inclusive o que o servidor criar depois. No Claude o hook recusa (sem como gravar as regras, o servidor inteiro sai do terminal); no Codex vira `enabled_tools` e no Gemini, `includeTools` |
 | `conectorClaude` | Nome do conector do claude.ai que já cobre o MCP (`claude.ai Descript`). O Claude cujo `.claude.json` diz já ter conectado, sem desligar em `/mcp`, não recebe a cópia do app; a `confirmacao` vale também para o conector (e para o plugin de mesmo nome, `mcp__plugin_<id>_<id>__`) |
 | `prazoFerramentaSeg` | Segundos que uma ferramenta pode levar (a `canva` usa 90, porque gerar design demora). Só vira `tool_timeout_sec` no Codex, cujo padrão é 60; o MCP gravado nas CLIs do sistema não o leva |
 | `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |

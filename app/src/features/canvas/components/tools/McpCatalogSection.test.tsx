@@ -27,6 +27,7 @@ const DESCRIPT = require('../../../../../resources/mcp-catalogo/descript.json') 
 const PORKBUN = require('../../../../../resources/mcp-catalogo/porkbun.json') as McpCatalogEntry
 const CANVA = require('../../../../../resources/mcp-catalogo/canva.json') as McpCatalogEntry
 const FIGMA = require('../../../../../resources/mcp-catalogo/figma.json') as McpCatalogEntry
+const HIGGSFIELD = require('../../../../../resources/mcp-catalogo/higgsfield.json') as McpCatalogEntry
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
 const GMAIL = require('../../../../../resources/mcp-catalogo/gmail.json') as McpCatalogEntry
@@ -480,6 +481,17 @@ describe('catálogo de MCPs (tela)', () => {
     await clicar('Instalar')
     expect(screen.getByText(/mcp auth figma/)).toBeTruthy()
     expect(document.querySelector('input[type="password"]')).toBeNull()
+  })
+
+  it('Higgsfield: antes de conectar avisa que gasta crédito e que só as consultas rodam sem perguntar', async () => {
+    montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: HIGGSFIELD, instalado: false, compativel: true }] })) })
+    await act(async () => {})
+    await clicar('Ver e instalar Higgsfield')
+    const tela = screen.getByRole('group', { name: 'Instalação de Higgsfield' }).textContent ?? ''
+    for (const trecho of ['assinatura paga', 'não tem teto de gasto', 'sempre pedem a sua confirmação no Claude', 'ferramentas de consulta rodam sem perguntar', 'as que o app não conferiu não rodam']) {
+      expect(tela).toContain(trecho)
+    }
+    expect(tela).not.toContain('usa as outras ferramentas sem perguntar')
   })
 
   it('Descript: avisa o custo, que publicar sempre pede o sim, e ensina a escolher a Drive no login', async () => {

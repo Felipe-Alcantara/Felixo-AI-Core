@@ -11,7 +11,7 @@
     "nome": "Google Flow (Veo)",
     "categoria": "criativo/video",
     "tipo": "recusado",
-    "motivo": "O Flow não tem API nem servidor MCP, e os créditos do seu plano Google AI não valem para agentes. Automatizar o site pelo navegador coloca a sua conta Google em risco. Veo por agente existe em serviços pagos por crédito: a ElevenLabs, que está neste catálogo, e o Higgsfield, que ainda não está.",
+    "motivo": "O Flow não tem API nem servidor MCP, e os créditos do seu plano Google AI não valem para agentes. Automatizar o site pelo navegador coloca a sua conta Google em risco. Veo por agente existe em serviços pagos por crédito: a ElevenLabs e o Higgsfield, que estão neste catálogo.",
     "origem": { "oficial": true, "licenca": "Proprietária", "mantenedor": "Google" },
     "verificadoEm": "2026-12-22",
     "fontes": [

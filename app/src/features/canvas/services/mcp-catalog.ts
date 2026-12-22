@@ -49,6 +49,8 @@ export type McpCatalogEntry = {
     confirmarSempre?: boolean
     /** Só rodam com o sim da pessoa no Claude; o Codex e o Gemini não as recebem. */
     confirmacao?: { ferramentas: string[] }
+    /** Lista fechada: só estas rodam sem o sim; o que não está aqui nem em `confirmacao` não roda. */
+    ferramentasLivres?: string[]
     /**
      * Com `url`, a pessoa escolhe uma antes de instalar, e a primeira é a sugerida. No login
      * por código, é o tipo de conta que ela escolhe.

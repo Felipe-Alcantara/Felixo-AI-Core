@@ -1,0 +1,88 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/higgsfield",
+  "title": "Higgsfield",
+  "description": "Gera imagem, vídeo, áudio e 3D, pagos com os créditos da sua assinatura.",
+  "version": "1.0.0",
+  "websiteUrl": "https://higgsfield.ai/mcp",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.higgsfield.ai/mcp" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "higgsfield",
+    "nome": "Higgsfield",
+    "categoria": "criativo/video",
+    "origem": { "oficial": true, "licenca": "Serviço comercial", "mantenedor": "Higgsfield" },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": ["openid", "email", "offline_access"],
+      "passos": [
+        "Ter uma conta Higgsfield com assinatura paga. Não há chave para copiar: o login é no navegador, depois de concluir aqui, pelo próprio agente (no Claude, /mcp).",
+        "No Gemini, digite /mcp auth higgsfield no terminal do agente.",
+        "Se o seu Claude já usa o conector Higgsfield do claude.ai, não precisa entrar de novo: o app mantém o conector."
+      ]
+    },
+    "preRequisitos": ["Conta Higgsfield com assinatura paga ativa. Toda geração pelo agente gasta créditos."],
+    "saude": { "tipo": "ferramenta", "ferramenta": "balance" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
+      { "id": "codex", "observacao": "Só consulta saldo, custo e galeria: o que gasta, publica ou envia não chega. Login ainda não medido." },
+      { "id": "gemini", "observacao": "Só consulta saldo, custo e galeria: o que gasta, publica ou envia não chega. Login ainda não medido." }
+    ],
+    "ferramentasQueAgemFora": [
+      "generate_image", "generate_video", "generate_audio", "generate_3d", "generate_image_batch",
+      "generate_video_batch", "generate_audio_batch", "upscale_image", "upscale_video", "outpaint_image", "reframe",
+      "remove_background", "motion_control", "separate_stems", "execute_preset", "ads_studio_generate",
+      "scene_builder_3d_generate_angles", "scene_builder_3d_generate_video", "video_analysis_create",
+      "virality_predictor", "media_upload", "media_import_url", "deploy_website", "publish_website", "publish_project",
+      "tiktok_prepare_publish"
+    ],
+    "ferramentasBloqueadas": [
+      "cancel_trial_auto_renewal", "renew_trial_auto_renewal", "participate_in_contest", "sandbox_exec",
+      "website_secrets", "website_db", "website_repo_access", "scene_builder_3d_run_python", "create_voice",
+      "create_voice_from_confirmed_audio", "voice_change", "build_ai_influencer", "ai_influencer_generate"
+    ],
+    "confirmacao": {
+      "ferramentas": [
+        "generate_image", "generate_video", "generate_audio", "generate_3d", "generate_image_batch",
+        "generate_video_batch", "generate_audio_batch", "upscale_image", "upscale_video", "outpaint_image", "reframe",
+        "remove_background", "motion_control", "separate_stems", "execute_preset", "ads_studio_generate",
+        "scene_builder_3d_generate_angles", "scene_builder_3d_generate_video", "video_analysis_create",
+        "virality_predictor", "media_upload", "media_import_url", "deploy_website", "publish_website",
+        "publish_project", "tiktok_prepare_publish"
+      ],
+      "aviso": "Isto gasta créditos da sua conta Higgsfield, envia um arquivo para ela ou publica em seu nome. Confira o custo em créditos que o agente mostrou antes de aprovar. Se a tentativa anterior falhou ou a rede caiu, ela pode já ter sido cobrada: confira no Higgsfield antes de aprovar de novo."
+    },
+    "ferramentasLivres": [
+      "balance", "transactions", "models_explore", "get_presets", "get_preset_instructions", "get_memory",
+      "get_preferences", "estimate_image_cost", "estimate_video_cost", "estimate_audio_cost", "show_generations",
+      "show_generation_by_ids", "job_display", "jobs_wait", "show_medias", "media_confirm", "list_voices",
+      "elements_search", "elements_get", "list_workspaces", "list_projects", "get_project", "list_folders",
+      "get_folder", "search_folders", "video_analysis_status"
+    ],
+    "conectorClaude": "claude.ai Higgsfield",
+    "riscos": [
+      "O Higgsfield não tem teto de gasto. No Claude, cada geração pede o seu sim, até no modo yolo: nada é gasto sozinho. No Codex e no Gemini o agente só consulta.",
+      "Essa proteção vale para o agente aberto com o Higgsfield marcado no app. O conector do claude.ai num agente sem ele marcado não passa por ela.",
+      "O login dá acesso à conta inteira.",
+      "O app só libera as ferramentas que conferiu: as demais, inclusive as que o Higgsfield criar depois, não rodam.",
+      "Voz e influenciador ficam fora. Não envie rosto ou voz de quem não autorizou.",
+      "Publicar site e postar no TikTok são públicos e em seu nome.",
+      "Os arquivos enviados ficam na nuvem do Higgsfield."
+    ],
+    "naoOferecidos": ["GPU alugada, Canvas, anúncios da Meta, sala de edição e gestão de workspace: gastam ou mexem na conta e não foram conferidos."],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Revogar o acesso do conector na sua conta Higgsfield."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://higgsfield.ai/mcp",
+      "https://higgsfield.ai/creator-hub/help-center/integrations/how-do-i-connect-higgsfield-to-ai-agent",
+      "https://mcp.higgsfield.ai/.well-known/oauth-protected-resource/mcp"
+    ]
+  }
+}
