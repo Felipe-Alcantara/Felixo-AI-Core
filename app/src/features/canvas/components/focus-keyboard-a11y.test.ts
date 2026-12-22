@@ -8,7 +8,7 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 describe('foco, teclado e nomes acessíveis do canvas', () => {
   it('Presets de agente fecha por closeActiveTool, que devolve o foco ao botão que o abriu', () => {
     const code = source('./CanvasToolPanels.tsx')
-    expect(code).toContain('<LazyAgentPresetsPanel onClose={closeActiveTool}')
+    expect(code).toMatch(/<LazyAgentPresetsPanel\s+onClose=\{closeActiveTool\}/)
     // Nenhum painel recebe o onClose cru do host (o foco cairia no body, onde Delete/Backspace são do canvas).
     expect(code.match(/<Lazy\w+Panel[^>]*\bonClose=\{onClose\}/g)).toBeNull()
   })
