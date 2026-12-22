@@ -10,6 +10,7 @@ import {
 import {
   AppWindow,
   AlertCircle,
+  Columns2,
   Loader2,
   Maximize2,
   RotateCcw,
@@ -424,6 +425,15 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
           data-felixo-abrir-em-janela
         >
           <AppWindow size={13} />
+        </button>
+        <button
+          type="button"
+          className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
+          onClick={() => nodeData.onExpand?.(id, { sideBySide: true })}
+          aria-label="Abrir ao lado"
+          title="Abrir ao lado dos agentes que já estão na gaveta"
+        >
+          <Columns2 size={13} />
         </button>
         <button
           type="button"

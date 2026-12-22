@@ -9,12 +9,12 @@ import { TerminalNode } from './TerminalNode'
 
 const URL = 'https://claude.ai/code/session_012aaaBBBcccDDDeeeFFF000'
 
-function montar(args: string[], remoteControlUrl?: string | null) {
+function montar(args: string[], remoteControlUrl?: string | null, extra: Record<string, unknown> = {}) {
   const store = new MockTerminalSessionStore()
   store.ensure('n1', { command: 'claude', args })
   // O fake não lê tela: o que o store real acharia nela entra direto no snapshot.
   store.getSnapshot('n1')!.remoteControlUrl = remoteControlUrl
-  const props = { id: 'n1', data: { command: 'claude', args, label: 'Bloco' }, selected: false } as unknown as NodeProps
+  const props = { id: 'n1', data: { command: 'claude', args, label: 'Bloco', ...extra }, selected: false } as unknown as NodeProps
   return render(
     <PerformanceModeProvider>
       <ReactFlowProvider>
@@ -29,6 +29,15 @@ function montar(args: string[], remoteControlUrl?: string | null) {
 afterEach(() => {
   cleanup()
   delete (window as unknown as { felixo?: unknown }).felixo
+})
+
+describe('TerminalNode: abrir ao lado', () => {
+  it('o cartão tem o botão, sem precisar de Ctrl+clique', () => {
+    const onExpand = vi.fn()
+    montar([], undefined, { onExpand })
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir ao lado' }))
+    expect(onExpand).toHaveBeenCalledWith('n1', { sideBySide: true })
+  })
 })
 
 describe('TerminalNode: Remote Control', () => {
