@@ -1138,6 +1138,95 @@ test('falha que a rede não explica (pacote inexistente) não é repetida', asyn
   }
 })
 
+/** O registry de volta, oferecendo a mesma versão que o manifesto do release já fixava. */
+async function latestDoManifesto({ npmPackage }) {
+  const entry = ['codex', 'claude', 'gemini']
+    .map((id) => getManagedCliManifestEntry(id))
+    .find((candidate) => candidate.npmPackage === npmPackage)
+  return { ok: true, npmPackage, version: entry.version, integrity: entry.integrity, output: '' }
+}
+
+test('sem rede a repetição não roda o npm, e o registry de volta instala sozinho a mesma versão', async () => {
+  // O Codex do app abre, mas está atrás; o Claude falta.
+  const profile = createProfile({ managedClis: ['codex.cmd'], managedVersions: { codex: '0.1.0' } })
+  let online = false
+  const pedidos = []
+
+  try {
+    const { service } = createRunner(profile, {
+      detect: detectedOnly(['gemini']),
+      verifyInstallation: () => ({ ok: true }),
+      setTimeoutFn: () => ({ unref() {} }),
+      clearTimeoutFn: () => {},
+      resolveLatestPackage: async (options) =>
+        online ? latestDoManifesto(options) : { ok: false, message: 'sem rede', output: '' },
+      installPackage: async ({ npmPackage }) => {
+        pedidos.push(npmPackage)
+        return online
+          ? { ok: true, message: `${npmPackage} instalado.`, output: '' }
+          : { ok: false, message: 'Nao foi possivel instalar.', output: SAIDA_DE_REDE }
+      },
+    })
+    const abertura = await service.run('startup')
+    const naAbertura = pedidos.length
+    const primeira = await service.run('retry')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    const segunda = await service.run('retry')
+
+    assert.equal(abertura.state, 'error')
+    assert.equal(pedidos.length, naAbertura, 'sem registry a repetição não roda o npm')
+    assert.equal(primeira.state, 'error')
+    assert.equal(primeira.clis.find((item) => item.id === 'codex').state, 'skipped', 'o Codex que abre não vira falha')
+    assert.match(primeira.message, /Claude Code CLI\. Sem rede; o app tenta de novo quando a conexão voltar\./)
+    assert.doesNotMatch(primeira.message, /Tentar de novo/)
+    assert.equal(segunda.updatedAt, primeira.updatedAt, 'o aviso que a pessoa fechou não volta a cada 5 min')
+
+    online = true
+    const volta = await service.run('retry')
+    service.stop()
+
+    assert.deepEqual(pedidos.slice(naAbertura), [getPinnedInstallTarget('codex'), getPinnedInstallTarget('claude')])
+    assert.equal(volta.state, 'done')
+  } finally {
+    profile.cleanup()
+  }
+})
+
+test('com o registry respondendo, o download que falha por rede só é repetido na próxima abertura', async () => {
+  const profile = createProfile()
+  let tentativas = 0
+
+  try {
+    const { service } = createRunner(profile, {
+      detect: detectedOnly(['codex', 'gemini']),
+      verifyInstallation: () => ({ ok: true }),
+      installPackage: async () => {
+        tentativas += 1
+        return { ok: false, message: 'Nao foi possivel instalar.', output: SAIDA_DE_REDE }
+      },
+    })
+    await service.run('startup')
+    // A repetição pode vir por outro motivo (arquivo travado de outra CLI).
+    const repetida = await service.run('retry')
+    service.stop()
+
+    assert.equal(tentativas, 3, 'só as da abertura')
+    assert.equal(repetida.state, 'error')
+    assert.match(repetida.message, /A rede falhou nas 3 tentativas.*Tentar de novo/)
+
+    const reabertura = createRunner(profile, {
+      detect: detectedOnly(['codex', 'gemini']),
+      verifyInstallation: () => ({ ok: true }),
+    })
+    await reabertura.service.run('startup')
+    reabertura.service.stop()
+
+    assert.deepEqual(reabertura.installed, [getPinnedInstallTarget('claude')])
+  } finally {
+    profile.cleanup()
+  }
+})
+
 test('com a rede fora o tempo todo, desiste depois das tentativas e registra a falha da versão', async () => {
   const profile = createProfile()
   let tentativas = 0
@@ -1160,6 +1249,8 @@ test('com a rede fora o tempo todo, desiste depois das tentativas e registra a f
     assert.match(claude.message, /A rede falhou nas 3 tentativas/)
     const state = JSON.parse(fs.readFileSync(path.join(profile.userData, 'config', 'cli-auto-install.json'), 'utf8'))
     assert.equal(state.claude.ok, false)
+    // Fica no estado para o diagnóstico, mas não vale como "já tentei nesta versão".
+    assert.equal(state.claude.network, true)
   } finally {
     profile.cleanup()
   }

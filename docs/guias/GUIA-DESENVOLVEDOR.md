@@ -273,6 +273,16 @@ divergência; a tentativa registrada também guarda o alvo para não repetir o
 mesmo erro em toda abertura (a do sistema usa a chave `sistema:<id>`). Um alvo
 novo libera uma nova tentativa. A mensagem da falha é em português e diz o que fazer; o
 texto original do npm ou do Codex vai só para o log.
+
+Falha de rede (`isTransientNetworkFailure`) fica no estado com `network: true`, para o
+diagnóstico, mas não conta como tentativa: a abertura seguinte instala de novo. Na
+repetição de 5 minutos, o npm só volta a rodar para essa CLI quando o registry, que não
+respondia na hora da falha, volta a responder; assim, horas sem rede não geram
+downloads repetidos. Enquanto espera, quem ficou sem a CLI vê "Sem rede; o app tenta de
+novo quando a conexão voltar", e a repetição que termina no mesmo erro mantém o
+`updatedAt`, para o aviso fechado não voltar. Se a rede cai só no download (o registry
+respondeu), não há repetição automática: fica para a próxima abertura.
+
 Defina `FELIXO_AUTO_INSTALL_CLIS=0` somente para desativar a rodada em uma
 automação isolada. Quem usa o app desliga em **Configurações → Geral**
 (`app.cliAutoInstall`, em `core/cli-setup-preference.cjs`), que segura os timers da

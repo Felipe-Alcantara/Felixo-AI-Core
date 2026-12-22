@@ -22,7 +22,7 @@ const { trackInstall } = require('../core/active-installs.cjs')
 const { detectCli } = require('../core/cli-detector.cjs')
 const { listOfficialAiClis } = require('../core/official-cli-catalog.cjs')
 const { getManagedCliLayout, getNpmRegistryCacheDir } = require('../core/managed-cli-paths.cjs')
-const { withNetworkRetry } = require('../core/install-retry.cjs')
+const { isTransientNetworkFailure, withNetworkRetry } = require('../core/install-retry.cjs')
 const { getManagedCliManifestEntry } = require('../core/managed-cli-manifest.cjs')
 const { getNodeExecutable, resolveNpmCliPath } = require('../core/node-runtime.cjs')
 const { createCliEnv, describeCliPath } = require('./cli-process-manager.cjs')
@@ -69,6 +69,11 @@ const STATE_FILE_NAME = 'cli-auto-install.json'
 const STARTUP_DELAY_MS = 4000
 /** Intervalo da nova tentativa quando o npm encontrou algum arquivo da CLI travado. */
 const DEFERRED_RETRY_MINUTES = 5
+/** Instalação que a falta de rede impediu: a repetição de minutos depois espera o registry. */
+const AWAITING_NETWORK = {
+  message: 'Sem rede; o app tenta de novo quando a conexão voltar.',
+  awaitsNetwork: true,
+}
 /**
  * Quantas dessas repetições esperam o fabricante publicar o binário desta plataforma:
  * uma hora com o app aberto. Sem teto, uma plataforma abandonada consultaria para sempre;
@@ -144,6 +149,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
   let running = null
   let startupTimer = null
   let retryTimer = null
+  // CLIs que a rede derrubou nesta sessão; o valor diz se o registry respondia na hora.
+  const networkFailures = new Map()
   let publishingChecks = 0
 
   /**
@@ -225,7 +232,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
   }
 
   function setStatus(next) {
-    status = { ...status, ...next, updatedAt: new Date().toISOString() }
+    status = { ...status, updatedAt: new Date().toISOString(), ...next }
     sendStatus(getMainWindow, status)
     return status
   }
@@ -273,6 +280,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       })
     }
 
+    const previous = status
     setStatus({ state: 'checking', message: 'Verificando as CLIs de IA.', clis: [] })
 
     const catalog = getAutoInstallableClis(listOfficialAiClis())
@@ -327,12 +335,34 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     // O que mudou de versão nesta rodada, para o aviso discreto da interface.
     const updates = []
 
-    for (const [index, cli] of pending.entries()) {
+    // A repetição de minutos depois só volta a rodar o npm por falha de rede quando o
+    // registry, que não respondia, volta. Sem isso seriam downloads a cada 5 min sem fim.
+    const waiting = pending.filter((cli) => {
+      if (reason !== 'retry' || !networkFailures.has(cli.id)) return false
+      const source = appTargets.find((item) => item.id === cli.id)?.source
+      return networkFailures.get(cli.id) || source !== 'registry'
+    })
+    for (const cli of waiting) {
+      // A cópia que abre segue valendo; só quem ficou sem a CLI aparece como falha.
+      updateCliProgress(
+        progress,
+        cli.id,
+        inspectManaged(cli).complete
+          ? { state: 'skipped' }
+          : {
+              state: 'failed',
+              ...(networkFailures.get(cli.id) ? { message: attempts[cli.id]?.message ?? '' } : AWAITING_NETWORK),
+            },
+      )
+    }
+    const queue = pending.filter((cli) => !waiting.includes(cli))
+
+    for (const [index, cli] of queue.entries()) {
       if (signal.aborted) break
       updateCliProgress(progress, cli.id, { state: 'installing' })
       setStatus({
         state: 'installing',
-        message: `Instalando ${cli.name} (${index + 1} de ${pending.length}).`,
+        message: `Instalando ${cli.name} (${index + 1} de ${queue.length}).`,
         clis: progress,
       })
 
@@ -396,6 +426,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       })
       // Sem registrar: a próxima abertura instala de novo.
       if (signal.aborted && !result.ok) break
+      networkFailures.delete(cli.id)
 
       // O que sai daqui vai para a interface, para o arquivo de estado e para
       // o log de QA — os três podem ser copiados para suporte. A saída do npm
@@ -420,16 +451,21 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         continue
       }
 
+      const networkFailure = !result.ok && isTransientNetworkFailure(result)
+      const registryAnswered = latestPackage?.source === 'registry'
+      if (networkFailure) networkFailures.set(cli.id, registryAnswered)
       updateCliProgress(progress, cli.id, {
         state: result.ok ? 'installed' : 'failed',
         message: safeMessage,
         ...(result.restored ? { restored: true } : {}),
+        ...(networkFailure && !registryAnswered && !inspectManaged(cli).complete ? AWAITING_NETWORK : {}),
       })
       attempts[cli.id] = {
         version: appVersion,
         ...(latestPackage?.version ? { targetVersion: latestPackage.version } : {}),
         ok: result.ok,
         message: safeMessage,
+        ...(networkFailure ? { network: true } : {}),
         at: new Date().toISOString(),
       }
       // Reparo na mesma versão não é novidade para o aviso de atualização.
@@ -520,7 +556,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     scheduleDeferredRetry({ deferred, registryUnavailable, publishing: publishingVersions.some(Boolean) })
 
     const summary =
-      pending.length === 0
+      queue.length === 0 && !progress.some((item) => item.state === 'failed')
         ? {
             state: 'idle',
             message: allDetected(detections)
@@ -529,7 +565,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
           }
         : summarizeAutoInstall(progress)
 
-    return setStatus({
+    const outcome = {
       ...summary,
       ...(summary.state === 'idle' && updates.length > 0 ? { state: 'done' } : {}),
       message: [
@@ -547,7 +583,14 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       clis: progress,
       updates,
       systemUpdates: systemResults,
-    })
+    }
+    // Repetição que termina no mesmo erro mantém a data: o aviso fechado não volta a cada 5 min.
+    const sameError =
+      reason === 'retry' &&
+      outcome.state === 'error' &&
+      previous.state === 'error' &&
+      previous.message === outcome.message
+    return setStatus(sameError ? { ...outcome, updatedAt: previous.updatedAt } : outcome)
   }
 
   /**

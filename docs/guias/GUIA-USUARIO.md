@@ -169,6 +169,11 @@ acesso ao registry, a cópia do app usa a última versão/hash conhecida pelo re
 nunca voltar para uma versão mais antiga que a já instalada) e a instalação do sistema
 não é tocada.
 
+Se você abrir o app sem internet, as CLIs que faltam são instaladas sozinhas quando a
+conexão voltar, em até 5 minutos, sem precisar clicar em **Tentar de novo**. Se a
+conexão falhar só na hora do download, a instalação fica para a próxima abertura do
+app (ou use o botão).
+
 Para desligar essa rodada, abra **Configurações → Geral** e desmarque **Instalar e
 atualizar as CLIs sozinho**. Desligado, o Felixo não instala as CLIs que faltam, não
 atualiza nenhuma e não repara uma instalação quebrada: instale pelo Chat, em
