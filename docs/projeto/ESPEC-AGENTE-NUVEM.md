@@ -1,5 +1,10 @@
 # Especificação — Agente na nuvem (crédito de sessão na nuvem)
 
+> **Registro novo vai para o `IA.md` da raiz** (local, fora do repositório), e não para o
+> [`docs/projeto/IA.md`](IA.md), mesmo onde o texto abaixo o cita: ele é histórico até
+> 03/11/2026 e não recebe entradas novas (decisão de 18/11/2026; ver
+> [`docs/README.md`](../README.md)).
+
 Estado: **implementado** na branch `feat/agente-nuvem` (PR #120, 2026-10-12). Este
 documento descreve o desenho; a seção 12 registra o que mudou na execução e na
 revisão independente.

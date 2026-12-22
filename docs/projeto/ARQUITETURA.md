@@ -3,6 +3,11 @@
 Status: concluido.
 Última revisão: 2026-09-29.
 
+> **Registro novo vai para o `IA.md` da raiz** (local, fora do repositório), e não para o
+> [`docs/projeto/IA.md`](IA.md), mesmo onde o texto abaixo o cita: ele é histórico até
+> 03/11/2026 e não recebe entradas novas (decisão de 18/11/2026; ver
+> [`docs/README.md`](../README.md)).
+
 ## Princípio do produto
 
 O Felixo AI Core é **canvas-first**. O canvas organiza agentes, terminais,
