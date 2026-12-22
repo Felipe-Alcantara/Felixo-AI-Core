@@ -16,6 +16,7 @@ const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as M
 const STRIPE = require('../../../../../resources/mcp-catalogo/stripe.json') as McpCatalogEntry
 const CONTEXT7 = require('../../../../../resources/mcp-catalogo/context7.json') as McpCatalogEntry
 const SHOPIFY = require('../../../../../resources/mcp-catalogo/shopify-loja.json') as McpCatalogEntry
+const ZAPIER = require('../../../../../resources/mcp-catalogo/zapier.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
 const BLENDER_OFICIAL = require('../../../../../resources/mcp-catalogo/blender-oficial.json') as McpCatalogEntry
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
@@ -30,7 +31,7 @@ const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.j
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
   const items = (): McpCatalogItem[] =>
-    [OBS, ZERNIO, GITHUB, STRIPE, SHOPIFY, ...extras].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
+    [OBS, ZERNIO, GITHUB, STRIPE, SHOPIFY, ZAPIER, ...extras].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
   const api = {
     list: vi.fn(async () => ({ ok: true, items: items() })),
     prepare: vi.fn(async () => ({ ok: true })),
@@ -339,6 +340,22 @@ describe('catálogo de MCPs (tela)', () => {
     const tela = screen.getByRole('group', { name: 'Instalação de Shopify: minha loja' }).textContent ?? ''
     expect(tela).toContain('O Gemini ainda não consegue entrar neste conector e não o recebe.')
     expect(tela).toContain('nem no modo yolo: graphql_mutation')
+  })
+
+  it('Zapier: mostra o custo antes de instalar, avisa da confirmação e leva para conectar os apps', async () => {
+    montar()
+    await act(async () => {})
+    await clicar('Ver e instalar Zapier')
+    const antes = screen.getByRole('group', { name: 'Instalação de Zapier' }).textContent ?? ''
+    expect(antes).toContain('cada ação que der certo gasta 1 tarefa')
+    expect(antes).toContain('antes de cada ferramenta, mesmo no modo yolo')
+    expect(antes).toContain('1 ferramenta age fora do app')
+    expect(antes).not.toContain('usa as demais ferramentas sem perguntar')
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    expect(document.querySelector('input[type="password"]')).toBeNull()
+    expect(screen.getByRole('link', { name: 'https://mcp.zapier.com' }).getAttribute('href')).toBe('https://mcp.zapier.com')
   })
 
   it('Porkbun: avisa que permissão dar no login e, instalado, guia a liberar o acesso de API dos domínios', async () => {

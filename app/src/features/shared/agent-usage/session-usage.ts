@@ -110,6 +110,17 @@ export function formatTokens(value: number): string {
   return `${Math.round(value)} tok`
 }
 
+/** Contador do Zapier. Cada ação gasta 1 tarefa do plano a partir do fim da gratuidade anunciada. */
+export function describeZapierActions(reading: AgentUsageSessionReading | null) {
+  const total = reading?.session.zapierAcoes ?? 0
+  if (total < 1) return null
+  const text = `Zapier: ${total} ${total === 1 ? 'ação' : 'ações'}`
+  return {
+    text,
+    title: `${text} neste terminal. A partir de 05/01/2027, cada ação gasta 1 tarefa do seu plano do Zapier.`,
+  }
+}
+
 export function describeSessionPart(reading: AgentUsageSessionReading | null, providerId: string, now: number) {
   if (!reading) {
     const supported = WITH_SESSION_USAGE.has(providerId)

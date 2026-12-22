@@ -377,6 +377,7 @@ function toServer(entrada, plano, launch, pastaDeDados) {
     // O registro aplica a trava nas três CLIs e não grava o MCP travado nos arquivos delas.
     // Sem bloqueio na entrada a chave não vai, e o registro mantém a trava que já houver.
     ...(felixo.ferramentasBloqueadas ? { ferramentasForaDaSessao: felixo.ferramentasBloqueadas } : {}),
+    confirmarSempre: felixo.confirmarSempre === true,
     ...(felixo.confirmacao ? { confirmacao: felixo.confirmacao } : {}),
     ...(felixo.conectorClaude ? { conectorClaude: felixo.conectorClaude } : {}),
     // Sempre presente: reinstalar depois que a CLI passar a funcionar tira a restrição antiga.

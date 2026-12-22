@@ -11,6 +11,7 @@ const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpInstallers } = require('./mcp-installers.cjs')
 const { claudeInjection, codexInjection, createMcpInjection } = require('./mcp-injection.cjs')
 const { geminiServers } = require('./gemini-home.cjs')
+const { checkMcpHealth } = require('./mcp-health.cjs')
 const { createCliSync } = require('./cli-sync.cjs')
 const { RISKY_ASK_RULES } = require('../claude-ask-risky-rules.cjs')
 
@@ -579,6 +580,44 @@ test('Shopify: a loja só lê, o Gemini não a recebe e é avisado, e o Dev MCP 
   const [dev] = registry.resolve(['shopify-dev'])
   assert.equal(dev.env.OPT_OUT_INSTRUMENTATION, 'true')
   assert.equal(dev.agentesSemSuporte, undefined)
+})
+
+test('Zapier: nenhum agente liga ação nova, o Claude pergunta antes de tudo e o teste não chama ferramenta', async () => {
+  const { catalog, registry } = montar()
+  await catalog.preparar('zapier')
+  await catalog.concluir('zapier')
+  const [server] = registry.resolve(['zapier'])
+  assert.equal(server.url, 'https://mcp.zapier.com/api/v1/connect')
+  assert.equal(server.gravarNasClis, false)
+  assert.deepEqual(server.segredos, [])
+  // A edição por "Meus MCPs" não solta a confirmação.
+  const { confirmarSempre, ...semCampo } = registry.list()[0]
+  assert.equal((await registry.save(semCampo)).confirmarSempre, confirmarSempre)
+
+  const claude = claudeInjection([server], 'sessao.json')
+  assert.deepEqual(claude.perguntar, ['mcp__zapier__*'])
+  const codex = codexInjection([server]).args.join(' ')
+  const { excludeTools } = geminiServers([server]).mcpServers.zapier
+  for (const tool of ['enable_zapier_action', 'auto_provision_mcp', 'write_code_action', 'create_workflow']) {
+    assert.ok(claude.args.join(' ').includes(`mcp__zapier__${tool}`), `Claude ${tool}`)
+    assert.match(codex, new RegExp(`disabled_tools=.*"${tool}"`), `Codex ${tool}`)
+    assert.ok(excludeTools.includes(tool), `Gemini ${tool}`)
+  }
+  // Escrever continua entregue: é o que a pessoa instala o Zapier para fazer.
+  assert.equal(excludeTools.includes('execute_zapier_write_action'), false)
+
+  const metodos = []
+  const entrada = JSON.parse(fs.readFileSync(path.join(getBundledMcpCatalogDir(), 'zapier.json'), 'utf8'))
+  const saude = await checkMcpHealth({
+    server,
+    saude: entrada.felixo.saude,
+    fetchImpl: async (_url, { body }) => {
+      metodos.push(JSON.parse(body).method)
+      return new Response(null, { status: 401 })
+    },
+  })
+  assert.equal(saude.precisaLogin, true)
+  assert.deepEqual(metodos, ['initialize'])
 })
 
 test('a limpeza da abertura apaga sobra de instalação e preserva a que está em uso', async () => {

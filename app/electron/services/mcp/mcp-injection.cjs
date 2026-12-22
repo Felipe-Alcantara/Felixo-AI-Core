@@ -76,8 +76,11 @@ function claudeInjection(servers, file) {
   }
   // Um argumento só (`=`): a lista variádica não engole o que vem depois na linha de comando.
   const negadas = servers.flatMap((server) => (server.ferramentasForaDaSessao ?? []).map((tool) => `mcp__${server.id}__${tool}`))
+  // Regras `ask` do arquivo de sessão: o PTY é quem as grava (ver pty-process-manager).
+  const perguntar = servers.filter((server) => server.confirmarSempre).map((server) => `mcp__${server.id}__*`)
   return {
     args: ['--mcp-config', file, ...(negadas.length > 0 ? [`--disallowedTools=${negadas.join(',')}`] : [])],
+    ...(perguntar.length > 0 ? { perguntar } : {}),
     env,
     files: [{ path: file, content: JSON.stringify({ mcpServers }, null, 2) }],
   }
@@ -210,7 +213,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     if (servers.length === 0) return comRecusa({ args: [], env: {}, ignorados, dispose: () => {}, ...extra })
 
     const file = path.join(sessionsDir, `${safeName}.claude.json`)
-    const { args, env, files } = providerId === 'claude' ? claudeInjection(servers, file) : codexInjection(servers)
+    const { args, env, files, perguntar } = providerId === 'claude' ? claudeInjection(servers, file) : codexInjection(servers)
 
     for (const entry of files) {
       fileSystem.mkdirSync(path.dirname(entry.path), { recursive: true })
@@ -225,7 +228,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
         }
       }
     }
-    return comRecusa({ args, env, ignorados, dispose, ...extra })
+    return comRecusa({ args, env, ignorados, dispose, ...extra, ...(perguntar ? { perguntar } : {}) })
   }
 }
 

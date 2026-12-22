@@ -197,6 +197,42 @@ function highestUsedPercent(rateLimits) {
 `
 }
 
+/**
+ * Gancho `PostToolUse` das chamadas do Zapier: cada ação que deu certo acrescenta um byte em
+ * `<terminal>.zapier`, e o tamanho do arquivo é o contador do bloco. Consultar o que existe não
+ * gasta tarefa na Zapier e fica de fora.
+ */
+function createZapierCounterScript(sessionsDir) {
+  return `#!/usr/bin/env node
+'use strict'
+
+// Gerado pelo Felixo AI Core. Conta as ações do Zapier deste terminal.
+const fs = require('node:fs')
+const path = require('node:path')
+
+const SESSIONS_DIR = ${JSON.stringify(sessionsDir)}
+const PTY_SESSION_ID = process.env.FELIXO_PTY_SESSION_ID || ''
+const SEM_CUSTO = /__(discover_zapier_actions|inspect_zapier_actions|list_zapier_connections|list_zapier_skills|get_zapier_skill|get_configuration_url|list_workflows|get_workflow|list_workflow_versions|get_workflow_version|list_workflow_runs|check_workflow_run|get_run_output|search_triggers|get_trigger_fields|get_trigger_field_choices|get_trigger_run|list_workflow_drafts|get_workflow_draft)$/
+
+let raw = ''
+process.stdin.setEncoding('utf8')
+process.stdin.on('data', (chunk) => {
+  raw += chunk
+})
+process.stdin.on('end', () => {
+  try {
+    const tool = String(JSON.parse(raw).tool_name)
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(PTY_SESSION_ID) || SEM_CUSTO.test(tool)) return
+    fs.mkdirSync(SESSIONS_DIR, { recursive: true })
+    fs.appendFileSync(path.join(SESSIONS_DIR, PTY_SESSION_ID + '.zapier'), '.')
+  } catch {
+    // O gancho nunca pode atrapalhar a ferramenta.
+  }
+})
+`
+}
+
 module.exports = {
   createClaudeStatuslineScript,
+  createZapierCounterScript,
 }

@@ -514,7 +514,11 @@ Total e custo por execucao: o main reserva o id de cada bloco (`nodeId` nas task
 no plano) e grava `{ id: 'canvas:<bloco>', em, usd, lido }` na chave `orchestrator.launches` da
 tabela `settings`, entao a contagem sobrevive a reiniciar. O custo chega da captura por terminal
 (`agent-usage-session-capture.cjs`, `onSessionReadings` em `main.cjs` para `registrarCustos`): so o
-Claude informa, pela status line; valor menor que o anterior e processo novo e soma inteiro. A soma
+Claude informa, pela status line; valor menor que o anterior e processo novo e soma inteiro. O mesmo
+leitor traz `zapierAcoes`, o tamanho de `<terminal>.zapier`: o gancho `PostToolUse` do arquivo de
+sessao acrescenta um byte por acao do Zapier que deu certo (`createZapierCounterScript`), e os MCPs
+com `confirmarSempre` entram no mesmo arquivo como regras `permissions.ask` (por isso o PTY monta
+os MCPs antes do `--settings`). A soma
 de custo leva quem foi aberto na janela mais quem segue com leitura viva. No teto, o pedido do
 coordenador continua pendente e cada pedido listado leva `custo: { gastoUsd, tetoUsd }`: o painel
 mostra o gasto (ou "sem teto de custo" para CLI que nao informa) e so o botao "acima do teto" manda

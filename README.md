@@ -110,7 +110,7 @@ Base funcional entregue:
 - Registry de Terminal Adapters
 - Orchestrator Core inicial para decidir processo persistente, retomada nativa ou one-shot
 - MCPs cadastrados pela interface, escolhidos por agente ou entregues a todos (Claude, Codex e Gemini), com segredos no cofre; catálogo planejado de ferramentas do Felixo (ainda sem consumidor)
-- Catálogo curado de MCPs com instalação guiada (Context7, OBS Studio, Blender, Zernio, GitHub, ElevenLabs, Stripe, [Shopify](./docs/guias/GUIA-USUARIO.md#shopify-minha-loja-só-leitura) (a loja só com leitura), GoDaddy, Navegador com Playwright, Descript, Canva, Figma, Microsoft 365 (só leitura), Excel e Word e PowerPoint, estes dois presos à pasta que você escolhe), teste de saúde e desinstalação; o [Google Flow aparece como não oferecido](./docs/guias/GUIA-USUARIO.md#google-flow-veo-não-oferecido), porque não tem API nem MCP
+- Catálogo curado de MCPs com instalação guiada (Context7, OBS Studio, Blender, Zernio, GitHub, ElevenLabs, Stripe, [Zapier](./docs/guias/GUIA-USUARIO.md#zapier-ações-em-outros-apps-paga-por-tarefa) e [Shopify](./docs/guias/GUIA-USUARIO.md#shopify-minha-loja-só-leitura), [Shopify](./docs/guias/GUIA-USUARIO.md#shopify-minha-loja-só-leitura) (a loja só com leitura), GoDaddy, Navegador com Playwright, Descript, Canva, Figma, Microsoft 365 (só leitura), Excel e Word e PowerPoint, estes dois presos à pasta que você escolhe), teste de saúde e desinstalação; o [Google Flow aparece como não oferecido](./docs/guias/GUIA-USUARIO.md#google-flow-veo-não-oferecido), porque não tem API nem MCP
 - Empacotamento Electron Builder e base de auto-update via GitHub Releases
 - Append incremental de resposta com cursor de streaming
 - Botão de parar para interromper processo em andamento

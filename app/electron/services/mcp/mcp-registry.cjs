@@ -166,6 +166,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     if (input.confirmacao === undefined && anterior?.confirmacao) server.confirmacao = anterior.confirmacao
     if (input.conectorClaude === undefined && anterior?.conectorClaude) server.conectorClaude = anterior.conectorClaude
     if (!Array.isArray(input.agentesSemSuporte) && anterior?.agentesSemSuporte) server.agentesSemSuporte = anterior.agentesSemSuporte
+    if (typeof input.confirmarSempre !== 'boolean' && anterior?.confirmarSempre) server.confirmarSempre = true
     if (input.prazoFerramentaSeg === undefined && anterior?.prazoFerramentaSeg) server.prazoFerramentaSeg = anterior.prazoFerramentaSeg
     // MCP novo nasce fora das CLIs (o segredo ficaria em texto nos arquivos delas); sem dizer nada, vale o que já estava.
     server.gravarNasClis =
@@ -276,6 +277,7 @@ function normalize(input) {
   // Agentes que não conseguem usar este servidor (ex.: não fazem o login dele) não o recebem.
   const semSuporte = stringList(input.agentesSemSuporte)
   if (semSuporte.length > 0) server.agentesSemSuporte = semSuporte
+  if (input.confirmarSempre === true) server.confirmarSempre = true
 
   if (transporte === 'stdio') {
     const comando = typeof input.comando === 'string' ? input.comando.trim() : ''

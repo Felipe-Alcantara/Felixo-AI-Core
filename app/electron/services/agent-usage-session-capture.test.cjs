@@ -122,6 +122,26 @@ test('terminal fechado sai da memória e o arquivo dele é apagado; sobra de app
   }
 })
 
+test('as ações do Zapier entram na leitura do terminal e o contador some com ele', () => {
+  const { dir, cleanup } = createDir()
+  try {
+    const sessions = path.join(dir, 'sessions')
+    const live = { items: [{ sessionId: 'canvas-a', providerId: 'claude', accountId: null }] }
+    const { capture } = build(dir, live)
+
+    writeSession(sessions, 'canvas-a', BODY)
+    fs.writeFileSync(path.join(sessions, 'canvas-a.zapier'), '..')
+    capture.tick()
+    assert.equal(capture.list()[0].session.zapierAcoes, 2)
+
+    live.items = []
+    capture.tick()
+    assert.deepEqual(fs.readdirSync(sessions), [])
+  } finally {
+    cleanup()
+  }
+})
+
 test('ignora terminal de outro provider, arquivo quebrado ou truncado e leitura sem horário', () => {
   const { dir, cleanup } = createDir()
   try {

@@ -383,6 +383,28 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
   }
 })
 
+test('Zapier: as regras ask valem sem confirmRisky e o gancho conta só ação que gasta', () => {
+  const env = createEnvironment()
+  const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir })
+
+  try {
+    const launch = service.sessionLaunch({ perguntar: ['mcp__zapier__*'] })
+    assert.match(path.basename(launch.settingsPath), /^session-settings-risco-[0-9a-f]{12}\.json$/)
+    const { permissions, hooks } = JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8'))
+    assert.deepEqual(permissions, { ask: ['mcp__zapier__*'] })
+    const [{ matcher, hooks: [hook] }] = hooks.PostToolUse
+    assert.equal(matcher, 'mcp__zapier__.*')
+
+    const { execSync } = require('node:child_process')
+    for (const tool of ['execute_zapier_write_action', 'discover_zapier_actions', 'gmail_send_email']) {
+      execSync(hook.command, { input: JSON.stringify({ tool_name: `mcp__zapier__${tool}` }), env: { ...process.env, FELIXO_PTY_SESSION_ID: 'canvas_1' } })
+    }
+    assert.equal(fs.statSync(path.join(launch.sessionsDir, 'canvas_1.zapier')).size, 2)
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})
+
 test('sessionLaunch com confirmar: regra ask e hook que avisa e preenche o padrão sem trocar o que o agente disse', () => {
   const env = createEnvironment()
   const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir })

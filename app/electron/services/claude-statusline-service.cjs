@@ -7,6 +7,7 @@ const path = require('node:path')
 const { RISKY_ASK_RULES } = require('./claude-ask-risky-rules.cjs')
 const {
   createClaudeStatuslineScript,
+  createZapierCounterScript,
 } = require('./claude-statusline-script.cjs')
 
 /**
@@ -290,8 +291,10 @@ function createClaudeStatuslineService({
    * `confirmRisky` acrescenta as regras `ask` das ações de risco (`claude-ask-risky-rules.cjs`).
    * `confirmar` são as ferramentas de MCP que só rodam com o sim (`mcp-injection.cjs`): levam regra
    * `ask`, que pergunta em qualquer modo, e o hook que mostra o aviso e preenche o padrão.
+   * `perguntar` acrescenta as dos MCPs que sempre confirmam; com o Zapier entre eles, liga também
+   * o gancho que conta as ações dele.
    */
-  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, confirmar = [] } = {}) {
+  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, confirmar = [], perguntar = [] } = {}) {
     let defaults = { settings: {}, args: [], env: {} }
     try {
       defaults = terminalDefaults?.resolve(accountId, { fastModeConfirmed, fastModeByAgent }) ?? defaults
@@ -306,22 +309,28 @@ function createClaudeStatuslineService({
         'utf8',
       )
       const comConfirmacao = confirmar.flatMap((regra) => regra.ferramentas)
-      const ask = [...(confirmRisky ? RISKY_ASK_RULES : []), ...comConfirmacao]
-      let hooks = null
+      const ask = [...(confirmRisky ? RISKY_ASK_RULES : []), ...comConfirmacao, ...perguntar]
+      const hooks = {}
       if (confirmar.length > 0) {
         fileSystem.writeFileSync(confirmHookPath, fs.readFileSync(path.join(__dirname, 'claude-confirm-hook.cjs'), 'utf8'), 'utf8')
         const command = `node ${JSON.stringify(confirmHookPath)} ${Buffer.from(JSON.stringify(confirmar)).toString('base64url')}`
         // Hook que não roda bloqueia a chamada: sem o aviso e o padrão, ela não passa.
-        hooks = { PreToolUse: [{ matcher: comConfirmacao.join('|'), hooks: [{ type: 'command', command, onFailure: 'block' }] }] }
+        hooks.PreToolUse = [{ matcher: comConfirmacao.join('|'), hooks: [{ type: 'command', command, onFailure: 'block' }] }]
+      }
+      // Entre os que sempre confirmam, o Zapier também conta as ações que gastam.
+      if (perguntar.includes('mcp__zapier__*')) {
+        const contador = path.join(baseDir, 'felixo-zapier-contador.cjs')
+        fileSystem.writeFileSync(contador, createZapierCounterScript(sessionsDir), 'utf8')
+        hooks.PostToolUse = [{ matcher: 'mcp__zapier__.*', hooks: [{ type: 'command', command: `node ${JSON.stringify(contador)}` }] }]
       }
       const content = JSON.stringify({
         ...defaults.settings,
         ...(ask.length > 0 ? { permissions: { ask } } : {}),
-        ...(hooks ? { hooks } : {}),
+        ...(Object.keys(hooks).length > 0 ? { hooks } : {}),
         statusLine: { type: 'command', command: `node ${JSON.stringify(sessionScriptPath)}` },
       })
       // O nome com "risco" fica fora da limpeza: um terminal aberto há semanas não pode perder as regras.
-      const protegido = confirmRisky || confirmar.length > 0
+      const protegido = ask.length > 0
       const prefix = protegido ? 'session-settings-risco' : 'session-settings'
       const hasVariant = protegido || Object.keys(defaults.settings).length > 0
       const launchSettingsPath = hasVariant

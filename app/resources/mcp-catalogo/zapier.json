@@ -1,0 +1,110 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.zapier/mcp",
+  "title": "Zapier",
+  "description": "Executar ações em milhares de apps (e-mail, planilha, agenda, redes) pela sua conta Zapier.",
+  "version": "1.0.0",
+  "repository": { "url": "https://github.com/zapier/zapier-mcp", "source": "github" },
+  "websiteUrl": "https://docs.zapier.com/mcp/home",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.zapier.com/api/v1/connect" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "zapier",
+    "nome": "Zapier",
+    "categoria": "automacao/apps",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial (o repositório zapier/zapier-mcp é MIT)",
+      "mantenedor": "Zapier",
+      "registroOficial": "com.zapier/mcp"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": ["executar, nos apps conectados, as ações ligadas na sua conta do Zapier"],
+      "passos": [
+        "O login é no navegador e não pede chave nem token. Ele acontece depois de concluir aqui, pelo próprio agente.",
+        "Conecte em https://mcp.zapier.com os apps que o agente vai usar e confira as ações ligadas. O agente não liga ação nova sozinho.",
+        "No Gemini, digite /mcp auth zapier no terminal do agente.",
+        "Para começar, pergunte ao agente quais ações do Zapier ele tem. Perguntar não gasta tarefa."
+      ]
+    },
+    "preRequisitos": ["Uma conta no Zapier. O plano grátis tem 100 tarefas por mês."],
+    "saude": { "tipo": "conexao" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude", "observacao": "Login com conta real ainda não medido." },
+      { "id": "codex", "observacao": "Login com conta real ainda não medido." },
+      { "id": "gemini", "observacao": "Login com conta real ainda não medido." }
+    ],
+    "ferramentasQueAgemFora": [
+      "execute_zapier_write_action",
+      "enable_zapier_action",
+      "disable_zapier_action",
+      "auto_provision_mcp",
+      "manage_zapier_connections",
+      "write_code_action",
+      "create_zapier_skill",
+      "update_zapier_skill",
+      "delete_zapier_skill",
+      "send_feedback",
+      "create_workflow",
+      "import_zap_to_workflow",
+      "update_workflow",
+      "delete_workflow",
+      "enable_workflow",
+      "disable_workflow",
+      "create_workflow_draft",
+      "update_workflow_draft",
+      "run_workflow_draft",
+      "discard_workflow_draft",
+      "publish_workflow_draft",
+      "run_workflow"
+    ],
+    "ferramentasBloqueadas": [
+      "enable_zapier_action",
+      "disable_zapier_action",
+      "auto_provision_mcp",
+      "manage_zapier_connections",
+      "write_code_action",
+      "create_zapier_skill",
+      "update_zapier_skill",
+      "delete_zapier_skill",
+      "send_feedback",
+      "create_workflow",
+      "import_zap_to_workflow",
+      "update_workflow",
+      "delete_workflow",
+      "enable_workflow",
+      "disable_workflow",
+      "create_workflow_draft",
+      "update_workflow_draft",
+      "run_workflow_draft",
+      "discard_workflow_draft",
+      "publish_workflow_draft",
+      "run_workflow"
+    ],
+    "confirmarSempre": true,
+    "riscos": [
+      "Custo: a partir de 05/01/2027, cada ação que der certo gasta 1 tarefa do seu plano do Zapier (até lá é grátis). O plano grátis tem 100 tarefas por mês.",
+      "O agente age em seu nome nos outros apps: manda e-mail, publica, cria e apaga.",
+      "No Claude, toda ferramenta do Zapier pede confirmação, mesmo no modo yolo. No Codex e no Gemini em yolo as ações rodam sem perguntar: abra sem yolo.",
+      "Texto de e-mail, formulário ou mensagem que o agente lê pode tentar dar ordens a ele.",
+      "O bloqueio e a confirmação valem só para este cadastro: o conector do claude.ai, o plugin zapier e um MCP que você mesmo cadastrou seguem com as permissões deles.",
+      "Cada login cria um servidor na sua conta do Zapier: apague em mcp.zapier.com os que sobrarem."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Apagar o servidor e revogar o acesso em mcp.zapier.com."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://docs.zapier.com/mcp/overview/how-tools-work",
+      "https://docs.zapier.com/mcp/overview/usage",
+      "https://zapier.com/pricing",
+      "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.zapier/mcp"
+    ]
+  }
+}

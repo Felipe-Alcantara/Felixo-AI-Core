@@ -568,6 +568,10 @@
         "ferramentasForaDaSessao": {
           "$ref": "#/definitions/textos"
         },
+        "confirmarSempre": {
+          "description": "No Claude, toda ferramenta do MCP pede confirmação, em qualquer modo, e o bloco do agente conta as chamadas do Zapier.",
+          "type": "boolean"
+        },
         "ferramentasBloqueadas": {
           "description": "O app não entrega ao agente, nem no modo yolo, e não grava o MCP nas CLIs do sistema. ferramentasForaDaSessao, ao contrário, só avisa na tela.",
           "type": "array",

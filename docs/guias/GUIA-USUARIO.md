@@ -1383,6 +1383,41 @@ código** e cole o link de um frame, ou o **Peças do design system**.
 - Só os agentes abertos pelo app recebem este MCP: ele não é gravado na
   configuração das CLIs do sistema.
 
+#### Zapier (ações em outros apps, paga por tarefa)
+
+O **Zapier** liga o agente a milhares de apps (planilha, agenda, e-mail, redes)
+pelo servidor oficial (`https://mcp.zapier.com/api/v1/connect`), com login no
+navegador e sem chave. **Custo:** a partir de 05/01/2027 (12h de Nova York), cada
+ação que der certo gasta **1 tarefa** do seu plano do Zapier; até lá é grátis. O
+plano grátis tem 100 tarefas por mês. Algumas ações da própria Zapier têm preço à
+parte.
+
+1. Em **Configurações → Integrações → Catálogo → Zapier**, siga **Ver e
+   instalar** até **Concluir**. O teste avisa que o servidor pede login: é o
+   esperado, e ele não gasta tarefa.
+2. Entre pelo agente: no **Claude**, `/mcp` → **zapier** → **Authenticate**; no
+   **Codex**, **Entrar pelo Codex** na linha do Zapier em **Meus MCPs**; no
+   **Gemini**, `/mcp auth zapier`.
+3. Em <https://mcp.zapier.com>, conecte os apps e confira as ações ligadas.
+4. Peça, por exemplo, “adicione este contato na planilha”. O preset **Assistente
+   de rotina (Zapier)** (Claude) diz a ação e o custo antes de agir.
+
+- **O agente não liga ação nova.** Ligar ou desligar ações, mexer nas conexões,
+  rodar código e criar ou publicar automações (Zaps) e habilidades não são
+  entregues a ele, em nenhuma CLI, nem no modo yolo. Faça isso no site.
+- **Confirmação:** no **Claude**, toda ferramenta do Zapier pergunta antes, mesmo
+  no yolo. No **Codex** e no **Gemini** em yolo as ações rodam sem perguntar: abra
+  esses agentes sem yolo.
+- **Contador:** o bloco do Claude mostra “Zapier: N ações” com as que deram certo
+  desde que o terminal abriu. Codex e Gemini não têm contador; o histórico de
+  ações fica no site do Zapier.
+- O agente lê e-mail, formulário e mensagem de outras pessoas, que podem tentar
+  dar ordens a ele. Confira cada envio.
+- O bloqueio e a confirmação valem só para este cadastro, não para o conector do
+  claude.ai, o plugin `zapier` ou um MCP que você mesmo configurou.
+- Para revogar, apague o servidor em <https://mcp.zapier.com> (cada login cria um)
+  e desinstale pelo catálogo.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às

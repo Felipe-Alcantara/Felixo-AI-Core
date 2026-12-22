@@ -68,6 +68,23 @@ describe('selo de limite e consumo no bloco', () => {
     expect(container.textContent).not.toContain(' 0%')
   })
 
+  it('mostra quantas ações do Zapier o terminal fez, no bloco, no texto alternativo e nos detalhes', async () => {
+    const { container } = render(
+      <>
+        <AgentUsageBadge nodeId="b" command="claude" accountId="c1" />
+        <SessionUsageDetails nodeId="b" command="claude" />
+      </>,
+    )
+    await flush()
+    expect(container.textContent).not.toContain('Zapier')
+    const base = leitura('canvas:b', 96, 1000)
+    await act(async () => avisar({ changed: [{ ...base, session: { ...base.session, zapierAcoes: 3 } }], removed: [] }))
+    const selo = container.querySelector('.felixo-node-usage') as HTMLElement
+    expect(selo.textContent).toContain('Zapier: 3 ações')
+    expect(selo.getAttribute('aria-label')).toContain('Zapier: 3 ações.')
+    expect(container.textContent).toContain('cada ação gasta 1 tarefa')
+  })
+
   it('o modelo com a janela de 1 milhão não difere do configurado', async () => {
     const { container } = render(<SessionUsageDetails nodeId="b" command="claude" args={['--model', 'claude-opus[1m]']} />)
     await flush()

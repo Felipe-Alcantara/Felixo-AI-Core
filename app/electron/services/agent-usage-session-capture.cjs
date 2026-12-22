@@ -87,10 +87,12 @@ function createAgentUsageSessionCapture({
   }
 
   function removeFile(ptySessionId) {
-    try {
-      fileSystem.unlinkSync(fileOf(ptySessionId))
-    } catch {
-      // Já não existia.
+    for (const filePath of [fileOf(ptySessionId), fileOf(ptySessionId).replace(/\.json$/, '.zapier')]) {
+      try {
+        fileSystem.unlinkSync(filePath)
+      } catch {
+        // Já não existia.
+      }
     }
   }
 
@@ -217,7 +219,7 @@ function createAgentUsageSessionCapture({
     try {
       const live = new Set(liveClaudeSessions().map((session) => statuslineFileId(session.sessionId)))
       for (const name of fileSystem.readdirSync(sessionsDir)) {
-        const id = name.endsWith('.json') ? name.slice(0, -'.json'.length) : null
+        const id = /^(.*)\.(?:json|zapier)$/.exec(name)?.[1] ?? null
         // `.tmp` de uma gravação interrompida também sai.
         if ((id && !live.has(id)) || name.endsWith('.tmp')) {
           fileSystem.unlinkSync(path.join(sessionsDir, name))
@@ -274,6 +276,14 @@ function readSessionFile(fileSystem, filePath, liveSession) {
     return null
   }
 
+  // Um byte por ação do Zapier que deu certo, gravado pelo gancho do app.
+  let zapierAcoes = null
+  try {
+    zapierAcoes = fileSystem.statSync(filePath.replace(/\.json$/, '.zapier')).size
+  } catch {
+    // Sem Zapier neste terminal.
+  }
+
   return {
     ptySessionId: liveSession.sessionId,
     providerId: 'claude',
@@ -292,6 +302,7 @@ function readSessionFile(fileSystem, filePath, liveSession) {
       model: textOrNull(raw.model),
       effort: textOrNull(raw.effort),
       fastMode: raw.fastMode === true,
+      zapierAcoes,
     },
     accountWindows: raw.rateLimits && typeof raw.rateLimits === 'object'
       ? parseAgentUsage('claude', JSON.stringify({ rate_limits: raw.rateLimits })).metrics

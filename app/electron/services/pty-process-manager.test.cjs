@@ -802,6 +802,33 @@ test('parar nas ações de risco: pede as regras ao preparo e, sem poder ligá-l
   }
 })
 
+test('MCP que sempre confirma leva as regras ao preparo do Claude; sem o arquivo, sai do alcance do agente', () => {
+  const { spawnPty, calls } = createFakePty()
+  const pedidos = []
+  const buildMcpInjection = () => ({ args: ['--mcp-config', '/m.json'], env: {}, perguntar: ['mcp__zapier__*'], dispose: () => {} })
+  const comPreparo = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    buildMcpInjection,
+    claudeSessionLaunch: (contexto) => {
+      pedidos.push(contexto.perguntar)
+      return { settingsPath: '/dados/s.json' }
+    },
+  })
+  const semPreparo = new PtyProcessManager({ spawnPty, platform: fakePosixPlatform, buildMcpInjection, claudeSessionLaunch: () => null })
+  try {
+    comPreparo.spawn('canvas-zapier', { command: 'claude', args: [] })
+    semPreparo.spawn('canvas-sem-arquivo', { command: 'claude', args: [] })
+    assert.deepEqual(pedidos, [['mcp__zapier__*']])
+    assert.deepEqual(calls[0].args, ['--mcp-config', '/m.json', '--settings', '/dados/s.json'])
+    assert.deepEqual(calls[1].args, ['--mcp-config', '/m.json', '--disallowedTools=mcp__zapier__*'])
+  } finally {
+    for (const manager of [comPreparo, semPreparo]) {
+      for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
+    }
+  }
+})
+
 test('só a confirmação do main chega ao preparo do Claude como fastModeConfirmed', () => {
   const { spawnPty } = createFakePty()
   const pedidos = []

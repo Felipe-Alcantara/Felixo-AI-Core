@@ -1,6 +1,6 @@
 import { providerIdentity, configuredAgentModel } from '../../shared/brand/provider-identity'
 import { formatAgentUsageAge } from '../../shared/agent-usage/agent-usage'
-import { describeAccountPart, describeSessionPart, formatTokens } from '../../shared/agent-usage/session-usage'
+import { describeAccountPart, describeSessionPart, describeZapierActions, formatTokens } from '../../shared/agent-usage/session-usage'
 import { useAgentUsage } from '../hooks/useAgentUsage'
 
 const SOURCES: Record<string, string> = {
@@ -26,6 +26,7 @@ export function AgentUsageBadge({ nodeId, command, accountId }: Props) {
 
   const conta = describeAccountPart(account, now, providerId)
   const sessao = describeSessionPart(reading, providerId, now)
+  const zapier = describeZapierActions(reading)
   const level = conta.percent === null ? 'normal' : conta.percent >= 95 ? 'critico' : conta.percent >= 80 ? 'atencao' : 'normal'
   const mark = level === 'critico' ? '!! ' : level === 'atencao' ? '! ' : ''
   const sessionText = [sessao.context, sessao.value, sessao.age].filter(Boolean).join(', ')
@@ -33,6 +34,7 @@ export function AgentUsageBadge({ nodeId, command, accountId }: Props) {
   const label = [
     `Conta: ${conta.text}${level === 'critico' ? ', no limite' : level === 'atencao' ? ', perto do limite' : ''}.`,
     `Sessão: ${sessionSentence}${sessionSentence.endsWith('.') ? '' : '.'}`,
+    ...(zapier ? [`${zapier.text}.`] : []),
   ].join(' ')
 
   return (
@@ -50,6 +52,11 @@ export function AgentUsageBadge({ nodeId, command, accountId }: Props) {
         {sessao.value}
         {sessao.age ? ` · ${sessao.age}` : ''}
       </span>
+      {zapier && (
+        <span className="felixo-node-usage-share" title={zapier.title}>
+          {zapier.text}
+        </span>
+      )}
       {share !== null && Math.round(share) >= 1 && (
         <span
           className="felixo-node-usage-share"
@@ -89,6 +96,8 @@ export function SessionUsageDetails({ nodeId, command, args }: { nodeId: string;
       rows.push(['Modelo agora', `${session.model}${differs}`])
     }
     if (session.effort || session.fastMode) rows.push(['Esforço', [session.effort, session.fastMode ? 'fast ligado' : ''].filter(Boolean).join(' · ')])
+    const zapier = describeZapierActions(reading)
+    if (zapier) rows.push(['Zapier', zapier.title])
     if (share !== null) rows.push(['Fatia da janela', `≈${Math.round(share)}% (estimativa desde que o app abriu)`])
     rows.push(['Fonte', `${SOURCES[reading.source] ?? reading.source}, ${formatAgentUsageAge(reading.measuredAt, now)}`])
   }

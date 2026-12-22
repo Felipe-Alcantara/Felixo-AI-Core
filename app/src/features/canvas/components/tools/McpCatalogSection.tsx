@@ -261,6 +261,19 @@ function InstallSteps({ current }: { current: number }) {
 
 type Step = 'confianca' | 'instalando' | 'configurar' | 'testando' | 'testado' | 'concluindo' | 'pronto'
 
+/** Endereço https escrito num passo vira link: é onde a pessoa conecta os apps do serviço. */
+function comLinks(texto: string) {
+  return texto.split(/(https:\/\/[^\s]*[^\s.,;])/).map((parte, index) =>
+    index % 2 === 0 ? (
+      parte
+    ) : (
+      <a key={parte} href={parte} target="_blank" rel="noreferrer" className="underline decoration-dotted hover:text-zinc-200">
+        {parte}
+      </a>
+    ),
+  )
+}
+
 function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () => void }) {
   const { entrada } = item
   const { felixo } = entrada
@@ -416,7 +429,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           {agemFora.length > 0 && (
             <details className="mt-2 text-xs text-zinc-400">
               <summary className="cursor-pointer">
-                {agemFora.length} ferramentas agem fora do app (publicam, gastam, apagam…)
+                {agemFora.length === 1 ? '1 ferramenta age' : `${agemFora.length} ferramentas agem`} fora do app (publica, gasta, apaga…)
               </summary>
               <p className="mt-1 break-words">{agemFora.join(', ')}</p>
             </details>
@@ -427,7 +440,9 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             </p>
           )}
           <p className="mt-2 text-xs text-(--color-warning)">
-            {felixo.confirmacao
+            {felixo.confirmarSempre
+              ? 'No Claude, o app faz o agente perguntar antes de cada ferramenta, mesmo no modo yolo. No Codex e no Gemini em yolo ele não pergunta.'
+              : felixo.confirmacao
               ? `${pedemSim.length > 8 ? `${pedemSim.length} das ferramentas que agem fora` : pedemSim.join(', ')} ${pedemSim.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. No modo yolo o agente usa as outras ferramentas sem perguntar.`
               : `No modo yolo o agente usa ${bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}
           </p>
@@ -617,7 +632,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             <>
               <p className={TITULO}>Como entrar</p>
               <ol className="list-decimal pl-4 text-xs text-zinc-400">
-                {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{passo}</li>)}
+                {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{comLinks(passo)}</li>)}
                 <li>No Claude, digite /mcp no terminal do agente, escolha “{felixo.id}” e Authenticate.</li>
               </ol>
               <p className="mt-1 text-xs text-zinc-500">

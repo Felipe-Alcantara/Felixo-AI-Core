@@ -42,6 +42,7 @@ export type McpCatalogEntry = {
     ferramentasForaDaSessao?: string[]
     /** Não chegam ao agente, nem no modo yolo. */
     ferramentasBloqueadas?: string[]
+    confirmarSempre?: boolean
     /** Só rodam com o sim da pessoa no Claude; o Codex e o Gemini não as recebem. */
     confirmacao?: { ferramentas: string[] }
     /** No login por código, o tipo de conta que a pessoa escolhe. */

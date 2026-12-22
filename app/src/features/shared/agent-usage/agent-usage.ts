@@ -42,6 +42,8 @@ export type AgentUsageSessionReading = {
     model: string | null
     effort: string | null
     fastMode: boolean
+    /** Ações do Zapier que deram certo neste terminal (só Claude, com o MCP do app). */
+    zapierAcoes?: number | null
   }
   accountWindows: AgentUsageMetric[]
 }
