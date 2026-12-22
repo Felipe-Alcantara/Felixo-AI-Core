@@ -817,8 +817,8 @@ Refresh 670 → 632 ms; virtualização de volta depois de fechar a gaveta
 - **A gaveta aberta monta tudo:** de 53 blocos montados para os 321, 300 deles
   fora da área (`keepCanvasNodesMounted`), e o frame p95 sobe um quadro
   (33,3 → 49,8 ms). Fechada, a virtualização volta em ~0,57 s. Desde 22/12/2026
-  a gaveta aberta não desliga mais a virtualização (`node-mount-latch.ts`); a
-  bancada ainda não foi repetida depois da mudança.
+  a gaveta aberta não desliga mais a virtualização (`node-mount-latch.ts`); o
+  antes e depois está em "Gaveta aberta: antes e depois da virtualização".
 - **Fora da área, nada redesenha:** com 20 agentes transmitindo, zero mutação
   de DOM nos blocos fora da área em todas as fases e rodadas, contra 5–10/s nos
   blocos à vista (o controle). É a prova no app real do que a fatia 1 de 28/09
@@ -889,6 +889,41 @@ Linux (só o que vale: ver abaixo):
 - **Tela pequena:** até 22/12 a bancada parava nesses runners, porque o terminal
   da vez ficava sob o painel Buscar ou a barra lateral e era desmontado. Agora o
   zoom vem antes do painel e o canvas é arrastado até o terminal quando preciso.
+
+### Gaveta aberta: antes e depois da virtualização (22/12/2026, runner do Windows)
+
+`windows-latest` (x64, 4 CPUs, 16 GiB, sem GPU), 20 agentes, 15 s por fase. A
+tela do runner é 1024×768 e nela, com a gaveta aberta, sobra um bloco à vista:
+por isso a viewport foi emulada em 1920×1080, com
+`page.setViewportSize` posto na bancada só dentro do runner. "Antes" é o mesmo
+código com a regra antiga (gaveta aberta monta tudo), para isolar essa mudança.
+Três rodadas intercaladas de cada coluna, na mesma máquina; mediana (mínimo–máximo),
+tempos em ms
+([rodada](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51149359664)).
+
+| Métrica | Antes, 300 blocos | Depois, 300 blocos | Depois, 20 blocos |
+| --- | --- | --- | --- |
+| Frame p95, gaveta fechada | 46,9 | 46,9 | 46,8 (31,3–46,8) |
+| Frame p95, gaveta aberta | 62,5 | 46,9 (46,9–52,3) | 46,9 |
+| Quadros entregues, gaveta aberta | 494 (476–496) | 560 (534–570) | 644 (641–695) |
+| Long tasks, gaveta aberta (quantidade) | 32 (31–32) | 9 (0–11) | 0 (0–1) |
+| Frame p95, gaveta dividida | 93,7 (78,2–93,8) | 62,5 | 46,9 (31,3–47) |
+| Tecla → eco p95 | 84 (84–91) | 90 (70–107) | 47 (44–104) |
+| Montados com a gaveta aberta (fora da área) | 321 (303) | 27 (0–4) | 19 (0) |
+
+- **Critério (gaveta aberta = fechada):** cumprido nesta máquina e em mais
+  duas das três outras medidas. Na terceira o p95 ficou em 46,9 ms antes e
+  depois (fechada 31,2), com 23 a 27 blocos montados; as long tasks caíram de
+  12, 4 e 3 para zero.
+- **O que sobra não vem dos blocos:** com 20 blocos o p95 da gaveta aberta é o
+  mesmo de 300. A tecla → eco não melhorou em todas as máquinas.
+- **De onde vinha o quadro a mais:** numa sonda com trace (outra máquina da
+  lista), a gaveta aberta com tudo montado gasta por segundo mais em `Layerize`
+  (179–252 ms contra 92–104), `PrePaint` (50–58 contra 32–39) e `HitTest` (60
+  contra 8–11); JavaScript, layout, estilo e pintura ficam perto. Esconder por
+  CSS os blocos fora da área não recuperou o quadro de forma consistente.
+- **Não medido em máquina com GPU:** o resultado de 11/11 (16 núcleos) não foi
+  repetido.
 
 ## Benchmark do typecheck
 
