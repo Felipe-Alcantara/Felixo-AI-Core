@@ -135,11 +135,18 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
         })}
       </ul>
 
-      <GuideInputForm
-        disabled={!loaded || syncing}
-        submitLabel="Adicionar guia"
-        onSubmit={(guide) => replaceGuides([...currentInputs, guide])}
-      />
+      {/* Recolhido por decisão de produto: trocar a fonte é a exceção, o padrão do app é o caminho comum. */}
+      <details className="mt-2 text-xs">
+        <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">Usar outro repositório ou branch</summary>
+        <p className="mt-1 text-zinc-500">
+          O guia entra na sua lista, junto dos que já estão. Para seguir só ele, tire os outros na lixeira.
+        </p>
+        <GuideInputForm
+          disabled={!loaded || syncing}
+          submitLabel="Adicionar guia"
+          onSubmit={(guide) => replaceGuides([...currentInputs, guide])}
+        />
+      </details>
 
       <h4 className="mt-4 text-xs font-semibold text-zinc-200">Sugestões por área</h4>
       <p className="mt-0.5 text-xs text-zinc-500">

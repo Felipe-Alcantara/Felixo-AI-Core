@@ -1759,6 +1759,33 @@ export const agentToolSurfaces: InventoryElement[] = [
     overlap: 'Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria',
   },
   {
+    id: 'settings-system-design-outra-fonte',
+    name: 'Usar outro repositório ou branch como fonte do System Design (Configurações)',
+    layer: 'panel',
+    owner: 'src/features/shared/system-design/GuideInputForm.tsx',
+    states: {
+      normal: 'Configurações → Agentes → System Design: a linha "Usar outro repositório ou branch", recolhida, abre os campos URL do repositório e Branch (nasce main) e o botão Adicionar guia. O mesmo formulário aparece em Por projeto, no cartão de um projeto',
+      loading: 'Salvando: campos e botão desabilitados',
+      error: 'A recusa do processo principal (URL ou branch inválida) aparece em vermelho (role="alert") e o texto digitado fica',
+      disabled: 'Antes de a configuração carregar e durante uma sincronização',
+    },
+    controls: [
+      {
+        locator: 'disabled={disabled || busy || !repoUrl.trim()}',
+        kind: 'button',
+        effect: 'Adicionar guia: soma a URL e a branch à lista (system-design:save-config com guides) e sincroniza. Para usar só a fonte nova, a pessoa tira as outras na lixeira de cada guia; "Voltar ao padrão do app" desfaz a escolha',
+        failure: 'Com a recusa, nada é gravado e a mensagem aparece em vermelho; falha de acesso na sincronização mantém o último conteúdo do guia',
+        disabledWhen: 'URL vazia, salvando ou sincronizando',
+      },
+    ],
+    persistence: ['processo principal: settings do SQLite system-design.config'],
+    ipc: ['system-design:save-config', 'system-design:sync'],
+    dependsOn: ['useSystemDesignSettings', 'window.felixo.systemDesign'],
+    tests: [{ file: 'src/features/shared/system-design/SystemDesignSettingsSection.test.ts' }],
+    gaps: [],
+    overlap: 'Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria',
+  },
+  {
     id: 'settings-contas-das-clis',
     name: 'Contas das CLIs (Configurações)',
     layer: 'panel',

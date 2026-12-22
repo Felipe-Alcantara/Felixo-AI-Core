@@ -1199,8 +1199,11 @@ repositório; quando uma configuração legada contém esse formato, o app remov
 essas partes antes de salvar e de chamar o Git.
 
 **Seus guias.** É uma lista, então dá para seguir dois padrões ao mesmo tempo (por
-exemplo, o Felixo e o Doktor). Em **Adicionar guia**, cole a URL do repositório e a
-branch; o guia é sincronizado em seguida. Cada guia mostra o próprio estado
+exemplo, o Felixo e o Doktor). Para usar outro repositório ou outra branch (um fork da sua
+equipe, por exemplo), abra **Configurações → Agentes → System Design → Usar outro repositório
+ou branch**, que fica recolhido, cole a URL e a branch e clique em **Adicionar guia**; o guia é
+sincronizado em seguida. Ele entra na lista junto dos que já estão: para seguir só o novo, tire
+os outros na lixeira. Cada guia mostra o próprio estado
 (sincronizado, ainda não sincronizado ou sem acesso à fonte — usando o último
 conteúdo), a contagem de documentos e o índice. A lixeira tira um guia da lista.
 
