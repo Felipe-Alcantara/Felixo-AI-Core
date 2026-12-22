@@ -53,7 +53,7 @@ const {
   medirBarraDeStatus,
 } = require('./canvas-smoke-matriz.cjs')
 const { corromperEstadoNoPerfil, criarCenariosDoTutorial, registrarPerguntaNoPerfil } = require('./canvas-smoke-onboarding.cjs')
-const { criarSessaoDaCadeia } = require('./canvas-smoke-contas.cjs')
+const { ambienteDasContas, criarSessaoDaCadeia } = require('./canvas-smoke-contas.cjs')
 const { criarSessaoDeLinks } = require('./canvas-smoke-links.cjs')
 const { criarSessaoDePrompts } = require('./canvas-smoke-prompts.cjs')
 const { RECORDINGS_DIR, criarSessaoDaLeitura } = require('./canvas-smoke-leitura.cjs')
@@ -2173,8 +2173,11 @@ const SESSIONS = [
     // A cadeia de contas de ponta a ponta (§13.6 do plano da cadeia).
     letter: 'C',
     failureName: 'canvas-smoke-failure-contas',
-    summary: 'cadeia de contas (C1–C13)',
-    env: CONTAS_SESSION_ENV,
+    summary: 'cadeia de contas (C1–C13), com a conta Openia sem saldo e recarregada',
+    // Promessa: o OpenRouter falso precisa estar de pé antes de o app abrir.
+    get env() {
+      return ambienteDasContas().then((extra) => ({ ...CONTAS_SESSION_ENV, ...extra }))
+    },
     run: (page) => criarSessaoDaCadeia({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },
   {
@@ -2301,9 +2304,9 @@ async function main(evidence) {
         delete visualReport.failure
         console.warn(`[canvas-smoke] sessão ${session.letter} falhou na tentativa ${attempt}/${attempts}; repetindo do zero: ${(error?.message || String(error)).split('\n')[0]}`)
       },
-      executar: (attempt) => withDevtoolsSession(
+      executar: async (attempt) => withDevtoolsSession(
         () => comPaginaDaSessao(session.failureName, session.run, attempt),
-        { env: session.env },
+        { env: await session.env },
       ),
     })
     console.log(`[canvas-smoke] sessão ${session.letter} — ${session.summary}: ok em ${Date.now() - started} ms`)

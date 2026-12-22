@@ -404,6 +404,30 @@ test('checagem de login falsa: codex login status devolve a saída real e o pars
   assert.equal(parseAgentAuth('codex', FAKE_CODEX_LOGIN_STATUS_OUTPUT).authStatus, 'logged_in')
 })
 
+test('Openia roteirizado: a chave da conta vai ao OpenRouter falso e o saldo volta na linha do statusline', async (t) => {
+  const seen = []
+  const server = require('node:http').createServer((request, response) => {
+    seen.push([request.url, request.headers.authorization])
+    response.end(JSON.stringify({ data: { total_credits: 5, total_usage: 5.52 } }))
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const run = createFakeAuthCommandRunner({ openRouterUrl: `http://127.0.0.1:${server.address().port}` })
+  const env = { OPENROUTER_API_KEY: 'chave-inventada' }
+
+  const status = await run({ command: 'openia', args: ['key', 'status', '--json'], env })
+  assert.equal(parseAgentAuth('openia', status.stdout).authStatus, 'logged_in')
+  const line = await run({ command: 'openia', args: ['statusline'], env })
+  assert.equal(line.stdout.trim(), 'OpenRouter  usado $5.5200  ·  resta $-0.52  (de $5.00)')
+  assert.deepEqual(seen, [['/api/v1/credits', 'Bearer chave-inventada']])
+  assert.equal((await run({ command: 'openia', args: ['run'], env })).errorCode, 'ENOENT')
+})
+
+test('Openia roteirizado: endereço fora de 127.0.0.1 é recusado (nenhuma chave sai da máquina)', async () => {
+  const run = createFakeAuthCommandRunner({ openRouterUrl: 'https://openrouter.ai' })
+  assert.equal((await run({ command: 'openia', args: ['statusline'], env: { OPENROUTER_API_KEY: 'x' } })).errorCode, 'ENOENT')
+})
+
 test('checagem de login falsa: qualquer outro comando é CLI ausente (fail-closed), nunca logado', async () => {
   const run = createFakeAuthCommandRunner()
 

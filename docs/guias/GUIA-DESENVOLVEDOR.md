@@ -816,7 +816,7 @@ reais de CLI com `__felixo_smoke_gravacao_<nome>__`).
 | --- | --- | --- |
 | A | `canvas-smoke.cjs` | montagem; topbar, sidebar e canvas visíveis; Tab; foco ao abrir ferramenta; fixture com todos os tipos de bloco; oclusão; auditoria de acessibilidade; interações (arrasto, conexão, gaveta, notificações, URL inválida); reload sem duplicar (reidratação); painel nos dois eixos; viewport mínimo 375×667; zoom; matriz tema × viewport × DPR × Modo Performance, com sobreposição e saída da janela da moldura; vários agentes (4 terminais, 2 temas × 2 tamanhos, movimento reduzido); painéis, menu e diálogo abertos em 320 e 1280 px; fonte 137,5 %, movimento reduzido e locale; tutorial SA0–SA10 |
 | B | `canvas-smoke-onboarding.cjs` | tutorial no primeiro uso real |
-| C | `canvas-smoke-contas.cjs` | cadeia de contas |
+| C | `canvas-smoke-contas.cjs` | cadeia de contas; conta Openia com saldo zero e devedor fora da cadeia (aba e diálogo de troca) e de volta depois da recarga, com o saldo de um OpenRouter falso em 127.0.0.1 (`FELIXO_DEVTOOLS_OPENROUTER_URL`) e chave inventada; pulado no Linux sem chaveiro |
 | D | `canvas-smoke-links.cjs` | escolha de destino dos links |
 | E | `canvas-smoke-prompts.cjs` | caminhos de prompt |
 | F | `canvas-smoke-leitura.cjs` | Leitura do terminal |

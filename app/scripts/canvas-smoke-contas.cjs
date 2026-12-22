@@ -8,7 +8,8 @@
  * `FELIXO_DEVTOOLS_MOCK_PTY=0` (o renderer usa o store real e fala com o main
  * pelo `pty:spawn`) e `FELIXO_DEVTOOLS_FAKE_CLI_PTY=1` (o main troca o
  * `node-pty` pelo PTY roteirizado e a checagem de login por um executor falso).
- * Nenhuma CLI real roda. A saída do terminal passa pelo `onData` do main, que
+ * Nenhuma CLI real roda; o saldo da conta Openia (C6d, C7 e C11b) vem de um
+ * OpenRouter falso em 127.0.0.1, com uma chave inventada. A saída do terminal passa pelo `onData` do main, que
  * é onde a cadeia escuta as falhas: o smoke prova o caminho inteiro (onData →
  * vigia → serviço → IPC → tela) e conta os `pty:spawn`/`pty:write` pelo
  * `ipcProbe` do main.
@@ -17,9 +18,13 @@
  */
 
 const { randomUUID } = require('node:crypto')
+const http = require('node:http')
 
 const CONTA_A = 'Conta A'
 const CONTA_B = 'Conta B'
+const CONTA_OPENIA = 'Openia sem saldo'
+const CHAVE_INVENTADA = 'sk-or-v1-inventada-pelo-smoke'
+const SEM_CREDITO = 'A medição atual mostra a conta sem créditos.'
 const GATILHO_LIMITE = '__felixo_smoke_limite__'
 const GATILHO_REDE = '__felixo_smoke_rede__'
 const VIEWPORT_MINIMO = { width: 375, height: 667 }
@@ -35,6 +40,23 @@ function falhar(passo, mensagem, detalhe) {
 
 function exigir(condicao, passo, mensagem, detalhe) {
   if (!condicao) falhar(passo, mensagem, detalhe)
+}
+
+/** OpenRouter falso da sessão: o saldo que a conta Openia do smoke vê. */
+const openRouter = { servidor: null, saldo: { total_credits: 5, total_usage: 5 }, chaves: [] }
+
+/** Sobe o OpenRouter falso (uma vez) e devolve o ambiente da sessão que aponta o Openia roteirizado para ele. */
+async function ambienteDasContas() {
+  if (!openRouter.servidor) {
+    openRouter.servidor = http.createServer((request, response) => {
+      if (request.url !== '/api/v1/credits') return void response.writeHead(404).end()
+      openRouter.chaves.push(request.headers.authorization)
+      response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ data: openRouter.saldo }))
+    })
+    await new Promise((resolve) => openRouter.servidor.listen(0, '127.0.0.1', resolve))
+    openRouter.servidor.unref()
+  }
+  return { FELIXO_DEVTOOLS_OPENROUTER_URL: `http://127.0.0.1:${openRouter.servidor.address().port}` }
 }
 
 /**
@@ -464,7 +486,87 @@ function criarSessaoDaCadeia(deps) {
     }
   }
 
-  async function confirmarTroca(contas, blocos) {
+  /** Muda o saldo no OpenRouter falso e mede pelo botão Atualizar do painel, como a pessoa faz depois de recarregar. */
+  async function medirSaldo(passo, saldo) {
+    openRouter.saldo = saldo
+    const consultas = openRouter.chaves.length
+    await abrirLimitesEUso(passo)
+    await page.getByRole('tabpanel').getByRole('button', { name: 'Atualizar', exact: true }).click()
+    const resta = `Resta ${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(saldo.total_credits - saldo.total_usage)} US$`
+    await esperar(passo, `o painel mostrar "${resta}"`, (texto) =>
+      document.querySelector('[role="tabpanel"]')?.textContent?.replace(/\s/g, ' ').includes(texto), resta)
+    exigir(openRouter.chaves.length > consultas, passo, 'o saldo não veio do OpenRouter falso')
+    exigir(openRouter.chaves.every((chave) => chave === `Bearer ${CHAVE_INVENTADA}`), passo, 'a consulta não usou a chave da conta')
+    await fecharPainel()
+    exigir(await page.getByRole('tablist', { name: 'Seções de limites e uso' }).count() === 0, passo, 'depois de Atualizar, o Esc não fechou o painel')
+  }
+
+  const linhaDaOpenia = () => page.locator('ol[aria-label="Ordem da cadeia de contas"] > li', { hasText: CONTA_OPENIA })
+
+  async function exigirOpeniaSemCredito(passo) {
+    await abrirCadeia(passo)
+    await linhaDaOpenia().getByText(`Motivo: ${SEM_CREDITO}`).waitFor({ state: 'visible', timeout })
+    exigir(await linhaDaOpenia().getByText('fora agora', { exact: true }).count() === 1, passo, 'a conta sem saldo não aparece "fora agora"')
+    await fecharConfiguracoes()
+  }
+
+  /** Conta Openia sem saldo na cadeia. Devolve `false` quando o sistema não tem chaveiro para guardar a chave (Linux da CI). */
+  async function ligarOpeniaSemSaldo() {
+    const passo = 'C6d Openia sem saldo'
+    const criada = await page.evaluate((params) => window.felixo.cliAccounts.create(params), { providerId: 'openia', label: CONTA_OPENIA })
+    exigir(criada?.ok === true, passo, 'criar a conta Openia falhou', criada)
+    const guardada = await page.evaluate((params) => window.felixo.cliAccounts.setSecret(params), { accountId: criada.account.id, secret: CHAVE_INVENTADA })
+    if (!guardada?.ok && process.platform === 'linux') {
+      await page.evaluate((id) => window.felixo.cliAccounts.remove(id, { confirmed: true }), criada.account.id)
+      log(`C6d Openia sem saldo: PULADO, este sistema não guarda chave (${guardada?.message})`)
+      return false
+    }
+    exigir(guardada?.ok === true, passo, 'guardar a chave inventada falhou', guardada)
+    await abrirCadeia(passo)
+    const caixa = linhaDaOpenia().getByRole('checkbox', { name: 'Habilitada na cadeia' })
+    await caixa.focus()
+    await page.keyboard.press('Space')
+    await esperar(passo, 'a conta Openia ficar habilitada', (nome) =>
+      [...document.querySelectorAll('ol[aria-label="Ordem da cadeia de contas"] > li')]
+        .find((li) => li.textContent?.includes(nome))?.querySelector('input[type="checkbox"]')?.checked === true, CONTA_OPENIA)
+    await fecharConfiguracoes()
+    await medirSaldo(passo, { total_credits: 5, total_usage: 5 })
+    await exigirOpeniaSemCredito(passo)
+    // Gastou mais do que comprou: o Openia escreve "$-0.52".
+    await medirSaldo(passo, { total_credits: 5, total_usage: 5.52 })
+    await exigirOpeniaSemCredito(passo)
+    log('C6d conta Openia com saldo zero e com saldo devedor: fora da cadeia, com o motivo na lista: ok')
+    return true
+  }
+
+  async function exigirOpeniaExcluidaNoDialogo(passo, dialogo) {
+    await dialogo.getByText(/^Fora agora \(\d+\)$/).click()
+    await dialogo.getByRole('listitem').filter({ hasText: CONTA_OPENIA }).filter({ hasText: SEM_CREDITO }).waitFor({ state: 'visible', timeout })
+    exigir(await dialogo.getByRole('radio', { name: new RegExp(CONTA_OPENIA) }).count() === 0, passo, 'a conta sem saldo foi oferecida como destino')
+    log('C7 a conta Openia sem saldo aparece em "Fora agora" no diálogo, com o motivo, e não é destino: ok')
+  }
+
+  async function checarOpeniaRecarregada(contas) {
+    const passo = 'C11b Openia recarregada'
+    await medirSaldo(passo, { total_credits: 15, total_usage: 5.52 })
+    await abrirCadeia(passo)
+    await linhaDaOpenia().getByRole('button', { name: `Conferir agora o login de ${CONTA_OPENIA}` }).click()
+    await linhaDaOpenia().getByText('apta', { exact: true }).waitFor({ state: 'visible', timeout })
+    exigir(!(await linhaDaOpenia().textContent())?.includes(SEM_CREDITO), passo, 'o motivo continuou na lista depois da recarga')
+    await fecharConfiguracoes()
+    const bloco = await esperarBloco(passo, `${contas.segunda} · cadeia`)
+    await digitarNoBloco(passo, bloco, GATILHO_LIMITE)
+    await bloco.getByRole('button', { name: 'Ver opções' }).focus()
+    await page.keyboard.press('Enter')
+    const dialogo = page.getByRole('dialog')
+    await dialogo.getByRole('radio', { name: new RegExp(CONTA_OPENIA) }).waitFor({ state: 'visible', timeout })
+    exigir(!(await dialogo.textContent())?.includes(SEM_CREDITO), passo, 'o diálogo ainda dá a conta recarregada como sem créditos')
+    await page.keyboard.press('Escape')
+    await dialogo.waitFor({ state: 'detached', timeout })
+    log('C11b depois da recarga medida a conta Openia volta a "apta" e é oferecida como destino no diálogo: ok')
+  }
+
+  async function confirmarTroca(contas, blocos, comOpenia) {
     const passo = 'C7 confirmar a troca'
     const bloco = await dispararLimiteNaCadeia(passo, blocos.confirmacao)
     const antes = await contadores()
@@ -478,6 +580,7 @@ function criarSessaoDaCadeia(deps) {
     const textoDoDialogo = (await dialogo.textContent()) ?? ''
     exigir(/Abre (sem|com) Yolo.*como o bloco antigo/.test(textoDoDialogo), passo, 'o diálogo não diz o modo de permissão do bloco novo')
     exigir(!textoDoDialogo.includes('Yolo no bloco novo'), passo, 'o mesmo provedor ganhou a caixa de Yolo')
+    if (comOpenia) await exigirOpeniaExcluidaNoDialogo(passo, dialogo)
     await checarViewportMinimoDoDialogo('C12 viewport 375×667', dialogo)
     const confirmar = dialogo.getByRole('button', { name: `Abrir bloco novo em ${contas.segunda}` })
     // Clique duplo: o segundo clique não pode abrir outro bloco.
@@ -613,14 +716,16 @@ function criarSessaoDaCadeia(deps) {
       await checarDialogoEAgoraNao(contas, blocos)
       await checarLimiteRecusadoDeNovo(contas, blocos)
       await checarFocoDoModoNoDetalhe(blocos)
-      await confirmarTroca(contas, blocos)
+      const comOpenia = await ligarOpeniaSemSaldo()
+      await confirmarTroca(contas, blocos, comOpenia)
       await checarAbaTrocas(contas)
       await checarReloadSemReenvio(contas)
       await checarRedeSemItem(contas)
+      if (comOpenia) await checarOpeniaRecarregada(contas)
       await checarNomesAcessiveis()
       await checarCardDoOrquestrador()
     },
   }
 }
 
-module.exports = { criarSessaoDaCadeia }
+module.exports = { ambienteDasContas, criarSessaoDaCadeia }

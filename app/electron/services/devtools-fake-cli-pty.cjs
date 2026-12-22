@@ -68,6 +68,7 @@ const DEFAULT_KILL_SIGNAL = 'SIGHUP'
  * ecoadas, sujariam a linha e o próximo gatilho não dispararia.
  */
 const INPUT_ESCAPE_PATTERN = /^\u001b(?:\][^\u0007\u001b]*(?:\u0007|\u001b\\)?|P[^\u001b]*(?:\u001b\\)?|\[[0-?]*[ -/]*[@-~]|O.|.)?/
+const PRINTABLE_RUN = /^[^\u0000-\u001f\u007f]+/
 const WINDOWS_EXECUTABLE_SUFFIX = /\.(?:exe|cmd|bat|ps1)$/i
 
 /**
@@ -376,8 +377,11 @@ function createFakeCliPty({ options = {}, pid, chunkDelayMs, setTimer, clearTime
         line = ''
         output.push(`^C\r\n${PROMPT}`)
       } else if (char >= ' ') {
-        line += char
-        output.push(char)
+        // O trecho inteiro num eco só: um timer por letra (até 15 ms no Windows) levava minutos no contexto inicial do agente.
+        const run = PRINTABLE_RUN.exec(data.slice(index - 1))[0]
+        index += run.length - 1
+        line += run
+        output.push(run)
       }
     }
   }
@@ -469,14 +473,43 @@ function commandName(command) {
 }
 
 /**
+ * O Openia roteirizado: a chave vem do ambiente da conta, como no de verdade, e
+ * o saldo vem do servidor falso do smoke. As linhas são as do Openia 0.2.1.
+ */
+async function runFakeOpenia({ args, env, openRouterUrl }) {
+  const answer = (stdout) => ({ ok: true, message: 'Comando concluido.', stdout: `${stdout}\n`, stderr: '' })
+  const key = env?.OPENROUTER_API_KEY
+  if (args.join(' ') === 'key status --json') {
+    return answer(JSON.stringify({ configured: Boolean(key), active: null, storedKeys: 0 }))
+  }
+  if (args.join(' ') !== 'statusline') return null
+  if (!key) return answer('openia: sem chave')
+  try {
+    const response = await fetch(`${openRouterUrl}/api/v1/credits`, { headers: { Authorization: `Bearer ${key}` } })
+    if (!response.ok) return answer('openia: uso indisponível')
+    const { total_credits: total, total_usage: used } = (await response.json()).data
+    return answer(`OpenRouter  usado $${used.toFixed(4)}  ·  resta $${(total - used).toFixed(2)}  (de $${total.toFixed(2)})`)
+  } catch {
+    return answer('openia: uso indisponível')
+  }
+}
+
+/**
  * Executor falso no formato de `runBufferedCommand`: responde à checagem de
  * login do Codex com a saída real e recusa todo o resto como CLI ausente
- * (fail-closed), sem iniciar processo nenhum.
+ * (fail-closed), sem iniciar processo nenhum. O Openia só responde quando o
+ * smoke sobe um OpenRouter falso em 127.0.0.1.
  *
- * @returns {(request: { command?: string, args?: string[] }) => Promise<{ ok: boolean, message: string, stdout: string, stderr: string, errorCode?: string }>}
+ * @param {{ openRouterUrl?: string }} [deps] Padrão: `FELIXO_DEVTOOLS_OPENROUTER_URL`.
+ * @returns {(request: { command?: string, args?: string[], env?: Record<string, string> }) => Promise<{ ok: boolean, message: string, stdout: string, stderr: string, errorCode?: string }>}
  */
-function createFakeAuthCommandRunner() {
-  return async function runFakeAuthCommand({ command, args = [] } = {}) {
+function createFakeAuthCommandRunner({ openRouterUrl = process.env.FELIXO_DEVTOOLS_OPENROUTER_URL } = {}) {
+  const localOpenRouter = /^http:\/\/127\.0\.0\.1:\d+$/.test(openRouterUrl ?? '')
+  return async function runFakeAuthCommand({ command, args = [], env } = {}) {
+    if (localOpenRouter && commandName(command) === 'openia') {
+      const result = await runFakeOpenia({ args, env, openRouterUrl })
+      if (result) return result
+    }
     if (commandName(command) === 'codex' && args.join(' ') === 'login status') {
       return {
         ok: true,
