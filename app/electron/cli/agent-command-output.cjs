@@ -279,6 +279,22 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       canvas — este comando só registra o pedido e devolve na hora, sem
       esperar a confirmação. Só "note" aceita escrita nesta fatia.
 
+  felixo canvas esperar <id> --ate=ocioso|saiu|texto:<regex>
+        [--ociosidade=30s] [--timeout=90s] [--json]
+      Espera outro terminal. ocioso = já imprimiu algo e está sem saída há o
+      tempo de --ociosidade; saiu = o processo terminou; texto:<regex> = a
+      expressão aparece na tela (a mesma que "canvas ler" mostra). Sem
+      confirmação. Código 0 = condição atingida; 2 = ainda não (rode de novo);
+      1 = erro. --timeout vai até 10m.
+
+  felixo canvas enviar <id> "<texto>" [--sem-enter] [--json]
+  felixo canvas enviar <id> --arquivo=<texto.txt> [--sem-enter] [--json]
+      Pede para digitar o texto em outro terminal e apertar um Enter. NADA é
+      digitado antes de a pessoa confirmar no painel "Pedidos de escrita". Só
+      texto e quebra de linha, até 20000 caracteres (acima de 2000 chega como
+      artefato de contexto). No máximo 10 envios por hora entre dois blocos, e
+      respostas em sequência são cortadas. Várias linhas: use --arquivo.
+
   felixo perguntar "<pergunta>" "<opção 1>" "<opção 2>" [... até 4] [--json]
       Faz uma pergunta com 2 a 4 opções e BLOQUEIA até a pessoa clicar numa
       delas no diálogo do app; imprime o texto da opção escolhida (código 0).

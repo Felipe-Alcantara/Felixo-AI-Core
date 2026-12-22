@@ -376,6 +376,31 @@ listar/ler, este comando NAO espera resposta — o pedido pode ficar minutos
 esperando um clique — so registra e devolve na hora, apontando pra
 `felixo canvas ver-pedido <id>`.
 
+### Fatia 3: esperar outro terminal e enviar texto a ele
+
+`canvas-esperar` e auto-resolvida como a leitura, em
+`agent-canvas-read-ipc-handlers.cjs`: o pedido fica pendente e o processo
+principal o reavalia a cada 500 ms (o relogio so existe enquanto ha espera)
+ate a condicao valer ou o prazo vencer. As condicoes sao puras
+(`canvas-agent-wait.cjs`): `ocioso` usa o `lastOutputAt` do PTY, `saiu` usa o
+`exitEvent` (`PtyProcessManager.readStatus`) e `texto:` aplica a regex sobre a
+mesma tela redigida do `canvas ler`, com teto de tempo (a regex vem de um
+agente e roda no processo principal). A CLI sai com 0 (atingida), 2 (ainda
+nao) ou 1 (erro).
+
+`canvas-enviar` segue a regra da escrita: so anda com o clique no painel
+"Pedidos de escrita". `canvas-agent-send.cjs` recusa controle e formatacao
+invisivel (o processo principal confere de novo, porque o arquivo do pedido
+pode ser gravado sem a CLI), destino que nao e terminal, o proprio bloco, mais
+de 10 envios por hora entre o par e o laco de respostas. Aceito, o main marca
+o pedido (uma vez so) e o **renderer** digita o texto que a pessoa leu:
+`terminalStore.pasteText` cola entre marcas de colagem e aperta um Enter a
+parte; acima de 2000 caracteres vai por `sendText` como artefato de contexto.
+A insercao fica marcada no destino como "Enviado pelo agente X", e
+`canvas:report-send-delivery` grava se chegou. O remetente vem do
+`FELIXO_TERMINAL_ID`, que outro processo do mesmo usuario pode forjar: os
+limites sao contra laco acidental, e a barreira de seguranca e o clique.
+
 ## Painel de aprovacoes pendentes (ApprovalPanel)
 
 Fila unica do que espera a pessoa, montada no CanvasView. Nao decide nada

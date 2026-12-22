@@ -1188,6 +1188,22 @@ class PtyProcessManager {
   }
 
   /**
+   * O que `felixo canvas esperar` olha numa sessão, viva ou já encerrada.
+   *
+   * @param {string} sessionId
+   * @returns {{ lastOutputAt: number | null, encerrada: boolean, exitCode: number | null } | null}
+   */
+  readStatus(sessionId) {
+    const entry = this.sessions.get(sessionId)
+    if (!entry) return null
+    return {
+      lastOutputAt: entry.lastOutputAt ?? null,
+      encerrada: Boolean(entry.exitEvent),
+      exitCode: entry.exitEvent?.exitCode ?? null,
+    }
+  }
+
+  /**
    * O reanexo desta sessão devolve só a cauda do replay: o processo já emitiu
    * mais do que `MAX_REPLAY_BUFFER_CHARS`, e o começo está só no arquivo.
    *

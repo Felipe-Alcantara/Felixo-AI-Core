@@ -615,6 +615,25 @@ export type CanvasWriteAgentRequest = {
   resolvidoEm?: string
 }
 
+/** Texto que um agente pediu para digitar em outro terminal (`felixo canvas enviar`). */
+export type CanvasSendAgentRequest = {
+  id: string
+  acao: 'canvas-enviar'
+  /** Terminal de destino. */
+  idDoElemento: string
+  /** `canvas:<nó>` de quem pediu. */
+  origemTerminalId: string
+  texto: string
+  semEnter?: boolean
+  estado: 'pendente' | 'aceito' | 'recusado'
+  pedidoEm: string
+  origem: string
+  resolvidoEm?: string
+}
+
+/** O que o painel "Pedidos de escrita" mostra: escrita numa nota ou texto para um terminal. */
+export type CanvasAgentInputRequest = CanvasWriteAgentRequest | CanvasSendAgentRequest
+
 /**
  * Pergunta com opções que um agente deixou pelo comando `felixo perguntar`.
  * A pessoa responde clicando; a resposta devolvida ao agente é sempre uma das

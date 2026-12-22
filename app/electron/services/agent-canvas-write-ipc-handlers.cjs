@@ -6,8 +6,11 @@ const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { criarRepositorioDePedidos } = require('./fetch-all/agent-requests.cjs')
 const { createCanvasRepository } = require('./storage/canvas-repository.cjs')
 const { prepararEscrita } = require('./canvas-agent-write.cjs')
+const { avaliarEnvio, idDoNo } = require('./canvas-agent-send.cjs')
+const { descreverElemento } = require('./canvas-agent-read.cjs')
 
 const ESCREVER_ACTION = 'canvas-escrever'
+const ENVIAR_ACTION = 'canvas-enviar'
 
 /** Avisa o painel que um agente deixou um pedido de escrita esperando confirmação. */
 const REQUESTS_CHANNEL = 'canvas:agent-write-requests'
@@ -52,14 +55,73 @@ function registerAgentCanvasWriteIpcHandlers({ getMainWindow, database, appPaths
     }
   }
 
+  /** Os envios que passam pelas travas; os outros já saem recusados, com o motivo para o agente. */
+  function triarEnvios(pendentes) {
+    const envios = pendentes.filter((pedido) => pedido.acao === ENVIAR_ACTION)
+    if (envios.length === 0) return []
+    const nodes = canvasRepository.list()
+    let historico = pedidos.listar({ acao: ENVIAR_ACTION })
+    return envios.filter((pedido) => {
+      const avaliacao = avaliarEnvio({ pedido, anteriores: historico, nodes })
+      if (avaliacao.ok) return true
+      pedidos.resolver(pedido.id, { aceito: false, resultado: { ok: false, recusadoPor: 'app', message: avaliacao.message } })
+      historico = historico.filter((item) => item.id !== pedido.id)
+      return false
+    })
+  }
+
+  /** O que o painel mostra: escritas e envios pendentes, do mais antigo ao mais novo. */
+  function listarParaOPainel() {
+    const pendentes = pedidos.listarPendentes()
+    return [...pendentes.filter((pedido) => pedido.acao === ESCREVER_ACTION), ...triarEnvios(pendentes)].sort((a, b) =>
+      String(a.pedidoEm).localeCompare(String(b.pedidoEm)),
+    )
+  }
+
   const watcher = observeAgentRequests(appPaths.agentRequests, () => {
-    sendToWindow(REQUESTS_CHANNEL, { requests: pedidos.listarPendentes({ acao: ESCREVER_ACTION }) })
+    try {
+      sendToWindow(REQUESTS_CHANNEL, { requests: listarParaOPainel() })
+    } catch {
+      // Banco fechando: o painel relê a fila quando abrir.
+    }
   })
 
   ipcMain.handle('canvas:list-write-requests', () =>
     guard('Falha ao ler os pedidos de escrita dos agentes.', () => ({
-      requests: pedidos.listarPendentes({ acao: ESCREVER_ACTION }),
+      requests: listarParaOPainel(),
     })),
+  )
+
+  function aceitarEnvio(pedido) {
+    // As travas valem no clique também: o bloco pode ter sumido desde o pedido.
+    const nodes = canvasRepository.list()
+    const avaliacao = avaliarEnvio({ pedido, anteriores: pedidos.listar({ acao: ENVIAR_ACTION }), nodes })
+    if (!avaliacao.ok) {
+      const resultado = { ok: false, recusadoPor: 'app', message: avaliacao.message }
+      return { resolved: pedidos.resolver(pedido.id, { aceito: false, resultado }), resultado }
+    }
+    const origem = nodes.find((node) => node.id === idDoNo(pedido.origemTerminalId))
+    const resultado = { ok: true, entregue: false }
+    // Deixa de estar pendente antes de o renderer digitar: dois cliques não digitam duas vezes.
+    return {
+      resolved: pedidos.resolver(pedido.id, { aceito: true, resultado }),
+      resultado,
+      remetente: origem ? descreverElemento(origem) : 'que saiu do canvas',
+    }
+  }
+
+  // O renderer conta se o texto chegou ao terminal: é o que o `ver-pedido` do agente lê.
+  ipcMain.handle('canvas:report-send-delivery', (_event, params) =>
+    guard('Falha ao registrar a entrega do envio.', () => {
+      const id = typeof params?.id === 'string' ? params.id.trim() : ''
+      const pedido = id ? pedidos.ler(id) : null
+      if (pedido?.acao !== ENVIAR_ACTION || pedido.resultado?.entregue !== false) return { resolved: null }
+      const aceito = params?.entregue === true
+      const resultado = aceito
+        ? { ok: true, entregue: true }
+        : { ok: false, recusadoPor: 'app', message: String(params?.message || 'O texto não foi digitado.').slice(0, 300) }
+      return { resolved: pedidos.resolver(id, { aceito, resultado }) }
+    }),
   )
 
   ipcMain.handle('canvas:resolve-write-request', (_event, params) =>
@@ -67,13 +129,16 @@ function registerAgentCanvasWriteIpcHandlers({ getMainWindow, database, appPaths
       const id = typeof params?.id === 'string' ? params.id.trim() : ''
       const pedido = id ? pedidos.ler(id) : null
 
-      if (!pedido || pedido.estado !== 'pendente' || pedido.acao !== ESCREVER_ACTION) {
+      if (!pedido || pedido.estado !== 'pendente' || ![ESCREVER_ACTION, ENVIAR_ACTION].includes(pedido.acao)) {
         return { resolved: null, message: 'Esse pedido não está mais pendente.' }
       }
 
       if (params?.aceito !== true) {
-        return { resolved: pedidos.resolver(id, { aceito: false }) }
+        const resultado = pedido.acao === ENVIAR_ACTION ? { ok: false, recusadoPor: 'pessoa' } : undefined
+        return { resolved: pedidos.resolver(id, { aceito: false, resultado }) }
       }
+
+      if (pedido.acao === ENVIAR_ACTION) return aceitarEnvio(pedido)
 
       // Canvas de verdade no momento do clique, não o que veio no pedido —
       // o nó pode ter sido apagado ou mudado de tipo desde que o agente pediu.
@@ -119,6 +184,7 @@ function guard(fallbackMessage, run) {
 }
 
 module.exports = {
+  ENVIAR_ACTION,
   ESCREVER_ACTION,
   NODE_UPDATED_CHANNEL,
   REQUESTS_CHANNEL,

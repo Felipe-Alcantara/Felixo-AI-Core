@@ -183,6 +183,10 @@ export class DeferredTerminalSessionStore implements TerminalSessionStoreApi {
     return this.load().then((store) => store.typeText(id, text))
   }
 
+  pasteText(...args: Parameters<TerminalSessionStoreApi['pasteText']>): Promise<SendTextResult> {
+    return this.load().then((store) => store.pasteText(...args))
+  }
+
   copy(id: string): Promise<string> {
     return this.load().then((store) => store.copy(id))
   }

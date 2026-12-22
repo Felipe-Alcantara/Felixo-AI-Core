@@ -654,6 +654,18 @@ test('graceful kill sends SIGTERM but keeps the session until exit', () => {
   assert.equal(manager.has('term-7'), false)
 })
 
+test('readStatus acompanha a saída e o fim da sessão, para o `canvas esperar`', () => {
+  const { fakePty, spawnPty } = createFakePty()
+  const manager = new PtyProcessManager({ spawnPty, platform: fakePosixPlatform, now: () => 42 })
+
+  assert.equal(manager.readStatus('term-estado'), null)
+  manager.spawn('term-estado', {})
+  assert.deepEqual(manager.readStatus('term-estado'), { lastOutputAt: null, encerrada: false, exitCode: null })
+  fakePty.emitData('oi')
+  fakePty.emitExit({ exitCode: 0 })
+  assert.deepEqual(manager.readStatus('term-estado'), { lastOutputAt: 42, encerrada: true, exitCode: 0 })
+})
+
 test('exit retains the replayable session and notifies the caller', () => {
   const { fakePty, spawnPty } = createFakePty()
   // Plataforma fixa em posix: no Windows uma saída imediata com código != 0

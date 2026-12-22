@@ -766,6 +766,39 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     expect(harness.writes.length).toBe(antes)
   })
 
+  it('pasteText cola entre as marcas e aperta um único Enter, numa escrita à parte, com quem enviou', async () => {
+    harness = createHarness(CONTEXT, 'codex', false)
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    const antes = harness.writes.length
+    const insertion = createManualPromptInsertion('um\ndois', { autoSubmit: true })
+
+    const envio = harness.store.pasteText(SESSION_ID, 'um\ndois', { submit: true, insertion })
+    await vi.advanceTimersByTimeAsync(400)
+
+    expect(await envio).toEqual({ delivered: true })
+    expect(harness.writes.slice(antes)).toEqual(['\x1b[200~um\rdois\x1b[201~', '\r'])
+    expect(harness.store.getSnapshot(SESSION_ID)?.lastPromptInsertion).toEqual(insertion)
+
+    const depois = harness.writes.length
+    await harness.store.pasteText(SESSION_ID, 'sem enter', { submit: false, insertion })
+    expect(harness.writes.slice(depois)).toEqual(['\x1b[200~sem enter\x1b[201~'])
+  })
+
+  it('pasteText recusa controle e, sem colagem entre marcas, texto de várias linhas', async () => {
+    harness = createHarness(CONTEXT, 'codex', false)
+    await vi.advanceTimersByTimeAsync(400)
+    const antes = harness.writes.length
+    const insertion = createManualPromptInsertion('x', { autoSubmit: true })
+
+    for (const texto of ['fecha\x1b[201~a colagem', 'linha 1\nlinha 2']) {
+      const resultado = await harness.store.pasteText(SESSION_ID, texto, { submit: true, insertion })
+      expect(resultado.delivered).toBe(false)
+    }
+    expect(harness.writes.length).toBe(antes)
+  })
+
   it('typeText sem sessão ou com texto vazio não entrega nada', async () => {
     harness = createHarness(CONTEXT, 'codex', false)
     expect(await harness.store.typeText('nao-existe', 'oi')).toEqual({ delivered: false, reason: 'no-session' })

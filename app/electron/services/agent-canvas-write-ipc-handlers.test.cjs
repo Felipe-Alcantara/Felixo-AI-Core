@@ -16,7 +16,8 @@ Module._load = function patchedLoad(request, parent, isMain) {
   }
   return originalLoad.call(this, request, parent, isMain)
 }
-const { ESCREVER_ACTION, NODE_UPDATED_CHANNEL, registerAgentCanvasWriteIpcHandlers } = require('./agent-canvas-write-ipc-handlers.cjs')
+const { ENVIAR_ACTION, ESCREVER_ACTION, NODE_UPDATED_CHANNEL, registerAgentCanvasWriteIpcHandlers } = require('./agent-canvas-write-ipc-handlers.cjs')
+const { criarRepositorioDePedidos } = require('./fetch-all/agent-requests.cjs')
 Module._load = originalLoad
 
 function appPaths() {
@@ -123,6 +124,106 @@ test('escrita aceita mas elemento sumiu do canvas: resolve como não aceito, sem
   } finally {
     controller.pararDeObservarPedidos()
     fs.rmSync(paths.root, { recursive: true, force: true })
+  }
+})
+
+// Bancada de `canvas enviar`: dois terminais e uma nota; o relógio anda 1 min a cada pedido.
+function bancadaDeEnvio() {
+  handlers.clear()
+  const paths = appPaths()
+  const relogio = { agora: Date.now() - 30 * 60_000 }
+  const controller = registerAgentCanvasWriteIpcHandlers({
+    getMainWindow: () => undefined,
+    database: {},
+    appPaths: paths,
+    dependencies: {
+      canvasRepository: fakeCanvasRepository([
+        { id: 'a', type: 'terminal', data: { label: 'Coordenador' } },
+        { id: 'b', type: 'terminal', data: {} },
+        { id: 'n1', type: 'note', data: {} },
+      ]),
+      createRequests: (opcoes) => criarRepositorioDePedidos({ ...opcoes, agora: () => relogio.agora }),
+    },
+  })
+  const enviar = (de, para, passo = 60_000) => {
+    relogio.agora += passo
+    return controller.pedidos.registrar(ENVIAR_ACTION, { idDoElemento: para, texto: 'rode os testes', origemTerminalId: `canvas:${de}` })
+  }
+  const chamar = (canal, params) => handlers.get(canal)(null, params)
+  const pendentes = async () => (await chamar('canvas:list-write-requests')).requests.map((pedido) => pedido.id)
+  const fechar = () => {
+    controller.pararDeObservarPedidos()
+    fs.rmSync(paths.root, { recursive: true, force: true })
+  }
+  return { controller, paths, enviar, chamar, pendentes, fechar }
+}
+
+test('envio: só é liberado no clique, uma vez, e o renderer informa se chegou', async () => {
+  const { controller, enviar, chamar, pendentes, fechar } = bancadaDeEnvio()
+  try {
+    const pedido = enviar('a', 'b')
+    assert.deepEqual(await pendentes(), [pedido.id])
+
+    const primeiro = await chamar('canvas:resolve-write-request', { id: pedido.id, aceito: true })
+    assert.deepEqual([primeiro.resultado.ok, primeiro.remetente], [true, 'Coordenador'])
+    const segundo = await chamar('canvas:resolve-write-request', { id: pedido.id, aceito: true })
+    assert.equal(segundo.resolved, null)
+    assert.equal(controller.pedidos.ler(pedido.id).texto, undefined)
+
+    await chamar('canvas:report-send-delivery', { id: pedido.id, entregue: true })
+    assert.deepEqual(controller.pedidos.ler(pedido.id).resultado, { ok: true, entregue: true })
+    assert.equal((await chamar('canvas:report-send-delivery', { id: pedido.id, entregue: false })).resolved, null)
+
+    const recusado = enviar('a', 'b')
+    await chamar('canvas:resolve-write-request', { id: recusado.id, aceito: false })
+    assert.deepEqual(controller.pedidos.ler(recusado.id).resultado, { ok: false, recusadoPor: 'pessoa' })
+
+    const semTerminal = enviar('a', 'b')
+    await chamar('canvas:resolve-write-request', { id: semTerminal.id, aceito: true })
+    await chamar('canvas:report-send-delivery', { id: semTerminal.id, entregue: false, message: 'O terminal não está rodando.' })
+    const falha = controller.pedidos.ler(semTerminal.id)
+    assert.deepEqual([falha.estado, falha.resultado.message], ['recusado', 'O terminal não está rodando.'])
+  } finally {
+    fechar()
+  }
+})
+
+test('envio: o laço A para B, B para A é cortado, e o limite por par também', async () => {
+  const { controller, enviar, pendentes, fechar } = bancadaDeEnvio()
+  const motivo = (pedido) => controller.pedidos.ler(pedido.id).resultado?.message
+  try {
+    const idasEVoltas = [0, 1, 2, 3, 4, 5].map((i) => (i % 2 ? enviar('b', 'a', 1000) : enviar('a', 'b', 1000)))
+    const laco = enviar('a', 'b', 1000)
+    assert.deepEqual(await pendentes(), idasEVoltas.map((pedido) => pedido.id))
+    assert.match(motivo(laco), /Laço cortado/)
+
+    // Sem alternar não é laço: vale o teto do par na última hora (6 + 4 = 10).
+    const seguidos = [0, 1, 2, 3].map(() => enviar('b', 'a', 1000))
+    const demais = enviar('b', 'a', 1000)
+    assert.equal((await pendentes()).length, 10)
+    assert.equal(motivo(seguidos[3]), undefined)
+    assert.match(motivo(demais), /Limite de 10 envios/)
+  } finally {
+    fechar()
+  }
+})
+
+test('envio: destino que não é terminal, o próprio bloco e arquivo gravado à mão com Esc são recusados', async () => {
+  const { controller, paths, enviar, pendentes, fechar } = bancadaDeEnvio()
+  try {
+    const paraNota = enviar('a', 'n1')
+    const paraSiMesmo = enviar('a', 'a')
+    // Quem grava o JSON direto pula a validação da CLI; o app confere de novo.
+    const forjado = enviar('a', 'b')
+    const arquivo = path.join(paths.agentRequests, `${forjado.id}.json`)
+    fs.writeFileSync(arquivo, JSON.stringify({ ...forjado, texto: `oi${String.fromCharCode(27)}[201~` }))
+
+    assert.deepEqual(await pendentes(), [])
+    assert.match(controller.pedidos.ler(paraNota.id).resultado.message, /a um terminal/)
+    assert.match(controller.pedidos.ler(paraSiMesmo.id).resultado.message, /si mesmo/)
+    assert.match(controller.pedidos.ler(forjado.id).resultado.message, /controle ou invisíveis/)
+  } finally {
+    fechar()
   }
 })
 

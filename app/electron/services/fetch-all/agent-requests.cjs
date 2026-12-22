@@ -24,6 +24,8 @@ const path = require('node:path')
 const { EXTERNAL_WEB_SCHEMES, classifyExternalUrl } = require('../external-url-policy.cjs')
 const { ID_ROTINA, normalizeRoutine } = require('../../core/routines.cjs')
 const { ID_MUDANCA } = require('../system-recipes/service.cjs')
+const { normalizarTextoDeEnvio } = require('../canvas-agent-send.cjs')
+const { CONDICOES_DE_ESPERA, ESPERA_MAX_MS, PADRAO_MAX } = require('../canvas-agent-wait.cjs')
 
 /** Intenções aceitas. Lista fechada de propósito. */
 const ACOES_ACEITAS = [
@@ -38,6 +40,8 @@ const ACOES_ACEITAS = [
   'canvas-listar',
   'canvas-ler',
   'canvas-escrever',
+  'canvas-esperar',
+  'canvas-enviar',
   'perguntar',
   'pagina-inspecionar',
   'pagina-agir',
@@ -312,6 +316,45 @@ function normalizarPedido(acao, opcoes = {}) {
     return { acao: nome, comCommit: false, idDoElemento, conteudo }
   }
 
+  // Espera: só observa outro terminal, então o app resolve sozinho, como a leitura.
+  if (nome === 'canvas-esperar') {
+    const idDoElemento = typeof opcoes?.idDoElemento === 'string' ? opcoes.idDoElemento.trim() : ''
+    const { condicao, padrao, ociosidadeMs, timeoutMs } = opcoes ?? {}
+    if (!idDoElemento) throw new Error('Informe o id do terminal a esperar.')
+    if (!CONDICOES_DE_ESPERA.includes(condicao)) {
+      throw new Error('Use --ate=ocioso, --ate=saiu ou --ate=texto:<regex>.')
+    }
+    if (condicao === 'texto') {
+      if (typeof padrao !== 'string' || !padrao || padrao.length > PADRAO_MAX) {
+        throw new Error(`Informe o que esperar com --ate=texto:<regex> (até ${PADRAO_MAX} caracteres).`)
+      }
+      try {
+        new RegExp(padrao, 'm')
+      } catch {
+        throw new Error(`Expressão regular inválida: ${padrao}`)
+      }
+    }
+    if (!Number.isInteger(ociosidadeMs) || ociosidadeMs < 1000 || ociosidadeMs > 60 * 60 * 1000) {
+      throw new Error('A ociosidade vai de 1s a 60m.')
+    }
+    if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > ESPERA_MAX_MS) {
+      throw new Error(`O timeout vai de 1s a ${ESPERA_MAX_MS / 60000}m; para esperar mais, chame de novo.`)
+    }
+    return { acao: nome, comCommit: false, idDoElemento, condicao, ...(condicao === 'texto' ? { padrao } : {}), ociosidadeMs, timeoutMs }
+  }
+
+  // Envio: fica pendente até a pessoa confirmar (ver agent-canvas-write-ipc-handlers.cjs).
+  if (nome === 'canvas-enviar') {
+    const idDoElemento = typeof opcoes?.idDoElemento === 'string' ? opcoes.idDoElemento.trim() : ''
+    const origemTerminalId = typeof opcoes?.origemTerminalId === 'string' ? opcoes.origemTerminalId : ''
+    if (!idDoElemento) throw new Error('Informe o id do terminal de destino.')
+    if (!origemTerminalId.startsWith('canvas:')) {
+      throw new Error('Este comando só funciona dentro de um terminal do canvas.')
+    }
+    const texto = normalizarTextoDeEnvio(opcoes?.texto)
+    return { acao: nome, comCommit: false, idDoElemento, origemTerminalId, texto, semEnter: opcoes?.semEnter === true }
+  }
+
   // Pergunta: a pessoa responde clicando numa das opções. O pedido carrega
   // só texto — quem responde é sempre um humano, e a resposta devolvida ao
   // agente é uma das opções que ELE mesmo ofereceu (nunca texto livre).
@@ -555,6 +598,16 @@ function criarRepositorioDePedidos(opcoes) {
   }
 
   /**
+   * Todos os pedidos de uma ação, em qualquer estado: o histórico que os limites de envio consultam.
+   *
+   * @param {{ acao?: string }} [filtro]
+   * @returns {Array<object>}
+   */
+  function listar({ acao } = {}) {
+    return lerTodos().filter((pedido) => !acao || pedido.acao === acao)
+  }
+
+  /**
    * Marca o desfecho de um pedido. Só o app chama isto, depois do clique.
    *
    * @param {string} id
@@ -647,7 +700,7 @@ function criarRepositorioDePedidos(opcoes) {
     }
   }
 
-  return { registrar, listarPendentes, resolver, ler }
+  return { registrar, listar, listarPendentes, resolver, ler }
 }
 
 module.exports = {

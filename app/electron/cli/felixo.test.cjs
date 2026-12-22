@@ -541,6 +541,130 @@ test('canvas escrever aceita conteúdo vazio (limpar a nota) desde que a opção
   assert.equal(pedido.conteudo, '')
 })
 
+// `esperar` falso que resolve o pedido de espera como o app faria.
+function responderEspera(pasta, resultado) {
+  return async () => {
+    const repositorio = criarRepositorioDePedidos({ pasta })
+    const [pedido] = repositorio.listarPendentes({ acao: 'canvas-esperar' })
+    if (pedido) repositorio.resolver(pedido.id, { aceito: true, resultado })
+  }
+}
+
+test('canvas esperar: registra condição e prazos; 0 = atingida, 2 = ainda não, 1 = erro do app', async () => {
+  const casos = [
+    [{ ok: true, atingida: true, motivo: 'sem saída há 31 s' }, 0, /Condição atingida: sem saída há 31 s/],
+    [{ ok: true, atingida: false, motivo: 'o terminal continua imprimindo' }, 2, /Ainda não.*de novo/s],
+    [{ ok: false, message: 'Só dá para esperar por um terminal.' }, 1, /Só dá para esperar/],
+  ]
+  for (const [resultado, codigo, texto] of casos) {
+    const { pasta, deps } = dependencias()
+    const saida = await executar(['canvas', 'esperar', 't2', '--ate=ocioso'], { ...deps, esperar: responderEspera(pasta, resultado) })
+    assert.equal(saida.codigo, codigo)
+    assert.match(saida.saida || saida.erro, texto)
+  }
+
+  const { pasta, deps } = dependencias()
+  await executar(['canvas', 'esperar', 't2', '--ate=texto:TESTES=OK', '--ociosidade=2m', '--timeout=1s'], { ...deps, esperar: async () => {} })
+  const [pedido] = criarRepositorioDePedidos({ pasta }).listarPendentes({ acao: 'canvas-esperar' })
+  assert.deepEqual(
+    [pedido.condicao, pedido.padrao, pedido.ociosidadeMs, pedido.timeoutMs],
+    ['texto', 'TESTES=OK', 120_000, 1000],
+  )
+})
+
+test('canvas esperar: sem prazo informado o padrão cabe nos 2 min do shell, e uso errado sai com 1 (2 é "ainda não")', async () => {
+  const { pasta, deps } = dependencias()
+  for (const argumentos of [
+    ['canvas', 'esperar'],
+    ['canvas', 'esperar', 't2'],
+    ['canvas', 'esperar', 't2', '--ate=dormindo'],
+    ['canvas', 'esperar', 't2', '--ate=texto:('],
+    ['canvas', 'esperar', 't2', '--ate=ocioso', '--timeout=1h'],
+    ['canvas', 'esperar', 't2', '--ate=ocioso', '--timeout', '30s'],
+  ]) {
+    const saida = await executar(argumentos, { ...deps, esperar: async () => {} })
+    assert.equal(saida.codigo, 1, argumentos.join(' '))
+    assert.ok(saida.erro, argumentos.join(' '))
+  }
+  const repositorio = criarRepositorioDePedidos({ pasta })
+  assert.deepEqual(repositorio.listarPendentes(), [])
+
+  await executar(['canvas', 'esperar', 't2', '--ate=saiu'], { ...deps, esperar: async () => {} })
+  assert.equal(repositorio.listarPendentes()[0].timeoutMs, 90_000)
+})
+
+test('canvas enviar: deixa o pedido pendente com a origem, sem digitar nada', async () => {
+  const { pasta, deps } = dependencias()
+  const resultado = await executar(['canvas', 'enviar', 't2', 'rode os testes', '--sem-enter'], {
+    ...deps,
+    terminalId: 'canvas:t1',
+    esperar: async () => {},
+  })
+
+  assert.equal(resultado.codigo, 0)
+  assert.match(resultado.saida, /Nada é digitado antes de a pessoa confirmar/)
+  const [pedido] = criarRepositorioDePedidos({ pasta }).listarPendentes({ acao: 'canvas-enviar' })
+  assert.deepEqual(
+    [pedido.idDoElemento, pedido.texto, pedido.semEnter, pedido.origemTerminalId],
+    ['t2', 'rode os testes', true, 'canvas:t1'],
+  )
+})
+
+test('canvas enviar: controle, texto sem aspas ou fora do canvas são recusados com mensagem clara', async () => {
+  const { pasta, deps } = dependencias()
+  const enviar = (argumentos, terminalId = 'canvas:t1') =>
+    executar(['canvas', 'enviar', ...argumentos], { ...deps, terminalId, esperar: async () => {} })
+  const ESC = String.fromCharCode(27)
+  const casos = [
+    [await enviar(['t2', `limpa${ESC}[2J`]), /controle ou invisíveis/],
+    [await enviar(['t2', 'a\tb']), /controle ou invisíveis/],
+    [await enviar(['t2', 'rm -rf \r']), /controle ou invisíveis/],
+    // Sobreposição de direção: a pessoa leria uma coisa e o agente receberia outra.
+    [await enviar(['t2', `abc${String.fromCodePoint(0x202e)}def`]), /controle ou invisíveis/],
+    [await enviar(['t2', 'rode', 'os', 'testes']), /entre aspas/],
+    [await enviar(['t2', '']), /Informe o texto/],
+    [await enviar(['t2', 'oi'], ''), /dentro de um terminal do canvas/],
+  ]
+  for (const [resultado, mensagem] of casos) {
+    assert.equal(resultado.codigo, 2)
+    assert.match(resultado.erro, mensagem)
+  }
+  assert.deepEqual(criarRepositorioDePedidos({ pasta }).listarPendentes(), [])
+})
+
+test('canvas enviar --arquivo: várias linhas chegam inteiras, sem o BOM do PowerShell', async () => {
+  const { pasta, deps } = dependencias()
+  fs.writeFileSync(path.join(pasta, 'instrucoes.txt'), `${String.fromCharCode(0xfeff)}primeira\r\n  segunda\r\n`, 'utf8')
+
+  const resultado = await executar(['canvas', 'enviar', 't2', '--arquivo=instrucoes.txt'], {
+    ...deps,
+    diretorioAtual: () => pasta,
+    terminalId: 'canvas:t1',
+    esperar: async () => {},
+  })
+
+  assert.equal(resultado.codigo, 0)
+  const [pedido] = criarRepositorioDePedidos({ pasta }).listarPendentes({ acao: 'canvas-enviar' })
+  assert.equal(pedido.texto, 'primeira\n  segunda')
+})
+
+test('canvas enviar: recusa imediata do app sai com 1 e ver-pedido diz quem recusou e se foi digitado', async () => {
+  const { pasta, deps } = dependencias()
+  const repositorio = criarRepositorioDePedidos({ pasta })
+  const recusar = async () => {
+    const [pedido] = repositorio.listarPendentes({ acao: 'canvas-enviar' })
+    if (pedido) repositorio.resolver(pedido.id, { aceito: false, resultado: { ok: false, recusadoPor: 'app', message: 'Laço cortado.' } })
+  }
+  const recusado = await executar(['canvas', 'enviar', 't2', 'oi'], { ...deps, terminalId: 'canvas:t1', esperar: recusar })
+  assert.equal(recusado.codigo, 1)
+  assert.match(recusado.erro, /Laço cortado/)
+
+  const aceito = repositorio.registrar('canvas-enviar', { idDoElemento: 't2', texto: 'oi', origemTerminalId: 'canvas:t1' })
+  repositorio.resolver(aceito.id, { aceito: true, resultado: { ok: true, entregue: true } })
+  const visto = await executar(['canvas', 'ver-pedido', aceito.id], deps)
+  assert.match(visto.saida, /confirmado e digitado/)
+})
+
 function responderPergunta(pasta, resposta) {
   let feito = false
   return async () => {

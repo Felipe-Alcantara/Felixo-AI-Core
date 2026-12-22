@@ -51,7 +51,7 @@ import type {
   CanvasAgentLaunchTask,
   CanvasImageArtifact,
   CanvasNodeData,
-  CanvasWriteAgentRequest,
+  CanvasAgentInputRequest,
   FetchAllActionResult,
   FetchAllAgentRequest,
   FetchAllPlan,
@@ -1068,19 +1068,27 @@ declare global {
           callback: (data: { sessions: CanvasAgentWebpageActSession[] }) => void,
         ) => () => void
         listWriteRequests: () => Promise<
-          CliInvokeResult & { requests?: CanvasWriteAgentRequest[] }
+          CliInvokeResult & { requests?: CanvasAgentInputRequest[] }
         >
         resolveWriteRequest: (params: {
           id: string
           aceito: boolean
         }) => Promise<
           CliInvokeResult & {
-            resolved?: CanvasWriteAgentRequest | null
+            resolved?: CanvasAgentInputRequest | null
             resultado?: { ok: boolean; id?: string; type?: string; message?: string }
+            /** Só no envio aceito: o rótulo do bloco que pediu. */
+            remetente?: string
           }
         >
+        /** Diz ao processo principal se o envio aceito chegou ao terminal. */
+        reportSendDelivery: (params: {
+          id: string
+          entregue: boolean
+          message?: string
+        }) => Promise<CliInvokeResult>
         onWriteRequests: (
-          callback: (data: { requests: CanvasWriteAgentRequest[] }) => void,
+          callback: (data: { requests: CanvasAgentInputRequest[] }) => void,
         ) => () => void
         listQuestions: () => Promise<CliInvokeResult & { requests?: CanvasAgentQuestion[] }>
         answerQuestion: (params: {

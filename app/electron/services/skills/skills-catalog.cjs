@@ -43,6 +43,12 @@ const BUILTIN_SKILLS = [
       'Pedir com `felixo canvas escrever <id> <conteúdo>` para substituir o texto de uma nota ou de um diagrama de outro bloco — nunca escreve sozinho, sempre depende de confirmação humana no painel "Pedidos de escrita".',
   },
   {
+    slug: 'esperar-e-enviar-no-canvas',
+    name: 'Esperar e enviar a outro terminal',
+    description:
+      'Coordenar outros agentes do canvas: esperar um terminal ficar ocioso, sair ou mostrar um texto com `felixo canvas esperar`, e pedir para digitar num terminal com `felixo canvas enviar`, que só acontece depois de a pessoa confirmar.',
+  },
+  {
     slug: 'perguntar-com-opcoes',
     name: 'Perguntar com opções clicáveis',
     description:

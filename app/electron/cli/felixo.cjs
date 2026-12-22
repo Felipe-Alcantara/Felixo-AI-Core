@@ -137,6 +137,14 @@ const FERRAMENTAS_DOMINIO = ['dominio', 'domain']
 const PERGUNTAR_ESPERA_MAXIMA_MS = 5 * 60 * 1000
 const PERGUNTAR_ESPERA_INTERVALO_MS = 500
 const VERBOS_CANVAS_ESCREVER = ['escrever']
+const VERBOS_CANVAS_ESPERAR = ['esperar']
+const VERBOS_CANVAS_ENVIAR = ['enviar']
+const USO_ESPERAR = 'Uso: felixo canvas esperar <id> --ate=ocioso|saiu|texto:<regex> [--ociosidade=30s] [--timeout=90s] [--json]'
+const USO_ENVIAR =
+  'Uso: felixo canvas enviar <id> "<texto>" [--sem-enter] [--json]\nVárias linhas: felixo canvas enviar <id> --arquivo=<texto.txt>'
+// O padrão fica abaixo dos 2 min em que o Bash do Claude Code corta um comando.
+const ESPERAR_TIMEOUT_PADRAO_MS = 90_000
+const ESPERAR_OCIOSIDADE_PADRAO_MS = 30_000
 const VERBOS_CANVAS_STATUS = ['ver-pedido']
 const VERBOS_CANVAS_ABRIR_AGENTES = ['abrir-agentes']
 // Leitura é auto-resolvida pelo app (sem confirmação humana — ver
@@ -493,6 +501,15 @@ async function executar(argumentos, dependencias = {}) {
   if (FERRAMENTAS_CANVAS.includes(ferramenta)) {
     const { esperar = esperarPadrao } = dependencias
 
+    if (VERBOS_CANVAS_ESPERAR.includes(verbo)) {
+      return executarEsperar({ id: argumento, opcoes, pedidos: criarPedidos(), esperar, origem: diretorioAtual() })
+    }
+
+    if (VERBOS_CANVAS_ENVIAR.includes(verbo)) {
+      const { terminalId = process.env.FELIXO_TERMINAL_ID } = dependencias
+      return executarEnviar({ restantes, opcoes, pedidos: criarPedidos(), esperar, origem: diretorioAtual(), terminalId })
+    }
+
     // Escrita NUNCA é auto-resolvida (ver agent-canvas-write-ipc-handlers.cjs):
     // fica esperando um clique real da pessoa no painel, que pode demorar
     // minutos. Por isso este comando não espera nada — registra e devolve na
@@ -798,6 +815,122 @@ async function aguardarResolucao(pedidos, id, esperar, { maximoMs = CANVAS_ESPER
   return null
 }
 
+/** `500ms`, `30s`, `2m` ou só o número (segundos). `null` quando não dá para ler. */
+function lerDuracaoMs(valor, padraoMs) {
+  if (valor === undefined) return padraoMs
+  const partes = /^(\d+)(ms|s|m)?$/.exec(String(valor))
+  return partes ? Number(partes[1]) * { ms: 1, s: 1000, m: 60_000 }[partes[2] ?? 's'] : null
+}
+
+/**
+ * `felixo canvas esperar`: registra a espera e fica até o app responder. Código 0 = condição atingida,
+ * 2 = ainda não (chame de novo), 1 = erro. Por isso o erro de uso deste verbo sai com 1, e não com 2.
+ *
+ * @returns {Promise<{ saida: string, erro?: string, codigo: number }>}
+ */
+async function executarEsperar({ id, opcoes, pedidos, esperar, origem }) {
+  const erro = (texto) => ({ saida: '', erro: texto, codigo: 1 })
+  if (!id || typeof opcoes.ate !== 'string') return erro(USO_ESPERAR)
+  const ociosidadeMs = lerDuracaoMs(opcoes.ociosidade, ESPERAR_OCIOSIDADE_PADRAO_MS)
+  const timeoutMs = lerDuracaoMs(opcoes.timeout, ESPERAR_TIMEOUT_PADRAO_MS)
+  if (ociosidadeMs === null || timeoutMs === null) return erro(`Duração inválida: use 30s ou 2m.\n${USO_ESPERAR}`)
+
+  const porTexto = opcoes.ate.startsWith('texto:')
+  let pedido
+  try {
+    pedido = pedidos.registrar('canvas-esperar', {
+      idDoElemento: id,
+      condicao: porTexto ? 'texto' : opcoes.ate,
+      ...(porTexto ? { padrao: opcoes.ate.slice('texto:'.length) } : {}),
+      ociosidadeMs,
+      timeoutMs,
+      origem,
+    })
+  } catch (error) {
+    return erro(error instanceof Error ? error.message : 'Não foi possível registrar a espera.')
+  }
+
+  const resolvido = await aguardarResolucao(pedidos, pedido.id, esperar, { maximoMs: timeoutMs + 5000, intervaloMs: 500 })
+  if (!resolvido) return respostaPedidoNaoAtendido(pedido, 'canvas ver-pedido')
+
+  const resultado = resolvido.resultado ?? {}
+  const codigo = resultado.ok !== true ? 1 : resultado.atingida ? 0 : 2
+  if (opcoes.json) return { saida: JSON.stringify(resultado, null, 2), codigo }
+  if (codigo === 1) return erro(resultado.message ?? 'O app não conseguiu esperar.')
+  return {
+    saida:
+      codigo === 0
+        ? `Condição atingida: ${resultado.motivo}.`
+        : `Ainda não: ${resultado.motivo}. Rode o mesmo comando de novo para continuar esperando.`,
+    codigo,
+  }
+}
+
+/**
+ * `felixo canvas enviar`: deixa o pedido e devolve. Nada é digitado aqui; quem digita é o app, depois
+ * do clique da pessoa.
+ *
+ * @returns {Promise<{ saida: string, erro?: string, codigo: number }>}
+ */
+async function executarEnviar({ restantes, opcoes, pedidos, esperar, origem, terminalId }) {
+  const uso = (erro) => ({ saida: '', erro, codigo: 2 })
+  const { arquivo } = opcoes
+  const [id, ...textos] = restantes
+  // Sem aspas, `rode os testes` chegaria como `rode`: melhor recusar do que digitar pela metade.
+  if (!id || arquivo === true || textos.length !== (arquivo === undefined ? 1 : 0)) {
+    return uso(`O texto vai entre aspas, num argumento só.\n${USO_ENVIAR}`)
+  }
+
+  let texto = textos[0]
+  if (arquivo !== undefined) {
+    const caminho = nodePath.resolve(origem, arquivo)
+    try {
+      texto = nodeFs.readFileSync(caminho, 'utf8')
+    } catch {
+      return uso(`Não consegui ler o arquivo: ${caminho}`)
+    }
+    // O BOM que o PowerShell 5.1 grava não faz parte do texto.
+    if (texto.charCodeAt(0) === 0xfeff) texto = texto.slice(1)
+  }
+
+  let pedido
+  try {
+    pedido = pedidos.registrar('canvas-enviar', {
+      idDoElemento: id,
+      texto,
+      semEnter: opcoes['sem-enter'] === true,
+      origemTerminalId: terminalId,
+      origem,
+    })
+  } catch (error) {
+    return uso(error instanceof Error ? error.message : 'Não foi possível registrar o pedido.')
+  }
+
+  // As travas do app respondem na hora; passou disso, o pedido está com a pessoa.
+  const resolvido = await aguardarResolucao(pedidos, pedido.id, esperar, { maximoMs: 1500 })
+  if (resolvido?.estado === 'recusado') {
+    return {
+      saida: '',
+      erro: resolvido.resultado?.message ?? 'A pessoa recusou este envio: não repita sem ela pedir.',
+      codigo: 1,
+    }
+  }
+
+  if (opcoes.json === true) {
+    return { saida: JSON.stringify({ ok: true, pedido }, null, 2), codigo: 0 }
+  }
+  return {
+    saida: [
+      `Pedido registrado: ${pedido.id}`,
+      `Destino: ${pedido.idDoElemento}`,
+      '',
+      'Nada é digitado antes de a pessoa confirmar no painel "Pedidos de escrita" do canvas.',
+      `Para acompanhar: felixo canvas ver-pedido ${pedido.id}`,
+    ].join('\n'),
+    codigo: 0,
+  }
+}
+
 const USO_GITHUB_PEDIR = 'Uso: felixo github pedir --conta <login|id> --motivo "<texto>" [--json] -- <git|gh> <argumentos...>'
 
 /**
@@ -1001,6 +1134,7 @@ function descreverPedido(pedido, agora = Date.now()) {
     return [`Pedido ${pedido.id}`, '  ação: pagina-script', `  operação: ${pedido.operacao}${pedido.nome ? ` "${pedido.nome}"` : ''}`, `  estado: ${pedido.estado} (${desfecho})`].join('\n')
   }
   if (pedido.acao === 'abrir-agentes') return descreverPedidoDeAgentes(pedido, agora)
+  if (pedido.acao === 'canvas-enviar') return descreverPedidoDeEnvio(pedido, agora)
   if (pedido.acao === 'github-comando') {
     const resultado = pedido.resultado ?? {}
     const vencido = pedido.estado === 'pendente' && !pedidoAindaVale(pedido, agora)
@@ -1118,6 +1252,40 @@ function descreverPedidoDeAgentes(pedido, agora) {
     `  estado: ${pedido.estado} (${desfecho})`,
     pedido.estado === 'recusado' && resultado.message ? `  motivo: ${resultado.message}` : null,
     ...recusadas.map((item) => `  recusada: ${item.titulo} — ${item.motivo}`),
+    `  pedido em: ${pedido.pedidoEm}`,
+    pedido.resolvidoEm ? `  resolvido em: ${pedido.resolvidoEm}` : null,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+/**
+ * Envio a outro terminal: o agente precisa distinguir "confirmado" de "digitado", e a recusa da pessoa
+ * (não repete) da recusa do app (limite, bloco que sumiu).
+ *
+ * @param {object} pedido
+ * @param {number} agora
+ * @returns {string}
+ */
+function descreverPedidoDeEnvio(pedido, agora) {
+  const resultado = pedido.resultado ?? {}
+  let desfecho = 'esperando a pessoa confirmar no painel "Pedidos de escrita"'
+  if (pedido.estado === 'pendente' && !pedidoAindaVale(pedido, agora)) {
+    desfecho = `expirou: ninguém respondeu em ${VALIDADE_TEXTO}`
+  } else if (pedido.estado === 'aceito') {
+    desfecho = resultado.entregue === true
+      ? 'confirmado e digitado no terminal de destino'
+      : 'confirmado; o app ainda não informou a digitação'
+  } else if (pedido.estado === 'recusado') {
+    desfecho = resultado.recusadoPor === 'pessoa'
+      ? 'recusado pela pessoa: não repita sem ela pedir'
+      : `recusado pelo app: ${resultado.message ?? 'motivo não informado'}`
+  }
+  return [
+    `Pedido ${pedido.id}`,
+    '  ação: canvas-enviar',
+    `  destino: ${pedido.idDoElemento}`,
+    `  estado: ${pedido.estado} (${desfecho})`,
     `  pedido em: ${pedido.pedidoEm}`,
     pedido.resolvidoEm ? `  resolvido em: ${pedido.resolvidoEm}` : null,
   ]

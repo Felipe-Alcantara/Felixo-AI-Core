@@ -174,6 +174,12 @@ export type TerminalSessionStoreApi = {
   ) => Promise<SendTextResult>
   /** Digita texto puro no PTY, sem Enter e sem arquivo de contexto (ditado por voz). */
   typeText: (id: string, text: string) => Promise<SendTextResult>
+  /** Cola um texto literal, sem arquivo de contexto, e aperta no máximo um Enter (envio entre agentes). */
+  pasteText: (
+    id: string,
+    text: string,
+    options: { submit: boolean; insertion: PromptInsertion },
+  ) => Promise<SendTextResult>
   copy: (id: string) => Promise<string>
   getTranscript: (id: string) => TerminalTranscript
   /**

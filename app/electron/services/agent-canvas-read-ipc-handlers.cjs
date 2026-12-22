@@ -8,11 +8,14 @@ const { createCanvasRepository } = require('./storage/canvas-repository.cjs')
 const { redactSensitiveText } = require('./git-secret-redaction.cjs')
 const { renderizarTextoDaTela } = require('./terminal-screen-text.cjs')
 const { lerElemento, listarElementos } = require('./canvas-agent-read.cjs')
+const { avaliarEspera } = require('./canvas-agent-wait.cjs')
 
 // Mesmo esquema do renderer (src/features/canvas/terminal/pty-session-id.ts).
 const ptySessionId = (id) => `canvas:${id}`
 const LISTAR_ACTION = 'canvas-listar'
 const LER_ACTION = 'canvas-ler'
+const ESPERAR_ACTION = 'canvas-esperar'
+const ESPERA_INTERVALO_MS = 500
 
 /**
  * Consome os pedidos de leitura do canvas pela mesma fila de intenções do
@@ -41,6 +44,55 @@ function registerAgentCanvasReadIpcHandlers({ database, appPaths, getTerminalLog
     return renderizar(lido.output, { cols: lido.cols, rows: lido.rows })
   }
 
+  // `canvas esperar`: o pedido fica pendente até a condição valer ou o prazo vencer. O relógio só
+  // existe enquanto há alguém esperando.
+  const agora = dependencies.now ?? Date.now
+  const esperas = new Map()
+  let relogio = null
+  let avaliando = false
+
+  function pararRelogio() {
+    clearInterval(relogio)
+    relogio = null
+  }
+
+  async function avaliarUmaEspera(espera, nodes) {
+    const { pedido } = espera
+    const node = nodes.find((item) => item.id === pedido.idDoElemento)
+    if (!node) return { ok: false, message: `Nenhum elemento com id "${pedido.idDoElemento}" neste canvas.` }
+    if (node.type !== 'terminal') return { ok: false, message: 'Só dá para esperar por um terminal.' }
+
+    const status = getPtyManager()?.readStatus?.(ptySessionId(node.id)) ?? null
+    let tela = null
+    // Renderizar a tela custa: só de novo quando saiu coisa nova ou o processo acabou.
+    const versao = `${status?.lastOutputAt}:${status?.encerrada}`
+    if (pedido.condicao === 'texto' && status && versao !== espera.versao) {
+      // O mesmo caminho do `canvas ler`, com a mesma redação: a regex não pode sondar um segredo.
+      const lido = await lerElemento({ id: node.id, nodes, terminalSessions: [], lerTerminalDoPty, readFile, redact, canvasFilesDir: appPaths.canvasFiles })
+      tela = lido.content ?? ''
+      espera.versao = versao
+    }
+    return avaliarEspera({ pedido, status, tela, agora: agora() })
+  }
+
+  async function avaliarEsperas() {
+    if (avaliando) return
+    avaliando = true
+    try {
+      const nodes = canvasRepository.list()
+      for (const espera of [...esperas.values()]) {
+        // Uma falha ao olhar um terminal não pode travar as outras esperas.
+        const resultado = await avaliarUmaEspera(espera, nodes).catch(() => ({ ok: false, message: 'O app não conseguiu olhar o terminal.' }))
+        if (!resultado) continue
+        esperas.delete(espera.pedido.id)
+        pedidos.resolver(espera.pedido.id, { aceito: true, resultado })
+      }
+    } finally {
+      avaliando = false
+      if (esperas.size === 0) pararRelogio()
+    }
+  }
+
   let processing = false
   let queued = false
 
@@ -65,6 +117,17 @@ function registerAgentCanvasReadIpcHandlers({ database, appPaths, getTerminalLog
   schedule()
 
   async function processPending() {
+    for (const pedido of pedidos.listarPendentes({ acao: ESPERAR_ACTION })) {
+      if (!esperas.has(pedido.id)) esperas.set(pedido.id, { pedido })
+    }
+    if (esperas.size > 0) {
+      await avaliarEsperas()
+      if (esperas.size > 0 && !relogio) {
+        relogio = setInterval(() => void avaliarEsperas().catch(() => {}), ESPERA_INTERVALO_MS)
+        relogio.unref?.()
+      }
+    }
+
     const pendentes = [
       ...pedidos.listarPendentes({ acao: LISTAR_ACTION }),
       ...pedidos.listarPendentes({ acao: LER_ACTION }),
@@ -96,7 +159,12 @@ function registerAgentCanvasReadIpcHandlers({ database, appPaths, getTerminalLog
   return {
     pedidos,
     processPending,
-    pararDeObservarPedidos: () => watcher?.close(),
+    avaliarEsperas,
+    pararDeObservarPedidos: () => {
+      watcher?.close()
+      pararRelogio()
+      esperas.clear()
+    },
   }
 }
 
@@ -111,4 +179,4 @@ async function carregarSessoesDeTerminal(getTerminalLogStore) {
   }
 }
 
-module.exports = { LER_ACTION, LISTAR_ACTION, registerAgentCanvasReadIpcHandlers }
+module.exports = { ESPERAR_ACTION, LER_ACTION, LISTAR_ACTION, registerAgentCanvasReadIpcHandlers }

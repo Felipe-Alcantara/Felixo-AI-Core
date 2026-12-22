@@ -13,7 +13,8 @@ Module._load = function patchedLoad(request, parent, isMain) {
   if (request === 'electron') return {}
   return originalLoad.call(this, request, parent, isMain)
 }
-const { LER_ACTION, LISTAR_ACTION, registerAgentCanvasReadIpcHandlers } = require('./agent-canvas-read-ipc-handlers.cjs')
+const { ESPERAR_ACTION, LER_ACTION, LISTAR_ACTION, registerAgentCanvasReadIpcHandlers } = require('./agent-canvas-read-ipc-handlers.cjs')
+const { criarRepositorioDePedidos } = require('./fetch-all/agent-requests.cjs')
 const { PtyProcessManager } = require('./pty-process-manager.cjs')
 Module._load = originalLoad
 
@@ -80,6 +81,94 @@ test('canvas-ler: lê o terminal certo e redige o resultado com a função injet
   } finally {
     controller.pararDeObservarPedidos()
     fs.rmSync(paths.root, { recursive: true, force: true })
+  }
+})
+
+// Bancada de `canvas esperar`: relógio e sessão falsos; os pedidos usam o mesmo relógio.
+function bancadaDeEspera() {
+  const paths = appPaths()
+  const relogio = { agora: 1_000_000 }
+  const sessao = { status: { lastOutputAt: relogio.agora, encerrada: false, exitCode: null }, saida: '' }
+  const controller = registerAgentCanvasReadIpcHandlers({
+    database: {},
+    appPaths: paths,
+    getTerminalLogStore: () => null,
+    getPtyManager: () => ({
+      readStatus: () => sessao.status,
+      readOutput: () => ({ output: sessao.saida, cols: 80, rows: 24 }),
+    }),
+    dependencies: {
+      canvasRepository: fakeCanvasRepository([{ id: 't1', type: 'terminal', data: {} }, { id: 'n1', type: 'note', data: {} }]),
+      createRequests: (opcoes) => criarRepositorioDePedidos({ ...opcoes, agora: () => relogio.agora }),
+      now: () => relogio.agora,
+      renderizarTextoDaTela: async (saida) => saida,
+    },
+  })
+  const esperar = (detalhes) =>
+    controller.pedidos.registrar(ESPERAR_ACTION, { idDoElemento: 't1', ociosidadeMs: 30_000, timeoutMs: 90_000, ...detalhes })
+  const fechar = () => {
+    controller.pararDeObservarPedidos()
+    fs.rmSync(paths.root, { recursive: true, force: true })
+  }
+  return { controller, relogio, sessao, esperar, fechar }
+}
+
+test('canvas-esperar ocioso: fica pendente enquanto há saída e conclui no silêncio; o prazo devolve "ainda não"', async () => {
+  const { controller, relogio, sessao, esperar, fechar } = bancadaDeEspera()
+  try {
+    const pedido = esperar({ condicao: 'ocioso' })
+    await controller.processPending()
+    assert.equal(controller.pedidos.ler(pedido.id).estado, 'pendente')
+
+    relogio.agora += 20_000
+    sessao.status.lastOutputAt = relogio.agora
+    relogio.agora += 29_000
+    await controller.avaliarEsperas()
+    assert.equal(controller.pedidos.ler(pedido.id).estado, 'pendente')
+
+    relogio.agora += 1_000
+    await controller.avaliarEsperas()
+    assert.deepEqual(controller.pedidos.ler(pedido.id).resultado, { ok: true, atingida: true, motivo: 'sem saída há 30 s' })
+
+    // Nunca imprimiu: silêncio não é "terminou".
+    sessao.status.lastOutputAt = null
+    const semTrabalho = esperar({ condicao: 'ocioso' })
+    await controller.processPending()
+    relogio.agora += 90_000
+    await controller.avaliarEsperas()
+    assert.equal(controller.pedidos.ler(semTrabalho.id).resultado.atingida, false)
+  } finally {
+    fechar()
+  }
+})
+
+test('canvas-esperar texto e saiu: olha a tela redigida, barra regex catastrófica e não espera processo morto', async () => {
+  const { controller, sessao, esperar, fechar } = bancadaDeEspera()
+  const resultadoDe = async (detalhes) => {
+    const pedido = esperar(detalhes)
+    await controller.processPending()
+    return controller.pedidos.ler(pedido.id).resultado
+  }
+  try {
+    sessao.saida = `rodando\nTESTES OK\nchave ghp_${'a'.repeat(36)}\n${'a'.repeat(40)}b`
+    assert.equal((await resultadoDe({ condicao: 'texto', padrao: '^TESTES OK$' })).atingida, true)
+    // O segredo está mascarado: a regex não serve para sondar o valor.
+    const sonda = esperar({ condicao: 'texto', padrao: 'ghp_aaaa' })
+    await controller.processPending()
+    assert.equal(controller.pedidos.ler(sonda.id).estado, 'pendente')
+
+    const lenta = await resultadoDe({ condicao: 'texto', padrao: '(a+)+$' })
+    assert.equal(lenta.ok, false)
+    assert.match(lenta.message, /expressão regular/)
+
+    sessao.status = { lastOutputAt: 1, encerrada: true, exitCode: 3 }
+    await controller.avaliarEsperas()
+    assert.match(controller.pedidos.ler(sonda.id).resultado.message, /terminou sem o texto/)
+    assert.deepEqual(await resultadoDe({ condicao: 'saiu' }), { ok: true, atingida: true, motivo: 'o processo terminou (código 3)' })
+    assert.match((await resultadoDe({ condicao: 'saiu', idDoElemento: 'n1' })).message, /por um terminal/)
+    assert.match((await resultadoDe({ condicao: 'saiu', idDoElemento: 'nada' })).message, /Nenhum elemento/)
+  } finally {
+    fechar()
   }
 })
 

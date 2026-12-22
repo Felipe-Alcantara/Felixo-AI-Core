@@ -1,13 +1,72 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
+  ENVIO_INLINE_MAX,
   applyWriteRequestResult,
+  deliverAgentSend,
+  describeSendRequest,
   describeWriteRequest,
   findTargetLabel,
   formatWriteRequestTime,
   pickPendingWriteRequest,
   previewWriteContent,
+  sendBlocker,
 } from './canvas-write-agent-requests'
-import type { CanvasWriteAgentRequest } from '../../types'
+import type { CanvasSendAgentRequest, CanvasWriteAgentRequest } from '../../types'
+
+function envio(overrides: Partial<CanvasSendAgentRequest> = {}): CanvasSendAgentRequest {
+  return {
+    id: 'e1',
+    acao: 'canvas-enviar',
+    idDoElemento: 'b',
+    origemTerminalId: 'canvas:a',
+    texto: 'rode os testes',
+    estado: 'pendente',
+    pedidoEm: '2026-09-14T12:00:00.000Z',
+    origem: '/projeto',
+    ...overrides,
+  }
+}
+
+describe('envio entre agentes', () => {
+  const nodes = [
+    { id: 'a', data: { label: 'Coordenador' } },
+    { id: 'b', data: { label: 'Testes' } },
+  ]
+
+  it('diz quem pede, para qual terminal e se vai Enter', () => {
+    expect(describeSendRequest(envio(), nodes)).toMatch(/"Coordenador".*"Testes" e apertar Enter\. Nada foi digitado/)
+    expect(describeSendRequest(envio({ semEnter: true }), nodes)).toContain('sem apertar Enter')
+  })
+
+  it('não libera o clique com o destino parado ou esperando permissão', () => {
+    expect(sendBlocker(undefined)).toMatch(/não está rodando/)
+    expect(sendBlocker('exited')).toMatch(/não está rodando/)
+    expect(sendBlocker('starting')).toMatch(/subindo/)
+    expect(sendBlocker('waiting_approval')).toMatch(/vira a resposta/)
+    expect(sendBlocker('working')).toBeNull()
+    expect(sendBlocker('idle')).toBeNull()
+  })
+
+  it('cola o texto curto como está e manda o longo como artefato, sempre com quem enviou', async () => {
+    const store = {
+      pasteText: vi.fn(async () => ({ delivered: true as const })),
+      sendText: vi.fn(async () => ({ delivered: true as const })),
+    }
+    await deliverAgentSend(store, envio(), 'Coordenador')
+    expect(store.pasteText).toHaveBeenCalledWith('b', 'rode os testes', {
+      submit: true,
+      insertion: expect.objectContaining({ name: 'Enviado pelo agente Coordenador', source: 'collaboration' }),
+    })
+
+    const longo = 'x'.repeat(ENVIO_INLINE_MAX + 1)
+    await deliverAgentSend(store, envio({ texto: longo }), 'Coordenador')
+    expect(store.sendText).toHaveBeenCalledWith('b', `${longo}\r`, {
+      kind: 'collaboration',
+      insertion: expect.objectContaining({ name: 'Enviado pelo agente Coordenador' }),
+    })
+    expect(store.pasteText).toHaveBeenCalledTimes(1)
+  })
+})
 
 function pedido(overrides: Partial<CanvasWriteAgentRequest> = {}): CanvasWriteAgentRequest {
   return {

@@ -2174,6 +2174,17 @@ Limites conhecidos: no Windows a notificação só é garantida no app instalado
 
 Ao arrastar uma conexão entre dois blocos de agentes, ambos recebem uma instrução de colaboração. Se usam o mesmo diretório de trabalho, o app informa que atuam no mesmo projeto; caso usem diretórios diferentes, a conexão declara que os contextos são relacionados. A conexão não copia conversas entre terminais: use arquivos `.md` e notas do canvas para coordenar decisões, progresso e bloqueios.
 
+### Um agente esperar e mandar texto a outro
+
+Um agente pode coordenar outros terminais pelo comando `felixo`, sem você copiar e colar entre blocos:
+
+- **Esperar:** `felixo canvas esperar <id> --ate=ocioso` (o outro imprimiu algo e está em silêncio há 30 s), `--ate=saiu` (o processo terminou) ou `--ate=texto:<regex>` (apareceu na tela). É só observação, então não pede confirmação. Silêncio não prova que o trabalho acabou.
+- **Enviar:** `felixo canvas enviar <id> "<texto>"` só registra um pedido. Ele aparece em **Ferramentas → Operação → Pedidos de escrita** com quem pede, o terminal de destino e o texto inteiro. Nada é digitado antes do seu **Aceitar e enviar**; aceito, o texto é colado no destino, com um único Enter, e o bloco mostra “Enviado pelo agente …” como última inserção. **Recusar** não digita nada. O painel não abre sozinho: peça ao agente para avisar quando deixar um pedido.
+
+O envio aceita só texto e quebra de linha (até 20 mil caracteres; acima de 2 mil o destino recebe um artefato de contexto), tem limite de 10 envios por hora entre dois blocos e corta agentes respondendo um ao outro sem parar. Cada envio aceito é um prompt a mais no destino e gasta cota como qualquer outro. Os agentes aprendem os dois comandos pela skill **Esperar e enviar a outro terminal**.
+
+**Mensagens nativas do Claude Code.** Os agentes Claude também conseguem se enxergar e trocar mensagens por fora do canvas (`/list-agents`, Claude Code 2.1.224 ou mais novo no Linux e no macOS, 2.1.234 no Windows). O app não muda esse comportamento: quem decide é o Claude Code, que nunca trata uma mensagem recebida como o seu consentimento. Para aprovar antes ou bloquear, use `/config` → **Messages from your other sessions**, ou `"crossSessionInbound": "hold"` (segura) e `"refuse"` (descarta) no `settings.json` do Claude ([documentação](https://code.claude.com/docs/en/cross-session-messaging)). Sem essa configuração, o padrão do Claude Code depende do modo de permissão das duas sessões: entre dois agentes com acesso total, a mensagem chega sem perguntar.
+
 ### Ferramentas do canvas
 
 A seção **Ferramentas** da barra lateral do canvas (fechada por padrão; clique no título para abrir) reúne painéis que flutuam sobre o quadro sem escondê-lo, em três grupos:

@@ -359,6 +359,7 @@ contextBridge.exposeInMainWorld('felixo', {
     },
     listWriteRequests: () => ipcRenderer.invoke('canvas:list-write-requests'),
     resolveWriteRequest: (params) => ipcRenderer.invoke('canvas:resolve-write-request', params),
+    reportSendDelivery: (params) => ipcRenderer.invoke('canvas:report-send-delivery', params),
     onWriteRequests: (callback) => {
       const handler = (_event, data) => callback(data)
       ipcRenderer.on('canvas:agent-write-requests', handler)

@@ -187,6 +187,16 @@ export class MockTerminalSessionStore implements TerminalSessionStoreApi {
     return { delivered: true }
   }
 
+  async pasteText(id: string, text: string, options: { submit: boolean }): Promise<SendTextResult> {
+    const session = this.sessions.get(id)
+    if (!session || !text) return { delivered: false, reason: 'no-session' }
+    session.transcript += options.submit ? `${text}\r` : text
+    session.shellHistory += text
+    if (session.terminalElement) session.terminalElement.value = session.transcript
+    this.notify(session)
+    return { delivered: true }
+  }
+
   async copy(id: string): Promise<string> {
     return this.sessions.get(id)?.transcript ?? ''
   }
