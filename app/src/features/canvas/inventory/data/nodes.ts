@@ -1682,6 +1682,7 @@ export const nodeSurfaces: InventoryElement[] = [
       },
       {
         locator: 'aria-label={`Revogar as permissões de ${displayOrigin(site.origin)}`}',
+        test: smoke('checarRevogarPermissaoDoSite'),
         kind: 'button',
         effect: 'Um por site com permissão respondida neste perfil ("Permissões dos sites neste perfil", com o que cada um pode e não pode): webview-permissions:revoke do site inteiro; o site volta a perguntar.',
         failure: 'role="alert" com a mensagem da recusa; a lista se atualiza pelo aviso webview-permissions:changed.',
@@ -1712,17 +1713,12 @@ export const nodeSurfaces: InventoryElement[] = [
       unit('electron/services/webview-profiles-ipc-handlers.test.cjs'),
       unit('electron/services/storage/webview-profiles-repository.test.cjs'),
       smoke('checarPerfilDoNavegador'),
+      smoke('checarRevogarPermissaoDoSite'),
       unit('electron/services/webview-profile-partition.test.cjs'),
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarMenuDoPerfilAcompanhaOZoom' },
       unit(`${COMPONENTS}/WebviewProfileMenu.test.tsx`),
     ],
-    gaps: [
-      {
-        what: 'Revogar as permissões de um site no perfil não é clicado por teste: o smoke não cria um pedido de permissão de site para responder antes. Pendência. Trocar, criar e excluir perfil agora são cobertos por checarPerfilDoNavegador.',
-        risk: 'médio',
-        task: '41c91f95-497e-8195-9b3b-e40145bef07e',
-      },
-    ],
+    gaps: [],
     overlap: 'Portal fixed z-70, w-52, clampado à largura da janela (left ≥ 8): acima de menu de cor (50), anel/card do tutorial (54/55) e diálogos (60); abaixo só dos FelixoSelect (1000). Não reposiciona: fecha quando o canvas se move.',
   },
   {

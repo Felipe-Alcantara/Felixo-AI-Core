@@ -1148,14 +1148,16 @@ async function checarRenomearERemoverGrupo(page) {
 }
 
 /**
- * Páginas locais para a Página Web: uma origem serve /a e /b. Quem chama fecha
- * depois de tudo que pode recarregar o webview (o perfil recria o webview e
- * recarrega a última URL; com o servidor fechado isso vira erro de conexão).
+ * Páginas locais para a Página Web: uma origem serve /a, /b e /notifica (que
+ * pede permissão de notificação ao carregar). Quem chama fecha depois de tudo
+ * que pode recarregar o webview (o perfil recria o webview e recarrega a última
+ * URL; com o servidor fechado isso vira erro de conexão).
  */
 async function subirPaginasLocais() {
   const servidor = http.createServer((request, response) => {
     response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-    response.end(`<!doctype html><meta charset="utf-8"><title>${request.url}</title><p>${request.url}</p>`)
+    const pedido = request.url === '/notifica' ? '<script>Notification.requestPermission()</script>' : ''
+    response.end(`<!doctype html><meta charset="utf-8"><title>${request.url}</title><p>${request.url}</p>${pedido}`)
   })
   await new Promise((resolve) => servidor.listen(0, '127.0.0.1', resolve))
   return {
@@ -1186,6 +1188,45 @@ async function checarVoltarEAvancarNaPaginaWeb(page, base) {
   await pagina.getByRole('button', { name: 'Avançar' }).click()
   await esperarPagina('/b')
   await esperarBlocoSalvo(page, 'fixture-webpage', (salvo) => salvo?.data?.url === base + '/b', 'a URL atual depois do Avançar')
+}
+
+/** Revogar no menu de perfil: nega um pedido do site, revoga e confere no processo principal que ele volta a perguntar. */
+async function checarRevogarPermissaoDoSite(page, base) {
+  const pagina = page.locator('[data-id="fixture-webpage"]')
+  const barra = pagina.getByRole('textbox', { name: 'Endereço da página' })
+  const faixa = pagina.getByRole('region', { name: 'Pedido de permissão do site' })
+  const menu = page.getByRole('menu', { name: 'Perfil do navegador' })
+  const lista = menu.getByRole('list', { name: 'Permissões dos sites neste perfil' })
+  // Lido no processo principal (SQLite), não no estado do renderer.
+  const decisoesDoSite = () =>
+    page.evaluate(async (origem) => {
+      const { decisions } = await window.felixo.webviewPermissions.list({})
+      return decisions.filter((item) => item.origin === origem).map((item) => `${item.permission}:${item.decision}`).join()
+    }, base)
+  const exigirDecisoes = async (esperado, momento) => {
+    const lidas = await decisoesDoSite()
+    if (lidas !== esperado) throw new Error(`[canvas-smoke] permissões do site ${momento}: "${lidas}" (esperado "${esperado}")`)
+  }
+
+  await barra.fill(base + '/notifica')
+  await barra.press('Enter')
+  await faixa.getByRole('button', { name: 'Negar' }).click()
+  await faixa.waitFor({ state: 'hidden', timeout: INTERACTION_TIMEOUT_MS })
+  await pagina.locator('[aria-haspopup="menu"]').first().click()
+  await lista.waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
+  await exigirDecisoes('notifications:denied', 'antes de revogar')
+  await menu.getByRole('button', { name: `Revogar as permissões de ${base}` }).click()
+  await lista.waitFor({ state: 'hidden', timeout: INTERACTION_TIMEOUT_MS })
+  await exigirDecisoes('', 'depois de revogar')
+  await page.keyboard.press('Escape')
+  await menu.waitFor({ state: 'hidden', timeout: INTERACTION_TIMEOUT_MS })
+  await pagina.getByRole('button', { name: 'Recarregar' }).click()
+  await faixa.waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
+  // Sair da página nega o pedido sem gravar nada.
+  await barra.fill(base + '/b')
+  await barra.press('Enter')
+  await faixa.waitFor({ state: 'hidden', timeout: INTERACTION_TIMEOUT_MS })
+  await exigirDecisoes('', 'depois de sair sem responder')
 }
 
 /** Menu de perfil: cria e usa um perfil, volta ao Padrão, troca de volta e exclui (com confirmação). */
@@ -1283,6 +1324,7 @@ async function checarControlesDosBlocos(page) {
   const paginas = await subirPaginasLocais()
   try {
     await checarVoltarEAvancarNaPaginaWeb(page, paginas.base)
+    await checarRevogarPermissaoDoSite(page, paginas.base)
     await checarPerfilDoNavegador(page)
   } finally {
     paginas.fechar()
