@@ -161,8 +161,8 @@ export function dictationReducer(state: DictationState, action: DictationAction)
  * Preço da OpenAI por minuto de áudio, lido em
  * https://developers.openai.com/api/docs/pricing na data abaixo. Outro provedor
  * (ou modelo fora da lista) não ganha número inventado: o texto manda conferir.
- * A OpenAI não publica esse preço por API: `dictation.test.ts` falha 90 dias
- * depois da data, para alguém reler a página.
+ * A OpenAI não publica esse preço por API: 90 dias depois da data, o Nightly
+ * falha (job `precos-conferidos`), para alguém reler a página.
  */
 export const OPENAI_TRANSCRIPTION_USD_PER_MINUTE: Readonly<Record<string, number>> = Object.freeze({
   'whisper-1': 0.006,

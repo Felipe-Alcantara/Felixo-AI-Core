@@ -132,16 +132,19 @@ describe('describeDictationCost — o que a pessoa lê antes de gravar pela nuve
       /US\$ 0,0030 por minuto/,
     )
   })
-  it('a tabela de preço foi conferida há no máximo 90 dias', () => {
-    // Depende do relógio de propósito: é o aviso de que a tabela fixa envelheceu.
-    const [day, month, year] = OPENAI_PRICING_CHECKED_AT.split('/').map(Number)
-    const age = Math.floor((Date.now() - Date.UTC(year, month - 1, day)) / 86_400_000)
-    const howTo =
+  const [day, month, year] = OPENAI_PRICING_CHECKED_AT.split('/').map(Number)
+  const priceAgeInDays = Math.floor((Date.now() - Date.UTC(year, month - 1, day)) / 86_400_000)
+  it('a data da tabela de preço não está no futuro', () => {
+    // Seria erro de digitação e calaria o aviso de tabela velha (-1 cobre o fuso).
+    expect(priceAgeInDays).toBeGreaterThanOrEqual(-1)
+  })
+  // Só no Nightly: o relógio não pode reprovar uma publicação sem que nada no código tenha mudado.
+  it.runIf(process.env.FELIXO_CONFERIR_PRECOS === '1')('a tabela de preço foi conferida há no máximo 90 dias', () => {
+    expect(
+      priceAgeInDays,
       `Preço da transcrição conferido em ${OPENAI_PRICING_CHECKED_AT}: releia https://developers.openai.com/api/docs/pricing e ` +
-      'ajuste a tabela e OPENAI_PRICING_CHECKED_AT em dictation.ts (e o preço citado no GUIA-USUARIO.md, em Ditado por voz).'
-    expect(age, howTo).toBeLessThanOrEqual(90)
-    // Data no futuro é erro de digitação e calaria o aviso (-1 cobre o fuso).
-    expect(age, howTo).toBeGreaterThanOrEqual(-1)
+        'ajuste a tabela e OPENAI_PRICING_CHECKED_AT em dictation.ts (e o preço citado no GUIA-USUARIO.md, em Ditado por voz).',
+    ).toBeLessThanOrEqual(90)
   })
   it('outro provedor ou modelo fora da tabela não ganha preço inventado', () => {
     const groq = describeDictationCost({ baseUrl: 'https://api.groq.com/openai/v1', model: 'whisper-large-v3' })
