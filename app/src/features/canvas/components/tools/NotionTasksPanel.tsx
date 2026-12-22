@@ -711,9 +711,11 @@ export function NotionTasksPanel({
     persistTaskScope({ repo: key ? { property: boardGroupBy, key, label } : null })
   }
 
-  // Cartão do Painel: abre a tabela já com o repositório escolhido no seletor.
+  // Cartão do Painel: abre a tabela já com o repositório escolhido no seletor. Sem etapa nem busca
+  // (que ali era de cartões): o total da tabela tem que ser o do cartão.
   function openRepoCard(card: RepoCard) {
-    persistTaskScope({ repo: { property: boardGroupBy, key: card.key, label: card.label } })
+    persistTaskScope({ repo: { property: boardGroupBy, key: card.key, label: card.label }, stage: '' })
+    setSearch('')
     selectView(BUILT_IN_VIEWS[0].id)
   }
 

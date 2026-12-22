@@ -83,12 +83,10 @@ O recorte da tabela que vale para todas as abas fica em
 `services/notion-task-scope.ts`, gravado em
 `felixo:notion-task-scope:<conexão>:<database>`. Ele guarda o repositório
 escolhido (um valor da coluna de agrupamento do Painel, que só vale enquanto o
-Painel agrupa pela mesma coluna) e se as concluídas aparecem. Por padrão as
-concluídas ficam escondidas no renderer, e as abas fixas **Todas** e
-**Concluídas** saem da barra. O seletor lista os cartões das tarefas já
-carregadas, montados por `buildRepoCards`, e o clique num cartão do Painel
-grava o mesmo recorte. O placar do Painel continua contando abertas e
-concluídas.
+Painel agrupa pela mesma coluna) e a etapa; concluídas ou não é assunto das abas
+**Abertas**, **Concluídas** e **Todas**. O seletor lista os cartões das tarefas já
+carregadas, montados por `buildRepoCards`. O clique num cartão do Painel grava o
+repositório e limpa a etapa e a busca, para a tabela mostrar o total do cartão.
 
 A conexão e a database que cada bloco mostra ficam no `data` do próprio nó
 (`notionConnectionId` e `notionDataSourceId`), gravado no canvas pelo
@@ -112,18 +110,13 @@ de ordenação de cada tarefa é calculada **uma vez por tarefa** antes do
 `.sort()` (nunca dentro do comparador, que roda O(n log n) vezes) — em 792
 linhas isso é a diferença entre ~792 e ~15.000 chamadas de formatação.
 
-**Database maior que a carga.** `queryTasks` para em `MAX_QUERY_PAGES × MAX_PAGE_SIZE`
-(2.000 linhas) mesmo com mais dado disponível; `listTasks` já calculava
-`hasMore` a partir disso, mas o painel não mostrava — agora um aviso aparece
-quando a tabela carregada está truncada, deixando claro que ordenação/filtro
-valem só pro que já chegou.
-
-O **Painel** conta a database inteira: pede `complete: true`, que sobe o teto
-para `MAX_COMPLETE_QUERY_PAGES` (20.000 linhas). Para o custo não virar recarga
-contínua, `shouldDeferBoardAutoSync` segura o auto-sync de 60 s do Painel por
-10 min quando a carga passa de 2.000 linhas e nunca enfileira outra enquanto
-uma está em andamento; e `listTasks` não troca um snapshot maior pelo de uma
-carga cortada da tabela, senão o Painel reabriria com o placar parcial.
+**Carga completa.** A tabela e o Painel usam uma carga só, da database inteira:
+pedem `complete: true`, que sobe o teto de `MAX_QUERY_PAGES` (2.000 linhas) para
+`MAX_COMPLETE_QUERY_PAGES` (20.000); aba, repositório, etapa e busca filtram na
+tela. Acima de 20.000 o painel avisa que a lista está cortada. São um pedido por
+100 linhas, então `shouldDeferAutoSync` segura o auto-sync de 60 s por 10 min
+quando a carga passa de 2.000 linhas e nunca enfileira outra enquanto uma está em
+andamento; e `listTasks` não troca um snapshot maior pelo de uma carga cortada.
 
 ## Uma instância por pasta de dados
 
