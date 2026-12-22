@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   isSubmittedTerminalText,
   splitTerminalSubmission,
   stripTerminalSubmission,
   toSubmittedTerminalText,
+  writeWithSeparateEnter,
 } from './terminal-input'
 
 describe('toSubmittedTerminalText', () => {
@@ -45,5 +46,32 @@ describe('toSubmittedTerminalText', () => {
     expect(stripTerminalSubmission('Siga o padrão.\r')).toBe('Siga o padrão.')
     expect(stripTerminalSubmission('Siga o padrão.')).toBe('Siga o padrão.')
     expect(stripTerminalSubmission(undefined)).toBeUndefined()
+  })
+})
+
+describe('writeWithSeparateEnter', () => {
+  const accepts = () => vi.fn(async (data: string, last: boolean) => ({ ok: true, delivered: true, data, last }))
+
+  it('manda o texto e, à parte, o Enter; só a última escrita fecha a entrega', async () => {
+    const write = accepts()
+    await expect(writeWithSeparateEnter('linha 1\nlinha 2\r', 0, () => false, write)).resolves.toMatchObject({ delivered: true })
+    expect(write.mock.calls).toEqual([['linha 1\nlinha 2', false], ['\r', true]])
+  })
+
+  it('texto sem Enter, ou só o Enter, vai numa escrita', async () => {
+    const write = accepts()
+    await writeWithSeparateEnter('só digitado', 0, () => false, write)
+    await writeWithSeparateEnter('\r', 0, () => false, write)
+    expect(write.mock.calls).toEqual([['só digitado', true], ['\r', true]])
+  })
+
+  it('não aperta Enter quando o texto foi recusado nem quando a sessão acabou na pausa', async () => {
+    const refuses = vi.fn(async () => ({ ok: false }))
+    await expect(writeWithSeparateEnter('oi\r', 0, () => false, refuses)).resolves.toEqual({ ok: false })
+    expect(refuses).toHaveBeenCalledTimes(1)
+
+    const write = accepts()
+    await expect(writeWithSeparateEnter('oi\r', 0, () => true, write)).resolves.toMatchObject({ ok: true, delivered: false })
+    expect(write).toHaveBeenCalledTimes(1)
   })
 })
