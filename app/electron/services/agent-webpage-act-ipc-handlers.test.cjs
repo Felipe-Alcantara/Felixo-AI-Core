@@ -148,6 +148,12 @@ test('classificarCampo: senha, cartão por autocomplete e por nomes comuns; camp
   assert.equal(classificarCampo({ tag: 'input', type: 'text', name: 'cardnumber' }), 'pagamento')
   assert.equal(classificarCampo({ tag: 'input', type: 'tel', placeholder: 'CVV' }), 'pagamento')
   assert.equal(classificarCampo({ tag: 'input', type: 'text', ariaLabel: 'Número do cartão' }), 'pagamento')
+  assert.equal(classificarCampo({ tag: 'input', type: 'text', name: 'creditCard' }), 'pagamento')
+  assert.equal(classificarCampo({ tag: 'input', type: 'tel', placeholder: 'Debit card' }), 'pagamento')
+  // O <label> do formulário conta no campo de texto; numa opção de escolha, não (o agente precisa ler o nome).
+  assert.equal(classificarCampo({ tag: 'input', type: 'text', id: 'f1', rotulo: 'Número do cartão' }), 'pagamento')
+  assert.equal(classificarCampo({ tag: 'input', type: '', id: 'f2', rotulo: 'Sua senha' }), 'senha')
+  assert.equal(classificarCampo({ tag: 'input', type: 'radio', id: 'f3', rotulo: 'Pagar com cartão' }), null)
   assert.equal(classificarCampo({ tag: 'input', type: 'text', name: 'email', autocomplete: 'email' }), null)
   assert.equal(classificarCampo({ tag: 'textarea', name: 'mensagem' }), null)
 })
