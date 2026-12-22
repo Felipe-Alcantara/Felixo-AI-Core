@@ -17,6 +17,10 @@ const NOMES = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini' }
 // `pass`, `pwd`, `pat`, `creds` e `private` só valem como palavra do nome (DB_PASS, GITHUB_PAT), para não pegar PATH, PYTHONPATH nem PATCH_LEVEL.
 const PARECE_SEGREDO = /key|token|secret|passw|senha|auth|cookie|credential|(?:^|[^a-z0-9])(?:pass|private|(?:pwd|pat|creds?)(?![a-z0-9]))/i
 const REFERENCIA = /\$\{[^}]+\}|^\$[A-Za-z_]/
+// O servidor local oficial da ElevenLabs (PyPI e Docker) foi arquivado em 20/08/2026.
+// Só pelos lançadores dele: um pacote npm de terceiro com o mesmo nome é outra coisa.
+const LANCADOR_APOSENTADO = /^(uvx?|pipx|py|python[\d.]*|docker|elevenlabs[-_]mcp)(\.exe)?$/i
+const PACOTE_APOSENTADO = /(^|[\\/])elevenlabs[-_]mcp(\.exe)?($|[=@:])|^mcp\/elevenlabs($|[@:])/i
 
 /** O login do sistema de cada CLI e a pasta de cada conta criada no app. */
 function listPlaces({ home = os.homedir(), env = {}, platformName = process.platform, accounts = [] } = {}) {
@@ -52,6 +56,9 @@ function normalizar(cli, entry) {
   }
   if (entry?.type === 'sse') item.impedimento = 'Usa o transporte SSE, que o app ainda não entrega.'
   else if (stdio && typeof item.comando !== 'string') item.impedimento = 'Não tem comando nem endereço.'
+  else if (stdio && LANCADOR_APOSENTADO.test(item.comando.split(/[\\/]/).pop()) && [item.comando, ...item.args].some((parte) => PACOTE_APOSENTADO.test(parte))) {
+    item.impedimento = 'A ElevenLabs aposentou este servidor local. No lugar dele, instale “ElevenLabs” pelo catálogo, sem chave.'
+  }
 
   const valores = stdio ? entry?.env : { ...entry?.headers, ...entry?.http_headers }
   for (const [nome, valor] of Object.entries(valores ?? {})) {
