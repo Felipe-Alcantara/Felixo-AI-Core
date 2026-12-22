@@ -285,6 +285,16 @@ describe('Secretária de e-mail (nativo)', () => {
   })
 })
 
+describe('Apresentação a partir de uma fonte de fatos (nativo)', () => {
+  it('recebe o MCP de Word e PowerPoint, pede confirmação e não sobrescreve arquivo da pessoa', () => {
+    const preset = NATIVE_PRESETS.find((item) => item.id === 'native:apresentacao-de-fatos')!
+    expect([preset.mcpIds, preset.yolo]).toEqual([['office'], false])
+    expect(normalizePreset(preset)?.name).toBe(preset.name)
+    expect(preset.contextPrompt).toContain('nunca sobrescreva um arquivo da pessoa')
+    expect(preset.contextPrompt).toContain('sem arredondar')
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 
