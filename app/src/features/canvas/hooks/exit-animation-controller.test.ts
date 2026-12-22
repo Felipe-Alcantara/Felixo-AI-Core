@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createExitAnimationController } from './exit-animation-controller'
+import {
+  createExitAnimationController,
+  type ExitAnimationController,
+  type ExitAnimationControllerOptions,
+} from './exit-animation-controller'
 
 /** Timer falso e determinístico: sem `setTimeout` real, sem esperar nada. */
 function createFakeClock() {
@@ -31,7 +35,10 @@ function createFakeClock() {
   }
 }
 
-function setup({ skip = false } = {}) {
+function setup({
+  skip = false,
+  onTransition = undefined as ExitAnimationControllerOptions['onTransition'],
+} = {}) {
   const clock = createFakeClock()
   const onClosed = vi.fn()
   const closingStates: boolean[] = []
@@ -41,6 +48,7 @@ function setup({ skip = false } = {}) {
     onClosingChange: (value) => closingStates.push(value),
     setTimeoutFn: clock.setTimeoutFn,
     clearTimeoutFn: clock.clearTimeoutFn,
+    onTransition,
   })
   return { clock, onClosed, closingStates, controller }
 }
@@ -150,6 +158,32 @@ describe('createExitAnimationController', () => {
 
     expect(closingStates).toEqual([true, false, true])
     expect(onClosed).toHaveBeenCalledTimes(1)
+  })
+
+  it('onTransition recebe os eventos na ordem: fechar, fechar+cancelar e fechar+dispor', () => {
+    const rodar = (depois: (controller: ExitAnimationController) => void) => {
+      const eventos: string[] = []
+      const { clock, controller } = setup({ onTransition: (...args) => eventos.push(args.join(' ')) })
+      controller.close(160)
+      depois(controller)
+      clock.advance(160)
+      return eventos
+    }
+
+    expect(rodar(() => {})).toEqual(['close 160', 'closed'])
+    expect(rodar((controller) => controller.requestOpen())).toEqual(['close 160', 'open-request', 'cancel'])
+    expect(rodar((controller) => controller.dispose())).toEqual(['close 160', 'dispose'])
+  })
+
+  it('pedido de abrir e desmonte sem fechamento pendente também são registrados, sem inventar cancel', () => {
+    const eventos: string[] = []
+    const { closingStates, controller } = setup({ onTransition: (evento) => eventos.push(evento) })
+
+    controller.requestOpen()
+    controller.dispose()
+
+    expect(eventos).toEqual(['open-request', 'dispose'])
+    expect(closingStates).toEqual([])
   })
 
   it('cancel() sem fechamento pendente não muda nada', () => {

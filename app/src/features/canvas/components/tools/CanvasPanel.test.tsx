@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, renderHook, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useCanvasSurfaces } from '../../hooks/canvas-surfaces-context'
+import { PanelOpenRequestContext } from '../../hooks/panel-open-request-context'
 import { PANEL_MIN_WIDTH, SIDEBAR_RAIL_WIDTH } from '../../services/canvas-surfaces'
 import { CanvasSurfacesProvider } from '../CanvasSurfacesProvider'
 import { CanvasPanel } from './CanvasPanel'
@@ -35,6 +36,56 @@ function abrirComGaveta(largura: number) {
     gaveta: result.current.occupancy.drawer,
   }
 }
+
+describe('diagnóstico das transições do painel', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  /** Abre, fecha, pede para abrir de novo no meio da saída e desmonta; devolve o que foi ao QA Logger. */
+  function transicoes(flag: string | null) {
+    // O Node 25 traz um `localStorage` global próprio, sem métodos, por cima do jsdom.
+    vi.stubGlobal('localStorage', {
+      getItem: (chave: string) => (chave === 'felixo:superficies' ? flag : null),
+      setItem: () => {},
+    })
+    const log = vi.fn(() => Promise.resolve())
+    vi.stubGlobal('felixo', { qaLogger: { log } })
+    const painel = (pedido: number) => (
+      <CanvasSurfacesProvider toolbarWidth={240}>
+        <PanelOpenRequestContext.Provider value={pedido}>
+          <CanvasPanel title="Arquivos" panelId="arquivos" onClose={() => {}}>conteúdo secreto</CanvasPanel>
+        </PanelOpenRequestContext.Provider>
+      </CanvasSurfacesProvider>
+    )
+    const { rerender, unmount } = render(painel(0))
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar painel Arquivos' }))
+    rerender(painel(1))
+    unmount()
+    return log.mock.calls
+  }
+
+  it('desligado, não registra nada', () => {
+    expect(transicoes(null)).toEqual([])
+  })
+
+  it('ligado, registra abrir, fechar e cancelar só com a chave da superfície', () => {
+    const entrada = (evento: string, duracaoMs?: number) => [
+      {
+        level: 'debug',
+        scope: 'canvas-surface',
+        message: `surface:${evento}`,
+        details: { superficie: 'arquivos', duracaoMs },
+      },
+    ]
+
+    expect(transicoes('1')).toEqual([
+      entrada('open-request'),
+      entrada('close', 160),
+      entrada('open-request'),
+      entrada('cancel'),
+      entrada('dispose'),
+    ])
+  })
+})
 
 describe('arrasto da borda do painel', () => {
   it('avisa as superfícies do começo até soltar, também se o painel fechar no meio', () => {

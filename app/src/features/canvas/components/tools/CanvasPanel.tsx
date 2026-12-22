@@ -74,7 +74,7 @@ export function CanvasPanel({
   size = 'sm',
   variant = 'panel',
 }: CanvasPanelProps) {
-  const { closing, close, cancelClose } = useExitAnimation(PANEL_EXIT_MS, onClose)
+  const { closing, close, cancelClose } = useExitAnimation(PANEL_EXIT_MS, onClose, panelId)
   const requestClose = () => {
     if (confirmClose && !confirmClose()) return
     close()

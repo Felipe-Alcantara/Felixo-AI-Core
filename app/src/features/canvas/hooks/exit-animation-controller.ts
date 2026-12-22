@@ -12,6 +12,8 @@ export type ExitAnimationCallbacks = {
   shouldSkipAnimation: () => boolean
 }
 
+export type SurfaceTransition = 'open-request' | 'close' | 'cancel' | 'closed' | 'dispose'
+
 export type ExitAnimationController = {
   /**
    * Começa o fechamento. Chamar de novo enquanto já está fechando não faz
@@ -29,6 +31,8 @@ export type ExitAnimationController = {
    * desfeito quando ela termina.
    */
   cancel: () => void
+  /** Chegou um pedido de abrir (a montagem também é um): registra e chama `cancel()`. */
+  requestOpen: () => void
   /** Cancela o timer pendente, se houver, sem chamar `onClosed`. Chamar no cleanup do `useEffect`. */
   dispose: () => void
   /** Há um timer de fechamento pendente agora. */
@@ -43,6 +47,11 @@ export type ExitAnimationController = {
 
 export type ExitAnimationControllerOptions = ExitAnimationCallbacks & {
   onClosingChange: (closing: boolean) => void
+  /**
+   * Diagnóstico das transições; `duracaoMs` só vem no `close`. Ausente (o normal),
+   * o `?.` nem avalia os argumentos: nada é montado.
+   */
+  onTransition?: (evento: SurfaceTransition, duracaoMs?: number) => void
   setTimeoutFn?: (callback: () => void, ms: number) => ReturnType<typeof setTimeout>
   clearTimeoutFn?: (handle: ReturnType<typeof setTimeout>) => void
 }
@@ -58,29 +67,42 @@ export function createExitAnimationController({
   onClosed,
   shouldSkipAnimation,
   onClosingChange,
+  onTransition,
   setTimeoutFn = setTimeout,
   clearTimeoutFn = clearTimeout,
 }: ExitAnimationControllerOptions): ExitAnimationController {
   let timer: ReturnType<typeof setTimeout> | null = null
   let callbacks: ExitAnimationCallbacks = { onClosed, shouldSkipAnimation }
 
+  const cancel = () => {
+    if (timer === null) return
+    clearTimeoutFn(timer)
+    timer = null
+    onTransition?.('cancel')
+    onClosingChange(false)
+  }
+
   return {
     close(durationMs) {
       if (timer !== null) return
       onClosingChange(true)
       const delay = callbacks.shouldSkipAnimation() ? 0 : durationMs
+      onTransition?.('close', delay)
       timer = setTimeoutFn(() => {
         timer = null
+        onTransition?.('closed')
         callbacks.onClosed()
       }, delay)
     },
-    cancel() {
-      if (timer === null) return
-      clearTimeoutFn(timer)
-      timer = null
-      onClosingChange(false)
+    cancel,
+    requestOpen() {
+      onTransition?.('open-request')
+      cancel()
     },
     dispose() {
+      // Sempre registrado: desmontar sem `close` antes é o "fechou sozinho".
+      // (Só no dev, o StrictMode soma um `dispose` e um `open-request` à montagem.)
+      onTransition?.('dispose')
       if (timer === null) return
       clearTimeoutFn(timer)
       timer = null

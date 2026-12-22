@@ -829,6 +829,15 @@ Dicas que valem para qualquer verificação com `felixo devtools`:
   `felixo devtools main`. Por exemplo, o aviso de falha da instalação das CLIs, que
   só aparece no app instalado:
   `mainWindow.webContents.send('clis:setup-status', { state: 'error', … })`.
+- **Painel que fecha sozinho ou não abre.** Grave
+  `localStorage['felixo:superficies'] = '1'` (nas Ferramentas de desenvolvedor do
+  menu **Exibir**, ou pelo `eval`) e abra de novo o painel ou a gaveta: a chave é
+  lida quando a superfície monta. O **QA Logger** passa a mostrar, no escopo
+  `canvas-surface`, `open-request`, `close` (com a duração da saída), `cancel`,
+  `closed` e `dispose`, só com a chave da superfície (`git`, `terminal-drawer`).
+  Um `dispose` sem `closed` antes é uma superfície desmontada sem passar pelo
+  próprio fechamento. No dev, o StrictMode soma um `dispose` a cada montagem.
+  `localStorage.removeItem('felixo:superficies')` desliga.
 - **Diálogos.** `window.confirm` trava o renderer. Troque-o por uma função no `eval`
   antes de clicar num botão que confirma. O seletor nativo de pastas no Linux pode
   ser dirigido num Xvfb próprio, sem DBus (`DBUS_SESSION_BUS_ADDRESS=disabled:`,

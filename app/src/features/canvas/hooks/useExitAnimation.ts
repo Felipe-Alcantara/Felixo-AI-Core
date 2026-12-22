@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createExitAnimationController } from './exit-animation-controller'
+import { createExitAnimationController, type SurfaceTransition } from './exit-animation-controller'
 
 /**
  * O app corta a animação (CSS `animation: none`) de duas formas independentes:
@@ -28,6 +28,30 @@ function prefersNoAnimation(): boolean {
 }
 
 /**
+ * Registro das transições de uma superfície no QA Logger, ligado só por
+ * `localStorage['felixo:superficies'] = '1'` (lido uma vez, ao montar a superfície).
+ * Desligado devolve `undefined`. Só a chave da superfície vai para o log, nunca o conteúdo.
+ */
+function surfaceTransitionLog(superficie: string | undefined) {
+  if (!superficie) return undefined
+  try {
+    if (globalThis.localStorage?.getItem('felixo:superficies') !== '1') return undefined
+  } catch {
+    return undefined
+  }
+  return (evento: SurfaceTransition, duracaoMs?: number) => {
+    void Promise.resolve(
+      window.felixo?.qaLogger?.log({
+        level: 'debug',
+        scope: 'canvas-surface',
+        message: `surface:${evento}`,
+        details: { superficie, duracaoMs },
+      }),
+    ).catch(() => {})
+  }
+}
+
+/**
  * Drives an open/close animation for a conditionally-rendered overlay. The
  * caller keeps the element mounted while `rendered` is true; calling `close()`
  * flips `closing` on (so an exit animation can play) and then, after
@@ -44,22 +68,30 @@ function prefersNoAnimation(): boolean {
  * atualizados a cada render via `controller.update(...)`, para nunca ficarem
  * presos na closure da primeira renderização.
  *
+ * @param superficie Chave da superfície no diagnóstico (`surfaceTransitionLog`); sem ela nada é registrado.
  * @param shouldSkipAnimation Injetável nos testes; o padrão lê a preferência de verdade.
  */
 export function useExitAnimation(
   durationMs: number,
   onClosed: () => void,
+  superficie?: string,
   shouldSkipAnimation: () => boolean = prefersNoAnimation,
 ) {
   const [closing, setClosing] = useState(false)
   const [controller] = useState(() =>
-    createExitAnimationController({ onClosed, shouldSkipAnimation, onClosingChange: setClosing }),
+    createExitAnimationController({
+      onClosed,
+      shouldSkipAnimation,
+      onClosingChange: setClosing,
+      onTransition: surfaceTransitionLog(superficie),
+    }),
   )
 
   controller.update({ onClosed, shouldSkipAnimation })
 
   const close = useCallback(() => controller.close(durationMs), [controller, durationMs])
-  const cancelClose = useCallback(() => controller.cancel(), [controller])
+  // Chamar a cada pedido de abrir a superfície.
+  const cancelClose = useCallback(() => controller.requestOpen(), [controller])
 
   useEffect(() => () => controller.dispose(), [controller])
 

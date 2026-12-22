@@ -440,7 +440,7 @@ export function TerminalDrawer({
   const latestResizeClientXRef = useRef<number | null>(null)
   const resizeFrameRef = useRef<number | null>(null)
   const [resizing, setResizing] = useState(false)
-  const { closing, close, cancelClose } = useExitAnimation(DRAWER_EXIT_MS, onClose)
+  const { closing, close, cancelClose } = useExitAnimation(DRAWER_EXIT_MS, onClose, 'terminal-drawer')
   useEffect(() => {
     cancelClose()
   }, [openRequest, cancelClose])
