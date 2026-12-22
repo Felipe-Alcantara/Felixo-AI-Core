@@ -5,7 +5,9 @@
  * Coleta semanal das métricas da divulgação. A API de tráfego do GitHub só guarda
  * 14 dias, então cada coleta vira um arquivo com data em docs/divulgacao/metricas/.
  * Uso: node scripts/coletar-metricas-divulgacao.cjs [--repo dono/nome] [--saida pasta]
- * Precisa do `gh` autenticado com permissão de escrita no repositório (tráfego).
+ * Precisa do `gh` autenticado; o tráfego pede escrita no repositório (ou, em token
+ * fine-grained, "Administration: read"). Sem isso o resto é salvo e a saída é 1.
+ * Roda toda semana pelo workflow metricas-divulgacao.yml.
  */
 
 const { execFileSync } = require('node:child_process')
@@ -53,11 +55,25 @@ function baixados(releases) {
   return { porTipo, maioresArquivos: Object.fromEntries(maiores), releases: releases.length }
 }
 
-function main() {
+// O tráfego pede mais permissão que o resto: a recusa não pode custar a foto semanal dos downloads.
+function coletarTrafego(gh) {
+  try {
+    return {
+      visitas: gh(`repos/${repo}/traffic/views`),
+      clones: gh(`repos/${repo}/traffic/clones`),
+      origens: gh(`repos/${repo}/traffic/popular/referrers`),
+      caminhos: gh(`repos/${repo}/traffic/popular/paths`),
+    }
+  } catch {
+    return null
+  }
+}
+
+function montarColeta(gh, ghLista) {
   const dados = gh(`repos/${repo}`)
   const issues = ghLista(`repos/${repo}/issues?state=all&per_page=100`)
   const deFora = issues.filter((item) => item.user?.type !== 'Bot' && !['OWNER', 'MEMBER', 'COLLABORATOR'].includes(item.author_association))
-  const coleta = {
+  return {
     coletadoEm: new Date().toISOString(),
     repositorio: repo,
     interesse: { estrelas: dados.stargazers_count, forks: dados.forks_count, observadores: dados.subscribers_count },
@@ -66,20 +82,30 @@ function main() {
       issuesEPrsDeFora: deFora.length,
       prsDeFora: deFora.filter((item) => item.pull_request).length,
     },
-    trafego14Dias: {
-      visitas: gh(`repos/${repo}/traffic/views`),
-      clones: gh(`repos/${repo}/traffic/clones`),
-      origens: gh(`repos/${repo}/traffic/popular/referrers`),
-      caminhos: gh(`repos/${repo}/traffic/popular/paths`),
-    },
+    trafego14Dias: coletarTrafego(gh),
     downloads: baixados(ghLista(`repos/${repo}/releases?per_page=100`)),
   }
-  fs.mkdirSync(pastaSaida, { recursive: true })
-  const arquivo = path.join(pastaSaida, `${coleta.coletadoEm.slice(0, 10)}.json`)
+}
+
+/** Grava a coleta do dia; uma sem tráfego não passa por cima de um arquivo que já existe. */
+function gravar(coleta, pasta) {
+  fs.mkdirSync(pasta, { recursive: true })
+  const arquivo = path.join(pasta, `${coleta.coletadoEm.slice(0, 10)}.json`)
+  if (!coleta.trafego14Dias && fs.existsSync(arquivo)) return null
   fs.writeFileSync(arquivo, `${JSON.stringify(coleta, null, 2)}\n`)
-  console.log(`Coleta salva em ${arquivo}`)
+  return arquivo
+}
+
+function main() {
+  const coleta = montarColeta(gh, ghLista)
+  const arquivo = gravar(coleta, pastaSaida)
+  if (arquivo) console.log(`Coleta salva em ${arquivo}`)
+  if (!coleta.trafego14Dias) {
+    console.error('Tráfego não coletado (ver o erro do gh acima): a série perde os dias que passarem de 14.')
+    process.exitCode = 1
+  }
 }
 
 if (require.main === module) main()
 
-module.exports = { tipoDoArquivo, baixados }
+module.exports = { tipoDoArquivo, baixados, montarColeta, gravar }
