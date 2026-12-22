@@ -254,8 +254,10 @@ test('sessões ativas continuam no mesmo ritmo e saem depois do último pedaço'
 })
 
 // PTY falso: entrega a saída no ritmo pedido e sai antes do último pedaço,
-// como o ConPTY sob carga faz no Windows.
-function fakeSpawnPty(schedule) {
+// como o ConPTY sob carga faz no Windows. Sem `pid`, o amostrador de memória não
+// roda: no Windows ele abre um PowerShell (segundos numa máquina ocupada) antes e
+// depois da espera, e esse tempo entraria no relógio do teste.
+function fakeSpawnPty(schedule, pid) {
   return () => {
     const dataListeners = []
     const exitListeners = []
@@ -266,7 +268,7 @@ function fakeSpawnPty(schedule) {
       }, step.at)
     }
     return {
-      pid: 2 ** 22 + 12345,
+      pid,
       onData: (listener) => dataListeners.push(listener),
       onExit: (listener) => exitListeners.push(listener),
       kill() {},
@@ -298,10 +300,12 @@ test('o dreno do PTY nativo espera enquanto a saída ainda chega depois que o fi
   const spawnPty = fakeSpawnPty([
     { at: 10, data: 'a\nb\n' },
     { at: 40, exit: true },
-    { at: 450, data: 'c\n' },
-    { at: 900, data: 'd\n' },
+    { at: 1_200, data: 'c\n' },
+    { at: 2_400, data: 'd\n' },
   ])
-  const result = await benchmark.benchmarkNativePtys({ spawnPty, count: 1, ...NATIVE_OPTIONS })
+  // Cada pausa (1,2 s) fica bem abaixo da janela, para a máquina ocupada não
+  // fechar a espera; contada da saída do filho, a janela ainda perderia o 'd'.
+  const result = await benchmark.benchmarkNativePtys({ spawnPty, count: 1, ...NATIVE_OPTIONS, nativeDrainMs: 2_000 })
   assert.deepEqual(result.linesBySession, [4])
   assert.equal(result.timedOut, false)
   assert.equal(result.forensics, undefined, 'uma fase completa não carrega investigação')
@@ -358,7 +362,7 @@ test('sessão que para antes do fim: o resultado fica no veredito e a investiga�
 
 test('só as sessões curtas entram na investigação', async () => {
   const completa = fakeSpawnPty([{ at: 10, data: 'a\nb\nc\nd\n' }])
-  const curta = fakeSpawnPty([{ at: 10, data: 'a\n' }, { at: 40, exit: true }])
+  const curta = fakeSpawnPty([{ at: 10, data: 'a\n' }, { at: 40, exit: true }], 2 ** 22 + 12345)
   let abertas = 0
   const spawnPty = (...args) => (abertas++ === 0 ? completa(...args) : curta(...args))
   const result = await benchmark.benchmarkNativePtys({ spawnPty, count: 2, ...NATIVE_OPTIONS, nativeDrainMs: 100 })
