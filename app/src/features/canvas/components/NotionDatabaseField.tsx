@@ -91,7 +91,8 @@ export function NotionDatabaseField({ id, label, value, onChange }: Props) {
       <FelixoSelect
         id={id}
         value={chosenConnection}
-        onChange={(next) => onChange(encodeNotionChoice(next, ''), null)}
+        // Escolher de novo o mesmo não muda o efeito abaixo: avisar aqui apagaria a escolha para sempre.
+        onChange={(next) => next !== chosenConnection && onChange(encodeNotionChoice(next, ''), null)}
         options={(connections ?? []).map((connection) => ({ value: connection.id, label: connection.label }))}
         menuLabel={`${label}: conexão`}
         aria-label={`${label}: conexão`}
@@ -99,7 +100,7 @@ export function NotionDatabaseField({ id, label, value, onChange }: Props) {
       />
       <FelixoSelect
         value={chosenDatabase}
-        onChange={(next) => onChange(encodeNotionChoice(chosenConnection, next), null)}
+        onChange={(next) => next !== chosenDatabase && onChange(encodeNotionChoice(chosenConnection, next), null)}
         options={(databases ?? []).map((database) => ({ value: database.id, label: database.name }))}
         menuLabel={`${label}: database`}
         aria-label={`${label}: database`}
