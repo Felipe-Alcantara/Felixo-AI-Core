@@ -6,7 +6,7 @@ const { toErrorResult } = require('../ipc-result.cjs')
  * Cadastro e catálogo de MCPs para a interface. O valor de um segredo só entra (em `save`):
  * nenhuma resposta o devolve, só os nomes dos que já estão guardados.
  */
-function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, obsMcp = null, saude = null, codexStatus = null }) {
+function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, obsMcp = null, saude = null, codexStatus = null, pickFolder = async () => null }) {
   const responder = (canal, falha, acao) =>
     ipcMain.handle(canal, async (event, params) => {
       try {
@@ -67,14 +67,26 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
     const segredos = githubMcp ? await githubMcp.completarSegredos(params?.id, params?.secrets) : params?.secrets
     return obsMcp ? obsMcp.completar(params?.id, segredos, params?.usarSenhaDoObs === true) : { segredos }
   }
+  responder('mcp-catalog:pick-folder', 'Não foi possível escolher a pasta.', async (id) => ({
+    pasta: await catalog.escolherPasta(id, pickFolder),
+  }))
   responder('mcp-catalog:test', 'Não foi possível testar o MCP.', async (params) => {
     const acesso = await comAcesso(params)
-    const health = await catalog.testar(params?.id, acesso.segredos, acesso.ambiente)
+    const health = await catalog.testar(params?.id, {
+      segredos: acesso.segredos,
+      ambiente: acesso.ambiente,
+      somenteLeitura: params?.somenteLeitura === true,
+    })
     return { health: obsMcp ? await obsMcp.explicar(params?.id, health, acesso) : health }
   })
   responder('mcp-catalog:finish', 'Não foi possível concluir a instalação.', async (params) => {
     const { segredos, ambiente } = await comAcesso(params)
-    const server = await catalog.concluir(params?.id, { segredos, ambiente, emTodoAgente: params?.emTodoAgente === true })
+    const server = await catalog.concluir(params?.id, {
+      segredos,
+      ambiente,
+      emTodoAgente: params?.emTodoAgente === true,
+      somenteLeitura: params?.somenteLeitura === true,
+    })
     await githubMcp?.sincronizar(params?.id)
     return { server }
   })

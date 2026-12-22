@@ -134,24 +134,41 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
   }
 
   /**
+   * A pasta que os agentes vão poder usar. Ela vem do seletor do sistema, aberto
+   * por `abrirSeletor(pergunta)`: a tela nunca informa um caminho.
+   */
+  async function escolherPasta(id, abrirSeletor) {
+    const item = prepared.get(id)
+    const regra = item?.entrada.felixo.pasta
+    if (!regra) throw new Error('Prepare a instalação antes de escolher a pasta.')
+    const escolhida = await abrirSeletor(regra.pergunta)
+    if (!escolhida) return item.liberada ?? null
+    const recusa = motivoDeRecusa(escolhida)
+    if (recusa) throw new Error(recusa)
+    item.liberada = escolhida
+    return escolhida
+  }
+
+  /**
    * Saúde do que foi preparado, com os segredos que a pessoa acabou de digitar.
    * `ambiente` é o que o processo principal descobriu neste computador (a porta do OBS).
    */
-  async function testar(id, segredos = {}, ambiente = {}) {
+  async function testar(id, { segredos = {}, ambiente = {}, somenteLeitura = false } = {}) {
     const item = prepared.get(id)
     if (!item) throw new Error('Prepare a instalação antes de testar.')
     const secretValues = onlyKnownSecrets(item.definicao, segredos)
     const controller = new AbortController()
     running.set(id, controller)
     try {
-      return await health({ ...item.definicao, env: { ...item.definicao.env, ...ambiente }, secretValues }, item.entrada.felixo.saude, controller.signal)
+      const definicao = comPasta(item, somenteLeitura)
+      return await health({ ...definicao, env: { ...definicao.env, ...ambiente }, secretValues }, item.entrada.felixo.saude, controller.signal)
     } finally {
       running.delete(id)
     }
   }
 
   /** Guarda no registro e no cofre. Só aqui o MCP passa a existir para os agentes. */
-  async function concluir(id, { segredos = {}, ambiente = {}, emTodoAgente = false } = {}) {
+  async function concluir(id, { segredos = {}, ambiente = {}, emTodoAgente = false, somenteLeitura = false } = {}) {
     const item = prepared.get(id)
     if (!item) throw new Error('Prepare a instalação antes de concluir.')
     const secretValues = onlyKnownSecrets(item.definicao, segredos)
@@ -160,7 +177,8 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
       (segredo) => segredo.obrigatorio && item.definicao.segredos.includes(segredo.nome) && !secretValues[segredo.nome] && !guardados.includes(segredo.nome),
     )
     if (faltando.length) throw new Error(`Preencha: ${faltando.map((segredo) => segredo.rotulo).join(', ')}.`)
-    const server = await registry.save({ ...item.definicao, env: { ...item.definicao.env, ...ambiente }, emTodoAgente }, secretValues)
+    const definicao = comPasta(item, somenteLeitura)
+    const server = await registry.save({ ...definicao, env: { ...definicao.env, ...ambiente }, emTodoAgente }, secretValues)
     prepared.delete(id)
     // A pasta da versão anterior sai na limpeza da próxima abertura: um agente ainda pode usá-la.
     return server
@@ -253,7 +271,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     for (const controller of running.values()) controller.abort()
   }
 
-  return { list, preparar, testar, concluir, descartar, desinstalar, limpar, encerrar, buscar, rascunho, novidades }
+  return { list, preparar, escolherPasta, testar, concluir, descartar, desinstalar, limpar, encerrar, buscar, rascunho, novidades }
 }
 
 /** Da entrada do catálogo para a definição do registro. */
@@ -287,6 +305,27 @@ function toServer(entrada, plano, launch) {
   const url = remoto?.url ?? pacote?.transport?.url
   if (!url || /\{[^}]*\}/.test(url)) throw new Error('Esta entrada usa um endereço com variáveis, que o app ainda não preenche.')
   return { ...base, url, cabecalhos: fixos }
+}
+
+/** Entrada que pede pasta não liga sem ela: sem o argumento, o programa abre qualquer arquivo do disco. */
+function comPasta({ definicao, entrada, liberada }, somenteLeitura) {
+  const regra = entrada.felixo.pasta
+  if (!regra) return definicao
+  if (!liberada) throw new Error('Escolha a pasta que os agentes podem usar.')
+  const trava = somenteLeitura && regra.somenteLeitura ? [regra.somenteLeitura] : []
+  return { ...definicao, args: [...definicao.args, regra.argumento, liberada, ...trava] }
+}
+
+function motivoDeRecusa(pasta) {
+  if (!path.isAbsolute(pasta)) return 'Escolha uma pasta deste computador.'
+  if (/^[\\/]{2}/.test(pasta)) return 'Pasta de rede não é aceita. Escolha uma pasta deste computador.'
+  if (path.parse(pasta).root === path.resolve(pasta)) return 'Escolha uma pasta específica, não o disco inteiro.'
+  try {
+    if (fs.statSync(pasta).isDirectory()) return null
+  } catch {
+    // Apagada ou sem acesso entre a escolha e agora: mesma resposta.
+  }
+  return 'Essa pasta não pode ser aberta. Escolha outra.'
 }
 
 function onlyKnownSecrets(definicao, segredos) {

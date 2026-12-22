@@ -2253,9 +2253,21 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'volta à tela de confiança com role="alert"; a pasta preparada é apagada.',
       },
       {
+        locator: 'onClick={() => void pickFolder()}',
+        kind: 'button',
+        effect: 'Só em entrada que pede pasta (Excel): mcp-catalog:pick-folder abre o seletor do sistema no processo principal, que guarda o caminho; "Testar" fica desligado sem pasta.',
+        failure: 'role="alert" para pasta de rede, disco inteiro ou pasta que não abre; fechar o seletor mantém a escolha anterior.',
+      },
+      {
+        locator: 'setReadOnly(event.target.checked)',
+        kind: 'toggle',
+        effect: '"Só analisar": acrescenta a trava de só leitura aos argumentos do MCP e pede um teste novo antes de concluir.',
+        failure: 'sem falha própria',
+      },
+      {
         locator: 'onClick={() => void test()}',
         kind: 'button',
-        effect: 'mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados.',
+        effect: 'mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados e a pasta escolhida.',
         failure: 'mostra o motivo; permite corrigir e testar de novo.',
       },
       {
@@ -2272,7 +2284,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       },
     ],
     persistence: ['processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre'],
-    ipc: ['mcp-catalog:list', 'mcp-catalog:prepare', 'mcp-catalog:test', 'mcp-catalog:finish', 'mcp-catalog:discard', 'mcp-catalog:uninstall', 'mcp-catalog:log', 'mcp-catalog:updates'],
+    ipc: ['mcp-catalog:list', 'mcp-catalog:prepare', 'mcp-catalog:pick-folder', 'mcp-catalog:test', 'mcp-catalog:finish', 'mcp-catalog:discard', 'mcp-catalog:uninstall', 'mcp-catalog:log', 'mcp-catalog:updates'],
     dependsOn: ['useMcpCatalog', 'mcp-catalog', 'McpRegistrySearch', 'MeusDominios'],
     tests: [
       { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
