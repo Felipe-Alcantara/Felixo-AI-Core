@@ -5,6 +5,7 @@
  * O formato do atalho é o do ditado (`Mod+Shift+M`), gerado por `shortcutFromEvent`.
  */
 import type { ArrangeMode } from './canvas-matrix-layout'
+import { CANVAS_SHORTCUTS } from './canvas-shortcuts'
 import { readShortcut, shortcutFromEvent } from './dictation'
 
 export type SidebarShortcutAction = 'arrange-single' | 'arrange-by-repository' | 'arrange-by-repository-row' | 'toggle-mode' | 'fit-view' | 'open-prompts'
@@ -99,29 +100,14 @@ const SYSTEM_SHORTCUTS: Record<'win32' | 'darwin' | 'linux', Record<string, stri
   },
 }
 
-/** Atalhos fixos do próprio app (os configuráveis entram por `extraApp`). */
-export const APP_SHORTCUTS: Record<string, string> = {
-  'Mod+K': 'Busca no canvas',
-  'Mod+Shift+O': 'Abrir em janela',
-  'Mod+W': 'Voltar ao canvas (janela destacada)',
-  'Mod+Alt+M': 'Mover a seleção para a próxima tela',
-  'Alt+N': 'Próximo agente que precisa de você',
-  'Alt+Q': 'Mostrar o número dos agentes',
-  'Alt+Shift+Z': 'Ampliar o painel da gaveta',
-  'Alt+Shift+ArrowLeft': 'Foco entre painéis da gaveta',
-  'Alt+Shift+ArrowRight': 'Foco entre painéis da gaveta',
-  'Alt+Shift+ArrowUp': 'Foco entre painéis da gaveta',
-  'Alt+Shift+ArrowDown': 'Foco entre painéis da gaveta',
-  'Alt+ArrowUp': 'Reordenar o dock',
-  'Alt+ArrowDown': 'Reordenar o dock',
-  'Mod+C': 'Copiar',
-  'Mod+V': 'Colar',
-  'Mod+X': 'Recortar',
-  'Mod+Z': 'Desfazer',
-  'Mod+Y': 'Refazer',
-  'Mod+A': 'Selecionar tudo',
-  ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`Alt+${i + 1}`, `Abrir o agente #${i + 1}`])),
-}
+/** Atalhos fixos do app por combinação (os configuráveis entram por `extraApp`). Tecla sem Mod/Alt fica de fora: a pessoa não consegue escolhê-la. */
+const APP_SHORTCUTS: Record<string, string> = Object.fromEntries(
+  CANVAS_SHORTCUTS.flatMap((entry) =>
+    (entry.combos ?? entry.keys.split(' / '))
+      .filter((combo) => /^(Mod|Alt)\+/.test(combo))
+      .map((combo) => [combo, entry.name ?? entry.description] as const),
+  ),
+)
 
 export type ShortcutConflict = { kind: 'sistema' | 'app'; message: string }
 

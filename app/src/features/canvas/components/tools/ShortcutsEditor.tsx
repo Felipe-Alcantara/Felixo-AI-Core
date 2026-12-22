@@ -6,8 +6,8 @@ import { useQuickQuestionSettings } from '../../hooks/useQuickQuestionSettings'
 import { useSidebarShortcuts } from '../../hooks/useSidebarShortcuts'
 import { DEFAULT_DICTATION_SHORTCUT, formatShortcut, shortcutFromEvent } from '../../services/dictation'
 import { DEFAULT_QUICK_QUESTION_SHORTCUT } from '../../services/quick-question'
+import { CANVAS_SHORTCUTS, shortcutLabel } from '../../services/canvas-shortcuts'
 import {
-  APP_SHORTCUTS,
   SIDEBAR_SHORTCUT_ACTIONS,
   shortcutConflicts,
   type SidebarShortcutAction,
@@ -154,12 +154,14 @@ export function FixedShortcutsList() {
         Estes são do próprio app e não mudam.
       </SettingsHeader>
       <dl className="mt-3 grid gap-1.5 text-xs md:grid-cols-2">
-        {Object.entries(APP_SHORTCUTS).map(([shortcut, action]) => (
-          <div key={shortcut} className="felixo-settings-item flex flex-row-reverse items-center justify-between gap-3 py-2">
-            <dt className="shrink-0">
-              <ShortcutKeys shortcut={formatShortcut(shortcut, platform)} />
+        {CANVAS_SHORTCUTS.map((entry) => (
+          <div key={entry.id} className="felixo-settings-item flex flex-row-reverse items-center justify-between gap-3 py-2">
+            <dt className="flex shrink-0 flex-col items-end gap-1">
+              {shortcutLabel(entry, platform).split(' / ').map((keys) => (
+                <ShortcutKeys key={keys} shortcut={keys} />
+              ))}
             </dt>
-            <dd className="min-w-0 text-zinc-200">{action}</dd>
+            <dd className="min-w-0 text-zinc-200">{entry.name ?? entry.description}</dd>
           </div>
         ))}
       </dl>

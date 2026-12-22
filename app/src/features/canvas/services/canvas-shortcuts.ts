@@ -2,8 +2,8 @@ import type { CanvasNotification } from '../terminal/canvas-notifications'
 import { NOTIFICATION_CATEGORY_PRIORITY, notificationCategory } from '../terminal/notification-category'
 
 /**
- * Atalhos de teclado do canvas para pular entre agentes, e a lista que a folha
- * de atalhos mostra. Lógica pura: o hook `useTerminalShortcuts` liga isto ao DOM.
+ * Atalhos de teclado do canvas para pular entre agentes, e a lista dos atalhos do
+ * app. Lógica pura: o hook `useTerminalShortcuts` liga isto ao DOM.
  *
  * Tabela de conflitos (conferida contra a documentação do modo interativo do
  * Claude Code e o readline): `Alt+1..9` não existe no Claude Code (o agent view
@@ -100,30 +100,62 @@ export function agentNumberHint(number: number, platform: ShortcutPlatform): str
     : `${formatShortcutKeys('Alt+Q', platform)} e depois ${number} abre este agente`
 }
 
-// ── Lista da folha de atalhos ──────────────────────────────────────────────
+// ── Atalhos do app ─────────────────────────────────────────────────────────
 
 export type ShortcutEntry = {
   id: string
-  /** Texto com `Mod`, `Alt` e `Shift`; `formatShortcutKeys` traduz para o SO. */
+  /** Texto com `Mod`, `Alt` e `Shift`; ` / ` separa alternativas; `formatShortcutKeys` traduz para o SO. */
   keys: string
+  /** Só quando o macOS usa outra tecla. */
+  macKeys?: string
   description: string
   context: string
+  /** Nome curto (lista das Configurações e aviso de conflito); sem ele vale a descrição. */
+  name?: string
+  /** Combinações reais, quando `keys` é só um resumo (`setas`, `1…9`). */
+  combos?: readonly string[]
 }
 
+/**
+ * Lista única dos atalhos fixos do app: a folha do `?`, os "Atalhos fixos" das
+ * Configurações e a checagem de conflito leem daqui. Atalho novo entra só aqui
+ * (a tecla em si é tratada por quem a escuta).
+ */
 export const CANVAS_SHORTCUTS: readonly ShortcutEntry[] = [
-  { id: 'jump', keys: 'Alt+1…9', description: 'Abrir o agente #N (o número aparece no cartão e no dock)', context: 'Em qualquer lugar, inclusive dentro de outro terminal' },
-  { id: 'next-pending', keys: 'Alt+N', description: 'Ir ao próximo agente que precisa de você (falhou, depois espera resposta, depois terminou)', context: 'Em qualquer lugar' },
-  { id: 'show-numbers', keys: 'Alt+Q', description: 'Mostrar o número de cada agente por 2 segundos; digite o número para abrir', context: 'Em qualquer lugar' },
+  { id: 'jump', keys: 'Alt+1…9', combos: Array.from({ length: 9 }, (_, i) => `Alt+${i + 1}`), name: 'Abrir o agente #N', description: 'Abrir o agente #N (o número aparece no cartão e no dock)', context: 'Em qualquer lugar, inclusive dentro de outro terminal' },
+  { id: 'next-pending', keys: 'Alt+N', name: 'Próximo agente que precisa de você', description: 'Ir ao próximo agente que precisa de você (falhou, depois espera resposta, depois terminou)', context: 'Em qualquer lugar' },
+  { id: 'show-numbers', keys: 'Alt+Q', name: 'Mostrar o número dos agentes', description: 'Mostrar o número de cada agente por 2 segundos; digite o número para abrir', context: 'Em qualquer lugar' },
   { id: 'help', keys: '?', description: 'Abrir esta lista de atalhos', context: 'Fora de campos de texto e do terminal' },
   { id: 'dock-step', keys: 'Shift+↑ / Shift+↓', description: 'Agente anterior ou próximo do dock, já abrindo a gaveta', context: 'Em qualquer lugar' },
-  { id: 'drawer-focus', keys: 'Alt+Shift+setas', description: 'Mover o foco entre painéis da gaveta dividida', context: 'Gaveta aberta' },
-  { id: 'drawer-zoom', keys: 'Alt+Shift+Z', description: 'Ampliar ou restaurar o painel da gaveta', context: 'Gaveta aberta' },
+  { id: 'drawer-focus', keys: 'Alt+Shift+setas', combos: ['Alt+Shift+ArrowLeft', 'Alt+Shift+ArrowRight', 'Alt+Shift+ArrowUp', 'Alt+Shift+ArrowDown'], name: 'Foco entre painéis da gaveta', description: 'Mover o foco entre painéis da gaveta dividida', context: 'Gaveta aberta' },
+  { id: 'drawer-zoom', keys: 'Alt+Shift+Z', name: 'Ampliar o painel da gaveta', description: 'Ampliar ou restaurar o painel da gaveta', context: 'Gaveta aberta' },
   { id: 'dock-open', keys: 'Shift+Enter', description: 'Abrir o item ativo do dock', context: 'Dock de terminais' },
-  { id: 'dock-reorder', keys: 'Alt+↑ / Alt+↓', description: 'Reordenar a linha ativa do dock', context: 'Dock de terminais' },
-  { id: 'search', keys: 'Mod+K', description: 'Buscar blocos no canvas', context: 'Em qualquer lugar' },
+  { id: 'dock-reorder', keys: 'Alt+↑ / Alt+↓', combos: ['Alt+ArrowUp', 'Alt+ArrowDown'], name: 'Reordenar o dock', description: 'Reordenar a linha ativa do dock ou a conta na fila de contas', context: 'Dock de terminais e fila de contas' },
+  { id: 'search', keys: 'Mod+K', name: 'Busca no canvas', description: 'Buscar blocos no canvas', context: 'Em qualquer lugar' },
   { id: 'drawer-close', keys: 'Esc', description: 'Fechar a gaveta', context: 'Fora do terminal' },
   { id: 'mode', keys: 'Q', description: 'Alternar selecionar e mover', context: 'Canvas em foco' },
+  { id: 'delete', keys: 'Delete / Backspace', description: 'Remover o que está selecionado no canvas', context: 'Canvas em foco' },
+  { id: 'move-screen', keys: 'Mod+Alt+M', description: 'Mover a seleção para a próxima tela', context: 'Com outra tela aberta' },
+  { id: 'detach', keys: 'Mod+Shift+O', name: 'Abrir em janela', description: 'Abrir em janela o que está em foco (terminal, nota, arquivo ou Página Web)', context: 'Bloco ou painel em foco' },
+  { id: 'window-back', keys: 'Mod+W', combos: ['Mod+W', 'Mod+Shift+W'], name: 'Voltar ao canvas (janela destacada)', description: 'Voltar da janela destacada ao canvas', context: 'Janela destacada; no terminal, use Ctrl+Shift+W ou ⌘+W' },
+  { id: 'generate-image', keys: 'Mod+Enter', description: 'Gerar a imagem', context: 'Janela "Gerar imagem"' },
+  { id: 'newline', keys: 'Shift+Enter', description: 'Quebrar a linha sem enviar', context: 'No terminal e nas caixas de mensagem' },
+  { id: 'select-all', keys: 'Mod+A', name: 'Selecionar tudo', description: 'Selecionar tudo (no terminal, o que você digitou)', context: 'Campos de texto e terminal' },
+  { id: 'copy', keys: 'Mod+C', name: 'Copiar', description: 'Copiar (no terminal, a seleção; sem ela, Ctrl+C interrompe)', context: 'Campos de texto e terminal' },
+  { id: 'paste', keys: 'Mod+V', name: 'Colar', description: 'Colar texto ou imagem', context: 'Campos de texto e terminal' },
+  { id: 'cut', keys: 'Mod+X', description: 'Recortar', context: 'Campos de texto' },
+  { id: 'undo', keys: 'Mod+Z', description: 'Desfazer', context: 'Campos de texto' },
+  { id: 'redo', keys: 'Mod+Y', macKeys: 'Mod+Shift+Z', description: 'Refazer', context: 'Campos de texto' },
+  { id: 'zoom', keys: 'Mod+= / Mod+- / Mod+0', name: 'Zoom da interface', description: 'Aumentar, diminuir ou restaurar o zoom da interface', context: 'Em qualquer lugar' },
+  { id: 'reload', keys: 'Mod+R / Mod+Shift+R', name: 'Recarregar a janela', description: 'Recarregar a janela (com Shift, ignorando o cache)', context: 'Fora do terminal' },
+  { id: 'fullscreen', keys: 'F11', macKeys: '⌃+Mod+F', description: 'Tela cheia', context: 'Fora do terminal' },
+  { id: 'devtools', keys: 'Mod+Shift+I', macKeys: 'Mod+Alt+I', description: 'Ferramentas de desenvolvedor', context: 'Fora do terminal' },
 ]
+
+/** As teclas de um atalho como aparecem neste SO. */
+export function shortcutLabel(entry: ShortcutEntry, platform: ShortcutPlatform): string {
+  return formatShortcutKeys((platform === 'darwin' && entry.macKeys) || entry.keys, platform)
+}
 
 const KEY_LABELS: Record<string, { mac: string; other: string }> = {
   Mod: { mac: '⌘', other: 'Ctrl' },

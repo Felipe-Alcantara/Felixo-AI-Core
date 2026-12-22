@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { X } from 'lucide-react'
+import { useQuickQuestionSettings } from '../hooks/useQuickQuestionSettings'
+import { useSidebarShortcuts } from '../hooks/useSidebarShortcuts'
 import { getFocusableElements, tabTrapTarget } from '../services/keyboard-focus'
-import { CANVAS_SHORTCUTS, formatShortcutKeys } from '../services/canvas-shortcuts'
-import { formatShortcut } from '../services/dictation'
+import { CANVAS_SHORTCUTS, formatShortcutKeys, shortcutLabel } from '../services/canvas-shortcuts'
+import { SIDEBAR_SHORTCUT_ACTIONS } from '../services/sidebar-shortcuts'
 
 type Badge = { id: string; number: number; left: number; top: number }
 
@@ -34,15 +36,30 @@ export function TerminalShortcutsLayer({
         {message && <p className="rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 shadow-lg ring-1 ring-white/10">{message}</p>}
       </div>
       {sheetOpen && (
-        <ShortcutsSheet platform={platform} dictation={formatShortcut(dictationShortcut, platform)} onClose={onCloseSheet} />
+        <ShortcutsSheet platform={platform} dictationShortcut={dictationShortcut} onClose={onCloseSheet} />
       )}
     </>
   )
 }
 
-function ShortcutsSheet({ platform, dictation, onClose }: { platform: string; dictation: string; onClose: () => void }) {
+function ShortcutsSheet({ platform, dictationShortcut, onClose }: { platform: string; dictationShortcut: string; onClose: () => void }) {
   const painelRef = useRef<HTMLDivElement>(null)
   const tituloId = useId()
+  const { shortcuts } = useSidebarShortcuts()
+  const { settings: quickQuestion } = useQuickQuestionSettings()
+  const chosen = 'Em qualquer lugar; a tecla muda em Configurações'
+  const rows = [
+    ...CANVAS_SHORTCUTS.map((entry) => ({ ...entry, keys: shortcutLabel(entry, platform) })),
+    // Os que a pessoa escolhe: ditado e pergunta sempre têm tecla; os do canvas, só depois de definidos.
+    { id: 'dictation', keys: formatShortcutKeys(dictationShortcut, platform), description: 'Ditar por voz', context: chosen },
+    { id: 'quick-question', keys: formatShortcutKeys(quickQuestion.shortcut, platform), description: 'Perguntar (pergunta rápida)', context: chosen },
+    ...SIDEBAR_SHORTCUT_ACTIONS.flatMap(({ id, label }) => {
+      const shortcut = shortcuts[id]
+      return shortcut
+        ? [{ id, keys: formatShortcutKeys(shortcut, platform), description: label, context: 'Definido por você; fora de campos de texto e do terminal' }]
+        : []
+    }),
+  ]
 
   useEffect(() => {
     const dialog = painelRef.current
@@ -107,17 +124,14 @@ function ShortcutsSheet({ platform, dictation, onClose }: { platform: string; di
           </button>
         </div>
         <ul className="divide-y divide-white/5 text-xs">
-          {[
-            ...CANVAS_SHORTCUTS,
-            { id: 'dictation', keys: '', description: 'Ditar por voz (configurável em Configurações)', context: 'Em qualquer lugar' },
-          ].map((entry) => (
+          {rows.map((entry) => (
             <li key={entry.id} className="flex items-start justify-between gap-3 py-2">
               <div>
                 <p className="text-zinc-100">{entry.description}</p>
                 <p className="text-zinc-500">{entry.context}</p>
               </div>
               <kbd className="shrink-0 rounded-sm bg-zinc-900 px-1.5 py-0.5 font-mono text-zinc-200 ring-1 ring-white/10">
-                {entry.id === 'dictation' ? dictation : formatShortcutKeys(entry.keys, platform)}
+                {entry.keys}
               </kbd>
             </li>
           ))}
