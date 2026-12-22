@@ -92,7 +92,15 @@ process.stdin.on('data', (data) => fs.appendFileSync(log, 'stdin ' + JSON.string
   const env = { ...process.env, [key]: [bin, ...entries].join(path.delimiter) }
   delete env.ELECTRON_RUN_AS_NODE
   env.FELIXO_AUTO_INSTALL_CLIS = '0'
+  // Sem Node no PATH quem responde é o atalho `node` do app, que ele só grava se a pasta já existir.
+  fs.mkdirSync(path.join(USER_DATA ?? realUserData(), 'clis', 'runtime-bin'), { recursive: true })
   return env
+}
+
+/** A pasta de dados do app instalado, usada só por `atualizar` (o atualizador não roda em perfil isolado). */
+function realUserData() {
+  const base = WINDOWS ? process.env.APPDATA : path.join(os.homedir(), process.platform === 'darwin' ? 'Library/Application Support' : '.config')
+  return path.join(base, 'felixo-ai-core')
 }
 
 const lines = () => (fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean) : [])
