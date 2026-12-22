@@ -332,7 +332,7 @@ test('records only native loading diagnostics', () => {
 })
 
 function simulateContextReads(script, contextFilesDir) {
-  const readCalls = [...script.matchAll(/felixo context read "(.+)"/g)].map((match) => match[1])
+  const readCalls = [...script.matchAll(/ context read "(.+)"/g)].map((match) => match[1])
   let output = ''
   for (const name of readCalls) {
     const filePath = path.join(contextFilesDir, name)

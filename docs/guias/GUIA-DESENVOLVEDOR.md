@@ -569,10 +569,11 @@ npm run release:smoke -- --release-dir release --keep-temp
 `release/`. No Windows sem toolchain C++, acrescente `-c.npmRebuild=false`, como o
 `release.yml` faz (ver o parágrafo do prebuild do `node-pty` acima); no Linux e no macOS não.
 
-Se houver outro comando chamado `felixo` no `PATH`, o smoke reprova na entrega de
-contexto ("A entrega de catálogo empacotada falhou" ou, com a máquina carregada,
-"O PTY do smoke de contexto não encerrou"): o `PATH` da pessoa passa na frente do
-comando do app. Rode o smoke num terminal com o `PATH` sem esse comando.
+A entrega de contexto é lida pelo caminho exato do comando instalado pelo smoke,
+como na referência que o app entrega ao agente. Pelo nome nu, outro comando chamado
+`felixo` no `PATH` responderia no lugar (o `PATH` da pessoa passa na frente do comando
+do app) e o smoke reprovava por algo que não é do app. O relatório ainda exige que a
+pasta do comando esteja no `PATH` dos terminais (`contextDelivery.commandOnPath`).
 
 **Abrir o pacote à mão: confira `ELECTRON_RUN_AS_NODE`.** Com essa variável no
 terminal, o executável do Electron vira um Node comum: o app empacotado encerra
@@ -610,8 +611,8 @@ gerenciador de versões por esse nome e, sem achar, usa o Node do `PATH` ou o ma
 novo instalado. Em 22/12/2026, no Windows com caminho acentuado, o empacotamento
 completo (`vite build` e `electron-builder --dir -c.npmRebuild=false`, Electron
 45.3.3) passou no Node 22.24.0, 24.22.3 e 25.3.0, com o `npm-runtime` e o
-`node-pty` no pacote, e o release smoke passou nos três (sem outro `felixo` no
-`PATH`, ver acima); com a máquina carregada, o `electron-builder` sozinho levou de
+`node-pty` no pacote, e o release smoke passou nos três (na época, só sem outro
+`felixo` no `PATH`); com a máquina carregada, o `electron-builder` sozinho levou de
 8 a 27 min. O contorno que empacota com o Node embutido do Electron
 (`ELECTRON_RUN_AS_NODE`, `noAsar`) não está validado: o pacote que ele gerou em
 02/10/2026 saiu com código 1.

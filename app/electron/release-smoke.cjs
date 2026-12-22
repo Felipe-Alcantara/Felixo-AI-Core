@@ -18,7 +18,9 @@ const crypto = require('node:crypto')
 const { PtyProcessManager } = require('./services/pty-process-manager.cjs')
 const { getAppPaths } = require('./core/app-paths.cjs')
 const { writeContextFile } = require('./services/context-files-ipc-handlers.cjs')
-const { instalarComandoDoAgente } = require('./services/agent-command-install.cjs')
+const { aspasPosix, instalarComandoDoAgente } = require('./services/agent-command-install.cjs')
+const { describeCliPath } = require('./services/cli-process-manager.cjs')
+const platform = require('./core/platform/index.cjs')
 const { CONTEXT_FILE_PREFIX, CONTEXT_FILE_SUFFIX } = require('./core/context-file-contract.cjs')
 const { runRendererCspSmoke } = require('./release-smoke-renderer.cjs')
 const { resumirCofreNativo } = require('./core/native-loader.cjs')
@@ -315,6 +317,12 @@ async function runContextCatalogSmoke({ app, manager, cwd }) {
     userData: appPaths.userData,
   })
 
+  // O nome nu não serve para cobrar a leitura: o app põe o `felixo` dele depois
+  // do PATH da pessoa, e outro comando de mesmo nome vence. Do app é só a pasta
+  // estar no PATH dos terminais.
+  const commandOnPath = describeCliPath({ ...process.env, FELIXO_USER_DATA_DIR: appPaths.userData })
+    .some((entry) => entry.path === appPaths.bin)
+
   // O PRIMEIRO comando executado num shell recém-aberto (`pwsh`/ConPTY) é
   // instável: linhas em branco somem só nessa primeira execução, mesmo com
   // largura suficiente (`cols`) e sem sequência ANSI de sobra. Medido ao vivo
@@ -328,6 +336,7 @@ async function runContextCatalogSmoke({ app, manager, cwd }) {
   const output = await runContextReadsInPty({
     manager,
     cwd,
+    command: install.caminho,
     names: [warmupName, ...writtenFiles.map((f) => f.name), missingName],
   })
   const normalizedOutput = normalizePtyTextOutput(output)
@@ -340,13 +349,14 @@ async function runContextCatalogSmoke({ app, manager, cwd }) {
 
   const missingArtifactReported =
     normalizedOutput.includes('Artefato de contexto não encontrado') && normalizedOutput.includes(missingName)
-  const ok = perFile.every((file) => file.readExactly) && missingArtifactReported
+  const ok = perFile.every((file) => file.readExactly) && missingArtifactReported && commandOnPath
 
   return {
     ok,
     shimInstalled: install.caminho,
     files: perFile,
     missingArtifactReported,
+    commandOnPath,
     // O conteúdo da fixture não é privado (gerado por este próprio smoke); um
     // recorte cru só entra no relatório quando algo falhou, e vai no objeto de
     // status (não no `Error` lançado) para sobreviver ao truncamento de 2000
@@ -358,17 +368,19 @@ async function runContextCatalogSmoke({ app, manager, cwd }) {
 }
 
 /**
- * Runs `felixo context read "<name>"` once per name, in order, inside a real
+ * Runs `<shim> context read "<name>"` once per name, in order, inside a real
  * PTY — the same shell a canvas terminal would use — and returns everything
- * written to it.
+ * written to it. The shim goes by absolute path, like the reference the app
+ * hands to the agent (`context-file-delivery.ts`).
  *
  * @param {object} options
  * @param {PtyProcessManager} options.manager
  * @param {string} options.cwd
+ * @param {string} options.command - Caminho absoluto do shim instalado.
  * @param {string[]} options.names
  * @returns {Promise<string>}
  */
-function runContextReadsInPty({ manager, cwd, names }) {
+function runContextReadsInPty({ manager, cwd, command, names }) {
   return new Promise((resolve, reject) => {
     const sessionId = `release-smoke-context-${process.pid}`
     let output = ''
@@ -393,8 +405,16 @@ function runContextReadsInPty({ manager, cwd, names }) {
     }, CONTEXT_SMOKE_TIMEOUT_MS)
 
     try {
+      const shell = platform.getDefaultShell(process.env)
+      // No PowerShell, um caminho entre aspas é só texto sem o `&` na frente.
+      const invocation =
+        process.platform !== 'win32'
+          ? aspasPosix(command)
+          : `${/(?:powershell|pwsh)/i.test(shell) ? '& ' : ''}"${command}"`
+
       manager.spawn(sessionId, {
         cwd,
+        defaultShell: shell,
         // Bem além de qualquer linha real da fixture (a mais longa do
         // cabeçalho de buildContextFileContent tem ~150 colunas). Nas 80
         // colunas padrão, o ConPTY do Windows reflui a linha e RESSINTETIZA
@@ -417,7 +437,7 @@ function runContextReadsInPty({ manager, cwd, names }) {
       })
 
       const newline = process.platform === 'win32' ? '\r\n' : '\n'
-      const readCommands = names.map((name) => `felixo context read "${name}"`)
+      const readCommands = names.map((name) => `${invocation} context read "${name}"`)
       const script = [...readCommands, `echo ${CONTEXT_SMOKE_MARKER}`, 'exit'].join(newline) + newline
       const delivered = manager.write(sessionId, script)
 

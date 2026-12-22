@@ -89,11 +89,14 @@ test('prova a entrega de catálogo de ponta a ponta: escreve, instala o shim e l
       const linhas = script.split(/\r?\n/).filter(Boolean)
       let saida = ''
       for (const linha of linhas) {
-        const leitura = linha.match(/^felixo context read "(.+)"$/)
+        // Só vale o caminho exato do shim: pelo nome nu, outro `felixo` do
+        // PATH da máquina respondia no lugar do app.
+        const leitura = linha.match(/^(?:& )?["'](.+?)["'] context read "(.+)"$/)
         if (leitura) {
           const shimPath = path.join(bin, process.platform === 'win32' ? 'felixo.cmd' : 'felixo')
+          assert.equal(leitura[1], shimPath)
           try {
-            saida += executarComando(shimPath, ['context', 'read', leitura[1]])
+            saida += executarComando(shimPath, ['context', 'read', leitura[2]])
           } catch (error) {
             // O shim sai com código != 0 quando o artefato não existe; a
             // mensagem real (stdout+stderr) é o que o teste precisa inspecionar.
@@ -121,6 +124,7 @@ test('prova a entrega de catálogo de ponta a ponta: escreve, instala o shim e l
   assert.equal(resultado.files.length, 2)
   assert.ok(resultado.files.every((file) => file.readExactly === true))
   assert.equal(resultado.missingArtifactReported, true)
+  assert.equal(resultado.commandOnPath, true)
   assert.ok(fs.existsSync(resultado.shimInstalled))
 })
 
@@ -227,7 +231,7 @@ test('sobrevive à tradução \\n → \\r\\n de um PTY real, sem reprovar um cor
       this.onData = options.onData
     },
     write(_sessionId, script) {
-      const nomes = [...script.matchAll(/felixo context read "(.+)"/g)].map((m) => m[1])
+      const nomes = [...script.matchAll(/ context read "(.+)"/g)].map((m) => m[1])
       let saida = ''
       for (const nome of nomes) {
         const caminho = path.join(contextFiles, nome)
