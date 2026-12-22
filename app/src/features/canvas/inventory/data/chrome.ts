@@ -1171,6 +1171,7 @@ export const chromeSurfaces: InventoryElement[] = [
         effect: 'Com o campo "Mesma mensagem para os selecionados" e a caixa de seleção de cada terminal (quem espera aprovação nasce desmarcado e a linha avisa que a mensagem viraria resposta à pergunta dele; só recebe se marcado de propósito), envia a mesma mensagem aos marcados, um por vez (store.sendText com Enter, sem rajada de IPC); cada linha mostra enviando, entregue ou falhou. Com mais de 5 destinatários abre antes a confirmação com a lista, o provedor de cada um e a contagem por provedor.',
         failure: 'Entrega que falha mantém o texto no campo, marca a linha como falhou, avisa na barra de status e deixa só os que falharam selecionados para reenviar.',
         disabledWhen: 'nenhum marcado, campo vazio ou envio em andamento',
+        test: { file: 'scripts/canvas-smoke-gaveta.cjs', check: 'mesmaMensagem' },
       },
       {
         locator: 'Confirmar e enviar',

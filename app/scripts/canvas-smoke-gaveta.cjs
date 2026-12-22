@@ -10,10 +10,15 @@
  * um painel não encerra o agente: nenhum `pty:exit`, e o que ele imprimiu fora
  * da gaveta está na tela quando volta.
  *
+ * Antes da gaveta, os mesmos quatro agentes provam o envio em massa: a mesma
+ * mensagem com dois marcados só pode chegar a esses dois.
+ *
  * O `canvas-smoke.cjs` sobe esta sessão num perfil isolado novo, com a CLI
  * roteirizada no processo principal (`FELIXO_DEVTOOLS_FAKE_CLI_PTY=1`).
  */
 
+const fs = require('node:fs')
+const path = require('node:path')
 const { definirViewport, esperarAte } = require('./canvas-smoke-wait.cjs')
 
 const [A, B, C, D] = ['gaveta-a', 'gaveta-b', 'gaveta-c', 'gaveta-d']
@@ -35,11 +40,12 @@ function falhar(passo, mensagem, detalhe) {
  *   page: import('playwright').Page,
  *   checarMontagem: (page: import('playwright').Page) => Promise<void>,
  *   timeoutMs: number,
+ *   estadoDaSessao: () => { userData?: string } | null,
  *   log?: (message: string) => void,
  * }} deps
  */
 function criarSessaoDaGaveta(deps) {
-  const { page, checarMontagem, timeoutMs } = deps
+  const { page, checarMontagem, timeoutMs, estadoDaSessao } = deps
   const log = deps.log ?? ((message) => console.log(`[canvas-smoke:gaveta] ${message}`))
   /** Texto digitado → agente que tinha de recebê-lo. Nenhum outro PTY pode tê-lo. */
   const marcas = new Map()
@@ -203,6 +209,52 @@ function criarSessaoDaGaveta(deps) {
     if (saidas.length > 0) falhar(passo, 'fechar o painel encerrou um agente', saidas)
   }
 
+  /**
+   * O PTY roteirizado só emite em resposta ao que recebe: quem ficou de fora não pode ter saída nenhuma.
+   * Quem foi marcado recebe a referência de um arquivo de contexto, e a mensagem está dentro dele.
+   */
+  async function mesmaMensagem() {
+    const passo = 'N0 mesma mensagem aos marcados'
+    const texto = 'mesma mensagem só para os marcados'
+    const marcados = [A, C]
+    const escritas = () => page.evaluate(async () =>
+      (await window.felixo.devtools.mainEval('ipcProbe.snapshot()'))['pty:write'] ?? 0)
+    const modo = page.getByRole('button', { name: 'Alternar modo de enviar mensagens em massa' })
+    await modo.click({ timeout: timeoutMs })
+    for (const id of marcados) {
+      await page.getByRole('checkbox', { name: `Incluir "Agente ${id}" na mesma mensagem` }).check({ timeout: timeoutMs })
+    }
+    const campo = page.getByRole('textbox', { name: 'Mesma mensagem para os selecionados' })
+    await campo.fill(texto, { timeout: timeoutMs })
+
+    const antes = await eco()
+    const novo = async (id) => ((await eco())[pty(id)] ?? '').slice((antes[pty(id)] ?? '').length)
+    const escritasAntes = await escritas()
+    await page.getByRole('button', { name: `Enviar para ${marcados.length} selecionados` }).click({ timeout: timeoutMs })
+    // O campo só esvazia quando todos os destinatários confirmam a entrega; o eco chega depois.
+    await esperar(passo, 'a entrega a todos os marcados', async () => (await campo.inputValue()) === '', eco)
+    for (const id of marcados) {
+      await esperar(passo, `o PTY de ${id} receber a mensagem`, async () => (await novo(id)).includes('context read'), eco)
+    }
+    await page.waitForTimeout(500)
+
+    for (const id of AGENTES) {
+      const recebido = await novo(id)
+      if (!marcados.includes(id)) {
+        if (recebido !== '') falhar(passo, `o agente ${id}, não marcado, recebeu algo`, recebido)
+        continue
+      }
+      const arquivos = [...new Set(recebido.match(/felixo-context-[\w-]+\.txt/g))]
+      if (arquivos.length !== 1) falhar(passo, `o agente ${id} devia receber uma mensagem`, recebido)
+      const conteudo = fs.readFileSync(path.join(estadoDaSessao().userData, 'context-deliveries', arquivos[0]), 'utf8')
+      if (!conteudo.includes(texto)) falhar(passo, `o agente ${id} recebeu outra mensagem`, conteudo)
+    }
+    const feitas = (await escritas()) - escritasAntes
+    if (feitas !== marcados.length) falhar(passo, `esperado um pty:write por marcado (${marcados.length})`, feitas)
+    await modo.click({ timeout: timeoutMs })
+    log('envio em massa: a mensagem chegou só aos dois marcados')
+  }
+
   async function doisPaineis() {
     let passo = 'N1 dois agentes por Ctrl+clique'
     await clicarNoBloco(passo, A)
@@ -274,6 +326,7 @@ function criarSessaoDaGaveta(deps) {
   return {
     async executar() {
       await prepararCanvas('N0 preparar')
+      await mesmaMensagem()
       await doisPaineis()
       await quatroPaineis()
     },

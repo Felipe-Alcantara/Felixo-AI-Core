@@ -21,9 +21,9 @@
  * de sobreposição do inventário do canvas (sessão H, avisos de hardware ligados)
  * ficam em `canvas-smoke-sobreposicoes.cjs`. As janelas destacadas (terminal e
  * Página Web em janela própria, com recarga) ficam em `canvas-smoke-janelas.cjs`
- * (sessão L, com a CLI roteirizada; só com FELIXO_SMOKE_SESSOES=L). A gaveta
- * dividida (2 e 4 agentes: foco, zoom e fechar painel) fica em
- * `canvas-smoke-gaveta.cjs` (sessão N, idem).
+ * (sessão L, com a CLI roteirizada; só com FELIXO_SMOKE_SESSOES=L). O envio em
+ * massa (só os marcados recebem) e a gaveta dividida (2 e 4 agentes: foco, zoom
+ * e fechar painel) ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem).
  *
  * `FELIXO_SMOKE_SESSOES=D,E` roda só as sessões listadas, para quem estiver
  * mexendo numa delas; sem a variável, rodam todas (é o que a CI faz).
@@ -2344,9 +2344,9 @@ const SESSIONS = [
     // A gaveta dividida, em canvas-smoke-gaveta.cjs, com a CLI roteirizada: o eco diz qual PTY recebeu a digitação.
     letter: 'N',
     failureName: 'canvas-smoke-failure-gaveta',
-    summary: 'gaveta dividida (N1–N7): 2 e 4 agentes por Ctrl+clique, foco, zoom e fechar painel',
+    summary: 'envio em massa só aos marcados (N0) e gaveta dividida (N1–N7): 2 e 4 agentes por Ctrl+clique, foco, zoom e fechar painel',
     env: CONTAS_SESSION_ENV,
-    run: (page) => criarSessaoDaGaveta({ page, checarMontagem, timeoutMs: 30_000 }).executar(),
+    run: (page) => criarSessaoDaGaveta({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: 30_000 }).executar(),
   },
 ]
 
