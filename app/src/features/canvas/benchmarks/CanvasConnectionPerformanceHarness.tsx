@@ -9,6 +9,7 @@ import {
   type ProfilerOnRenderCallback,
   type SetStateAction,
 } from 'react'
+import { flushSync } from 'react-dom'
 import {
   Background,
   Controls,
@@ -44,6 +45,10 @@ import {
   PERFORMANCE_MODE_BENCHMARK_MODES,
   type PerformanceModeBenchmarkMode,
 } from '../../shared/performance/performance-mode-benchmark'
+import { AUX_FRAME_PREFIX } from '../../shared/janelas/multijanela'
+import { auxIdDaSuperficie, destacarSuperficie, devolverSuperficie } from '../../shared/janelas/superficies'
+import { CanvasScreens } from '../components/CanvasScreens'
+import { screenSurfaceId } from '../services/canvas-screens'
 
 const PROFILER_ID = 'CanvasConnectionIndex'
 const DEFAULT_ITERATIONS = 5
@@ -164,10 +169,15 @@ type Surface = {
   mode: CanvasConnectionPerformanceMode
   performanceMode: PerformanceModeBenchmarkMode
   fixture: CanvasConnectionPerformanceFixture
+  /** Só na medição das vistas (`runScreens`): 2 abre uma tela extra de verdade. */
+  views?: 1 | 2
+  /** Quantos pixels o bloco arrastado já andou. */
+  dragStep?: number
 }
 
 type BenchmarkApi = {
   run: (options?: Partial<BenchmarkOptions>) => Promise<CanvasConnectionPerformanceReport>
+  runScreens: (options?: Partial<BenchmarkOptions>) => Promise<CanvasScreensBenchmarkReport>
   collectGarbage: () => boolean
   heapSnapshot: () => HeapSnapshot
   reset: () => void
@@ -613,6 +623,148 @@ async function runBenchmark(
   }
 }
 
+const SCREEN_SURFACE = screenSurfaceId(1)
+const DRAGGED_NODE_ID = 'terminal-0'
+const DRAG_FRAMES = 90
+
+type CanvasScreensBenchmarkRow = {
+  size: number
+  performanceMode: PerformanceModeBenchmarkMode
+  views: 1 | 2
+  fps: number
+  secondViewFps: number | null
+  stepP50Ms: number | null
+  stepP95Ms: number | null
+  /** Blocos no DOM de cada vista: prova que as duas desenharam a mesma carga. */
+  domNodes: number[]
+}
+
+type CanvasScreensBenchmarkReport = {
+  renderer: { userAgent: string; viewport: { width: number; height: number } }
+  method: { frames: number; iterations: number; idleFps: number }
+  results: CanvasScreensBenchmarkRow[]
+}
+
+const animationFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve))
+
+// Uma mensagem postada dentro do quadro só é entregue depois do estilo, layout e pintura dele.
+const afterPaint = () =>
+  new Promise<void>((resolve) => {
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => {
+      channel.port1.close()
+      resolve()
+    }
+    channel.port2.postMessage(null)
+  })
+
+async function framesPerSecond(frames: number, onFrame?: (frame: number) => Promise<void>): Promise<number> {
+  const first = await animationFrame()
+  let last = first
+  for (let frame = 1; frame <= frames; frame += 1) {
+    await onFrame?.(frame)
+    last = await animationFrame()
+  }
+  return Number((frames / ((last - first) / 1000)).toFixed(1))
+}
+
+const countNodes = (target: Document) => target.querySelectorAll('[data-canvas-performance-node]').length
+
+/** Arrasta um bloco quadro a quadro com uma e com duas vistas do mesmo canvas. */
+async function runScreensBenchmark(
+  partial: Partial<BenchmarkOptions> | undefined,
+  setSurface: Dispatch<SetStateAction<Surface | null>>,
+  setStatus: Dispatch<SetStateAction<string>>,
+): Promise<CanvasScreensBenchmarkReport> {
+  const options = normalizeOptions(partial)
+  const results: CanvasScreensBenchmarkRow[] = []
+  const idleFps = await framesPerSecond(DRAG_FRAMES)
+
+  const clear = async () => {
+    setSurface(null)
+    devolverSuperficie(SCREEN_SURFACE)
+    await settleRenderer()
+    collectGarbage()
+  }
+
+  try {
+    for (const size of options.sizes) {
+      const fixture = createCanvasConnectionPerformanceFixture(size)
+      for (const performanceMode of options.performanceModes) {
+        applyPerformanceModeBenchmarkMode(performanceMode)
+        const samples = new Map<1 | 2, { fps: number[]; secondFps: number[]; steps: number[]; domNodes: number[] }>(
+          [1, 2].map((views) => [views as 1 | 2, { fps: [], secondFps: [], steps: [], domNodes: [] }]),
+        )
+
+        for (let iteration = 0; iteration < options.iterations; iteration += 1) {
+          // Alterna quem vai primeiro, para o aquecimento não favorecer um lado.
+          for (const views of iteration % 2 === 0 ? ([1, 2] as const) : ([2, 1] as const)) {
+            setStatus(`${performanceMode} · ${size} nós · ${views} vista(s)`)
+            await clear()
+            if (views === 2) destacarSuperficie(SCREEN_SURFACE)
+            setSurface({ key: `screens-${size}-${iteration}-${views}`, mode: 'indexado', performanceMode, fixture, views, dragStep: 0 })
+            await new Promise((resolve) => setTimeout(resolve, 500))
+            // Pelo nome do quadro, `window.open` devolve a janela que a tela já abriu.
+            const second = views === 2 ? window.open('', `${AUX_FRAME_PREFIX}${auxIdDaSuperficie(SCREEN_SURFACE)}`) : null
+            const deadline = performance.now() + options.timeoutMs
+            while (countNodes(document) < size || (second && countNodes(second.document) < size)) {
+              if (performance.now() > deadline) {
+                throw new Error(`as vistas não desenharam os ${size} blocos (principal ${countNodes(document)}, segunda ${second ? countNodes(second.document) : '—'})`)
+              }
+              await animationFrame()
+            }
+            await settleRenderer()
+
+            const sample = samples.get(views)!
+            sample.domNodes = second ? [countNodes(document), countNodes(second.document)] : [countNodes(document)]
+
+            let secondFrames = 0
+            let counting = second !== null
+            const countSecond = () => {
+              if (!counting) return
+              secondFrames += 1
+              second?.requestAnimationFrame(countSecond)
+            }
+            second?.requestAnimationFrame(countSecond)
+            const startedAt = performance.now()
+            sample.fps.push(
+              await framesPerSecond(DRAG_FRAMES, async (frame) => {
+                const stepStartedAt = performance.now()
+                flushSync(() => setSurface((current) => current && { ...current, dragStep: frame }))
+                await afterPaint()
+                sample.steps.push(performance.now() - stepStartedAt)
+              }),
+            )
+            counting = false
+            if (second) sample.secondFps.push(secondFrames / ((performance.now() - startedAt) / 1000))
+          }
+        }
+
+        for (const [views, sample] of samples) {
+          results.push({
+            size,
+            performanceMode,
+            views,
+            fps: percentile(sample.fps, 0.5)!,
+            secondViewFps: percentile(sample.secondFps, 0.5),
+            stepP50Ms: percentile(sample.steps, 0.5),
+            stepP95Ms: percentile(sample.steps, 0.95),
+            domNodes: sample.domNodes,
+          })
+        }
+      }
+    }
+  } finally {
+    await clear()
+  }
+
+  return {
+    renderer: { userAgent: navigator.userAgent, viewport: { width: window.innerWidth, height: window.innerHeight } },
+    method: { frames: DRAG_FRAMES, iterations: options.iterations, idleFps },
+    results,
+  }
+}
+
 function PerformanceNode({ id, data, selected }: NodeProps) {
   const nodeData = data as Partial<CanvasConnectionPerformanceData> & {
     label?: unknown
@@ -654,11 +806,9 @@ function PerformanceFlow({
   fixture,
   mode,
   performanceMode,
-}: {
-  fixture: CanvasConnectionPerformanceFixture
-  mode: CanvasConnectionPerformanceMode
-  performanceMode: PerformanceModeBenchmarkMode
-}) {
+  views,
+  dragStep,
+}: Omit<Surface, 'key'>) {
   const index = useMemo(
     () => (mode === 'indexado' ? createCanvasConnectionIndex(fixture.nodes, fixture.edges) : undefined),
     [fixture, mode],
@@ -672,6 +822,22 @@ function PerformanceFlow({
     const rest = renderedNodes.filter((node) => node.type !== 'group')
     return [...groups, ...rest]
   }, [renderedNodes])
+  // Como no app: só o bloco arrastado vira objeto novo, já com a medida dele.
+  const draggedNodes = useMemo(
+    () =>
+      dragStep
+        ? orderedNodes.map((node) =>
+            node.id === DRAGGED_NODE_ID
+              ? {
+                  ...node,
+                  position: { x: node.position.x + dragStep, y: node.position.y + dragStep },
+                  measured: { width: node.width, height: node.height },
+                }
+              : node,
+          )
+        : orderedNodes,
+    [dragStep, orderedNodes],
+  )
   const nodeTypes = useMemo<NodeTypes>(
     () => ({
       terminal: PerformanceNodeMemo,
@@ -683,38 +849,48 @@ function PerformanceFlow({
   )
 
   return (
-    <ReactFlow
-      nodes={orderedNodes}
-      edges={fixture.edges}
-      nodeTypes={nodeTypes}
-      fitView
-      onlyRenderVisibleElements
-      nodesConnectable={false}
-      proOptions={{ hideAttribution: true }}
-    >
-      <Background gap={20} color="#1e293b" />
-      <Controls position="bottom-left" />
-      {performanceMode === 'normal' && (
-        <MiniMap
-          position="top-right"
-          pannable
-          zoomable
-          className="felixo-canvas-minimap"
+    <>
+      <ReactFlow
+        nodes={draggedNodes}
+        edges={fixture.edges}
+        nodeTypes={nodeTypes}
+        fitView
+        // Na medição das vistas as duas enquadram tudo, com o mesmo zoom mínimo do app.
+        minZoom={views ? 0.05 : undefined}
+        onlyRenderVisibleElements
+        nodesConnectable={false}
+        proOptions={{ hideAttribution: true }}
+      >
+        <Background gap={20} color="#1e293b" />
+        <Controls position="bottom-left" />
+        {performanceMode === 'normal' && (
+          <MiniMap
+            position="top-right"
+            pannable
+            zoomable
+            className="felixo-canvas-minimap"
+          />
+        )}
+      </ReactFlow>
+      {views === 2 && (
+        <CanvasScreens
+          performanceMode={performanceMode === 'performance'}
+          reduceMotion={performanceMode === 'performance'}
+          onMoveSelection={() => {}}
+          flowProps={{ nodes: draggedNodes, edges: fixture.edges, nodeTypes, nodesConnectable: false }}
         />
       )}
-    </ReactFlow>
+    </>
   )
 }
 
 function PerformanceSurface({
-  fixture,
-  mode,
-  performanceMode,
   onRender,
-}: Surface & { onRender: ProfilerOnRenderCallback }) {
+  ...surface
+}: Omit<Surface, 'key'> & { onRender: ProfilerOnRenderCallback }) {
   return (
     <CanvasProfilerBoundary id={PROFILER_ID} enabled onRender={onRender}>
-      <PerformanceFlow fixture={fixture} mode={mode} performanceMode={performanceMode} />
+      <PerformanceFlow {...surface} />
     </CanvasProfilerBoundary>
   )
 }
@@ -742,6 +918,7 @@ export function CanvasConnectionPerformanceHarness() {
     const api: BenchmarkApi = {
       run: (options) =>
         runBenchmark(options, setSurface, setStatus, commitsRef.current),
+      runScreens: (options) => runScreensBenchmark(options, setSurface, setStatus),
       collectGarbage,
       heapSnapshot: readHeapSnapshot,
       reset: () => {
@@ -765,13 +942,7 @@ export function CanvasConnectionPerformanceHarness() {
         <div className="text-zinc-400">{status}</div>
       </div>
       {surface ? (
-        <PerformanceSurface
-          key={surface.key}
-          mode={surface.mode}
-          performanceMode={surface.performanceMode}
-          fixture={surface.fixture}
-          onRender={onRender}
-        />
+        <PerformanceSurface {...surface} key={surface.key} onRender={onRender} />
       ) : (
         <div className="flex h-full items-center justify-center text-sm text-zinc-500">
           Aguardando o runner do benchmark…
