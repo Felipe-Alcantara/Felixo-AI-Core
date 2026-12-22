@@ -2015,6 +2015,11 @@ bloqueado em silêncio.
   documento principal segue sem host remoto. O `validateEmbeddable` do
   `ExcalidrawCanvas.tsx` é `isExcalidrawEmbedLink` (`excalidraw-embeds.ts`):
   https e um dos 14 domínios, sempre boolean.
+- O aviso de link recusado sai em português, sem o pedido de issue no GitHub
+  do Excalidraw. A versão 0.18.1 não tem prop nem API de tradução e a chave
+  pt-BR vem vazia, então o plugin `felixo-excalidraw-texts`
+  (`scripts/excalidraw-texts.cjs`) troca a frase no build, que falha se ela não
+  aparecer exatamente uma vez. Em dev o aviso segue em inglês.
 - Script de terceiro nunca roda com a origem do app. O Excalidraw monta X,
   Reddit e Gist como `srcdoc` com `<script src>` do site e, em X e Reddit, com
   `allow-same-origin`. Por isso o `renderEmbeddable` manda esses três para
