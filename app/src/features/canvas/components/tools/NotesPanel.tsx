@@ -152,14 +152,14 @@ export function NotesPanel({
       onClose={onClose}
       toolsMenuOpen={toolsMenuOpen}
     >
-      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 classico:gap-x-0">
         <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
           {t('notas.noCanvas')}
         </span>
         <button
           type="button"
           onClick={onAddNote}
-          className="felixo-btn felixo-primary-action flex items-center gap-1.5 px-3 py-1.5 text-[13px] classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs"
+          className="felixo-btn felixo-primary-action flex items-center gap-1.5 px-3 py-1.5 text-[13px] whitespace-nowrap classico:gap-1 classico:rounded-sm classico:px-2 classico:py-1 classico:text-xs"
         >
           <Plus size={13} />
           {t('notas.novaNota')}
@@ -199,7 +199,7 @@ export function NotesPanel({
 
       <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 classico:gap-x-0">
         <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
           {t('notas.desenhos')}
         </span>
@@ -241,7 +241,7 @@ export function NotesPanel({
 
       <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 classico:gap-x-0">
         <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
           {t('notas.excalidraw')}
         </span>
@@ -284,7 +284,7 @@ export function NotesPanel({
 
       <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 classico:gap-x-0">
         <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
           {t('notas.diagramas')}
         </span>
@@ -321,7 +321,7 @@ export function NotesPanel({
 
       <div className="h-4 classico:my-3 classico:h-0 classico:border-t classico:border-white/10" />
 
-      <div className="mb-2 flex items-center justify-between gap-3 classico:gap-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 classico:gap-x-0">
         <span className="felixo-painel-titulo text-xs font-medium uppercase tracking-wide text-zinc-500">
           {t('notas.salvas')}
         </span>
