@@ -1959,9 +1959,13 @@ bloqueado em silêncio.
   Por isso, no build, o plugin tira esse trecho do código do Excalidraw. O
   build falha se ele não aparecer exatamente uma vez, para uma versão nova não
   trazer o CDN de volta em silêncio.
-- O export do desenho embute a face inteira da fonte. A redução (subset) usa
-  WASM, que a política recusa na thread principal (`script-src`, "Skipped
-  glyph subsetting"), e o worker de subset quebra no build (task aberta).
+- O export do desenho leva a fonte reduzida aos caracteres usados (subset). A
+  redução usa WASM, que a política recusa na thread principal (`script-src`,
+  "Skipped glyph subsetting"), então ela depende do worker do Excalidraw, que é
+  o próprio chunk do build: tudo o que ele importa precisa rodar sem página.
+  O `vite.config.ts` dá um chunk a cada módulo que o worker importa
+  (`scripts/excalidraw-worker.cjs`), e o plugin `felixo-excalidraw-worker`
+  reprova o build se o worker voltar a carregar código que não é do Excalidraw.
 - Os embeds do Excalidraw voltaram (decisão do Felipe em 17/11/2026: a lista
   inteira dele, 14 domínios, inclusive X, Reddit e Gist; antes, desde 29/09, o
   bloco recusava todo embed). O `frame-src` tem só os hosts dos frames
@@ -2001,7 +2005,8 @@ Electron 42, um `eval` recusado não chega pelo console, só pelo evento.
 
 Sondas fazem os mesmos pedidos das funcionalidades: imagem `data:` e
 `blob:`, o som de notificação, worker `blob:`, o chunk do Excalidraw, o
-worker de fontes dele e uma fonte do desenho, servida pelo build. Um controle positivo (`eval` e imagem `https:`)
+worker de fontes dele (que precisa devolver a fonte reduzida) e uma fonte do
+desenho, servida pelo build. Um controle positivo (`eval` e imagem `https:`)
 precisa ser barrado e visto. Sem ele, uma `<meta>` que sumisse passaria como
 "zero violações". Qualquer violação ou sonda falha reprova a release daquele
 SO.
