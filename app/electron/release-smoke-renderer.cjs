@@ -25,7 +25,7 @@
  * sondas que fazem o mesmo pedido que elas: o som de notificação, a imagem
  * `data:` e a `blob:` (prévia colada), o worker `blob:`, o chunk do
  * Excalidraw, o worker de fontes dele e uma fonte do desenho, servida pelo
- * build.
+ * build, e o worker do bloco Diagrama posicionando um desenho.
  *
  * Controle positivo: um `eval` e uma imagem `https:`, que a política recusa,
  * precisam ser barrados e vistos. Sem isso, uma <meta> que sumiu do pacote ou
@@ -46,6 +46,7 @@ const CSP_MESSAGE = /Content Security Policy/i
 const CANARY_IMAGE_URL = 'https://felixo-release-smoke.invalid/controle.png'
 const EXCALIDRAW_CHUNK = /^ExcalidrawCanvas-[\w-]+\.js$/
 const EXCALIDRAW_SUBSET_WORKER = /^subset-worker\.chunk-[\w-]+\.js$/
+const DIAGRAM_WORKER = /^diagrama\.worker-[\w-]+\.js$/
 
 /** PNG 1×1, para as sondas de imagem `data:` e `blob:`. */
 const PIXEL_PNG_BASE64 =
@@ -110,7 +111,7 @@ function findExcalidrawChunks(rendererPath, fsImpl = fs) {
   }
 }
 
-function buildProbeScript({ canvas, subsetWorker, font }) {
+function buildProbeScript({ canvas, subsetWorker, font }, diagramWorker) {
   return `(async () => {
   const notes = {}
   const settle = (start) => new Promise((resolve) => {
@@ -131,6 +132,7 @@ function buildProbeScript({ canvas, subsetWorker, font }) {
   const canvas = ${JSON.stringify(canvas)}
   const subsetWorker = ${JSON.stringify(subsetWorker)}
   const font = ${JSON.stringify(font ?? null)}
+  const diagramWorker = ${JSON.stringify(diagramWorker ?? null)}
   const probes = {
     imagemData: await image('data:image/png;base64,' + png),
     imagemBlob: await image(URL.createObjectURL(new Blob([bytes], { type: 'image/png' }))),
@@ -192,6 +194,20 @@ function buildProbeScript({ canvas, subsetWorker, font }) {
         return face.status === 'loaded' && response.ok && bytes > 0 ? 'ok' : 'erro: ' + face.status + ' ' + response.status
       })().catch((error) => 'erro: ' + error.message)
       : 'fonte não encontrada',
+    // O worker do bloco Diagrama lê o texto e abre, de dentro dele, o worker do
+    // ELK: os dois arquivos precisam estar no pacote e a CSP precisa deixar.
+    diagrama: diagramWorker
+      ? await settle((done) => {
+        const worker = new Worker(new URL(diagramWorker, document.baseURI).href, { type: 'module' })
+        const end = (value) => {
+          worker.terminate()
+          done(value)
+        }
+        worker.onmessage = ({ data }) => end(data.desenho ? 'ok' : 'erro: ' + data.erros[0].mensagem)
+        worker.onerror = () => end('erro ao carregar')
+        worker.postMessage({ texto: 'servico a\\nservico b\\na -> b' })
+      })
+      : 'chunk não encontrado',
   }
   return { probes, notes }
 })()`
@@ -212,6 +228,7 @@ async function runRendererCspSmoke({
   rendererUrl,
   timeoutMs = RENDERER_SMOKE_TIMEOUT_MS,
   excalidrawChunks = findExcalidrawChunks(rendererPath),
+  diagramWorker = findBuildChunk(rendererPath, DIAGRAM_WORKER),
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }) {
   const startedAt = Date.now()
@@ -281,7 +298,7 @@ async function runRendererCspSmoke({
     result.cspMeta =
       (await run(`Boolean(document.querySelector('meta[http-equiv="Content-Security-Policy"]'))`)) === true
 
-    const probed = await run(buildProbeScript(excalidrawChunks))
+    const probed = await run(buildProbeScript(excalidrawChunks, diagramWorker))
     result.probes = probed?.probes ?? null
     result.notes = probed?.notes ?? {}
     await wait(SETTLE_MS)
