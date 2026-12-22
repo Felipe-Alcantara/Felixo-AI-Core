@@ -25,7 +25,8 @@ public static class Lab {
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT point);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
-  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, IntPtr extra);
   [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, IntPtr extra);
   public static void Chord(byte[] keys) {
     foreach (byte k in keys) keybd_event(k, 0, 0, IntPtr.Zero);
@@ -86,10 +87,11 @@ while ($true) {
       $result = @{ hwnd = [string]$window; page = [string]$page; x = $point.X; y = $point.Y }
     }
     'foreground' { $result = [string][Lab]::GetForegroundWindow() }
-    'activate' {
-      # Um Alt solto libera o SetForegroundWindow para quem nao esta em primeiro plano.
-      [Lab]::Chord([byte[]](0x12))
-      [void][Lab]::SetForegroundWindow($h)
+    'click' {
+      # Clique de verdade, como o da pessoa: ativa a janela sem as restricoes do SetForegroundWindow.
+      [void][Lab]::SetCursorPos($r.x, $r.y)
+      [Lab]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero)
+      [Lab]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
     }
     'chord' { [Lab]::Chord([byte[]]$r.keys) }
     'screenshot' {
