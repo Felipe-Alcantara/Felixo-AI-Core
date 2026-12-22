@@ -50,6 +50,20 @@ test('build.afterPack restaura execução do helper POSIX do node-pty', () => {
   )
 })
 
+test('build.mac sela o pacote sem certificado, com requisito que aceita a versão seguinte', () => {
+  assert.equal(pkg.build.mac.identity, '-')
+  assert.equal(pkg.build.mac.sign, 'scripts/sign-mac.cjs')
+
+  const { adHocOptions } = require('./sign-mac.cjs')
+  const { optionsForFile } = adHocOptions({ app: '/x/A.app', optionsForFile: () => ({ entitlements: 'e.plist' }) })
+  assert.deepEqual(optionsForFile('/x/A.app'), {
+    entitlements: 'e.plist',
+    hardenedRuntime: false,
+    requirements: `=designated => identifier "${pkg.build.appId}"`,
+  })
+  assert.equal(optionsForFile('/x/A.app/Contents/Frameworks/B.framework').requirements, undefined)
+})
+
 /**
  * O módulo nativo do terminal é compilado na máquina do release e só carrega em
  * glibc igual ou mais nova. Construído no `ubuntu-latest` (26.04, glibc 2.42),
