@@ -16,6 +16,7 @@
  *   node scripts/record-terminal-fixture.cjs --provider codex --scenario status-conta --cols 160 --rows 60
  *   node scripts/record-terminal-fixture.cjs --reanonymize src/.../codex-status.json
  *   node scripts/record-terminal-fixture.cjs --provider gemini --synthetic --scenario resposta
+ *   node scripts/record-terminal-fixture.cjs --provider claude --synthetic --scenario estado
  *
  * - `--explore` só abre a CLI, espera a tela parar e imprime o que ela mostra.
  *   Serve para ver diálogos novos (confiança na pasta, login) antes de
@@ -30,12 +31,14 @@
  * - A fixture sai anonimizada (pasta pessoal, usuário, máquina, e-mails,
  *   IDs e o plano da conta trocados por marcadores) e o script se recusa a
  *   gravar se ainda achar algo com cara de chave ou token.
- * - `--synthetic` (só Gemini) grava sem conta: a CLI real roda com uma chave
- *   falsa contra um servidor local (`fake-gemini-backend.cjs`), numa pasta
- *   pessoal própria. A tela é a da CLI; só o texto do modelo é inventado. A
- *   fixture sai com `synthetic: true` e deve ser regravada com conta real
- *   quando houver uma que responda (o Google recusa a conta pessoal no Gemini
- *   CLI). Cenários: resposta, cancelamento, erro-modelo, retomada.
+ * - `--synthetic` (Gemini e Claude) grava sem conta: a CLI real roda com uma
+ *   chave falsa contra um servidor local (`fake-gemini-backend.cjs` ou
+ *   `fake-anthropic-backend.cjs`), numa pasta pessoal própria. A tela é a da
+ *   CLI; só o texto do modelo é inventado, e a fixture sai com
+ *   `synthetic: true`. No Gemini (o Google recusa a conta pessoal no Gemini
+ *   CLI) os cenários são resposta, cancelamento, erro-modelo e retomada; no
+ *   Claude, `estado` (o que ele anuncia por OSC 7501) não gasta uso da conta.
+ * - A sondagem `OSC 7501 ; ?` é respondida como o app responde.
  * - `--reanonymize <fixture>` reaplica as regras atuais a uma fixture já
  *   gravada, sem abrir a CLI — para quando uma regra nova de anonimização
  *   chega depois da gravação.
@@ -86,7 +89,9 @@ function parseArgs(argv) {
     else throw new Error(`Argumento desconhecido: ${arg}`)
   }
   if (!args.provider && !args.reanonymize) throw new Error('Informe --provider (claude, codex, gemini, antigravity ou openia).')
-  if (args.synthetic && args.provider !== 'gemini') throw new Error('--synthetic é só do Gemini (o servidor falso é o da API dele).')
+  if (args.synthetic && !['claude', 'gemini'].includes(args.provider)) {
+    throw new Error('--synthetic é só do Claude e do Gemini (os servidores falsos são os das APIs deles).')
+  }
   return args
 }
 
@@ -96,12 +101,18 @@ function createEnv(provider, workdir, fakeBackendUrl) {
   for (const [key, value] of Object.entries(process.env)) {
     if (/^(CLAUDECODE|CLAUDE_CODE_|CLAUDE_PID|CLAUDE_EFFORT|FELIXO_)/.test(key)) continue
     // Sintética: nada de conta nem de chave da pessoa chega à CLI.
-    if (fakeBackendUrl && /^(GEMINI|GOOGLE)/i.test(key)) continue
+    if (fakeBackendUrl && /^(GEMINI|GOOGLE|ANTHROPIC|CLAUDE|AWS_|AI_MEMORY)/i.test(key)) continue
     env[key] = value
   }
   env.TERM = 'xterm-256color'
   env.COLORTERM = 'truecolor'
-  if (fakeBackendUrl) {
+  if (fakeBackendUrl && provider === 'claude') {
+    env.CLAUDE_CONFIG_DIR = prepareSyntheticClaudeHome(workdir)
+    env.ANTHROPIC_BASE_URL = fakeBackendUrl
+    env.ANTHROPIC_AUTH_TOKEN = 'chave-falsa-da-gravacao'
+    env.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = '1'
+    env.DISABLE_AUTOUPDATER = '1'
+  } else if (fakeBackendUrl) {
     env.GEMINI_CLI_HOME = prepareSyntheticGeminiHome(workdir)
     env.GEMINI_CLI_TRUST_WORKSPACE = 'true'
     env.GEMINI_API_KEY = 'chave-falsa-da-gravacao'
@@ -134,6 +145,16 @@ function prepareGeminiHome(workdir) {
   const settings = fs.existsSync(realSettings) ? JSON.parse(fs.readFileSync(realSettings, 'utf8')) : {}
   settings.general = { ...settings.general, enableAutoUpdate: false, enableAutoUpdateNotification: false }
   fs.writeFileSync(path.join(geminiDir, 'settings.json'), JSON.stringify(settings, null, 2))
+  return home
+}
+
+/** Configuração própria do Claude, sem conta, já passada pela apresentação inicial e pela confiança na pasta. */
+function prepareSyntheticClaudeHome(workdir) {
+  const home = path.join(workdir, '..', 'claude-sintetico-home')
+  fs.mkdirSync(home, { recursive: true })
+  // A CLI guarda a pasta com barras normais, no Windows inclusive.
+  const projects = { [workdir.replaceAll('\\', '/')]: { hasTrustDialogAccepted: true } }
+  fs.writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ hasCompletedOnboarding: true, theme: 'dark', projects }))
   return home
 }
 
@@ -207,7 +228,7 @@ const BASE_ARGS = {
  * (Enter) é sempre a que segue: confiar na pasta de gravação. A CLI grava
  * essa confiança nas configurações da pessoa uma vez, só para essa pasta.
  */
-const TRUST_DIALOG = /Trust this folder\?|Do you trust the files in this folder\?/
+const TRUST_DIALOG = /Trust this folder\?|Do you trust the files in this folder\?|Quick safety check/
 
 /** Campo de mensagem do Codex vazio, e com o `/status` digitado. */
 const CODEX_EMPTY_COMPOSER = /^\s*›\s*(?:Ask Codex to do anything\s*)?$/m
@@ -257,6 +278,44 @@ function scenarioFor(provider, scenario) {
   }
 
   switch (scenario) {
+    case 'estado': {
+      // Tudo o que o Claude anuncia por OSC 7501: trabalhando, pedido de
+      // permissão, pergunta, erro e repouso. Só com o servidor falso, que é
+      // quem decide quando pedir a ferramenta e quando falhar.
+      if (provider !== 'claude') throw new Error('O cenário "estado" é só do Claude.')
+      const request = (label, prompt) => [
+        { label, send: prompt },
+        { label: 'pausa antes do Enter', waitMs: 800 },
+        { label: 'envia', send: '\r' },
+      ]
+      const settle = { label: 'espera a resposta terminar', idleMs: 4000, maxMs: 30_000 }
+      const answer = (label, question) => [
+        { label: `espera ${label}`, untilScreen: question, maxMs: 20_000 },
+        { label: 'deixa a pergunta na tela', waitMs: 1500 },
+        { label: `responde ${label}`, send: '\r' },
+        settle,
+      ]
+      return {
+        command,
+        args: [...base, '--permission-mode', 'default'],
+        // O ConPTY do Windows responde sozinho o `CSI c` que fecha a sondagem e
+        // descarta o OSC da resposta: o Claude conclui que o terminal não sabe o
+        // protocolo (medido em 22/12/2026). O `conpty.dll` do node-pty entrega
+        // os dois ao terminal, na ordem. O app ainda usa o do Windows.
+        useConptyDll: true,
+        steps: [
+          ...ask('Diga oi.'),
+          settle,
+          ...request('pede um arquivo', 'Crie o arquivo nota.txt.'),
+          ...answer('o pedido de permissão', /Do you want to/),
+          ...request('pede uma pergunta', 'Pergunte qual cor eu prefiro.'),
+          ...answer('a pergunta', /Qual cor você prefere\?/),
+          ...request('pede um erro', 'Responda com um erro de propósito.'),
+          settle,
+          ...exit,
+        ],
+      }
+    }
     case 'resposta':
       return { command, args: base, steps: [...ask(MARKDOWN_PROMPT), ...finish] }
     case 'telacheia':
@@ -347,12 +406,23 @@ function scenarioFor(provider, scenario) {
   }
 }
 
+/** O `title` e o `msg` do OSC 7501 vão em base64, e o pedido de permissão leva o caminho inteiro. */
+const PROGRAM_STATUS_OSC = /\x1b\]7501;[^\x07\x1b]*/g
+const PROGRAM_STATUS_TEXT = /(:(?:msg|title)=)([A-Za-z0-9+/]+={0,2})/g
+const fromBase64 = (value) => Buffer.from(value, 'base64').toString('utf8')
+
+/** O que o OSC 7501 leva escondido em base64, para a conferência de anonimato. */
+function programStatusTexts(data) {
+  return (data.match(PROGRAM_STATUS_OSC) ?? []).flatMap((osc) => [...osc.matchAll(PROGRAM_STATUS_TEXT)].map((found) => fromBase64(found[2])))
+}
+
 /** Troca dados da pessoa e da máquina por marcadores; IDs mantêm o comprimento. */
 function anonymize(text, workdir) {
   const home = os.homedir()
   const user = os.userInfo().username
   const host = os.hostname()
-  let result = text
+  let result = text.replace(PROGRAM_STATUS_OSC, (osc) => osc.replace(PROGRAM_STATUS_TEXT, (_found, key, value) =>
+    key + Buffer.from(anonymize(fromBase64(value), workdir)).toString('base64')))
   for (const [from, to] of [
     [workdir, '/tmp/felixo-fixture'],
     [workdir.replace(home, '~'), '/tmp/felixo-fixture'],
@@ -444,7 +514,7 @@ async function reanonymizeFixture(file) {
   assertNoSecrets(JSON.stringify(fixture.chunks))
   const replay = createScreen(fixture.cols, fixture.rows)
   for (const chunk of fixture.chunks) await replay.write(chunk.data)
-  assertAnonymous(replay.text())
+  assertAnonymous([replay.text(), ...programStatusTexts(fixture.chunks.map((chunk) => chunk.data).join(''))].join('\n'))
   fs.writeFileSync(fixturePath, `${JSON.stringify(fixture, null, 1)}\n`)
   process.stderr.write(`[gravar] ${path.relative(APP_DIR, fixturePath)} anonimizada de novo\n`)
 }
@@ -456,9 +526,16 @@ async function run() {
     return
   }
   const pty = require('node-pty')
-  const fakeBackend = args.synthetic ? await require('./fake-gemini-backend.cjs').startFakeGemini() : null
+  // TypeScript sem importações, que o Node 24 carrega direto: é a resposta que o app dá à sondagem.
+  const { PROGRAM_STATUS_PROBE_REPLY } = require('../src/features/canvas/terminal/program-status.ts')
   const workdir = path.join(RECORDINGS_ROOT, args.provider)
   fs.mkdirSync(workdir, { recursive: true })
+  let fakeBackend = null
+  if (args.synthetic) {
+    fakeBackend = args.provider === 'claude'
+      ? await require('./fake-anthropic-backend.cjs').startFakeAnthropic({ cwd: workdir })
+      : await require('./fake-gemini-backend.cjs').startFakeGemini()
+  }
   const plan = args.explore
     ? { command: COMMANDS[args.provider], args: BASE_ARGS[args.provider] ?? [], steps: [{ label: 'explora', idleMs: 5000, maxMs: 60_000 }] }
     : scenarioFor(args.provider, args.scenario)
@@ -480,6 +557,7 @@ async function run() {
     rows: args.rows,
     cwd: workdir,
     env: createEnv(args.provider, workdir, fakeBackend?.url),
+    ...(plan.useConptyDll ? { useConptyDll: true } : {}),
   })
   child.onData((data) => {
     if (recording) chunks.push({ t: Date.now() - started, data })
@@ -493,6 +571,11 @@ async function run() {
   // teclado...): o Gemini espera por elas antes de desenhar a primeira tela.
   screen.terminal.onData((data) => {
     if (!exited) child.write(data)
+  })
+  // Sem a resposta, a CLI não anuncia o estado. O xterm chama isto antes de responder ao `CSI c` que vem junto.
+  screen.terminal.parser.registerOscHandler(7501, (data) => {
+    if (data.trim() === '?' && !exited) child.write(PROGRAM_STATUS_PROBE_REPLY)
+    return true
   })
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -544,7 +627,7 @@ async function run() {
   assertNoSecrets(recorded)
   const replay = createScreen(args.cols, args.rows)
   for (const chunk of anonymized) await replay.write(chunk.data)
-  assertAnonymous(replay.text())
+  assertAnonymous([replay.text(), ...programStatusTexts(anonymized.map((chunk) => chunk.data).join(''))].join('\n'))
   const fixture = {
     provider: args.provider,
     version: cliVersion(plan.command),
@@ -554,7 +637,7 @@ async function run() {
     platform: process.platform,
     recordedAt: new Date().toISOString().slice(0, 10),
     anonymized: true,
-    // Servidor falso, não conta real: ver `fake-gemini-backend.cjs`.
+    // Servidor falso, não conta real: ver `fake-gemini-backend.cjs` e `fake-anthropic-backend.cjs`.
     ...(args.synthetic ? { synthetic: true } : {}),
     marks,
     chunks: anonymized,
@@ -573,4 +656,4 @@ if (require.main === module) {
   })
 }
 
-module.exports = { anonymize, assertAnonymous, assertNoSecrets, createScreen, mergeChunks, parseArgs, scenarioFor, SECRET_PATTERNS }
+module.exports = { anonymize, assertAnonymous, assertNoSecrets, createScreen, mergeChunks, parseArgs, programStatusTexts, scenarioFor, SECRET_PATTERNS }
