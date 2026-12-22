@@ -986,6 +986,22 @@ próxima abertura.
 Quando há versão mais nova de um item instalado, a vitrine mostra o aviso com o
 link do que mudou. Nada se atualiza sozinho: instale de novo para trocar.
 
+#### Excel (planilhas, sem precisar do Excel)
+
+Cria e edita planilhas `.xlsx` e `.xlsm` com fórmulas, gráficos e tabelas
+dinâmicas. Não pede conta, chave nem pagamento. Depois de **Instalar**:
+
+1. Clique em **Escolher pasta** e aponte onde estão as planilhas que os agentes
+   podem usar. O Excel só abre arquivos dali; pasta de rede e o disco inteiro não
+   são aceitos. Para trocar de pasta depois, use **Reinstalar**.
+2. Marque **Só analisar** se os agentes não devem alterar nenhum arquivo.
+3. **Testar** e **Concluir**. Depois escolha **Excel** em **MCPs do agente**, ou
+   abra o preset **Analista de planilhas**, que já o recebe.
+
+Arquivo `.csv` ou `.xls` não abre: peça ao agente para converter num `.xlsx` novo.
+Feche a planilha no Excel antes de pedir mudanças nela. A pasta limita só este
+MCP: o agente continua com as ferramentas de arquivo dele.
+
 #### GitHub (leitura por padrão)
 
 O catálogo traz o **GitHub** oficial: o agente lê repositórios, issues e pull

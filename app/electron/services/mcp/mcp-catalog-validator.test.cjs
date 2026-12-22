@@ -100,6 +100,16 @@ test('a árvore travada do OBS fixa o mcp 1.x e traz hash de cada pacote', () =>
   assert.match(texto, /^obs-mcp==0\.2\.0/m)
 })
 
+test('a árvore travada do Excel fixa a 2.0.0 com o hash da wheel da release; pasta só vale para programa local', () => {
+  const { instalacao } = ler('excel.json').felixo
+  const texto = fs.readFileSync(path.join(PASTA, instalacao.arvoreTravada), 'utf8')
+  assert.match(texto, /^excel-mcp-server==2\.0\.0 /m)
+  assert.ok(texto.includes(`--hash=sha256:${instalacao.sha256}`))
+  const remota = ler('zernio.json')
+  remota.felixo.pasta = { pergunta: 'Qual pasta?', argumento: '--allow-dir' }
+  assert.match(validarEntrada(remota, { id: 'zernio', pasta: PASTA }).join(), /transporte "stdio"/)
+})
+
 test('login por QR exige passos e quem está com o celular; OAuth exige escopos e passos', () => {
   const qr = comDefeito((_, felixo) => (felixo.autorizacao = { tipo: 'qr' }))
   assert.match(qr, /falta o campo "passos"/)
