@@ -124,6 +124,11 @@ nada disso. A razão da falha (sem rede, CLI não encontrada, tempo esgotado) ve
 sinais do próprio comando; o que não for reconhecido vira falha genérica, nunca "sem
 rede" por chute, e a saída crua da CLI não vai para a tela.
 
+No Claude, uma busca do uso que falha (sem rede, excesso de consultas, erro do servidor
+ou login recusado) não sai como erro da CLI: o `/usage` responde com sucesso e só omite
+as janelas. O app avisa que os limites não vieram desta vez e tenta de novo sozinho; se
+continuar, entre de novo na conta.
+
 ### O que há nos dados completos da consulta
 
 No Claude Code são as janelas com o reset e o texto que o `/usage` publicou, redigido

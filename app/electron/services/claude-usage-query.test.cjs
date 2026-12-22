@@ -123,6 +123,24 @@ test('conta sem limites, erro da CLI, resposta do modelo e saída ilegível são
   }
 })
 
+// O que a 2.1.356 responde quando não consegue buscar o uso (429, 500, 401 ou sem
+// rede): sai com sucesso e só não traz as janelas (medido contra servidor falso).
+const SEM_BUSCA = 'You are currently using your subscription to power your Claude Code usage'
+
+test('a mensagem separa busca sem resposta, formato novo e conta sem limites', async () => {
+  const casos = [
+    [resposta(SEM_BUSCA), /sem os limites desta vez/],
+    [resposta(`${SEM_BUSCA}\n\nCurrent session: 42 percent used`), /não reconhece/],
+    [resposta(SEM_LOGIN), /Confira se ela está conectada/],
+  ]
+
+  for (const [retorno, mensagem] of casos) {
+    const result = await consultar(retorno)
+    assert.equal(result.ok, false)
+    assert.match(result.message, mensagem)
+  }
+})
+
 test('aviso antes do JSON não atrapalha e segredo não sai nos detalhes', async () => {
   const retorno = resposta(`${SESSAO_ZERADA}\nAPI key: sk-ant-abcdefgh12345678`)
   retorno.stdout = `Aviso da CLI\n${retorno.stdout}`

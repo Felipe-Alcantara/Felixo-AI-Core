@@ -89,7 +89,7 @@ function createClaudeUsageQuery({ runCommand = runBufferedCommand, now = () => D
 
     const parsed = parseClaudeUsageText(reply.result, { now })
     if (result.ok !== true || reply.is_error || !parsed.metrics.length) {
-      return failure('O Claude não informou os limites de uso desta conta. Confira se ela está conectada.')
+      return failure(missingLimitsMessage(reply, result))
     }
 
     const measuredAt = toIso(now())
@@ -98,6 +98,23 @@ function createClaudeUsageQuery({ runCommand = runBufferedCommand, now = () => D
 }
 
 const queryClaudeUsage = createClaudeUsageQuery()
+
+/**
+ * Por que veio sem limites. É o que o painel mostra e o que o log de QA guarda.
+ * Uma busca do uso que falha (429, 500, 401 ou sem rede) não vira erro na CLI:
+ * ela sai com sucesso, só sem as janelas (medido na 2.1.356).
+ */
+function missingLimitsMessage(reply, result) {
+  if (result.ok === true && !reply.is_error) {
+    if (/^Current /m.test(reply.result)) {
+      return 'O Claude informou o uso num formato que o app não reconhece. Atualize o app.'
+    }
+    if (/^You are currently using your /m.test(reply.result)) {
+      return 'O Claude respondeu sem os limites desta vez. Atualize em alguns minutos; se continuar, entre de novo nesta conta.'
+    }
+  }
+  return 'O Claude não informou os limites de uso desta conta. Confira se ela está conectada.'
+}
 
 /**
  * A saída é uma linha de JSON, e avisos da CLI podem vir antes dela. A linha é o
