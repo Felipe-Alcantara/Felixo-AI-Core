@@ -1,14 +1,15 @@
 # Guia: assinar e notarizar o Felixo AI Core
 
-Estado atual: nada é assinado. O app do macOS sai com assinatura ad-hoc (o Gatekeeper rejeita) e o
-instalador do Windows sai sem assinatura (o SmartScreen avisa). O `release.yml` define
-`CSC_IDENTITY_AUTO_DISCOVERY: false` de propósito. Este guia deixa tudo pronto para ligar quando houver conta.
+Estado atual: não há certificado. O app do macOS sai com o pacote inteiro assinado ad-hoc
+(`mac.identity: "-"`; a primeira abertura ainda pede **Abrir Mesmo Assim**) e o instalador do Windows sai
+sem assinatura (o SmartScreen avisa). O `release.yml` define `CSC_IDENTITY_AUTO_DISCOVERY: false` de
+propósito. Este guia deixa tudo pronto para ligar quando houver conta.
 
 Decisões do Felipe: publicador **pessoa física**; o smoke de quarentena só passa a exigir
 aceitação **depois** de assinar. Nada abaixo está ativo no repositório.
 
-Por que não commitar a configuração antes: `hardenedRuntime` e as entitlements mudam o app mesmo sem
-certificado (podem quebrar o `node-pty` e o microfone). Só entram junto com a assinatura.
+Por que o runtime reforçado só entra junto com o certificado: ele muda o que o app e os programas
+abertos nos terminais podem pedir ao macOS. A assinatura ad-hoc o desliga em `app/scripts/sign-mac.cjs`.
 
 ## 1. macOS
 
@@ -33,11 +34,15 @@ certificado (podem quebrar o `node-pty` e o microfone). Só entram junto com a a
      "mac": {
        "target": ["dmg", "zip"],
        "category": "public.app-category.productivity",
+-      "identity": "-",
 +      "hardenedRuntime": true,
 +      "entitlements": "installer/entitlements.mac.plist",
 +      "entitlementsInherit": "installer/entitlements.mac.plist",
 +      "notarize": true,
 ```
+Sem remover `identity: "-"`, o build continua ad-hoc mesmo com o certificado (e a notarização falha). O
+`scripts/sign-mac.cjs` pode ficar: ele não mexe em assinatura com certificado.
+
 O arquivo `app/installer/entitlements.mac.plist` (com o microfone) vem de outro commit: reaproveite-o,
 não crie um segundo. Para o Electron e o `node-pty` rodarem sob hardened runtime ele precisa ter
 `com.apple.security.cs.allow-jit`, `com.apple.security.cs.allow-unsigned-executable-memory`,

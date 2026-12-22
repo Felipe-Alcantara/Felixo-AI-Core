@@ -987,10 +987,21 @@ principal). Negado vira mensagem com o caminho das configuracoes de cada SO.
 No macOS empacotado o `NSMicrophoneUsageDescription` e obrigatorio e agora
 esta em `package.json` (`mac.extendInfo`, com teste-guarda). O entitlement
 `com.apple.security.device.audio-input` fica em `app/installer/entitlements.mac.plist`
-(`mac.entitlements`/`entitlementsInherit`, tambem com teste-guarda): as builds de
-hoje nao sao assinadas (release.yml, `CSC_IDENTITY_AUTO_DISCOVERY: false`) e ele
-nao age, mas um `dist:mac` com certificado no chaveiro assina com hardened
-runtime (padrao) e sem ele o macOS negaria o microfone sem perguntar.
+(`mac.entitlements`/`entitlementsInherit`, tambem com teste-guarda). Hoje ele
+nao age, porque a assinatura ad-hoc sai sem hardened runtime; com Developer ID o
+runtime volta e sem ele o macOS negaria o microfone sem perguntar.
+
+### Assinatura do pacote do macOS
+
+Sem certificado da Apple, o pacote inteiro e assinado ad-hoc
+(`mac.identity: "-"`, `app/scripts/sign-mac.cjs`): sem esse selo o macOS diz que
+o app baixado esta danificado. No app, o requisito designado e so o
+identificador, e nao o hash da versao: e o que deixa o Squirrel aceitar a versao
+seguinte e o Keychain abrir as chaves sem pedir senha a cada atualizacao. Em
+troca, outro programa assinado ad-hoc com o mesmo identificador tambem atende ao
+requisito; so um certificado (Developer ID) fecha isso. O smoke da release
+(`scripts/release-smoke.cjs`) reprova `.app` do `.dmg` ou do `.zip` sem selo
+integro ou com requisito preso ao hash.
 
 ### Servidor local de transcricao (motor offline)
 
