@@ -1004,6 +1004,30 @@ ambiente do terminal; não é gravado nos arquivos das CLIs.
   trazer instruções escondidas para o agente.
 - O preset **Revisor de PR** já recebe o GitHub só leitura.
 
+#### ElevenLabs (voz paga por crédito)
+
+A entrada **ElevenLabs** liga o agente ao servidor oficial da empresa: narração,
+música, efeitos, imagem, vídeo e agentes de voz. Não há chave para copiar: depois
+de concluir, entre pelo navegador (no **Claude**, `/mcp` e **Authenticate**; no
+**Codex**, **Entrar pelo Codex** em **Meus MCPs**). Para narrar, abra o preset
+**Narrador** e cole o texto: ele pede a estimativa de custo, gera uma variação só
+e salva o áudio na pasta do projeto.
+
+- **Cada geração gasta créditos, e o app ainda não tem teto de gasto.** O pedido
+  de estimativa e a variação única são instruções do preset, não travas do app.
+  Confira cada pedido de aprovação do agente; no modo yolo ele não pergunta.
+- **Nunca chegam ao agente**, nem no modo yolo: apagar agentes de voz,
+  ferramentas, telefones ou documentos, implantar ou juntar ramos de um agente e
+  clonar voz. Para isso, use o site da ElevenLabs. Criar e alterar agente de voz
+  continua possível, e a mudança pode valer na hora.
+- Voz de outra pessoa, só com a autorização explícita dela.
+- Só os agentes abertos pelo app recebem este MCP: ele não é gravado na
+  configuração das CLIs do sistema.
+- **No Gemini não funciona:** o login dele pede um registro de cliente que a
+  ElevenLabs não oferece.
+- O servidor local antigo (`elevenlabs-mcp`) foi aposentado pela ElevenLabs; a
+  busca de MCPs já instalados avisa e não o traz.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às
@@ -1025,8 +1049,8 @@ O catálogo mostra o **Google Flow** só para explicar por que ele não entra: n
 há API nem servidor MCP, e os créditos do seu plano Google AI não valem para
 agentes. Não contorne isso com automação do site ou serviço que resolve captcha:
 um bloqueio atinge a conta Google inteira, com Gmail e Drive. O Veo por agente
-existe em serviços pagos por crédito, como Higgsfield e ElevenLabs, que ainda não
-estão no catálogo (conferido em 22/12/2026).
+existe em serviços pagos por crédito: a [ElevenLabs](#elevenlabs-voz-paga-por-crédito),
+que está no catálogo, e o Higgsfield, que ainda não está (conferido em 22/12/2026).
 
 #### Buscar no registro oficial (não curado)
 
