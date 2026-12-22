@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 // Sair do canvas logo depois de desenhar: a cena ainda no debounce tem de chegar ao disco.
-import { act, cleanup, render, waitFor } from '@testing-library/react'
-import { useCallback } from 'react'
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { useCallback, type ComponentType } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCanvasPersistence } from '../hooks/useCanvasPersistence'
 import { ExcalidrawDrawingNode } from './ExcalidrawDrawingNode'
 
-let desenhar: ((scene: unknown) => void) | undefined
+/** O `onSceneChange` que o bloco entregou ao editor; o editor real não monta aqui. */
+const editor: Array<(scene: unknown) => void> = []
 
 vi.mock('./ExcalidrawCanvas', () => ({
   default: ({ onSceneChange }: { onSceneChange: (scene: unknown) => void }) => {
-    desenhar = onSceneChange
+    editor.push(onSceneChange)
     return null
   },
 }))
@@ -24,7 +25,7 @@ vi.mock('@xyflow/react', () => ({
 
 const cena = { elements: [{ id: 'traco' }], appState: { viewBackgroundColor: '#ffffff' } }
 const save = vi.fn().mockResolvedValue({ ok: true })
-let fecharBloco: () => void
+const Bloco = ExcalidrawDrawingNode as unknown as ComponentType<{ id: string; data: Record<string, unknown> }>
 
 /** O que o CanvasView faz com o bloco: o estado dos nós e os dois caminhos de gravação. */
 function Canvas() {
@@ -41,25 +42,28 @@ function Canvas() {
       ),
     [setNodes, persistNode],
   )
-  fecharBloco = () => {
+  const fecharBloco = () => {
     removeNode('desenho')
     setNodes([])
   }
-  return nodes.map((node) => (
-    <ExcalidrawDrawingNode
-      key={node.id}
-      {...({
-        id: node.id,
-        data: { ...node.data, onDataChange: updateNodeData, onLeaveDataChange: persistNodeDataOnLeave },
-      } as never)}
-    />
-  ))
+  return (
+    <>
+      <button type="button" onClick={fecharBloco}>Fechar bloco</button>
+      {nodes.map((node) => (
+        <Bloco
+          key={node.id}
+          id={node.id}
+          data={{ ...node.data, onDataChange: updateNodeData, onLeaveDataChange: persistNodeDataOnLeave }}
+        />
+      ))}
+    </>
+  )
 }
 
 async function desenharSemEsperar() {
   const tela = render(<Canvas />)
-  await waitFor(() => expect(desenhar).toBeDefined())
-  act(() => desenhar?.(cena))
+  await waitFor(() => expect(editor.length).toBeGreaterThan(0))
+  act(() => editor.at(-1)?.(cena))
   expect(save).not.toHaveBeenCalled()
   return tela
 }
@@ -81,7 +85,7 @@ describe('cena do Excalidraw na saída do canvas', () => {
 
   afterEach(() => {
     cleanup()
-    desenhar = undefined
+    editor.length = 0
     save.mockClear()
   })
 
@@ -100,8 +104,8 @@ describe('cena do Excalidraw na saída do canvas', () => {
   })
 
   it('fechar só o bloco não o grava de novo depois de excluído', async () => {
-    await desenharSemEsperar()
-    act(() => fecharBloco())
+    const tela = await desenharSemEsperar()
+    fireEvent.click(tela.getByText('Fechar bloco'))
     expect(save).not.toHaveBeenCalled()
   })
 })
