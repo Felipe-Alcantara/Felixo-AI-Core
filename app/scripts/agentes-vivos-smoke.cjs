@@ -93,7 +93,7 @@ process.stdin.on('data', (data) => fs.appendFileSync(log, 'stdin ' + JSON.string
   } else {
     fs.writeFileSync(path.join(bin, 'claude'), [
       '#!/bin/sh',
-      'PATH=$(printf %s "$PATH" | tr : "\\n" | while IFS= read -r d || [ -n "$d" ]; do case "$d" in /usr/bin|/bin) echo "$d";; *) [ -x "$d/node" ] && ! grep -q Felixo "$d/node" 2>/dev/null || echo "$d";; esac; done | paste -sd: -)',
+      'PATH=$(printf %s "$PATH" | tr : "\\n" | while IFS= read -r d || [ -n "$d" ]; do case "$d" in (/usr/bin|/bin) echo "$d";; (*) [ -x "$d/node" ] && ! grep -q Felixo "$d/node" 2>/dev/null || echo "$d";; esac; done | paste -sd: -)',
       'exec node "$(dirname "$0")/agente.cjs" "$@"',
       '',
     ].join('\n'), { mode: 0o755 })
@@ -375,14 +375,19 @@ async function assertReattached(app, pid, killedAt, typedBefore) {
   })
   await shot(app, 'depois')
   assert.equal(await app.page.locator('[data-terminal-resume-banner]').count(), 0, 'apareceu faixa de retomada')
-  await scroll(app, -40_000)
-  const top = await screen(app)
+  // A roda pode andar só parte do caminho de cada vez: repete até o topo parar de mudar.
+  let top = ''
+  for (let turn = 0, previous = null; turn < 15 && top !== previous; turn += 1) {
+    previous = top
+    await scroll(app, -4_000)
+    top = await screen(app)
+  }
   note('começo da tela ao rolar para cima', top.split('\n').slice(0, 4))
   await shot(app, 'depois-topo')
   assert.match(top, new RegExp(`INICIO pid ${pid}`), 'a tela de antes não voltou')
   const shown = [...top.matchAll(/tick (\d+) pid/g)].map((match) => Number(match[1]))
   assert.deepEqual(shown, shown.map((_, index) => shown[0] + index), 'a tela reconstruída tem buraco ou repetição')
-  await scroll(app, 40_000)
+  for (let turn = 0; turn < 15; turn += 1) await scroll(app, 4_000)
   assert.deepEqual(typed().slice(typedBefore), [], 'o app digitou num agente que já estava trabalhando')
   assertContinuous(pid)
   note('mesmo PID, contador sem buraco até', lastTick())
