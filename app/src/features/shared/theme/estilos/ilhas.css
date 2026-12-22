@@ -1101,6 +1101,11 @@
   .felixo-topbar-ambient {
     display: none;
   }
+
+  /* Alinhada com a linha técnica de cima (`.felixo-node-context`) e solta da tela do terminal. */
+  [data-terminal-worktree] {
+    padding: 0 0.875rem 0.4375rem;
+  }
 }
 
 :where(:root:not([data-visual='discreto'], [data-visual='classico'])) {

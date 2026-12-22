@@ -6,8 +6,8 @@
     &:root,
     &:root[data-theme='light'] .felixo-paleta-escura {
       --f-structural-hover: #303030;
-      /* Um tom acima do `--felixo-text-subtle` original (#6f6f74), que não chegava a 4,5:1 sobre os painéis. */
-      --f-core-muted: #7b7b81;
+      /* Pouco acima do `--felixo-text-subtle` original (#6f6f74), que não chegava a 4,5:1 sobre os painéis e os blocos. */
+      --f-core-muted: #808086;
       --f-node-border: color-mix(in srgb, var(--f-core-white) 12%, transparent);
       --f-node-selected: color-mix(in srgb, var(--f-core-white) 38%, transparent);
       --control-bg: #111214;
@@ -30,7 +30,7 @@
 
     &:root[data-theme='light'] {
       --f-structural-hover: #cfcfca;
-      --f-core-muted: #6d6d70;
+      --f-core-muted: #69696c;
       --f-surface-panel: #f7f7f5;
     }
   }
