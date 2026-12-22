@@ -1317,8 +1317,13 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`, `chrome-devtools`, `context7`, `descript`, `elevenlabs`, `excel`, `figma`, `github`, `godaddy`, `higgsfield`, `microsoft-365`, `obs`, `office`, `porkbun`, `shopify-dev`, `shopify-loja`, `stripe`, `zapier` e
-`zernio`; a `filesystem` e a `registro-br`, que levam a uma função do app
+instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`,
+`chrome-devtools`, `context7`, `descript`, `elevenlabs`, `excel`, `figma`,
+`firecrawl`, `github`, `godaddy`, `higgsfield`, `microsoft-365`, `obs`, `office`,
+`playwright`, `porkbun`, `railway`, `shopify-dev`, `shopify-loja`, `stripe`,
+`youtube`, `zapier` e `zernio`; a `filesystem`, a `registro-br`, a `gmail`, a
+`google-agenda`, a `google-drive`, a `sistema` e a `storybook`, que levam a uma
+função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
 (`tipo: "recusado"`): `fetch` e `google-flow`. A `registro-br` não abre
 ferramenta: o cartão dela mostra "Meus domínios" (serviços em
