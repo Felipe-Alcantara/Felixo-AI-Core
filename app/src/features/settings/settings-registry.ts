@@ -169,6 +169,17 @@ export const SETTINGS_REGISTRY = [
     dono: `${SHARED}/routines/RoutinesSection.tsx`,
   },
   {
+    id: 'ajustes-do-sistema',
+    topico: 'geral',
+    rotulo: 'Ajustes do sistema',
+    descricao: 'O que o app mudou no computador a pedido de um agente, com desfazer.',
+    palavrasDeBusca: ['windows', 'macos', 'linux', 'sistema', 'tema', 'modo escuro', 'abrir com o windows', 'inicialização', 'desfazer'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'SystemChangesSection',
+    dono: `${SHARED}/system-changes/SystemChangesSection.tsx`,
+  },
+  {
     id: 'ao-fechar-a-janela',
     topico: 'geral',
     rotulo: 'Ao fechar a janela',

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/sistema",
+  "title": "Ajustes do sistema",
+  "description": "Ajustar o Windows, o macOS ou o Linux sem MCP de acesso total ao computador.",
+  "version": "1",
+  "websiteUrl": "https://github.com/Felipe-Alcantara/Felixo-AI-Core",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "sistema",
+    "nome": "Ajustes do sistema (Windows, macOS, Linux)",
+    "categoria": "sistema/configuracao",
+    "tipo": "nativo",
+    "sistemas": ["win32", "darwin", "linux"],
+    "funcao": {
+      "abre": "agentPresets",
+      "descricao": "Não instala nada: use o preset \"Ajustes do PC\". O agente propõe, você confirma e pode desfazer em Configurações, Geral, Ajustes do sistema. Hoje: tema claro ou escuro (Windows e GNOME), o que abre junto com o Windows e diagnóstico de rede (todos)."
+    },
+    "riscos": [
+      "Muda só o que está na lista do app; o resto ainda não dá para fazer por aqui.",
+      "Outros presets continuam com acesso ao terminal: a lista fechada vale para este."
+    ],
+    "naoOferecidos": [
+      "Windows-MCP completo (PowerShell, registro, arquivos e processos sem desfazer, fora das regras de permissão das CLIs e com telemetria ligada)",
+      "Desktop Commander (repete o terminal e os arquivos das CLIs, e as travas não são sandbox)",
+      "windows-mcp-server de AhmedLaminou (96 ferramentas com registro e PowerShell, um só mantenedor)"
+    ],
+    "origem": {
+      "oficial": true,
+      "licenca": "Função do próprio app",
+      "mantenedor": "Felixo AI Core"
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": ["https://github.com/CursorTouch/Windows-MCP", "https://github.com/wonderwhy-er/DesktopCommanderMCP"]
+  }
+}

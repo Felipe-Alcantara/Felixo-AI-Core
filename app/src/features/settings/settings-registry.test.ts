@@ -113,6 +113,7 @@ describe('registro de configurações', () => {
       [
         'iniciar-com-o-sistema',
         'rotinas',
+        'ajustes-do-sistema',
         'ao-fechar-a-janela',
         'idioma',
         'tutorial-primeiro-uso',

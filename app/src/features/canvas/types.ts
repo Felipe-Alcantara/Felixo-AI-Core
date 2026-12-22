@@ -640,6 +640,23 @@ export type CanvasRoutineRequest = {
   aceitar: string
 }
 
+/** Ajuste do sistema que um agente propõe aplicar ou desfazer (`felixo sistema`), à espera da pessoa. */
+export type CanvasSystemRequest = CanvasRoutineRequest
+
+/** Um ajuste que o app fez no computador, com o valor anterior guardado. */
+export type CanvasSystemChange = {
+  id: string
+  titulo: string
+  de: string
+  para: string
+  em: string
+  origem?: string
+  /** Ausente quando o app caiu no meio da mudança. */
+  ok?: boolean
+  mensagem?: string
+  desfeito?: string
+}
+
 /** Uma rotina que o app registrou no agendador do sistema. */
 export type CanvasRoutine = {
   id: string

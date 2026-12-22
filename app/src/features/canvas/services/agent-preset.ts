@@ -289,6 +289,18 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   },
   {
     ...NATIVE_BASE,
+    id: 'native:ajustes-pc',
+    name: 'Ajustes do PC',
+    description: 'Muda o tema e o que abre com o computador; você confirma cada mudança e pode desfazer.',
+    icon: '🛠️',
+    color: 'emerald',
+    agentId: 'claude',
+    contextPrompt:
+      'Você ajusta o computador desta pessoa, que não usa terminal. Use só `felixo sistema` (veja `felixo --help`): comece por `felixo sistema listar`, leia antes de propor e explique em palavras simples o que vai mudar. Nunca rode outro comando (nada de PowerShell, reg, gsettings ou bash). O que não estiver na lista ainda não dá para fazer por aqui: diga isso. Exemplos de pedido: "deixa o PC no modo escuro", "o que abre junto com o Windows?", "por que a internet está lenta?".',
+    skillIds: [],
+  },
+  {
+    ...NATIVE_BASE,
     id: 'native:pergunta-rapida',
     name: 'Pergunta rápida',
     description: 'Responde perguntas curtas de qualquer assunto na caixa Perguntar, sem terminal nem formulário.',

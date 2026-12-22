@@ -26,6 +26,7 @@ import type {
   CanvasGithubRequest,
   CanvasNodeData,
   CanvasRoutineRequest,
+  CanvasSystemRequest,
 } from '../types'
 
 const NO_SCHEDULER = { ok: false, message: 'O agendador não está disponível nesta janela.' }
@@ -52,6 +53,11 @@ const transport: Omit<ApprovalTransport, 'showTerminal' | 'terminalActivity' | '
     (await window.felixo?.canvas?.decideRoutineRequest?.(params)) ?? {
       ok: false,
       message: 'A decisão sobre rotinas não está disponível nesta janela.',
+    },
+  decideSystem: async (params) =>
+    (await window.felixo?.canvas?.decideSystemRequest?.(params)) ?? {
+      ok: false,
+      message: 'A decisão sobre ajustes do sistema não está disponível nesta janela.',
     },
   decideGithub: async (params) =>
     (await window.felixo?.canvas?.decideGithubRequest?.(params)) ?? {
@@ -91,6 +97,7 @@ export function useApprovalQueue({
   const [launches, setLaunches] = useState<CanvasAgentLaunchRequest[]>([])
   const [scripts, setScripts] = useState<CanvasAgentScriptRequest[]>([])
   const [routines, setRoutines] = useState<CanvasRoutineRequest[]>([])
+  const [systemChanges, setSystemChanges] = useState<CanvasSystemRequest[]>([])
   const [githubRequests, setGithubRequests] = useState<CanvasGithubRequest[]>([])
   const [schedules, setSchedules] = useState<AgentScheduleNotice[]>([])
   const store = useTerminalSessions()
@@ -110,6 +117,11 @@ export function useApprovalQueue({
   const loadRoutines = useCallback(async () => {
     const result = await window.felixo?.canvas?.listRoutineRequests?.()
     if (mountedRef.current && result?.ok) setRoutines(result.requests ?? [])
+  }, [])
+
+  const loadSystemChanges = useCallback(async () => {
+    const result = await window.felixo?.canvas?.listSystemRequests?.()
+    if (mountedRef.current && result?.ok) setSystemChanges(result.requests ?? [])
   }, [])
 
   const loadScripts = useCallback(async () => {
@@ -133,6 +145,7 @@ export function useApprovalQueue({
     void loadLaunches().catch(() => {})
     void loadScripts().catch(() => {})
     void loadRoutines().catch(() => {})
+    void loadSystemChanges().catch(() => {})
     void loadGithub().catch(() => {})
     void loadSchedules().catch(() => {})
     const refreshSchedules = () => void loadSchedules().catch(() => {})
@@ -142,6 +155,7 @@ export function useApprovalQueue({
     const unsubscribeGithub = window.felixo?.canvas?.onGithubRequests?.((data) => setGithubRequests(data.requests ?? []))
     const unsubscribeScripts = window.felixo?.canvas?.onAgentScripts?.((data) => setScripts(data.requests ?? []))
     const unsubscribeRoutines = window.felixo?.canvas?.onRoutineRequests?.((data) => setRoutines(data.requests ?? []))
+    const unsubscribeSystem = window.felixo?.canvas?.onSystemRequests?.((data) => setSystemChanges(data.requests ?? []))
     const unsubscribe = window.felixo?.canvas?.onQuestions?.((data) => setQuestions(data.requests ?? []))
     const unsubscribeLaunches = window.felixo?.canvas?.onAgentLaunches?.((data) => setLaunches(data.requests ?? []))
     return () => {
@@ -150,11 +164,12 @@ export function useApprovalQueue({
       unsubscribeLaunches?.()
       unsubscribeScripts?.()
       unsubscribeRoutines?.()
+      unsubscribeSystem?.()
       unsubscribeGithub?.()
       unsubscribeSchedules?.()
       window.removeEventListener(AGENT_SCHEDULE_CHANGED, refreshSchedules)
     }
-  }, [loadQuestions, loadLaunches, loadScripts, loadRoutines, loadGithub, loadSchedules])
+  }, [loadQuestions, loadLaunches, loadScripts, loadRoutines, loadSystemChanges, loadGithub, loadSchedules])
 
   const items = useMemo(() => {
     const labels = new Map(
@@ -169,6 +184,7 @@ export function useApprovalQueue({
       agentReportsCost: orchestratedAgentReportsCost(readAgentLaunchPreferences()),
       scripts,
       routines,
+      systemChanges,
       github: githubRequests,
       // Sessão sem bloco no canvas não tem para onde levar a pessoa.
       terminals: blocked.flatMap((terminal) => {
@@ -177,7 +193,7 @@ export function useApprovalQueue({
       }),
       schedules: schedules.map((notice) => ({ ...notice, label: labels.get(notice.nodeId) })),
     })
-  }, [switches.requests, questions, launches, scripts, routines, githubRequests, nodes, blocked, schedules])
+  }, [switches.requests, questions, launches, scripts, routines, systemChanges, githubRequests, nodes, blocked, schedules])
 
   const { dismiss } = switches
   const act = useCallback(
@@ -202,6 +218,7 @@ export function useApprovalQueue({
       else if (item.source === 'launch') void loadLaunches().catch(() => {})
       else if (item.source === 'script') void loadScripts().catch(() => {})
       else if (item.source === 'routine') void loadRoutines().catch(() => {})
+      else if (item.source === 'system') void loadSystemChanges().catch(() => {})
       else if (item.source === 'github') void loadGithub().catch(() => {})
       else if (item.source === 'schedule') announceAgentScheduleChange(item.nodeId ?? '')
       else if (result.stale) dismiss(item.requestId)
@@ -215,7 +232,7 @@ export function useApprovalQueue({
       }
       return result
     },
-    [dismiss, loadQuestions, loadLaunches, loadScripts, loadRoutines, loadGithub, loadSchedules, onOpenAgents, onOpenTerminal, store],
+    [dismiss, loadQuestions, loadLaunches, loadScripts, loadRoutines, loadSystemChanges, loadGithub, loadSchedules, onOpenAgents, onOpenTerminal, store],
   )
 
   return { items, act }

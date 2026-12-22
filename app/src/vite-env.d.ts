@@ -45,6 +45,8 @@ import type {
   UserScriptRun,
   CanvasRoutine,
   CanvasRoutineRequest,
+  CanvasSystemChange,
+  CanvasSystemRequest,
   CanvasGithubRequest,
   CanvasAgentLaunchTask,
   CanvasImageArtifact,
@@ -577,6 +579,10 @@ declare global {
         list: () => Promise<CliInvokeResult & { rotinas?: CanvasRoutine[] }>
         remove: (id: string) => Promise<CliInvokeResult & { rotinas?: CanvasRoutine[] }>
         setPaused: (id: string, pausada: boolean) => Promise<CliInvokeResult & { rotinas?: CanvasRoutine[] }>
+      }
+      systemRecipes?: {
+        history: () => Promise<CliInvokeResult & { mudancas?: CanvasSystemChange[] }>
+        undo: (id: string) => Promise<CliInvokeResult & { mudancas?: CanvasSystemChange[] }>
       }
       autostart?: {
         getConfig: () => Promise<{
@@ -1112,6 +1118,9 @@ declare global {
         listRoutineRequests: () => Promise<CliInvokeResult & { requests?: CanvasRoutineRequest[] }>
         decideRoutineRequest: (params: { id: string; aceitar: boolean }) => Promise<CliInvokeResult>
         onRoutineRequests: (callback: (data: { requests: CanvasRoutineRequest[] }) => void) => () => void
+        listSystemRequests: () => Promise<CliInvokeResult & { requests?: CanvasSystemRequest[] }>
+        decideSystemRequest: (params: { id: string; aceitar: boolean }) => Promise<CliInvokeResult>
+        onSystemRequests: (callback: (data: { requests: CanvasSystemRequest[] }) => void) => () => void
         listGithubRequests: () => Promise<CliInvokeResult & { requests?: CanvasGithubRequest[] }>
         decideGithubRequest: (params: {
           id: string
