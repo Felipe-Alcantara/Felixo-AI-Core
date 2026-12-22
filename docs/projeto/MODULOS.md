@@ -167,7 +167,7 @@ Só fichas. Nenhum piloto está implementado.
 **A. Anotações viram tarefas (Notion), área `produtividade`**
 
 - Presets: Escritor de tasks (`native:escritor-tasks`) escreve as tarefas; Tasks do Notion (`native:tasks-notion`) as executa.
-- Prompts: `default-notion-safe-ops`, `default-notion-crosslink` (o `default-notion-intake` repete a skill de anotações e fica fora do Escritor).
+- Prompts: `default-notion-safe-ops`, `default-notion-crosslink` (o `default-notion-intake` só aponta para a skill de anotações e fica fora do Escritor).
 - Skills: `builtin-notion-anotacoes-para-tarefas`, `builtin-notion-operacoes`, `builtin-destilar-anotacoes` no Escritor; `builtin-notion-operacoes`, `builtin-memoria-viva-ia-md` no Tasks do Notion.
 - Requisitos e custo: CLI `notion-tasks` e conexão Notion do app; o custo é a cota da CLI.
 - Falta construir: formato, exportação e importação com confirmação. Nenhum preset novo.

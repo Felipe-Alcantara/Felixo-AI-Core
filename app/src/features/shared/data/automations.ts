@@ -173,29 +173,9 @@ export const defaultAutomations: AutomationDefinition[] = [
     description:
       'Le um bloco de anotacoes cruas, investiga cada link e repositorio citado, e cria no Notion tarefas descritivas com propriedades e corpo — sem executar as tarefas.',
     prompt:
-      'Voce vai transformar as anotacoes abaixo em tarefas de verdade num database do Notion. ATENCAO AO ESCOPO: sua entrega e a TAREFA ESCRITA, nao o trabalho que ela descreve. Nao conserte o bug, nao escreva o artigo, nao audite o repositorio — descreva cada um desses trabalhos bem o bastante para outra pessoa (ou outro agente) executar sem precisar refazer sua investigacao.\n\n' +
-      'ETAPA 1 — Prepare o terreno antes de escrever qualquer coisa:\n' +
-      '- `notion-tasks conteudo <id_do_link>` no alvo que o usuario passou. Se a resposta trouxer "databases_dentro", o conteudo daquela pagina sao as LINHAS da database, nao o corpo da pagina — pegue o database_id e siga por ele.\n' +
-      '- `notion-tasks schema <database_id>` para saber os nomes exatos das colunas, os valores aceitos por cada select/status e quais colunas o Notion calcula (essas recusam escrita).\n' +
-      '- `notion-tasks linhas <database_id>` e leia de 2 a 4 tarefas ja existentes com `conteudo <linha_id>`. Copie o PADRAO delas: como o titulo e escrito, quais secoes o corpo tem, que nivel de detalhe e esperado. Nao invente um formato novo.\n\n' +
-      'ETAPA 2 — Investigue cada anotacao antes de escrever a tarefa dela. Esta e a etapa que separa uma tarefa util de um lembrete inutil:\n' +
-      '- Abra TODO link citado (repositorio, pagina do Notion, issue, documento) e leia de verdade.\n' +
-      '- Em repositorio: leia README, IA.md/AGENTS.md se houver, e rode `git log --oneline` para ver o que foi mexido recentemente. Quando a anotacao mencionar um comportamento errado, ACHE O CODIGO responsavel e cite arquivo e funcao.\n' +
-      '- Procure a causa, nao so o sintoma. Se dois itens da lista tem a mesma raiz tecnica, diga isso — vale mais que as duas descricoes separadas.\n' +
-      '- Anote numeros concretos (linhas, tamanhos, datas, commits, custos). Numero medido vence adjetivo.\n' +
-      '- Se algo que a anotacao afirma nao se confirmar no codigo, registre a divergencia na tarefa em vez de repetir a anotacao.\n\n' +
-      'ETAPA 3 — Escreva cada tarefa:\n' +
-      '- TITULO: a frase entre aspas da anotacao e como o usuario anotou, NAO e o titulo. Escreva um titulo proprio, especifico e acionavel, no padrao das tarefas que ja existem no database.\n' +
-      '- CORPO: contexto (com os links reais em markdown), o problema ou pedido explicado por extenso, o que a investigacao encontrou (com arquivo/linha/commit), o que fazer em passos, pontos de atencao e criterios de aceite verificaveis.\n' +
-      '- PROPRIEDADES: preencha todas as que fizerem sentido, usando apenas valores que o schema aceita.\n' +
-      '- Crie com uma chamada so: `notion-tasks criar "Titulo" --status "..." --duracao "..." --set "Coluna=valor" --conteudo "## Contexto..."`.\n\n' +
-      'ETAPA 4 — Ligue o que se relaciona. Se duas tarefas compartilham causa, repositorio ou dependencia, use `notion-tasks relacionar <a> <b> --coluna "<coluna de relacao>"` e explique o motivo da ligacao no corpo das duas.\n\n' +
-      'ETAPA 5 — Lote pela CLI, nao script nem repeticao. Se forem mais de tres tarefas, monte uma pasta de rascunhos (`<chave>.json` com chave, titulo, propriedades e relacoes; `<chave>.md` com o corpo) e rode `notion-tasks importar-tarefas <pasta> --database <database_id> --dry-run`, depois sem `--dry-run` e por fim com `--conferir`: ele valida pelo schema, pula o titulo que ja existe e liga as relacoes nos dois sentidos, entao rodar de novo nao duplica. So se a CLI nao tiver `importar-tarefas` escreva um script idempotente (que pule o que ja existe pelo titulo).\n\n' +
-      'REGRAS QUE NAO PODEM SER QUEBRADAS:\n' +
-      '- Nunca escreva bloco solto numa pagina que contem database. Se `escrever` recusar, a mensagem ja traz o caminho certo — siga-o, nao force com --mesmo-com-database.\n' +
-      '- Propriedades primeiro, corpo depois.\n' +
-      '- Nao apague nada para "reorganizar". `--substituir` preserva imagem e database, mas so use quando for reescrever aquele corpo de proposito.\n\n' +
-      'Ao final, relate: quantas tarefas criou, quais ligacoes fez, o que descobriu na investigacao que o usuario nao sabia, e qualquer decisao que voce tomou sozinho.\n\n' +
+      'Voce vai transformar as anotacoes abaixo em tarefas num database do Notion. Sua entrega e a TAREFA ESCRITA, nao o trabalho que ela descreve: nao conserte o bug, nao escreva o artigo, nao faca a auditoria.\n\n' +
+      'Siga a skill `notion-anotacoes-para-tarefas` ("Anotacoes cruas viram tarefas no Notion" na lista de skills) e leia o arquivo dela antes de escrever. Sem esse arquivo, nao improvise: peca a pessoa para clicar em "Ativar" nela, no painel Skills do canvas.\n\n' +
+      'Mais de tres tarefas: monte uma pasta de rascunhos e grave com `notion-tasks importar-tarefas <pasta> --database <database_id>` (com `--dry-run` antes e `--conferir` depois), sem escrever script.\n\n' +
       'Anotacoes a transformar em tarefas:',
     scope: 'notion',
     isDefault: true,

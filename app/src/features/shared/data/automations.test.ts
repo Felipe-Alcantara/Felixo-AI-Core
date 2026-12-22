@@ -31,6 +31,14 @@ describe('catálogo de prompts', () => {
     }
   })
 
+  it('o intake do Notion só aponta para a skill, fonte única do contrato', () => {
+    const intake = defaultAutomations.find((preset) => preset.id === 'default-notion-intake')
+
+    expect(intake?.prompt).toContain('`notion-anotacoes-para-tarefas`')
+    expect(intake?.prompt).not.toContain('ETAPA')
+    expect(intake?.prompt.length).toBeLessThanOrEqual(800)
+  })
+
   it('todo preset é marcado como padrão', () => {
     for (const preset of defaultAutomations) {
       expect(preset.isDefault, preset.id).toBe(true)
