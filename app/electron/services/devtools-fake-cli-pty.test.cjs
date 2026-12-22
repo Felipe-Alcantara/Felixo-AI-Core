@@ -154,7 +154,7 @@ test('ecoa o que recebe, apaga com Backspace, ignora escapes do teclado e respon
   reset()
   pty.write('xyz\u0003')
   timers.runAll()
-  assert.equal(output(), `xyz^C\r\n${PROMPT}`, 'Ctrl+C descarta a linha')
+  assert.equal(output(), `xyz\r\u001b[J${PROMPT}`, 'Ctrl+C limpa a linha digitada')
 })
 
 const TRIGGER_CASES = [

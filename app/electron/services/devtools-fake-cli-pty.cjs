@@ -377,8 +377,9 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
           output.push('\b \b')
         }
       } else if (char === '\u0003') {
+        // As CLIs de tela cheia limpam a entrada; com "^C" e linha nova, a Leitura via ali uma mensagem enviada.
         line = ''
-        output.push(`^C\r\n${prompt}`)
+        output.push(`\r${CSI}J${prompt}`)
       } else if (char >= ' ') {
         // O trecho inteiro num eco só: um timer por letra (até 15 ms no Windows) levava minutos no contexto inicial do agente.
         const run = PRINTABLE_RUN.exec(data.slice(index - 1))[0]
