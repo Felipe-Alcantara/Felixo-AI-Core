@@ -1,6 +1,7 @@
 /**
  * Pastas liberadas para um agente (substitui o MCP Filesystem pelo recurso nativo da CLI).
- * Só montagem e validação de argumentos; o seletor de pasta e a UI ficam fora.
+ * Só montagem e validação de argumentos; o seletor de pasta e a UI ficam fora. O processo
+ * principal confere cada pasta de novo ao abrir o terminal (`agent-folder-args.cjs`).
  *
  * Padrão: lista vazia, ou seja, nenhum acesso além do que a CLI já tem.
  */
@@ -9,6 +10,28 @@ export type AgentFolderMode = 'leitura' | 'escrita'
 export type AgentFolder = { path: string; mode: AgentFolderMode }
 
 export const AGENT_FOLDERS_MAX = 10
+
+/** Primeira linha da lista de pastas no contexto inicial; o `splitInitialContext` corta nela. */
+export const FOLDERS_PROMPT_MARKER = 'Pastas liberadas para você:'
+
+/** CLIs que recebem a lista de pastas. */
+export function receivesFolders(agentId: string): boolean {
+  return agentId === 'claude' || agentId === 'codex' || agentId === 'gemini'
+}
+
+/** O Gemini separa `--include-directories` por vírgula: esse nome viraria duas pastas erradas. */
+export function agentFolderRejection(rawPath: string, agentId: string): string | null {
+  return (
+    folderRejection(rawPath) ??
+    (agentId === 'gemini' && rawPath.includes(',') ? 'O Gemini não aceita pasta com vírgula no nome.' : null)
+  )
+}
+
+/** As pastas que este agente vai mesmo receber. */
+export function usableFolders(agentId: string, folders: readonly AgentFolder[] | undefined): AgentFolder[] {
+  if (!receivesFolders(agentId)) return []
+  return (folders ?? []).filter((f) => agentFolderRejection(f.path, agentId) === null).slice(0, AGENT_FOLDERS_MAX)
+}
 
 const SYSTEM_FOLDERS =
   /^(?:[a-z]:\/(?:windows|program files(?: \(x86\))?|programdata)\/|\/(?:etc|bin|sbin|usr|var|system|library|boot|proc|dev)\/)/i
@@ -40,13 +63,32 @@ function claudeRulePath(rawPath: string): string {
   return drive ? `//${drive[1].toLowerCase()}/${drive[2]}` : `/${path}`
 }
 
-/** Argumentos do Claude: `--add-dir` por pasta; "leitura" nega Edit nela. Pastas inválidas saem. */
-export function buildClaudeFolderArgs(folders: readonly AgentFolder[] | undefined): string[] {
-  const valid = (folders ?? []).filter((f) => folderRejection(f.path) === null).slice(0, AGENT_FOLDERS_MAX)
-  // Forma `--flag=valor`: as flags são variádicas e a outra forma engoliria um argumento posicional depois.
+/**
+ * Argumentos de pasta por CLI. Forma `--flag=valor`: as flags são variádicas e a outra
+ * forma engoliria um argumento posicional depois.
+ * - Claude: `--add-dir` por pasta; "só ler" nega Edit nela.
+ * - Codex: `--add-dir` só em "ler e alterar" (ele torna a pasta gravável; o sandbox já lê fora do projeto).
+ * - Gemini: `--include-directories` nos dois modos; o app não impõe "só ler".
+ */
+export function buildFolderArgs(agentId: string, folders: readonly AgentFolder[] | undefined): string[] {
+  const valid = usableFolders(agentId, folders)
+  if (agentId === 'gemini') return valid.map((f) => `--include-directories=${f.path.trim()}`)
+  if (agentId === 'codex') return valid.filter((f) => f.mode === 'escrita').map((f) => `--add-dir=${f.path.trim()}`)
   const args = valid.map((f) => `--add-dir=${f.path.trim()}`)
   for (const f of valid) {
     if (f.mode === 'leitura') args.push(`--disallowedTools=Edit(${claudeRulePath(f.path)}/**)`)
   }
   return args
+}
+
+/** A lista que o agente lê ao subir, para saber que as pastas existem e o que pode em cada uma. */
+export function buildFoldersInstruction(folders: readonly AgentFolder[] | undefined): string | undefined {
+  if (!folders?.length) return undefined
+  return [
+    FOLDERS_PROMPT_MARKER,
+    'Além da pasta de trabalho, a pessoa liberou estas pastas:',
+    ...folders.map(
+      (f) => `- "${f.path.trim()}": ${f.mode === 'leitura' ? 'só ler (não altere nem crie nada nela)' : 'ler e alterar'}`,
+    ),
+  ].join('\n')
 }

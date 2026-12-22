@@ -6,6 +6,7 @@
  * um deles a partir do outro só para pegar o tipo criaria dependência entre
  * componentes que não têm nada a ver um com o outro.
  */
+import type { AgentFolder } from './agent-folders'
 import type { AgentPreset } from './agent-preset'
 import type { FrameColor, TerminalChainOrigin } from '../types'
 
@@ -58,6 +59,8 @@ export type NewTerminalOptions = {
   githubSessionLogin?: string
   /** MCPs do registro do app escolhidos para este agente (só os ids). */
   mcpIds?: string[]
+  /** Pastas liberadas, só para a lista no contexto inicial; o acesso vai em `args`. */
+  folders?: AgentFolder[]
   /** Preset "Parar nas ações de risco": acompanha o terminal, inclusive ao reiniciar e retomar. */
   confirmRisky?: boolean
   /** Provedor da CLI; acompanha a conta até o boundary principal para validação. */

@@ -265,6 +265,24 @@ test('spawn honors an explicit command, args and dimensions', () => {
   assert.equal(calls[0].options.rows, 40)
 })
 
+test('spawn não repassa pasta liberada que sumiu e avisa no terminal sem o caminho inteiro', () => {
+  const { calls, spawnPty } = createFakePty()
+  const manager = new PtyProcessManager({ spawnPty, logger: { warn() {} } })
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pasta-liberada-'))
+  const output = []
+
+  manager.spawn('term-pastas', {
+    command: 'claude',
+    args: [`--add-dir=${folder}`, `--add-dir=${path.join(folder, 'sumiu')}`],
+    onData: (data) => output.push(data),
+  })
+
+  const expected = createPtyLaunchSpec('claude', [`--add-dir=${folder}`], process.env)
+  assert.deepEqual(calls[0].args, expected.args)
+  assert.match(output.join(''), /pasta "sumiu" não foi liberada/)
+  assert.ok(!output.join('').includes(folder))
+})
+
 test('macOS launches explicit CLIs through the interactive login shell', () => {
   const adapter = {
     name: 'darwin',

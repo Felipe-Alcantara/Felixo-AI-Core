@@ -15,7 +15,7 @@
  * model advertises a different effort set, e.g. Terra supports "ultra" but
  * Luna doesn't, so effort options must be looked up per model, not per agent.
  */
-import { buildClaudeFolderArgs, type AgentFolder } from './agent-folders'
+import { buildFolderArgs, type AgentFolder } from './agent-folders'
 
 export type AgentId = 'claude' | 'codex' | 'gemini' | 'antigravity' | 'openia'
 
@@ -254,7 +254,7 @@ export type AgentLaunchChoices = {
    * um argumento posicional que venha depois dela.
    */
   remoteControl?: string
-  /** Pastas extras liberadas ao agente (só o Claude por enquanto). */
+  /** Pastas extras liberadas ao agente (Claude, Codex e Gemini). */
   folders?: AgentFolder[]
 }
 
@@ -299,9 +299,7 @@ export function buildAgentArgs(choices: AgentLaunchChoices, agentDefinition?: Ag
     args.push('--remote-control', choices.remoteControl.trim())
   }
 
-  if (agent.id === 'claude') {
-    args.push(...buildClaudeFolderArgs(choices.folders))
-  }
+  args.push(...buildFolderArgs(agent.id, choices.folders))
 
   if (choices.yolo) {
     if (agent.id === 'claude' || agent.id === 'antigravity') {

@@ -14,7 +14,7 @@ import {
   type AgentDefinition,
   type EffortLevel,
 } from '../services/agent-launch-options'
-import type { AgentFolder } from '../services/agent-folders'
+import { usableFolders, type AgentFolder } from '../services/agent-folders'
 import {
   CHAIN_ACCOUNT_VALUE,
   CLOUD_AGENT_VALUE,
@@ -1152,7 +1152,7 @@ export function useAgentConfig(
       fast: fast && fastSupported,
       remoteControl:
         remoteControl && remoteControlSupported ? customName || `Felixo · ${place}` : undefined,
-      folders: agent.id === 'claude' ? folders : undefined,
+      folders: usableFolders(agent.id, folders),
     }
     if (agent.isLauncher) {
       const launcherArgs = buildOpeniaRunArgs(
@@ -1207,6 +1207,7 @@ export function useAgentConfig(
       ...(preset ? { preset } : {}),
       ...(activePreset && needsLaunchStep(activePreset) ? { presetSource: activePreset } : {}),
       ...(mcpIds.length && receivesMcp(agent.id) ? { mcpIds } : {}),
+      ...(choices.folders.length ? { folders: choices.folders } : {}),
       ...riskField,
       ...responsibleField,
       ...githubField,

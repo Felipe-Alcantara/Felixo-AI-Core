@@ -1,14 +1,23 @@
 import { useState } from 'react'
-import { folderRejection, AGENT_FOLDERS_MAX, type AgentFolder, type AgentFolderMode } from '../services/agent-folders'
+import { agentFolderRejection, AGENT_FOLDERS_MAX, type AgentFolder, type AgentFolderMode } from '../services/agent-folders'
+
+/** O que "Só ler" garante muda de CLI para CLI. */
+const READ_ONLY_NOTE: Record<string, string> = {
+  claude: '"Só ler" bloqueia a edição de arquivos, mas não impede um script que o agente rode.',
+  codex:
+    '"Só ler" vale para pasta fora da pasta do projeto: o Codex lê e não grava nela sem pedir sua aprovação.',
+  gemini: 'No Gemini, "Só ler" é só um pedido ao agente: o app não consegue impedir a alteração.',
+}
 
 type Props = {
+  agentId: string
   folders: AgentFolder[]
   onChange: (folders: AgentFolder[]) => void
   yolo: boolean
 }
 
 /** "Pastas que este agente pode usar": cada uma só para ler ou para ler e alterar. */
-export function AgentFoldersField({ folders, onChange, yolo }: Props) {
+export function AgentFoldersField({ agentId, folders, onChange, yolo }: Props) {
   const [error, setError] = useState('')
 
   async function add() {
@@ -17,7 +26,7 @@ export function AgentFoldersField({ folders, onChange, yolo }: Props) {
     if (!result?.ok) return setError(result?.message ?? 'Não foi possível abrir o seletor de pastas.')
     const next = [...folders]
     for (const path of result.paths ?? []) {
-      const motivo = folderRejection(path)
+      const motivo = agentFolderRejection(path, agentId)
       if (motivo) setError(motivo)
       else if (next.length < AGENT_FOLDERS_MAX && !next.some((f) => f.path === path)) next.push({ path, mode: 'leitura' })
     }
@@ -57,9 +66,10 @@ export function AgentFoldersField({ folders, onChange, yolo }: Props) {
         <p className="text-[11px] text-amber-400">Neste modo (Yolo) a lista de pastas não protege nada.</p>
       )}
       {folders.some((f) => f.mode === 'leitura') && !yolo && (
-        <p className="text-[11px] text-zinc-500">
-          &quot;Só ler&quot; bloqueia a edição de arquivos, mas não impede um script que o agente rode.
-        </p>
+        <p className={`text-[11px] ${agentId === 'gemini' ? 'text-amber-400' : 'text-zinc-500'}`}>{READ_ONLY_NOTE[agentId]}</p>
+      )}
+      {agentId === 'gemini' && folders.some((f) => f.path.includes(',')) && (
+        <p className="text-[11px] text-amber-400">Pasta com vírgula no nome fica de fora no Gemini.</p>
       )}
     </div>
   )

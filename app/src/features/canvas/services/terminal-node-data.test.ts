@@ -38,6 +38,18 @@ describe('buildTerminalNodeData', () => {
     expect(buildTerminalNodeData({ label: 'Revisor', command: 'claude' }, ligado)).not.toHaveProperty('confirmRisky')
   })
 
+  it('as pastas liberadas entram no contexto inicial, mesmo sem lembrete nem preset', () => {
+    const data = buildTerminalNodeData(
+      { label: 'Revisor', command: 'codex', folders: [{ path: '/fotos/Imagens', mode: 'leitura' }] },
+      desligado,
+    )
+
+    expect(data.initialText).toContain('- "/fotos/Imagens": só ler')
+    expect(splitInitialContext(data.initialText as string)).toEqual([
+      expect.objectContaining({ kind: 'initial-context' }),
+    ])
+  })
+
   it('com o lembrete desligado e sem preset nem arquivo de planejamento, o agente sobe sem texto', () => {
     const data = buildTerminalNodeData({ label: 'Revisor', command: 'claude' }, desligado)
 

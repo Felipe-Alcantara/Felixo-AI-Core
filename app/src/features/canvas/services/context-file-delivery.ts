@@ -1,4 +1,5 @@
 import { isSubmittedTerminalText, toSubmittedTerminalText } from '../terminal/terminal-input'
+import { FOLDERS_PROMPT_MARKER } from './agent-folders'
 import type { PromptInsertionSource } from '../../shared/types/prompt-insertion'
 import { quotePromptPath } from './prompt-paths'
 import { FIRST_REQUEST_MARKER, PRESET_CATALOG_MARKER, PRESET_PROMPT_MARKER } from './agent-preset-prompt'
@@ -104,6 +105,8 @@ export function splitInitialContext(text: string): ContextFilePart[] {
     { marker: WORKFLOW_PROMPT_MARKER, kind: 'workflow' },
     { marker: WORKFLOW_NOTION_PROMPT_MARKER, kind: 'workflow-notion' },
     { marker: PRESET_PROMPT_MARKER, kind: 'agent-preset' },
+    // Lista de pastas liberadas: fora do artefato do preset.
+    { marker: FOLDERS_PROMPT_MARKER, kind: 'initial-context' },
     // Sem este corte, o arquivo de planejamento (sempre depois do preset) cairia dentro do artefato do preset.
     { marker: PLANNING_PROMPT_MARKER, kind: 'initial-context' },
     { marker: PRESET_CATALOG_MARKER, kind: 'catalog-prompt' },

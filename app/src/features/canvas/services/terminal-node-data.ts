@@ -1,4 +1,5 @@
 import { buildPresetInstruction, FIRST_REQUEST_MARKER, PRESET_CATALOG_MARKER } from './agent-preset-prompt'
+import { buildFoldersInstruction } from './agent-folders'
 import { isDirectOpeniaLaunch } from './agent-launch-options'
 import type { NewTerminalOptions } from './new-terminal-options'
 import {
@@ -51,6 +52,7 @@ export function buildTerminalNodeData(
   const planningInstruction = isContextAwareCommand
     ? buildPlanningFileInstruction(options.planningFile)
     : undefined
+  const foldersInstruction = isContextAwareCommand ? buildFoldersInstruction(options.folders) : undefined
   // Preset de agente: contexto e skills dele entram no mesmo initialText,
   // que o session-store entrega por arquivo. Passagem de responsabilidade
   // (handoff) carrega o próprio pedido e não recebe preset.
@@ -61,6 +63,7 @@ export function buildTerminalNodeData(
     ? composeTerminalInitialText(
         quality.enabled ? buildQualityStandardMessage(qualityPrompt) : undefined,
         options.handoffText,
+        foldersInstruction,
         planningInstruction,
       )
     : undefined
@@ -88,6 +91,7 @@ export function buildTerminalNodeData(
             )
           : undefined,
         presetInstruction,
+        foldersInstruction,
         planningInstruction,
         preset?.catalogPrompt ? `${PRESET_CATALOG_MARKER}\n${preset.catalogPrompt}` : undefined,
       )

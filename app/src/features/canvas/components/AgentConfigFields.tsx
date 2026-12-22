@@ -29,6 +29,7 @@ import { FelixoSelect, type FelixoSelectOption } from '../../shared/components/F
 import { OpeniaOutdatedNotice } from '../../setup/OpeniaOutdatedNotice'
 import { AgentPresetFields } from './AgentPresetFields'
 import { AgentFoldersField } from './AgentFoldersField'
+import { receivesFolders } from '../services/agent-folders'
 import { McpPicker } from './McpPicker'
 import { receivesMcp } from '../services/agent-preset'
 import { CloudSessionConfigFields } from './CloudSessionConfigFields'
@@ -495,8 +496,13 @@ export function AgentConfigFields({
                   </span>
                 </label>
               )}
-              {config.agent?.id === 'claude' && (
-                <AgentFoldersField folders={config.folders} onChange={config.setFolders} yolo={config.yolo} />
+              {config.agent && receivesFolders(config.agent.id) && (
+                <AgentFoldersField
+                  agentId={config.agent.id}
+                  folders={config.folders}
+                  onChange={config.setFolders}
+                  yolo={config.yolo}
+                />
               )}
               {fastNote && <p className="mb-3 text-[11px] leading-relaxed text-zinc-500">{fastNote}</p>}
 

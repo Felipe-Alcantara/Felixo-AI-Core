@@ -36,6 +36,7 @@ const { statuslineFileId } = require('./agent-usage-session-capture.cjs')
 const { normalizeCliVersion } = require('./agent-cli-versions.cjs')
 const { applyGithubSessionEnv } = require('./github-session-env.cjs')
 const { validatePtyAccountSelection, resolveProviderIdForCommand } = require('./pty-account-validation.cjs')
+const { checkAgentFolderArgs } = require('./agent-folder-args.cjs')
 const { ensureNodePtySpawnHelperExecutable } = require('./pty-native-assets.cjs')
 const { createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
 const { codexProfileKey } = require('./codex-launch-gate.cjs')
@@ -236,6 +237,19 @@ class PtyProcessManager {
     })
   }
 
+  /** Argumentos do pedido sem as pastas liberadas que não passam na conferência, avisando no terminal. */
+  withCheckedFolders(options) {
+    const args = Array.isArray(options.args) ? options.args : []
+    const command = options.command
+    if (!command || !(isClaudeCommandName(command) || isCodexCommand(command) || isGeminiCommand(command))) return args
+    const checked = checkAgentFolderArgs(args)
+    for (const { folder, reason } of checked.rejected) {
+      // Só o último nome: o aviso vai também para o log, que não guarda caminho.
+      this.reportLayer(options, 'pastas do agente', `A pasta "${path.basename(folder)}" não foi liberada: ${reason}.`, 'agent-folder-rejected')
+    }
+    return checked.args
+  }
+
   /**
    * Liga a status line do app só neste processo do Claude: `--settings <arquivo>` e o ID do
    * terminal no ambiente (o script grava `sessions/<id>.json`). Fica fora de `args`, que é o
@@ -392,7 +406,7 @@ class PtyProcessManager {
     else delete env.FELIXO_TERMINAL_ROLE
     // Herdado quando o app roda dentro de um terminal dele mesmo: só a status line deste terminal o define.
     delete env.FELIXO_PTY_SESSION_ID
-    const args = Array.isArray(options.args) ? options.args : []
+    const args = this.withCheckedFolders(options)
     const launchArgs = this.withClaudeSessionCapture(sessionId, options, args, env)
     const mcp = this.injectMcp(sessionId, options, accountValidation.providerId, env)
     this.injectNotionToken(options, env)

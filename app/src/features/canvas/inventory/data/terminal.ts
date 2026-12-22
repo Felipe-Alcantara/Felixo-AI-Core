@@ -931,14 +931,14 @@ export const terminalSurfaces: InventoryElement[] = [
   },
   {
     id: 'agent-folders-field',
-    name: 'Pastas que o agente pode usar (Claude)',
+    name: 'Pastas que o agente pode usar (Claude, Codex e Gemini)',
     layer: 'terminal',
     owner: 'src/features/canvas/components/AgentFoldersField.tsx',
     states: {
-      normal: 'Lista de pastas, cada uma com um select "Só ler" (--add-dir mais --disallowedTools Edit) ou "Ler e alterar" (só --add-dir); padrão é lista vazia (nenhum acesso extra).',
+      normal: 'Lista de pastas, cada uma com um select "Só ler" ou "Ler e alterar"; padrão é lista vazia (nenhum acesso extra). Claude: --add-dir, e "Só ler" soma --disallowedTools Edit. Codex: --add-dir só em "Ler e alterar" (o sandbox já lê fora do projeto). Gemini: --include-directories nos dois modos, com aviso de que "Só ler" não é imposto. O contexto inicial lista as pastas.',
       empty: 'Sem pastas: só o botão Adicionar pasta.',
       pending: 'Sem estado de espera próprio.',
-      error: 'Pasta recusada (raiz, sistema, rede, relativa) ou seletor indisponível: texto em vermelho.',
+      error: 'Pasta recusada (raiz, sistema, rede, relativa; no Gemini, vírgula no nome) ou seletor indisponível: texto em vermelho. Pasta que sumiu ou virou atalho para rede ou sistema não é liberada ao abrir, com aviso no terminal.',
       disabled: 'Sem estado desabilitado; com yolo ligado aparece o aviso de que a lista não protege nada.',
     },
     controls: [
@@ -957,11 +957,11 @@ export const terminalSurfaces: InventoryElement[] = [
     ],
     persistence: ['só em memória: não é lembrado entre aberturas nem entra em preset'],
     ipc: ['fetch-all:pick-roots'],
-    dependsOn: ['useAgentConfig', 'agent-folders'],
-    tests: [{ file: 'src/features/canvas/services/agent-folders.test.ts' }],
+    dependsOn: ['useAgentConfig', 'agent-folders', 'agent-folder-args'],
+    tests: [{ file: 'src/features/canvas/services/agent-folders.test.ts' }, { file: 'electron/services/agent-folder-args.test.cjs' }],
     gaps: [
       {
-        what: 'Só o Claude aplica a lista; Codex e Gemini ainda não recebem as pastas, e o main não revalida o caminho.',
+        what: 'No Gemini o "Só ler" não é imposto, e a lista de pastas não entra em preset.',
         risk: 'baixo',
         task: '3fa91f95-497e-8168-bbea-d083896f534a',
       },
