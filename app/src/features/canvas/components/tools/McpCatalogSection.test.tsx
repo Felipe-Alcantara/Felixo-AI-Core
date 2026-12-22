@@ -253,7 +253,7 @@ describe('catálogo de MCPs (tela)', () => {
     expect(screen.queryByLabelText(/Login do Google/)).toBeNull()
     await clicar('Testar')
     await clicar('Concluir')
-    expect(api.finish).toHaveBeenCalledWith('youtube', {}, false, false)
+    expect(api.finish).toHaveBeenCalledWith('youtube', {}, { usarSenhaDoObs: false, somenteLeitura: false, emTodoAgente: false })
 
     await clicar('Entrar com o Google')
     expect(login).toHaveBeenCalledWith(false)
