@@ -813,9 +813,14 @@ grupo: sobrevive a fechar o painel, recarregar o canvas e reiniciar o app.
 clique em **Abrir lote**. Cada terminal abre como no **Enviar para agente**: o agente do preset
 **Tasks do Notion** (não a CLI do último lançamento), com a conexão do Notion do app e o corpo da
 task no contexto. Os tetos, o grupo, a fila e o progresso são os mesmos da seção **Lote de tasks**.
+Nos dois botões, o terminal abre na pasta do projeto que tem o mesmo nome do valor da coluna
+**Repositório** da task (o nome do projeto ou a última pasta do caminho) e na conta do Codex que
+você escolheu por último em **Agente**. Sem projeto com esse nome, o agente abre como antes; no
+**Enviar para agente** um aviso diz qual faltou. Com a conta em **Automática (cadeia)**, ele abre no
+Login do sistema.
 As que ficam esperando abrem pelo interruptor **Abrir e começar as que esperam**: elas não entram
-no **Pedir as que esperam de novo**, que só devolve texto. O corpo e a conexão delas ficam só neste
-computador: não vão no canvas exportado.
+no **Pedir as que esperam de novo**, que só devolve texto. O corpo, a conexão e a pasta delas ficam
+só neste computador: não vão no canvas exportado.
 
 ### Configurações
 

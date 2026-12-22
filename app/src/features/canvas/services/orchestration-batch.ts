@@ -90,6 +90,7 @@ export function createOrchestration(params: {
             state: 'waiting',
             ...(task.contexto ? { contexto: task.contexto } : {}),
             ...(task.notionConnectionId ? { notionConnectionId: task.notionConnectionId } : {}),
+            ...(task.pasta ? { pasta: task.pasta } : {}),
             ...(params.waitingNote ? { note: params.waitingNote } : {}),
           }
     }),

@@ -556,8 +556,11 @@ Gemini) fica sem teto de custo; sem E2E no app
 empacotado. O lote tambem nasce da selecao no bloco Tarefas Notion (`onOpenBatch`, mesmo
 `startTaskBatch` do texto): a task leva `notionConnectionId` (so o id) e o contexto ja montado, e
 `buildOrchestratedAgentOptions` a abre por `buildNotionContextAgentOptions`, o mesmo caminho do
-"Enviar para agente" (CLI e modelo do preset, nao os do launcher). `canvas-transfer` tira os dois
-campos das tasks do Notion na exportacao.
+"Enviar para agente" (CLI e modelo do preset, nao os do launcher). Nos dois caminhos a conta e a
+lembrada no launcher para essa CLI (`savedFixedAccountId`; a cadeia fica de fora porque exige
+ticket) e a pasta e a do projeto com o nome do valor da coluna "Repositorio" (`localFolderForTask`;
+no lote ela viaja em `pasta`). `canvas-transfer` tira o contexto, a conexao e a pasta das tasks do
+Notion na exportacao.
 
 ## Dominios .br (felixo dominio)
 

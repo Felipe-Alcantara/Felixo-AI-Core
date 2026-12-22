@@ -30,6 +30,7 @@ import {
 import { DeferredMarkdownContent } from '../../../shared/components/DeferredMarkdownContent'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
 import { useDismissOnOutside } from '../../../shared/focus/useDismissOnOutside'
+import { CHAIN_ACCOUNT_VALUE, readAgentLaunchPreferences } from '../../services/agent-launch-preferences'
 import { buildNotionTaskAgentOptions, buildTaskContext } from '../../services/notion-task-agent'
 import { MAX_BATCH_TASKS } from '../../services/orchestration-batch'
 import type { NewTerminalOptions } from '../../services/new-terminal-options'
@@ -82,6 +83,7 @@ import { TABLE_LOAD_ROW_LIMIT, nextAutoSyncDelayMs, shouldDeferAutoSync } from '
 import {
   REPO_BOARD_VIEW,
   buildRepoCards,
+  localFolderForTask,
   markLocalFolders,
   type LocalProject,
   filterRepoCards,
@@ -1113,6 +1115,11 @@ export function NotionTasksPanel({
    * Confere a CLI (sem token), lê o corpo atual e abre o agente do preset
    * "Tasks do Notion" com a conexão do app: o token nunca passa por aqui.
    */
+  async function listLocalProjects(): Promise<LocalProject[]> {
+    const result = await window.felixo?.projects?.list().catch(() => null)
+    return result?.ok && Array.isArray(result.projects) ? (result.projects as LocalProject[]) : []
+  }
+
   async function openSelectedBatch() {
     if (!api || !onOpenBatch || !connectionId || batchBusy) return
     setError(null)
@@ -1121,13 +1128,16 @@ export function NotionTasksPanel({
       const { ready, cli } = await prepareNotionCli()
       if (!ready) return
       const batch: CanvasAgentLaunchTask[] = []
+      const projects = await listLocalProjects()
       // Uma leitura por vez: o Notion limita os pedidos por segundo.
       for (const task of batchTasks) {
         const content = await api.getTaskContent({ connectionId, pageId: task.id })
+        const pasta = localFolderForTask(task, schema, projects)?.path
         batch.push({
           titulo: task.title.trim() || 'sem título',
           contexto: buildTaskContext(task, content.ok ? content.content : undefined),
           notionConnectionId: connectionId,
+          ...(pasta ? { pasta } : {}),
         })
       }
       const result = await onOpenBatch(batch)
@@ -1155,16 +1165,25 @@ export function NotionTasksPanel({
       const { ready, cli } = await prepareNotionCli()
       if (!ready) return
       const content = await api.getTaskContent({ connectionId, pageId: task.id })
-      const options = buildNotionTaskAgentOptions({ task, body: content.ok ? content.content : undefined, connectionId })
+      const folder = localFolderForTask(task, schema, await listLocalProjects())
+      const preferences = readAgentLaunchPreferences()
+      const options = buildNotionTaskAgentOptions({ task, body: content.ok ? content.content : undefined, connectionId, cwd: folder?.path ?? undefined, preferences })
       if (!options) {
         setError('O preset "Tasks do Notion" não está disponível.')
         return
       }
       onSendToAgent(options)
+      const chain = preferences.accountByProvider?.[options.providerId ?? '']?.accountId === CHAIN_ACCOUNT_VALUE
       setMessage(
-        cli?.activeProfile
-          ? `Agente aberto com a task. Atenção: nesta versão da CLI, o perfil "${cli.activeProfile}" vence a conexão do app; atualize a notion-tasks ou confira que é o mesmo workspace.`
-          : 'Agente aberto com a task e a conexão do app.',
+        [
+          cli?.activeProfile
+            ? `Agente aberto com a task. Atenção: nesta versão da CLI, o perfil "${cli.activeProfile}" vence a conexão do app; atualize a notion-tasks ou confira que é o mesmo workspace.`
+            : 'Agente aberto com a task e a conexão do app.',
+          folder && !folder.path ? `Nenhum projeto se chama "${folder.repo}": o agente abriu fora da pasta do repositório.` : '',
+          chain ? 'A conta "Automática (cadeia)" não vale neste botão: o agente abriu no Login do sistema.' : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
       )
     } finally {
       setBusyTaskId(null)

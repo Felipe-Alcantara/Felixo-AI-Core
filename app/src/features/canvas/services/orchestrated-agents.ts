@@ -23,7 +23,8 @@ const ORCHESTRATED_RULES =
  *
  * Task escolhida no bloco Tarefas Notion (`notionConnectionId`) sai pelo mesmo
  * caminho do "Enviar para agente": CLI e modelo do preset "Tasks do Notion",
- * não os do launcher.
+ * não os do launcher; a conta é a lembrada para essa CLI e a pasta é a do
+ * repositório da task.
  *
  * Módulo puro: quem cria os blocos é o canvas.
  */
@@ -56,7 +57,7 @@ export function buildOrchestratedAgentOptions(
     const title = task.titulo.trim() || 'sem título'
     const label = `Orquestração ${index + 1}/${tasks.length} · ${title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}`
     const notion = task.notionConnectionId
-      ? buildNotionContextAgentOptions({ title, context: task.contexto ?? '', connectionId: task.notionConnectionId, cwd: cwd || undefined })
+      ? buildNotionContextAgentOptions({ title, context: task.contexto ?? '', connectionId: task.notionConnectionId, cwd: task.pasta || cwd || undefined, preferences })
       : null
     if (notion?.preset) {
       return { ...notion, label, preset: { ...notion.preset, ...(start ? { firstRequest: FIRST_REQUEST } : {}) } }

@@ -35,6 +35,14 @@ describe('buildOrchestratedAgentOptions', () => {
     expect(notion.accountId).toBeUndefined()
     expect(typed).toMatchObject({ command: 'claude', accountId: 'conta-1' })
     expect(typed.notionConnectionId).toBeUndefined()
+    // A task do Notion abre na pasta do repositório dela e na conta lembrada do Codex.
+    const [placed, other] = buildOrchestratedAgentOptions(
+      [{ ...tasks[0], pasta: 'P:/repo' }, tasks[1]],
+      { ...defaults, accountByProvider: { codex: { accountId: 'codex-2' } } },
+      'P:/coordenador',
+    )
+    expect(placed).toMatchObject({ cwd: 'P:/repo', accountId: 'codex-2' })
+    expect(other.cwd).toBe('P:/coordenador')
     // Aberta pela fila, o pedido já vai enviado, como nas demais.
     const [queued] = buildOrchestratedAgentOptions(tasks, defaults, undefined, true)
     expect(queued.preset?.firstRequest).toContain('Execute agora')

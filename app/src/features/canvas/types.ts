@@ -49,6 +49,8 @@ export type OrchestrationTask = {
   contexto?: string
   /** Task do bloco Tarefas Notion: só o id da conexão do app, nunca o token. */
   notionConnectionId?: string
+  /** Pasta local do repositório da task do Notion, guardada com o contexto. */
+  pasta?: string
   /** A fila abriu esta task porque sobrou vaga. */
   openedByQueue?: boolean
 }
@@ -796,6 +798,8 @@ export type CanvasAgentLaunchTask = {
   contexto?: string
   /** Só o lote montado no bloco Tarefas Notion preenche; o pedido de um coordenador nunca. */
   notionConnectionId?: string
+  /** Pasta local do repositório da task; também só o lote do bloco Tarefas Notion preenche. */
+  pasta?: string
   /** Id que o main reservou para o bloco: é por ele que o custo do terminal entra na soma do teto. */
   nodeId?: string
 }

@@ -81,12 +81,12 @@ describe('layoutOrchestrationGroup', () => {
 describe('createOrchestration', () => {
   it('a task do Notion que espera guarda o corpo e o id da conexão para a fila abri-la igual', () => {
     const { tasks } = createOrchestration({
-      tasks: [{ titulo: 'A', contexto: 'corpo', notionConnectionId: 'conn-1' }],
+      tasks: [{ titulo: 'A', contexto: 'corpo', notionConnectionId: 'conn-1', pasta: 'P:/repo' }],
       terminalIds: [],
       now: new Date('2026-12-22T00:00:00.000Z'),
       newId: () => 'task-1',
     })
-    expect(tasks).toEqual([{ id: 'task-1', titulo: 'A', state: 'waiting', contexto: 'corpo', notionConnectionId: 'conn-1' }])
+    expect(tasks).toEqual([{ id: 'task-1', titulo: 'A', state: 'waiting', contexto: 'corpo', notionConnectionId: 'conn-1', pasta: 'P:/repo' }])
   })
 
   it('as tasks com terminal começam rodando e as que passaram do teto esperam com o motivo', () => {

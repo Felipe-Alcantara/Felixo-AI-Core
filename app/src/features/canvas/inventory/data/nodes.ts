@@ -1046,7 +1046,7 @@ export const notionTasksTool: InventoryElement = {
     {
       locator: 'onClick={() => void openSelectedBatch()}',
       kind: 'button',
-      effect: '"Abrir lote": lê o corpo de cada task marcada (notion:tasks:content, uma por vez) e abre um lote do Orquestrador, com um terminal por task como no "Enviar para agente" (preset Tasks do Notion e conexão do app), pelos mesmos tetos e com o progresso na seção "Lote de tasks".',
+      effect: '"Abrir lote": lê o corpo de cada task marcada (notion:tasks:content, uma por vez) e abre um lote do Orquestrador, com um terminal por task como no "Enviar para agente" (preset Tasks do Notion, conexão do app, pasta do repositório da task e conta lembrada do Codex), pelos mesmos tetos e com o progresso na seção "Lote de tasks".',
       failure: 'CLI notion-tasks ausente ou antiga oferece instalar como no "Enviar para agente"; recusa, instalação que falha, teto esgotado ou Somente leitura mostram o motivo em role="alert" e mantêm a seleção; exceção do IPC vira "Não foi possível abrir o lote."',
       disabledWhen: 'só aparece com linha marcada, no bloco do canvas; desabilitado enquanto abre.',
     },
@@ -1282,7 +1282,7 @@ export const notionTasksTool: InventoryElement = {
     {
       locator: 'aria-label={`Enviar ${task.title} para um agente`}',
       kind: 'button',
-      effect: 'Um por linha, só quando o bloco recebe onSendToAgent: confere a CLI notion-tasks (notion:cli:status); ausente ou anterior à 0.5.0, pergunta (window.confirm) e instala com o pipx (notion:cli:install) antes de seguir, lê o corpo (notion:tasks:content) e abre um terminal do preset "Tasks do Notion" com a task no contexto inicial (arquivo) e a conexão do app; o main põe o token da conexão em NOTION_TOKEN só no ambiente desse terminal (cofre safeStorage).',
+      effect: 'Um por linha, só quando o bloco recebe onSendToAgent: confere a CLI notion-tasks (notion:cli:status); ausente ou anterior à 0.5.0, pergunta (window.confirm) e instala com o pipx (notion:cli:install) antes de seguir, lê o corpo (notion:tasks:content) e abre um terminal do preset "Tasks do Notion" com a task no contexto inicial (arquivo) e a conexão do app, na conta do Codex lembrada no launcher (a cadeia automática abre no Login do sistema, com aviso) e na pasta do projeto com o nome do valor da coluna "Repositório" (projects:list; sem projeto com esse nome, avisa e abre sem pasta); o main põe o token da conexão em NOTION_TOKEN só no ambiente desse terminal (cofre safeStorage).',
       failure: `role="alert": quem recusa a instalação vê "A CLI notion-tasks não está instalada neste computador. Instale com "pipx install notion-automacoes" e envie de novo."; instalação que falha mostra o motivo (sem pipx, erro do pipx ou versão antiga ainda na frente do PATH); com perfil ativo numa CLI que ainda não respeita NOTION_SEM_PERFIL, o aviso diz que ele vence a conexão do app.`,
       disabledWhen: 'Enquanto a linha está ocupada.',
     },
