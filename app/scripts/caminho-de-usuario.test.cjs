@@ -9,7 +9,7 @@ const test = require('node:test')
 // proibidos, para o nome real de ninguém precisar ficar escrito aqui.
 const NOMES_FICTICIOS = new Set([
   'a', 'alguem', 'ana', 'ana maria', 'ana paula', 'ana silva', 'ana%20maria', 'bia', 'carla',
-  'carlos', 'd', 'eu', 'exemplo', 'felixo teste', 'joão', 'joão antônio', 'josé álvaro',
+  'carlos', 'd', 'demo', 'eu', 'exemplo', 'felixo teste', 'joão', 'joão antônio', 'josé álvaro',
   'maria', 'me', 'missing-project', 'node', 'nome sobrenome', 'nome~1', 'other', 'outra-maquina',
   'outro', 'p', 'pedro', 'pessoa', 'pessoa exemplo', 'pessoa teste', 'pessoa%7e1', 'pessoa~1',
   'runner', 'runneradmin', 'runner~1', 'u', 'user', 'usuário', 'x',
