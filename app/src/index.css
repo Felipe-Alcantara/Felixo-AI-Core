@@ -1973,6 +1973,20 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
   --felixo-notice-bottom: 12.5rem;
 }
 
+/* Janela estreita: com a letra larga do Linux, três avisos somavam mais que a altura e o de cima saía da tela. */
+@media (max-width: 480px) {
+  .felixo-notice-stack {
+    right: 0.5rem;
+    width: calc(100vw - 1rem);
+    max-height: calc(100vh - var(--felixo-notice-bottom) - 0.5rem);
+    gap: 0.25rem;
+  }
+
+  .felixo-notice-stack > * {
+    padding: 0.75rem;
+  }
+}
+
 @media (max-width: 480px) {
   [data-felixo-canvas-ready] [data-felixo-tour-anchor="inspector-puck"] {
     top: calc(var(--felixo-topbar-height) + 0.5rem);
