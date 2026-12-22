@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { CanvasPanel } from './CanvasPanel'
+import { OpenInVsCodeButton } from '../OpenInVsCodeButton'
 import { folderDisplayName, sortProjectsByName } from './projects-panel-order'
 import { buildRunCommand, type RunFileOptions } from '../../services/run-file-command'
 import {
@@ -368,6 +369,12 @@ export function ProjectsPanel({
                   <SquarePen size={14} />
                 </button>
               )}
+              <OpenInVsCodeButton
+                path={entry.path}
+                label={`Abrir ${entry.name} no VS Code`}
+                size={14}
+                className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 opacity-0 transition-opacity duration-200 hover:bg-white/10 hover:text-(--f-core-white-soft) focus-visible:opacity-100 group-hover:opacity-100"
+              />
             </li>
           ))}
         </ul>
@@ -442,6 +449,12 @@ export function ProjectsPanel({
                   </span>
                   <ChevronRight size={14} className="shrink-0 text-zinc-500" />
                 </button>
+                <OpenInVsCodeButton
+                  path={project.path}
+                  label={`Abrir ${project.name} no VS Code`}
+                  size={14}
+                  className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 opacity-0 transition-opacity duration-200 hover:bg-white/10 hover:text-(--f-core-white-soft) focus-visible:opacity-100 group-hover:opacity-100"
+                />
                 <button
                   type="button"
                   onClick={() => setPendingRemovalId(project.id)}

@@ -25,6 +25,8 @@ import { usePerformanceMode } from '../../shared/performance/performance-mode-co
 import { ProviderMark } from '../../shared/brand/ProviderMark'
 import { configuredAgentModel, providerIdentity } from '../../shared/brand/provider-identity'
 import { CopyButton } from './TerminalCopyButton'
+import { OpenInVsCodeButton, VsCodeBridgeBadge } from './OpenInVsCodeButton'
+import { isKnownAgentCommand } from '../services/agent-launch-options'
 import {
   useSessionSnapshot,
   useSessionMetadata,
@@ -404,6 +406,13 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
       >
         <CopyButton onCopy={() => store.copy(id)} />
+        {nodeData.cwd && isKnownAgentCommand(nodeData.command) && (
+          <OpenInVsCodeButton
+            path={nodeData.cwd}
+            label="Abrir a pasta no VS Code"
+            className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
+          />
+        )}
         <button
           type="button"
           className={`felixo-btn-icon nodrag rounded-sm p-0.5 ${restartUnavailable ? 'cursor-not-allowed opacity-40' : 'opacity-70 hover:bg-black/20 hover:opacity-100'}`}
@@ -480,6 +489,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
         )}
         <McpSaudeBadge command={nodeData.command} mcpIds={nodeData.mcpIds} accountId={nodeData.accountId} />
         <StorybookBadge command={nodeData.command} cwd={nodeData.cwd} onRun={nodeData.onRunInTerminal} />
+        {nodeData.cwd && nodeData.args?.includes('--ide') && <VsCodeBridgeBadge folder={nodeData.cwd} />}
         <AgentUsageBadge nodeId={id} command={nodeData.command} accountId={nodeData.accountId} />
       </div>
 

@@ -28,6 +28,7 @@ import {
 import { janelaDe } from '../../shared/janelas/multijanela'
 import { BlocoDestacavel } from './BlocoDestacavel'
 import { NodeHeader } from './NodeHeader'
+import { OpenInVsCodeButton } from './OpenInVsCodeButton'
 import { DeferredMarkdownContent } from '../../shared/components/DeferredMarkdownContent'
 import { copiarTexto } from '../../shared/ipc/copy-text'
 import { mensagemDeFalha, resultadoDeIpc } from '../../shared/ipc/ipc-result'
@@ -127,6 +128,12 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
   // e fechar/remover o bloco antes de 1.5s chama `setState` num componente
   // já desmontado.
   const copiedTimeoutRef = useRef<number | null>(null)
+  const editorRef = useRef<HTMLTextAreaElement>(null)
+  /** A linha do cursor, para o VS Code abrir no mesmo lugar; fora da edição não há cursor. */
+  const cursorLine = () => {
+    const editor = editorRef.current
+    return editor ? editor.value.slice(0, editor.selectionStart).split('\n').length : undefined
+  }
   useEffect(
     () => () => {
       if (copiedTimeoutRef.current !== null) window.clearTimeout(copiedTimeoutRef.current)
@@ -359,6 +366,14 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
         className="bg-white/4 text-(--f-core-white)"
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
       >
+        {/* Só arquivo de texto da pessoa: o `.md` do app e as imagens ficam na pasta do app. */}
+        {isExternal && !isImage && !mediaKind && absolutePath && (
+          <OpenInVsCodeButton
+            path={absolutePath}
+            getLine={cursorLine}
+            className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
+          />
+        )}
         <button
           type="button"
           className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
@@ -487,6 +502,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
         <MediaFilePreview kind={mediaKind} path={filePath} />
       ) : editing ? (
         <textarea
+          ref={editorRef}
           value={content}
           onChange={(event) => save(event.target.value)}
           aria-label="Conteúdo do arquivo"

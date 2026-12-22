@@ -1546,6 +1546,34 @@ export const nodeSurfaces: InventoryElement[] = [
     overlap: 'Dentro do cartão de cada bloco, sem z próprio. A área de ações é nodrag; o nome é um input nodrag. Pode ficar sob a dock de terminais e sob a sidebar/rail quando o bloco encosta nelas.',
   },
   {
+    id: 'abrir-no-vs-code',
+    name: 'Abrir no VS Code (cartão do agente, bloco de arquivo e painel Projetos)',
+    layer: 'node',
+    owner: `${COMPONENTS}/OpenInVsCodeButton.tsx`,
+    states: {
+      normal: 'Botão de ícone no cabeçalho do agente com pasta (abre a pasta), no cabeçalho do bloco de arquivo de texto de fora do app (abre o arquivo na linha do cursor) e nas linhas do painel Projetos. No agente que abriu com a ponte (--ide), o cartão mostra também o selo "VS Code aberto" ou "VS Code fechado" (data-terminal-vscode), conferido ao montar e quando a janela do app volta ao foco.',
+      error: 'VS Code não instalado, caminho fora dos projetos registrados ou falha ao iniciar o editor: aviso role="alert" na pilha de baixo, por 8 s.',
+    },
+    controls: [
+      {
+        locator: '<SquareCode size={size} />',
+        test: unit('electron/services/text-file-ipc-handlers.test.cjs'),
+        kind: 'button',
+        effect: 'text-file:open-in-vscode: o main autoriza o caminho como no bloco de arquivo, acha o VS Code pelo caminho de instalação (nunca o code do PATH) e o abre com --reuse-window --goto <arquivo>:<linha>, ou com a pasta.',
+        failure: 'Sem VS Code, fora dos projetos ou sem conseguir iniciar o editor: o aviso diz o motivo e nada é aberto.',
+      },
+    ],
+    persistence: ['nenhuma'],
+    ipc: ['text-file:open-in-vscode', 'text-file:ide-window'],
+    dependsOn: ['electron/services/vscode-bridge.cjs', 'text-file-access.authorize', 'NoticeStackItem'],
+    tests: [
+      unit('electron/services/vscode-bridge.test.cjs'),
+      unit('electron/services/text-file-ipc-handlers.test.cjs'),
+    ],
+    gaps: [],
+    overlap: 'O botão é nodrag, dentro do cabeçalho; o aviso de falha sai na pilha única de baixo (felixo-notice-stack).',
+  },
+  {
     id: 'menu-cor-da-moldura',
     name: 'Menu de cor da moldura (clique direito no bloco)',
     layer: 'overlay',

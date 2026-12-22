@@ -1223,6 +1223,10 @@ declare global {
         openInProject: (params: {
           path: string
         }) => Promise<CliInvokeResult & { path?: string; name?: string }>
+        /** Arquivo (na linha) ou pasta dentro de um projeto registrado ou já escolhido. */
+        openInVsCode?: (params: { path: string; line?: number }) => Promise<CliInvokeResult>
+        /** Nome do editor com a ponte no ar nesta pasta, ou `null`. */
+        ideWindow?: (params: { folder: string }) => Promise<CliInvokeResult & { ide?: string | null }>
         read: (params: {
           path: string
         }) => Promise<

@@ -21,6 +21,7 @@ const { createTextFileAccess } = require('./text-file-access.cjs')
 const { createMediaRegistry } = require('./media-registry.cjs')
 const { APP_ORIGIN, MEDIA_PATH_PREFIX } = require('../core/app-protocol.cjs')
 const { resolveEditorCommand } = require('./editor-command.cjs')
+const { findIdeForFolder, openInVsCode } = require('./vscode-bridge.cjs')
 
 /**
  * Um arquivo de texto grande trava o bloco sem entregar nada util — o editor e
@@ -57,6 +58,8 @@ function registerTextFileIpcHandlers(getMainWindow, options = {}) {
   const media = createMediaRegistry({ authorize: access.authorize })
   const fileIpcMain = options.ipcMain ?? ipcMain
   const fileDialog = options.dialog ?? dialog
+  const openEditor = options.openInVsCode ?? openInVsCode
+  const findIde = options.findIdeForFolder ?? findIdeForFolder
   /** filePath -> listener do fs.watchFile, para nao observar o mesmo arquivo duas vezes. */
   const watchers = new Map()
 
@@ -150,6 +153,19 @@ function registerTextFileIpcHandlers(getMainWindow, options = {}) {
       return toErrorResult(error, 'Nao foi possivel abrir a midia.')
     }
   })
+
+  /** "Abrir no VS Code": arquivo (na linha) ou pasta, com o mesmo `authorize` de quem abre o bloco. */
+  fileIpcMain.handle('text-file:open-in-vscode', async (_event, params = {}) => {
+    try {
+      const target = access.authorize(params.path)
+      return await openEditor({ target, line: params.line, isDirectory: fs.statSync(target).isDirectory() })
+    } catch (error) {
+      return toErrorResult(error, 'Nao foi possivel abrir o VS Code.')
+    }
+  })
+
+  /** Há um editor com a ponte no ar nesta pasta? Só o nome dele; o token fica no arquivo. */
+  fileIpcMain.handle('text-file:ide-window', (_event, params = {}) => ({ ok: true, ide: findIde(params.folder) }))
 
   /**
    * Qual editor usar para abrir um arquivo num terminal. Resolvido aqui porque

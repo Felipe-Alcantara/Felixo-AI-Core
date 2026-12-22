@@ -467,6 +467,8 @@ contextBridge.exposeInMainWorld('felixo', {
   textFiles: {
     pick: () => ipcRenderer.invoke('text-file:pick'),
     openInProject: (params) => ipcRenderer.invoke('text-file:open-in-project', params),
+    openInVsCode: (params) => ipcRenderer.invoke('text-file:open-in-vscode', params),
+    ideWindow: (params) => ipcRenderer.invoke('text-file:ide-window', params),
     read: (params) => ipcRenderer.invoke('text-file:read', params),
     mediaUrl: (params) => ipcRenderer.invoke('text-file:media-url', params),
     resolveEditor: () => ipcRenderer.invoke('text-file:resolve-editor'),

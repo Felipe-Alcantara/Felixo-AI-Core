@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react'
+import { SquareCode } from 'lucide-react'
+import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
+import { NoticeStackItem } from '../../shared/notices/NoticeStack'
+
+type OpenInVsCodeButtonProps = {
+  /** Arquivo ou pasta; o processo principal só abre o que é de um projeto registrado ou já escolhido. */
+  path: string
+  /** Dica e nome acessível. */
+  label?: string
+  /** Linha em que o arquivo abre, lida na hora do clique. */
+  getLine?: () => number | undefined
+  className: string
+  size?: number
+}
+
+/** "Abrir no VS Code". A falha (sem VS Code, pasta fora dos projetos) vira um aviso com o motivo. */
+export function OpenInVsCodeButton({ path, label = 'Abrir no VS Code', getLine, className, size = 13 }: OpenInVsCodeButtonProps) {
+  const [falha, setFalha] = useState<{ texto: string; documento: Document } | null>(null)
+
+  useEffect(() => {
+    if (!falha) return
+    const timer = window.setTimeout(() => setFalha(null), 8000)
+    return () => window.clearTimeout(timer)
+  }, [falha])
+
+  const abrir = async (documento: Document) => {
+    setFalha(null)
+    try {
+      const result = await window.felixo?.textFiles?.openInVsCode?.({ path, line: getLine?.() })
+      if (!result?.ok) setFalha({ texto: result?.message ?? 'Não foi possível abrir o VS Code.', documento })
+    } catch (error) {
+      setFalha({ texto: mensagemDeFalha(error, 'Não foi possível abrir o VS Code.'), documento })
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        // O bloco pode estar numa janela própria: o aviso sai no documento do clique.
+        onClick={(event) => void abrir(event.currentTarget.ownerDocument)}
+        title={label}
+        aria-label={label}
+      >
+        <SquareCode size={size} />
+      </button>
+      {falha && (
+        <NoticeStackItem documento={falha.documento}>
+          <p role="alert" className="rounded-xl border border-white/10 bg-slate-900/95 p-3 text-xs text-theme-error shadow-xl">
+            {falha.texto}
+          </p>
+        </NoticeStackItem>
+      )}
+    </>
+  )
+}
+
+/** Estado da ponte no cartão do agente que abriu com ela: há um editor na pasta dele? */
+export function VsCodeBridgeBadge({ folder }: { folder: string }) {
+  const [ide, setIde] = useState<string | null | undefined>(undefined)
+
+  useEffect(() => {
+    let ativo = true
+    // Conferido ao montar e ao voltar para o app, que é quando a pessoa acabou de abrir o editor.
+    const conferir = () =>
+      void window.felixo?.textFiles?.ideWindow?.({ folder }).then(
+        (result) => ativo && setIde(result?.ok ? (result.ide ?? null) : null),
+        () => {},
+      )
+    conferir()
+    window.addEventListener('focus', conferir)
+    return () => {
+      ativo = false
+      window.removeEventListener('focus', conferir)
+    }
+  }, [folder])
+
+  if (ide === undefined) return null
+  const pasta = folder.split(/[\\/]/).filter(Boolean).pop() ?? folder
+  return (
+    <span
+      className="felixo-node-account"
+      data-terminal-vscode
+      title={
+        ide
+          ? `${ide} aberto em ${pasta}: o que você selecionar lá vai junto com cada pedido.`
+          : `Nenhum VS Code aberto em ${pasta}. Abra a pasta nele e digite /ide no agente.`
+      }
+    >
+      {ide ? 'VS Code aberto' : 'VS Code fechado'}
+    </span>
+  )
+}
