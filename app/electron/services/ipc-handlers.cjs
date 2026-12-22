@@ -822,8 +822,8 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
               source: 'system',
               kind: 'lifecycle',
               severity: 'warn',
-              title: 'A CLI não achou a conversa anterior',
-              chunk: 'O mesmo pedido foi refeito como conversa nova, com o histórico.',
+              title: appText('A CLI não achou a conversa anterior', "The CLI didn't find the previous conversation"),
+              chunk: appText('O mesmo pedido foi refeito como conversa nova, com o histórico.', 'The same request was redone as a new conversation, with the history.'),
             },
           ])
           startCliRequest(params, targetWebContents, orchestrationContext, account)

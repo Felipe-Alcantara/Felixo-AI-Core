@@ -9,15 +9,14 @@
  */
 
 const childProcess = require('node:child_process')
+const { appText } = require('../../core/app-locale.cjs')
 
 const SOURCE_ID = /^window:(\d+):\d+$/
 
-const PERMISSAO_DO_MAC =
-  'O macOS ainda não liberou a Gravação de Tela para o Felixo. Libere em Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela e abra o Felixo de novo.'
-const FRENTE_NO_WAYLAND =
-  'No Wayland um programa não pode trazer a janela de outro para a frente: use o Alt+Tab ou a visão geral do sistema (tecla Super).'
-const FRENTE_NO_LINUX = 'Não deu para trazer a janela: use o Alt+Tab. Com o wmctrl instalado, o clique passa a funcionar.'
-const FRENTE_FALHOU = 'Não deu para trazer a janela: abra-a pela barra de tarefas ou pelo Dock.'
+const permissaoDoMac = () => appText('O macOS ainda não liberou a Gravação de Tela para o Felixo. Libere em Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela e abra o Felixo de novo.', 'macOS hasn\'t granted Felixo Screen Recording yet. Grant it in System Settings › Privacy & Security › Screen Recording and open Felixo again.')
+const frenteNoWayland = () => appText('No Wayland um programa não pode trazer a janela de outro para a frente: use o Alt+Tab ou a visão geral do sistema (tecla Super).', 'On Wayland a program can\'t bring another program\'s window to the front: use Alt+Tab or the system overview (Super key).')
+const frenteNoLinux = () => appText('Não deu para trazer a janela: use o Alt+Tab. Com o wmctrl instalado, o clique passa a funcionar.', 'Couldn\'t bring the window up: use Alt+Tab. With wmctrl installed, the click starts working.')
+const frenteFalhou = () => appText('Não deu para trazer a janela: abra-a pela barra de tarefas ou pelo Dock.', 'Couldn\'t bring the window up: open it from the taskbar or the Dock.')
 
 // Do número da janela ao pacote do programa dono. Abrir o pacote o traz para a frente sem pedir Acessibilidade.
 const APP_DA_JANELA_NO_MAC = `ObjC.import('CoreGraphics'); ObjC.import('AppKit')
@@ -55,14 +54,14 @@ function createWindowLive({
       try {
         // Pedir a lista é o que faz o macOS perguntar pela permissão na primeira vez.
         const found = await janelas()
-        if (semPermissao()) return { ok: false, message: PERMISSAO_DO_MAC }
+        if (semPermissao()) return { ok: false, message: permissaoDoMac() }
         const own = new Set(getAllWindows().map((win) => SOURCE_ID.exec(win.getMediaSourceId())?.[1]))
         const windows = found
           .filter((source) => source.name && !own.has(SOURCE_ID.exec(source.id)?.[1]))
           .map((source) => ({ id: source.id, title: source.name }))
         return { ok: true, windows }
       } catch {
-        return { ok: false, message: semPermissao() ? PERMISSAO_DO_MAC : 'Não foi possível listar as janelas abertas.' }
+        return { ok: false, message: semPermissao() ? permissaoDoMac() : appText('Não foi possível listar as janelas abertas.', "Couldn't list the open windows.") }
       }
     },
 
@@ -85,7 +84,7 @@ function createWindowLive({
 
     /** O clique na imagem: traz a janela de verdade para a frente onde o sistema deixa. */
     async raise(id) {
-      if (wayland) return { ok: false, message: FRENTE_NO_WAYLAND }
+      if (wayland) return { ok: false, message: frenteNoWayland() }
       const number = SOURCE_ID.exec(String(id))?.[1]
       try {
         if (number && platform === 'darwin') {
@@ -103,7 +102,7 @@ function createWindowLive({
       } catch {
         // Ferramenta ausente ou janela que já sumiu: a mensagem diz o caminho manual.
       }
-      return { ok: false, message: platform === 'linux' ? FRENTE_NO_LINUX : FRENTE_FALHOU }
+      return { ok: false, message: platform === 'linux' ? frenteNoLinux() : frenteFalhou() }
     },
   }
 }

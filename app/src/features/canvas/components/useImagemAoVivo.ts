@@ -3,13 +3,14 @@
  * não é possível: oferecer, mostrando ou parada. Começa só por clique e para
  * sozinha quando o painel sai de vista ou o Felixo é escondido. Nada é gravado.
  */
+import { translate } from '../../i18n/i18n-store'
 import { useEffect, useRef, useState } from 'react'
 
 /** `id` ausente: a janela foi escolhida no seletor do sistema (Wayland). */
 export type ImagemAoVivo = { stream: MediaStream; id?: string; titulo: string }
 
-const NAO_COMECOU = 'A imagem não começou: nenhuma janela foi escolhida ou ela já fechou.'
-const PAROU = { aviso: 'A imagem ao vivo parou.' }
+const naoComecou = () => translate('agentes.janela.naoComecou')
+const parou = () => ({ aviso: translate('agentes.janela.parouAoVivo') })
 
 /** `ativo`: o painel está vazio, aberto e com a mesa em tela cheia. */
 export function useImagemAoVivo(ativo: boolean) {
@@ -17,7 +18,7 @@ export function useImagemAoVivo(ativo: boolean) {
   const { imagem, aviso } = estado
   const ativoRef = useRef(false)
 
-  if (!ativo && imagem) setEstado(PAROU)
+  if (!ativo && imagem) setEstado(parou())
 
   useEffect(() => {
     ativoRef.current = ativo
@@ -31,12 +32,12 @@ export function useImagemAoVivo(ativo: boolean) {
     if (!imagem) return undefined
     const [trilha] = imagem.stream.getVideoTracks()
     const acabou = () => setEstado({})
-    const visibilidade = () => document.visibilityState === 'hidden' && setEstado(PAROU)
+    const visibilidade = () => document.visibilityState === 'hidden' && setEstado(parou())
     // Janela fechada, ou "parar de compartilhar" do sistema: o painel volta vazio.
     trilha?.addEventListener('ended', acabou)
     document.addEventListener('visibilitychange', visibilidade)
     // Minimizado ou na bandeja, dito pelo processo principal: o Linux não muda a visibilidade da página.
-    const deixarDeOuvir = window.felixo?.windowDock?.onEvent((event) => event.type === 'host-hidden' && setEstado(PAROU))
+    const deixarDeOuvir = window.felixo?.windowDock?.onEvent((event) => event.type === 'host-hidden' && setEstado(parou()))
     return () => {
       deixarDeOuvir?.()
       trilha?.removeEventListener('ended', acabou)
@@ -52,10 +53,10 @@ export function useImagemAoVivo(ativo: boolean) {
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { max: 15 } }, audio: false })
       // O painel pode ter saído de vista enquanto o sistema respondia.
       if (ativoRef.current && document.visibilityState !== 'hidden') {
-        setEstado({ imagem: { stream, id: janela?.id, titulo: janela?.title ?? 'Outra janela' } })
+        setEstado({ imagem: { stream, id: janela?.id, titulo: janela?.title ?? translate('agentes.janela.outra') } })
       } else stream.getTracks().forEach((faixa) => faixa.stop())
     } catch {
-      setEstado({ aviso: NAO_COMECOU })
+      setEstado({ aviso: naoComecou() })
     }
   }
 
