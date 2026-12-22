@@ -6,6 +6,7 @@ import {
   shortcutActionFromEvent,
   shortcutAllowedOn,
 } from '../services/canvas-shortcuts'
+import { useAgentShortcuts } from './useAgentShortcuts'
 
 /** Quanto tempo os números ficam à vista (e a espera pelo segundo dígito do #10+). */
 export const NUMBERS_VISIBLE_MS = 2000
@@ -22,8 +23,9 @@ type Options = {
 }
 
 /**
- * Atalhos globais para pular entre agentes: `Alt+1..9` (#N), `Alt+N` (próximo
- * que precisa de você), `Alt+Q` (números à vista) e `?` (lista de atalhos). Em
+ * Atalhos globais para pular entre agentes: de fábrica `Alt+1..9` (#N), `Alt+N`
+ * (próximo que precisa de você) e `Alt+Q` (números à vista), que a pessoa troca nas
+ * Configurações; e `?` (lista de atalhos). Em
  * fase de captura, antes do xterm, como o `Ctrl+K` e o ditado. Abrir passa
  * sempre por `openTerminal`, o mesmo caminho do clique no dock.
  */
@@ -31,9 +33,10 @@ export function useTerminalShortcuts(options: Options) {
   const [numbersVisible, setNumbersVisible] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const latest = useRef(options)
+  const { shortcuts } = useAgentShortcuts()
+  const latest = useRef({ ...options, shortcuts })
   useEffect(() => {
-    latest.current = options
+    latest.current = { ...options, shortcuts }
   })
   const buffer = useRef('')
   const numbersTimer = useRef<number | undefined>(undefined)
@@ -94,7 +97,7 @@ export function useTerminalShortcuts(options: Options) {
           return
         }
       }
-      const action = shortcutActionFromEvent(event)
+      const action = shortcutActionFromEvent(event, latest.current.shortcuts, window.felixo?.platform ?? 'linux')
       if (!action || event.repeat || !enabled || !shortcutAllowedOn(action, event.target)) return
       // A folha de atalhos é modal: `?` alterna, o resto espera ela fechar.
       if (action.type === 'help') {

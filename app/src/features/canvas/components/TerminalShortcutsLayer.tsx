@@ -1,16 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { X } from 'lucide-react'
+import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { useQuickQuestionSettings } from '../hooks/useQuickQuestionSettings'
 import { useSidebarShortcuts } from '../hooks/useSidebarShortcuts'
 import { getFocusableElements, tabTrapTarget } from '../services/keyboard-focus'
-import { CANVAS_SHORTCUTS, formatShortcutKeys, shortcutLabel } from '../services/canvas-shortcuts'
+import {
+  CANVAS_SHORTCUTS,
+  DEFAULT_AGENT_SHORTCUTS,
+  agentShortcutKeys,
+  formatShortcutKeys,
+  shortcutLabel,
+  type AgentShortcutId,
+} from '../services/canvas-shortcuts'
 import { SIDEBAR_SHORTCUT_ACTIONS } from '../services/sidebar-shortcuts'
 
 type Badge = { id: string; number: number; left: number; top: number }
 
 /**
  * Camadas dos atalhos de agente: o número grande sobre cada cartão visível
- * (Alt+Q), o aviso "Ninguém esperando você" e a folha de atalhos (`?`).
+ * (Alt+Q de fábrica), o aviso "Ninguém esperando você" e a folha de atalhos (`?`).
  * Sem animação nenhuma: reduced motion já é respeitado por construção.
  */
 export function TerminalShortcutsLayer({
@@ -46,10 +54,17 @@ function ShortcutsSheet({ platform, dictationShortcut, onClose }: { platform: st
   const painelRef = useRef<HTMLDivElement>(null)
   const tituloId = useId()
   const { shortcuts } = useSidebarShortcuts()
+  const { shortcuts: agentShortcuts } = useAgentShortcuts()
   const { settings: quickQuestion } = useQuickQuestionSettings()
   const chosen = 'Em qualquer lugar; a tecla muda em Configurações'
   const rows = [
-    ...CANVAS_SHORTCUTS.map((entry) => ({ ...entry, keys: shortcutLabel(entry, platform) })),
+    ...CANVAS_SHORTCUTS.map((entry) => ({
+      ...entry,
+      keys:
+        entry.id in DEFAULT_AGENT_SHORTCUTS
+          ? formatShortcutKeys(agentShortcutKeys(entry.id as AgentShortcutId, agentShortcuts), platform)
+          : shortcutLabel(entry, platform),
+    })),
     // Os que a pessoa escolhe: ditado e pergunta sempre têm tecla; os do canvas, só depois de definidos.
     { id: 'dictation', keys: formatShortcutKeys(dictationShortcut, platform), description: 'Ditar por voz', context: chosen },
     { id: 'quick-question', keys: formatShortcutKeys(quickQuestion.shortcut, platform), description: 'Perguntar (pergunta rápida)', context: chosen },
