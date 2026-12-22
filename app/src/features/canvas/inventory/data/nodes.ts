@@ -223,15 +223,10 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
       { file: SMOKE_LINKS, check: 'mostrarNotaRenderizada' },
       { file: SMOKE_LINKS, check: 'markdownComMouse' },
       smoke('checarCorDaNota'),
+      { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarPedidosDeEscrita' },
       unit('electron/services/canvas-agent-write.test.cjs'),
     ],
-    gaps: [
-      {
-        what: 'A ressincronização do texto escrito por um agente (lastSyncedTextRef, NoteNode.tsx:45-51) só é testada no processo principal, nunca na tela: uma regressão faria a próxima tecla apagar a escrita aprovada. Pendência: o smoke não abre um pedido de escrita de agente (canvas:resolve-write-request só aceita pedido aberto por um agente). A cor da nota agora é coberta por checarCorDaNota.',
-        risk: 'médio',
-        task: '41c91f95-497e-81c1-99d2-d7d725313276',
-      },
-    ],
+    gaps: [],
     overlap: `${NODE_OVERLAP_BASE} Um handle de entrada à esquerda e um de saída à direita, sem id. As bolinhas de cor dividem o cabeçalho com o título editável: num bloco estreito (mín. 180) o título encolhe.`,
   },
 
