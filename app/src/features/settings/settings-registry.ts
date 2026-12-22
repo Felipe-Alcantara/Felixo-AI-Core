@@ -301,6 +301,17 @@ export const SETTINGS_REGISTRY = [
     dono: `${TOOLS}/AgentsFullAccessSection.tsx`,
   },
   {
+    id: 'agentes-sempre-vivos',
+    topico: 'agentes',
+    rotulo: 'Manter os agentes vivos quando o app atualiza ou trava',
+    descricao: 'Atualizar ou travar o app deixa de encerrar os agentes; ao reabrir, os terminais voltam como estavam.',
+    palavrasDeBusca: ['atualização', 'travar', 'sobreviver', 'segundo plano', 'serviço de terminais', 'reanexar', 'manter vivos'],
+    quandoVale: 'terminais-novos',
+    avancada: true,
+    componente: 'KeepAgentsAliveField',
+    dono: 'src/features/settings/KeepAgentsAliveField.tsx',
+  },
+  {
     id: 'rolagem-do-claude',
     topico: 'terminal-claude',
     rotulo: 'Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)',

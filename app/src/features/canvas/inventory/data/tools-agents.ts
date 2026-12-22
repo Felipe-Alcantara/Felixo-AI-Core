@@ -1888,6 +1888,33 @@ export const agentToolSurfaces: InventoryElement[] = [
     overlap: 'Seção dentro do diálogo Configurações (z-60); a captura do atalho escuta keydown da janela inteira em fase de captura e para no blur, para não roubar teclas de menus do mesmo painel',
   },
   {
+    id: 'settings-agentes-sempre-vivos',
+    name: 'Manter os agentes vivos quando o app atualiza ou trava (Configurações, tópico Agentes, opções avançadas)',
+    layer: 'modal',
+    owner: 'src/features/settings/KeepAgentsAliveField.tsx',
+    states: {
+      normal: 'Chave desligada por padrão, com a explicação, o tamanho da cópia que o app faz ao ligar e o selo "Vale em terminais novos"',
+      pending: 'Enquanto copia, "Preparando…" e depois "Copiando os arquivos… N%" (role=status), com a chave travada; também na abertura do app quando a cópia é de uma versão nova',
+      error: 'role=alert com o motivo (falta de espaço, arquivo bloqueado) e a chave como estava',
+      disabled: 'Sem a ponte do app, ou antes de o processo principal responder, a chave fica desabilitada',
+    },
+    controls: [
+      {
+        locator: 'label={TITLE}',
+        kind: 'toggle',
+        effect: 'ptyHost.setEnabled grava app.keepAgentsAlive. Ligar copia o runtime e o node-pty para a pasta de dados e sobe o serviço de terminais, onde nascem os terminais abertos depois; desligar apaga a cópia (com agente ainda no serviço, quando o app sair ou na próxima abertura)',
+        failure: 'Falha na cópia ou ao abrir o serviço mantém a chave desligada e mostra o motivo; os terminais seguem nascendo no próprio app',
+        disabledWhen: 'Copiando, sem a ponte ou antes da primeira resposta',
+      },
+    ],
+    persistence: ['processo principal: settings do SQLite app.keepAgentsAlive; a cópia em userData/pty-host'],
+    ipc: ['pty-host:status', 'pty-host:set-enabled'],
+    dependsOn: ['window.felixo.ptyHost', 'SettingsHeader', 'FelixoToggle', 'resultadoDeIpc'],
+    tests: [{ file: 'src/features/settings/KeepAgentsAliveField.test.tsx' }, { file: 'electron/services/pty-host-keeper.test.cjs' }],
+    gaps: [],
+    overlap: 'Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria',
+  },
+  {
     id: 'settings-agentes-acesso-total',
     name: 'Agentes nascem com acesso total (Configurações)',
     layer: 'panel',

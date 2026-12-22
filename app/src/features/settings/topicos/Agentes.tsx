@@ -9,6 +9,7 @@ import {
 } from '../../canvas/services/file-link-prompt'
 import { SystemDesignSettingsSection } from '../../shared/system-design/SystemDesignSettingsSection'
 import { PromptField, QualityStandardField } from '../InstrucoesAgentes'
+import { KeepAgentsAliveField } from '../KeepAgentsAliveField'
 import { announceSettingsPromptSaved, useSettingsProjectDirectories } from '../settings-events'
 import { AdvancedOptions, TopicSection } from './comum'
 
@@ -40,6 +41,10 @@ export function Agentes() {
       </TopicSection>
 
       <AdvancedOptions>
+        <TopicSection id="agentes-sempre-vivos">
+          <KeepAgentsAliveField />
+        </TopicSection>
+
         <TopicSection id="pergunta-rapida-modelo">
           <QuickQuestionModelFields />
         </TopicSection>
