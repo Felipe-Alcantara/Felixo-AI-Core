@@ -53,15 +53,17 @@ function painel(extra: Partial<TerminalDrawerPane> = {}): TerminalDrawerPane {
   return { sessionId: 'no-1', title: 'Agente', ...extra }
 }
 
+const acoes = () => ({
+  onFocusPane: vi.fn(),
+  onSwapPanes: vi.fn(),
+  onClosePane: vi.fn(),
+  onLayoutChange: vi.fn(),
+  onToggleZoom: vi.fn(),
+  onClose: vi.fn(),
+})
+
 function montar(pane: TerminalDrawerPane = painel()) {
-  const props = {
-    onFocusPane: vi.fn(),
-    onSwapPanes: vi.fn(),
-    onClosePane: vi.fn(),
-    onLayoutChange: vi.fn(),
-    onToggleZoom: vi.fn(),
-    onClose: vi.fn(),
-  }
+  const props = acoes()
   render(<TerminalDrawer panes={[pane]} focusedId={pane.sessionId} layout="colunas" zoomed={false} {...props} />)
   return props
 }
@@ -147,7 +149,7 @@ describe('TerminalDrawer (controles)', () => {
   })
 
   describe('foco quando a sessão nasce depois da gaveta', () => {
-    const gaveta = () => <TerminalDrawer panes={[painel()]} focusedId="no-1" layout="colunas" zoomed={false} />
+    const gaveta = () => <TerminalDrawer panes={[painel()]} focusedId="no-1" layout="colunas" zoomed={false} {...acoes()} />
     const nascer = (rerender: (ui: React.ReactElement) => void) => {
       estado.store.focus.mockClear()
       estado.snapshot = { activity: 'idle', generation: 1 }
