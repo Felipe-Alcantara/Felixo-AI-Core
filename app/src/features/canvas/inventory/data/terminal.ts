@@ -547,7 +547,7 @@ export const terminalSurfaces: InventoryElement[] = [
         task: '3db91f95-497e-8136-b7b0-cef894567cda',
       },
     ],
-    overlap: 'Absoluta na borda direita do elemento do xterm (z-12, acima da barra nativa, z-11); a Leitura, absoluta por cima do terminal, a cobre quando está à frente.',
+    overlap: 'Absoluta na borda direita do elemento do xterm (z-12); enquanto está à vista, a barra nativa do xterm é escondida. A Leitura, absoluta por cima do terminal, a cobre quando está à frente.',
   },
   {
     id: 'terminal-search',
