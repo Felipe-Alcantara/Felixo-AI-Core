@@ -250,6 +250,18 @@ describe('canvas persistence boundaries', () => {
     expect(persisted.data.scene).toBe(scene)
   })
 
+  it('abre no mínimo atual o bloco Excalidraw gravado menor, que cortava o menu do editor', () => {
+    const antigo = { ...node('e2', {}, 'excalidrawDrawing'), width: 360, height: 280 }
+    // Medido no app: o menu "More tools" tem 445 px de largura e termina a 316 px do topo do cartão.
+    const aberto = toFlowNode(antigo)
+    expect(aberto.width).toBeGreaterThanOrEqual(447)
+    expect(aberto.height).toBeGreaterThanOrEqual(318)
+
+    // Bloco maior e os outros tipos ficam como foram gravados.
+    expect(toFlowNode({ ...antigo, width: 900, height: 600 })).toMatchObject({ width: 900, height: 600 })
+    expect(toFlowNode({ ...node('n2', {}, 'note'), width: 100, height: 90 })).toMatchObject({ width: 100, height: 90 })
+  })
+
   it('nunca persiste o onDataChange injetado nos nodes de desenho', () => {
     // `onDataChange` não é um campo formal de `CanvasNodeData` — é injetado em
     // runtime pelo CanvasView (ver `updateNodeData`), do mesmo jeito pros
