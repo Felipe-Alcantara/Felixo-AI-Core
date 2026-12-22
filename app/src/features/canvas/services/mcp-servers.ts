@@ -23,6 +23,8 @@ export type McpServer = {
   segredosConfigurados: string[]
   execucao: string
   ferramentasQueAgemFora: string[]
+  /** Agentes que não recebem este servidor porque não conseguem entrar nele. */
+  agentesSemSuporte?: string[]
   versao: string
   emTodoAgente: boolean
   /** Também gravado na configuração de cada CLI do login do sistema (segredos em texto lá). */

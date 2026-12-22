@@ -57,7 +57,7 @@ function toCliEntry(cli, server) {
     }
   }
   const headers = { ...server.cabecalhos, ...server.secretValues }
-  if (cli === 'claude') return { type: 'http', url: server.url, headers }
+  if (cli === 'claude') return { type: 'http', url: server.url, headers, ...(server.oauth ? { oauth: server.oauth } : {}) }
   if (cli === 'gemini') return { url: server.url, type: 'http', headers }
   return { url: server.url, ...(Object.keys(headers).length > 0 ? { http_headers: headers } : {}) }
 }

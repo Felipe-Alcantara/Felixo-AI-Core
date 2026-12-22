@@ -7,6 +7,7 @@ const path = require('node:path')
 
 const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs')
 const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { toCliEntry } = require('./cli-configs.cjs')
 const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpInstallers } = require('./mcp-installers.cjs')
 const { claudeInjection, codexInjection, createMcpInjection } = require('./mcp-injection.cjs')
@@ -726,6 +727,34 @@ test('Shopify: a loja só lê, o Gemini não a recebe e é avisado, e o Dev MCP 
   const [dev] = registry.resolve(['shopify-dev'])
   assert.equal(dev.env.OPT_OUT_INSTRUMENTATION, 'true')
   assert.equal(dev.agentesSemSuporte, undefined)
+})
+
+test('Slack: só o Claude recebe, com o cliente OAuth fixo, sem segredo em arquivo e perguntando antes de tudo', async () => {
+  const { catalog, registry, userData } = montar()
+  await catalog.preparar('slack')
+  await catalog.concluir('slack')
+  const [server] = registry.resolve(['slack'])
+  const oauth = { clientId: '1601185624273.8899143856786', callbackPort: 3118 }
+  assert.deepEqual([server.url, server.oauth, server.agentesSemSuporte, server.segredos, server.gravarNasClis], ['https://mcp.slack.com/mcp', oauth, ['codex', 'gemini'], [], false])
+
+  const build = createMcpInjection({ registry, userData })
+  const claude = build({ ids: ['slack'], providerId: 'claude', sessionId: 's', env: {} })
+  assert.deepEqual(claude.perguntar, ['mcp__slack__*'])
+  const arquivo = JSON.parse(fs.readFileSync(claude.args[1], 'utf8'))
+  assert.deepEqual(arquivo.mcpServers.slack, { type: 'http', url: server.url, headers: {}, oauth })
+  claude.dispose()
+  for (const providerId of ['codex', 'gemini']) {
+    const injecao = build({ ids: ['slack'], providerId, sessionId: 's', env: { CODEX_HOME: userData } })
+    assert.match(injecao.aviso, /não consegue entrar no conector "Slack"/, providerId)
+    assert.deepEqual([injecao.args, injecao.env], [[], {}], providerId)
+  }
+  // Marcando "gravar nas CLIs", o Claude do sistema precisa do mesmo cliente para entrar.
+  assert.deepEqual(toCliEntry('claude', server).oauth, oauth)
+
+  // Editar por "Meus MCPs" mantém o cliente; trocar o endereço o solta.
+  const { oauth: _cliente, ...semCampo } = registry.list()[0]
+  assert.deepEqual((await registry.save(semCampo)).oauth, oauth)
+  assert.equal((await registry.save({ ...semCampo, url: 'https://exemplo.test/mcp' })).oauth, undefined)
 })
 
 test('Zapier: nenhum agente liga ação nova, o Claude pergunta antes de tudo e o teste não chama ferramenta', async () => {

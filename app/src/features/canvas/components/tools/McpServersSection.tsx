@@ -109,7 +109,7 @@ export function McpServersSection() {
                   )}
                   <McpServerSaude server={server} />
                   {context7 && <Context7Uso key={server.segredosConfigurados.length} />}
-                  {server.transporte === 'http' && <McpCodexLogin server={server} />}
+                  {server.transporte === 'http' && !server.agentesSemSuporte?.includes('codex') && <McpCodexLogin server={server} />}
                 </span>
                 <button
                   type="button"

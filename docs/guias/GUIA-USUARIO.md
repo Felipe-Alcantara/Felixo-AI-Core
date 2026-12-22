@@ -1659,6 +1659,38 @@ app, em porta diferente da do script, não é achado. O recurso é uma prévia d
 Storybook e as ferramentas podem mudar de versão para versão. Na conversa sem
 terminal ele não vai.
 
+#### Slack (conectar, ler e responder; só no Claude)
+
+O **Slack** usa o servidor oficial (`https://mcp.slack.com/mcp`), com login no
+navegador, sem chave e sem instalar nada. **Quem manda é o administrador do seu
+workspace:** ele precisa permitir o app, e muitos workspaces exigem aprovação.
+
+1. Em **Configurações → Integrações → Catálogo → Slack**, siga **Ver e
+   instalar** até **Concluir**. O teste avisa que o servidor pede login: é o
+   esperado.
+2. Abra um agente **Claude** com o Slack, digite `/mcp`, escolha **slack** e
+   entre no navegador. Cada conta do Claude entra separadamente.
+3. Se o Slack disser que falta aprovação, mande ao administrador: “Pode aprovar o
+   app do Slack para o Claude Code (servidor MCP)? Quero que o agente leia canais
+   e só envie com a minha confirmação.” Depois entre de novo.
+4. Peça, por exemplo, “resuma as mensagens de hoje do canal #geral”. O preset
+   **Resumo do dia no Slack** pergunta os canais e só publica depois do seu OK.
+
+- **Confirmação:** toda ferramenta do Slack pergunta antes, inclusive as de
+  leitura e inclusive no yolo. Antes de aprovar um envio, confira o canal e o
+  texto na pergunta; recusando, nada é enviado.
+- **Codex e Gemini não recebem o Slack**, e o terminal avisa. O Slack só aceita
+  programas registrados nele, sem cadastro automático; no Codex o login falha com
+  “Dynamic client registration not supported” (medido no 0.180). Para eles seria
+  preciso criar um app interno no workspace, o que o AI Core não faz.
+- O agente lê o que você lê, inclusive mensagens diretas. Mensagens de outras
+  pessoas podem tentar dar ordens a ele.
+- A confirmação vale só para este cadastro. O plugin `slack`, o conector do
+  claude.ai e um MCP que você mesmo configurou seguem com as permissões deles.
+- A documentação do Slack não diz se o plano gratuito libera esse acesso.
+- Para revogar, remova o app em **Gerenciar apps** do workspace (ou peça ao
+  administrador) e desinstale pelo catálogo.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às

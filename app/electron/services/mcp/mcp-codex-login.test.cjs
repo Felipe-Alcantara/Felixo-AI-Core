@@ -7,7 +7,8 @@ const { createMcpCodexLogin } = require('./mcp-codex-login.cjs')
 
 const REMOTO = { id: 'remoto', transporte: 'http', url: 'https://exemplo.test/mcp', cabecalhos: {}, secretValues: { 'X-Chave': 'SEGREDO' } }
 const LOCAL = { id: 'local', transporte: 'stdio', comando: 'x', args: [], env: {}, secretValues: {} }
-const registry = { resolve: (ids) => [REMOTO, LOCAL].filter((server) => ids.includes(server.id)) }
+const SO_CLAUDE = { ...REMOTO, id: 'so-claude', nome: 'Só Claude', agentesSemSuporte: ['codex'] }
+const registry = { resolve: (ids) => [REMOTO, LOCAL, SO_CLAUDE].filter((server) => ids.includes(server.id)) }
 
 function falso() {
   const filho = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter() })
@@ -88,5 +89,6 @@ test('só MCP de endereço, cadastrado, numa conta que existe', async () => {
   await assert.rejects(login.entrar('local', null), /endereço/)
   await assert.rejects(login.entrar('nada', null), /não encontrado/)
   await assert.rejects(login.entrar('remoto', 'sumiu'), /Conta não encontrada/)
+  await assert.rejects(login.entrar('so-claude', null), /O Codex ainda não consegue entrar no conector "Só Claude"/)
   assert.equal(pedidos.length, 0)
 })

@@ -396,6 +396,8 @@ function toServer(entrada, plano, launch, pastaDeDados) {
     ...(felixo.confirmacao ? { confirmacao: felixo.confirmacao } : {}),
     ...(felixo.ferramentasLivres ? { ferramentasLivres: felixo.ferramentasLivres } : {}),
     ...(felixo.conectorClaude ? { conectorClaude: felixo.conectorClaude } : {}),
+    // Sempre presente, como abaixo: a entrada que deixa de ter cliente fixo tira o antigo.
+    oauth: felixo.autorizacao.cliente ? { clientId: felixo.autorizacao.cliente.id, callbackPort: felixo.autorizacao.cliente.porta } : null,
     // Sempre presente: reinstalar depois que a CLI passar a funcionar tira a restrição antiga.
     agentesSemSuporte: felixo.agentes ? AGENTES.filter((id) => !felixo.agentes.some((agente) => agente.id === id)) : [],
     ...(felixo.prazoFerramentaSeg ? { prazoFerramentaSeg: felixo.prazoFerramentaSeg } : {}),

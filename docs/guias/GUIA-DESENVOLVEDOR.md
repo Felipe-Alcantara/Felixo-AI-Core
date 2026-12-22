@@ -1320,7 +1320,7 @@ O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
 instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`,
 `chrome-devtools`, `context7`, `descript`, `elevenlabs`, `excel`, `figma`,
 `firecrawl`, `github`, `godaddy`, `higgsfield`, `microsoft-365`, `obs`, `office`,
-`playwright`, `porkbun`, `railway`, `shopify-dev`, `shopify-loja`, `stripe`,
+`playwright`, `porkbun`, `railway`, `shopify-dev`, `shopify-loja`, `slack`, `stripe`,
 `vercel`, `youtube`, `zapier` e `zernio`; a `filesystem`, a `registro-br`, a `gmail`, a
 `google-agenda`, a `google-drive`, a `sistema` e a `storybook`, que levam a uma
 função do app
@@ -1350,7 +1350,7 @@ oficial já descreve (`version`, `description`, `repository`, `packages`,
 | `origem` | sim | `oficial`, `licenca`, `mantenedor` e, se houver, `registroOficial` |
 | `instalacao` | sim | `tipo` (`npm`, `pypi`, `binario`, `oci`, `remoto`), pacote, versão fixa, comando; `porSistema` para o que muda por sistema (`win32`) ou por sistema e processador (`win32-x64`; sem a chave do processador, a instalação é recusada) |
 | `transporte`, `execucao` | sim | `stdio` ou `http`; `por-agente`, `compartilhado` ou `remoto` |
-| `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos` e `passos`), `qr` (com `passos` e `quemPrecisaDoCelular`), `conta-github` (o acesso vem da conta do GitHub conectada no app; a tela não pede segredo e o processo principal o completa em `github-mcp.cjs`) ou `conta-google` (login feito pelo app depois de instalar, em `youtube-mcp.cjs`; a tela também não pede segredo) ou `codigo` (login por código no site do serviço, com `passos`; exige `variantes` com `env`; ver `ms365-login.cjs`) |
+| `autorizacao` | sim | `nenhuma`, `chave`, `oauth` (com `escopos`, `passos` e, se o servidor não faz registro dinâmico, `cliente` `{id, porta}`: o app público já registrado, que só o Claude recebe, como `oauth` no `--mcp-config`; tire os outros de `agentes`), `qr` (com `passos` e `quemPrecisaDoCelular`), `conta-github` (o acesso vem da conta do GitHub conectada no app; a tela não pede segredo e o processo principal o completa em `github-mcp.cjs`) ou `conta-google` (login feito pelo app depois de instalar, em `youtube-mcp.cjs`; a tela também não pede segredo) ou `codigo` (login por código no site do serviço, com `passos`; exige `variantes` com `env`; ver `ms365-login.cjs`) |
 | `segredos` | se houver segredo | `nome`, `rotulo`, `comoObter`, `obrigatorio`; todo `isSecret` do `server.json` precisa estar aqui |
 | `preRequisitos`, `agentes`, `variantes` | não | O que checar antes, as CLIs que conseguem usar (quem fica fora de `agentes` não recebe o MCP, e a tela e o terminal avisam) e a variante mais segura. Variante com `url` vira uma escolha na tela, antes de instalar (a primeira vem marcada), e pode trocar `autorizacao`, `segredos` e `saude`; o segredo entra como cabeçalho com o próprio nome |
 | `saude` | sim | `ferramenta`, `conexao` (só o `initialize`), `http`, `dependencia`, `lista` (só handshake e `tools/list`, para serviço em que cada chamada gasta um limite) ou `pagina` (chama a `ferramenta` com `{ url }` de uma página local e confere se o título voltou; com `captura`, chama em seguida essa ferramenta e exige uma imagem, que a tela mostra; `args` entram só no teste; em `ferramenta`, `argumentos` é o que se manda à ferramenta e `ajuda` é o texto mostrado quando ela recusa). A `ferramenta` aceita `argumentos`; `cotaMensal` (painel de uso) troca a recusa por cota pela data de volta |

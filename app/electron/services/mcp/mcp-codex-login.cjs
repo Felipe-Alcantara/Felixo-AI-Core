@@ -18,6 +18,7 @@ function createMcpCodexLogin({ registry, resolveAccountEnv, runCommand, spawn, e
     const server = registry.resolve([id]).find((item) => item.id === id)
     if (!server) throw new Error('MCP não encontrado.')
     if (server.transporte !== 'http') throw new Error('O login pelo navegador só existe em MCP de endereço.')
+    if (server.agentesSemSuporte?.includes('codex')) throw new Error(`O Codex ainda não consegue entrar no conector "${server.nome}".`)
     if (emCurso.has(id)) throw new Error('Já há um login em andamento para este MCP.')
     const conta = resolveAccountEnv(accountId || null)
     if (!conta.ok) throw new Error(conta.message)

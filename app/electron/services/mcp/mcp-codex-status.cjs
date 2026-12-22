@@ -32,6 +32,7 @@ function createMcpCodexStatus({ registry, contas, resolveAccountEnv, runSession 
     const servidores = registry
       .resolve(registry.list().map((server) => server.id))
       .filter((server) => !(server.transporte === 'stdio' && server.execucao === 'compartilhado'))
+      .filter((server) => !server.agentesSemSuporte?.includes('codex'))
     // O que já está no config.toml da conta não vai por `-c` (ver `codexConfigNames`).
     const declarados = codexConfigNames(resolvida.env, os.tmpdir(), fileSystem)
     const injecao = codexInjection(servidores.filter((server) => !declarados.has(server.id)))

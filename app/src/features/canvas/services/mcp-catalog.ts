@@ -32,7 +32,7 @@ export type McpCatalogEntry = {
     /** O MCP só liga preso a uma pasta que a pessoa escolhe no seletor do sistema. */
     pasta?: { pergunta: string; argumento?: string; variavel?: string; somenteLeitura?: string }
     transporte: 'stdio' | 'http'
-    autorizacao: { tipo: 'nenhuma' | 'chave' | 'oauth' | 'qr' | 'conta-github' | 'conta-google' | 'codigo'; escopos?: string[]; passos?: string[]; quemPrecisaDoCelular?: string }
+    autorizacao: { tipo: 'nenhuma' | 'chave' | 'oauth' | 'qr' | 'conta-github' | 'conta-google' | 'codigo'; escopos?: string[]; passos?: string[]; quemPrecisaDoCelular?: string; cliente?: { id: string; porta: number } }
     /** `true`: Edge, Chrome ou Chromium baixado; `chrome`: só o Google Chrome instalado. */
     navegador?: boolean | 'chrome'
     segredos?: { nome: string; rotulo: string; comoObter: string; obrigatorio: boolean }[]

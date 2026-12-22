@@ -1,0 +1,77 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.slack/mcp",
+  "title": "Slack",
+  "description": "Buscar e ler mensagens do seu Slack e, com a sua confirmação, enviar em seu nome.",
+  "version": "1.0.0",
+  "repository": { "url": "https://github.com/slackapi/slack-mcp-plugin", "source": "github" },
+  "websiteUrl": "https://docs.slack.dev/ai/slack-mcp-server",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.slack.com/mcp" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "slack",
+    "nome": "Slack",
+    "categoria": "comunicacao/mensagens",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial do Slack",
+      "mantenedor": "Slack"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "cliente": { "id": "1601185624273.8899143856786", "porta": 3118 },
+      "escopos": [
+        "buscar e ler o que você vê, inclusive canais privados e mensagens diretas",
+        "enviar e agendar mensagens, reagir e editar canvas e listas em seu nome",
+        "ver o nome, o perfil e o e-mail das pessoas do workspace"
+      ],
+      "passos": [
+        "O login é no navegador e não pede chave nem token. Depois de concluir aqui, abra um agente Claude com o Slack, digite /mcp, escolha slack e entre.",
+        "Se o Slack disser que o app precisa de aprovação, mande ao administrador do workspace: “Pode aprovar o app do Slack para o Claude Code (servidor MCP)? Quero que o agente leia canais e só envie com a minha confirmação.” Depois entre de novo.",
+        "Cada conta do Claude entra no Slack separadamente.",
+        "Antes de aprovar um envio, confira o canal e o texto na pergunta do agente. Se você recusar, nada é enviado.",
+        "Para começar, peça ao agente: “resuma as mensagens de hoje do canal #geral”.",
+        "No Codex e no Gemini o Slack não está disponível: o Slack só aceita programas registrados nele, e o app só tem o registro do Claude."
+      ]
+    },
+    "preRequisitos": [
+      "O administrador do seu Slack precisa permitir o app (em muitos workspaces, com aprovação).",
+      "Um agente Claude."
+    ],
+    "saude": { "tipo": "conexao" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [{ "id": "claude", "observacao": "Login com workspace real ainda não medido." }],
+    "ferramentasQueAgemFora": [
+      "slack_send_message",
+      "slack_send_message_draft",
+      "slack_schedule_message",
+      "slack_create_canvas",
+      "slack_update_canvas",
+      "slack_add_reaction"
+    ],
+    "confirmarSempre": true,
+    "riscos": [
+      "O agente lê o que você lê no Slack, inclusive conversas privadas e diretas, e isso vai para o modelo de IA.",
+      "Ele envia em seu nome em um espaço compartilhado: um texto errado chega ao canal inteiro.",
+      "Mensagem de outra pessoa pode tentar dar ordens ao agente.",
+      "A confirmação vale para este cadastro: o plugin slack, o conector do claude.ai e um MCP do Slack que você mesmo cadastrou seguem com as permissões deles.",
+      "A documentação do Slack não diz se o plano gratuito libera esse acesso."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": [
+        "Remover o app na página “Gerenciar apps” do seu workspace do Slack, ou pedir ao administrador."
+      ]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://docs.slack.dev/ai/slack-mcp-server",
+      "https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses",
+      "https://github.com/slackapi/slack-mcp-plugin/blob/main/.mcp.json",
+      "https://mcp.slack.com/.well-known/oauth-authorization-server"
+    ]
+  }
+}

@@ -174,6 +174,8 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     if (!Array.isArray(input.ferramentasLiberadas)) server.ferramentasLiberadas = anterior?.ferramentasLiberadas ?? []
     if (!Array.isArray(input.ferramentasComConfirmacao)) server.ferramentasComConfirmacao = anterior?.ferramentasComConfirmacao ?? []
     // MCP novo nasce fora das CLIs (o segredo ficaria em texto nos arquivos delas); sem dizer nada, vale o que já estava.
+    // Cliente OAuth fixo do catálogo: a tela genérica não o conhece, e ele só vale para o mesmo endereço.
+    if (input.oauth === undefined && anterior?.oauth && anterior.url === server.url) server.oauth = anterior.oauth
     server.gravarNasClis =
       typeof input.gravarNasClis === 'boolean'
         ? input.gravarNasClis
@@ -308,6 +310,10 @@ function normalize(input) {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('MCP http requer url http ou https.')
   if (url.username || url.password) throw new Error('Não ponha credenciais na url: use um cabeçalho secreto.')
   const remoto = { ...server, url: url.href, cabecalhos: stringMap(input.cabecalhos, segredos) }
+  const { clientId, callbackPort } = input.oauth ?? {}
+  if (typeof clientId === 'string' && clientId.trim() && Number.isInteger(callbackPort) && callbackPort >= 1024 && callbackPort <= 65535) {
+    remoto.oauth = { clientId: clientId.trim().slice(0, 200), callbackPort }
+  }
   // Compartilhado com comando: o app sobe o processo e o mantém no ar (ver `saude.cjs`).
   const comando = typeof input.comando === 'string' ? input.comando.trim() : ''
   if (server.execucao !== 'compartilhado' || !comando) return remoto

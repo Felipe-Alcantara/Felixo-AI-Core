@@ -469,7 +469,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           )}
           {semSuporte.length > 0 && (
             <p role="note" data-tone="warn" className="felixo-settings-notice mt-2">
-              O {semSuporte.join(' e o ')} ainda não consegue entrar neste conector e não o recebe.
+              O {semSuporte.join(' e o ')} ainda {semSuporte.length > 1 ? 'não conseguem entrar neste conector e não o recebem' : 'não consegue entrar neste conector e não o recebe'}.
             </p>
           )}
           <p className={TITULO}>Riscos</p>
@@ -503,7 +503,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           )}
           <p className="mt-2 text-xs text-(--color-warning)">
             {felixo.confirmarSempre
-              ? 'No Claude, o app faz o agente perguntar antes de cada ferramenta, mesmo no modo yolo. No Codex e no Gemini em yolo ele não pergunta: abra sem yolo.'
+              ? `No Claude, o app faz o agente perguntar antes de cada ferramenta, mesmo no modo yolo.${semSuporte.length < 2 ? ' No Codex e no Gemini em yolo ele não pergunta: abra sem yolo.' : ''}`
               : felixo.exigeConfirmacao
               ? 'No modo yolo as ferramentas que agem fora ficam de fora do agente; sem yolo, a CLI pede a sua confirmação antes de cada uma.'
               : felixo.confirmacao

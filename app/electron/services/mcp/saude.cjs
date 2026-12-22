@@ -30,6 +30,8 @@ const ESPERAS_MS = [10_000, 30_000, 60_000, 300_000]
 const LOG_MAXIMO = 5 * 1024 * 1024
 const LINHAS_NA_TELA = 200
 const PEDE_LOGIN = 'Precisa de login. No Codex, use "Entrar pelo Codex"; nos outros, o próprio agente pede no navegador.'
+// O app não guarda o login do agente: entrando ou não, o endereço responde 401 para ele.
+const PEDE_LOGIN_SEM_CODEX = 'O endereço está no ar e pede login. Ele é feito dentro do agente: no Claude, digite /mcp.'
 
 const supervisionavel = (server) =>
   server.execucao === 'compartilhado' && Boolean(server.comando) && server.transporte === 'http' && ehEnderecoLocal(server.url)
@@ -85,7 +87,7 @@ function createMcpSaude({
     const prazo = completa ? {} : { timeoutMs: PRAZO_SONDA_MS }
     const resposta = await check({ server, saude, spawn, fetchImpl, env: getEnv(), platformName, killTree, ...prazo })
     if (!resposta.ok) {
-      if (resposta.precisaLogin) return { estado: 'precisa-login', motivo: PEDE_LOGIN }
+      if (resposta.precisaLogin) return { estado: 'precisa-login', motivo: server.agentesSemSuporte?.includes('codex') ? PEDE_LOGIN_SEM_CODEX : PEDE_LOGIN }
       const mudo = resposta.semResposta && server.url
       return {
         estado: 'falhou',

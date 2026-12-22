@@ -8,6 +8,7 @@ const SERVIDORES = [
   { id: 'com-oauth', transporte: 'http', execucao: 'remoto', url: 'https://exemplo.invalid/mcp', cabecalhos: {}, secretValues: {} },
   { id: 'quebrado', transporte: 'stdio', execucao: 'por-agente', comando: 'x', args: [], env: {}, secretValues: {} },
   { id: 'unico', transporte: 'stdio', execucao: 'compartilhado', comando: 'y', args: [], env: {}, secretValues: {} },
+  { id: 'so-claude', transporte: 'http', execucao: 'remoto', url: 'https://claude.invalid/mcp', cabecalhos: {}, secretValues: {}, agentesSemSuporte: ['codex'] },
 ]
 
 test('por conta: sem login vira "precisa de login", e a instância única não é aberta', async () => {
@@ -36,4 +37,5 @@ test('por conta: sem login vira "precisa de login", e a instância única não �
   assert.equal(sessoes.length, 1)
   assert.ok(sessoes[0].args.some((arg) => arg.startsWith('mcp_servers.com-oauth.url=')))
   assert.ok(!sessoes[0].args.join(' ').includes('mcp_servers.unico'))
+  assert.ok(!sessoes[0].args.join(' ').includes('mcp_servers.so-claude'))
 })

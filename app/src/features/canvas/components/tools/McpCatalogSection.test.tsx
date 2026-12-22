@@ -17,6 +17,7 @@ const STRIPE = require('../../../../../resources/mcp-catalogo/stripe.json') as M
 const CONTEXT7 = require('../../../../../resources/mcp-catalogo/context7.json') as McpCatalogEntry
 const SHOPIFY = require('../../../../../resources/mcp-catalogo/shopify-loja.json') as McpCatalogEntry
 const ZAPIER = require('../../../../../resources/mcp-catalogo/zapier.json') as McpCatalogEntry
+const SLACK = require('../../../../../resources/mcp-catalogo/slack.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
 const YOUTUBE = require('../../../../../resources/mcp-catalogo/youtube.json') as McpCatalogEntry
 const BLENDER_OFICIAL = require('../../../../../resources/mcp-catalogo/blender-oficial.json') as McpCatalogEntry
@@ -40,7 +41,7 @@ const FIRECRAWL = require('../../../../../resources/mcp-catalogo/firecrawl.json'
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
   const items = (): McpCatalogItem[] =>
-    [OBS, ZERNIO, GITHUB, STRIPE, SHOPIFY, ZAPIER, ...extras].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
+    [OBS, ZERNIO, GITHUB, STRIPE, SHOPIFY, ZAPIER, SLACK, ...extras].map((entrada) => ({ entrada, instalado: instalados.includes(entrada.felixo.id), compativel: true }))
   const api = {
     list: vi.fn(async () => ({ ok: true, items: items() })),
     prepare: vi.fn(async () => ({ ok: true })),
@@ -449,6 +450,23 @@ describe('catálogo de MCPs (tela)', () => {
     const tela = screen.getByRole('group', { name: 'Instalação de Shopify: minha loja' }).textContent ?? ''
     expect(tela).toContain('O Gemini ainda não consegue entrar neste conector e não o recebe.')
     expect(tela).toContain('nem no modo yolo: graphql_mutation')
+  })
+
+  it('Slack: avisa da aprovação do admin e de que só o Claude entra, sem prometer Codex nem Gemini', async () => {
+    montar()
+    await act(async () => {})
+    await clicar('Ver e instalar Slack')
+    const antes = screen.getByRole('group', { name: 'Instalação de Slack' }).textContent ?? ''
+    expect(antes).toContain('O Codex e o Gemini ainda não conseguem entrar neste conector e não o recebem.')
+    expect(antes).toContain('O administrador do seu Slack precisa permitir o app')
+    expect(antes).toContain('antes de cada ferramenta, mesmo no modo yolo.')
+    expect(antes).not.toContain('No Codex e no Gemini em yolo')
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    const depois = screen.getByRole('group', { name: 'Instalação de Slack' }).textContent ?? ''
+    for (const trecho of ['digite /mcp', 'mande ao administrador', 'confira o canal e o texto']) expect(depois).toContain(trecho)
+    expect(document.querySelector('input[type="password"]')).toBeNull()
   })
 
   it('Zapier: mostra o custo antes de instalar, avisa da confirmação e leva para conectar os apps', async () => {

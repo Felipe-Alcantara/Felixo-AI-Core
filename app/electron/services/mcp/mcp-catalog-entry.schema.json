@@ -362,6 +362,25 @@
             },
             "quemPrecisaDoCelular": {
               "$ref": "#/definitions/texto"
+            },
+            "cliente": {
+              "description": "Cliente OAuth fixo, para servidor sem registro dinâmico. Só o Claude o usa; os agentes sem ele ficam fora de felixo.agentes.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "porta"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/definitions/texto"
+                },
+                "porta": {
+                  "type": "integer",
+                  "minimum": 1024,
+                  "maximum": 65535
+                }
+              }
             }
           },
           "allOf": [

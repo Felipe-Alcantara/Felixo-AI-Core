@@ -104,7 +104,7 @@ function claudeInjection(servers, file, travas = path.join(path.dirname(file), '
     mcpServers[server.id] =
       server.transporte === 'stdio'
         ? { type: 'stdio', command: server.comando, args: server.args, env: { ...server.env, ...secrets } }
-        : { type: 'http', url: server.url, headers: { ...server.cabecalhos, ...secrets } }
+        : { type: 'http', url: server.url, headers: { ...server.cabecalhos, ...secrets }, ...(server.oauth ? { oauth: server.oauth } : {}) }
   }
   // Um argumento só (`=`): a lista variádica não engole o que vem depois na linha de comando.
   const negadas = servers.flatMap((server) => (server.ferramentasForaDaSessao ?? []).map((tool) => `mcp__${server.id}__${tool}`))
