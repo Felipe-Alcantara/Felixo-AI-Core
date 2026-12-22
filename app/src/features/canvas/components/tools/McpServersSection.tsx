@@ -2,10 +2,13 @@ import { useId, useState } from 'react'
 import { Pencil, Plug, Plus, Trash2 } from 'lucide-react'
 import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { SettingsHeader } from '../../../settings/SettingsSection'
+import { publicarSaudeDoMcp } from '../../hooks/useMcpSaude'
 import { useMcpServers } from '../../hooks/useMcpServers'
+import { mensagemDeFalha } from '../../../shared/ipc/ipc-result'
 import { describeCliStatus, emptyMcpForm, formFromServer, mcpIdFromName, readMcpForm, type McpForm, type McpServer } from '../../services/mcp-servers'
 import { McpCodexLogin } from './McpCodexLogin'
 import { McpImportList } from './McpImportList'
+import { McpServerSaude } from './McpServerSaude'
 
 const CAMPO = 'felixo-control w-full text-xs'
 const BOTAO = 'felixo-btn felixo-settings-btn'
@@ -18,6 +21,21 @@ export function McpServersSection() {
   const { servers, error, nasClis, save, remove, refresh } = useMcpServers()
   const [form, setForm] = useState<McpForm | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const [consultando, setConsultando] = useState(false)
+
+  async function consultarCodex() {
+    setConsultando(true)
+    setProblem(null)
+    try {
+      const result = await window.felixo?.mcp?.codexHealth()
+      if (result?.ok) publicarSaudeDoMcp({ contas: result.contas ?? [] })
+      else setProblem(result?.message ?? 'Não foi possível consultar o Codex.')
+    } catch (failure) {
+      setProblem(mensagemDeFalha(failure, 'Não foi possível consultar o Codex.'))
+    } finally {
+      setConsultando(false)
+    }
+  }
 
   const close = () => {
     setForm(null)
@@ -86,6 +104,7 @@ export function McpServersSection() {
                   {describeCliStatus(nasClis[server.id]) && (
                     <span className="block text-zinc-500">{describeCliStatus(nasClis[server.id])}</span>
                   )}
+                  <McpServerSaude server={server} />
                   {server.transporte === 'http' && <McpCodexLogin server={server} />}
                 </span>
                 <button
@@ -115,6 +134,14 @@ export function McpServersSection() {
         </ul>
       )}
 
+      {servers.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button type="button" disabled={consultando} onClick={() => void consultarCodex()} className={BOTAO}>
+            {consultando ? 'Consultando o Codex…' : 'Ver o estado em cada conta do Codex'}
+          </button>
+        </div>
+      )}
+
       {form && <McpServerForm form={form} onChange={setForm} onCancel={close} onSave={() => void handleSave(form)} />}
 
       <McpImportList onImported={refresh} />
@@ -138,7 +165,7 @@ type FormProps = {
 function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
   const id = useId()
   const set = (campos: Partial<McpForm>) => onChange({ ...form, ...campos })
-  const campo = (chave: 'nome' | 'comando' | 'args' | 'env' | 'url' | 'cabecalhos', rotulo: string, dica: string, linhas = 1) => (
+  const campo = (chave: 'nome' | 'comando' | 'args' | 'env' | 'url' | 'cabecalhos' | 'dependencia', rotulo: string, dica: string, linhas = 1) => (
     <div>
       <label htmlFor={`${id}-${chave}`} className="felixo-field-label">
         {rotulo}
@@ -204,6 +231,17 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
         <>
           {campo('url', 'Endereço', 'https://exemplo.com/mcp')}
           {campo('cabecalhos', 'Cabeçalhos (Nome: valor, um por linha)', 'X-Origem: felixo', 2)}
+          {campo('comando', 'Comando para o app manter no ar (opcional, só endereço local)', 'vazio: o servidor já está no ar')}
+          {form.comando.trim() && (
+            <>
+              {campo('args', 'Argumentos (um por linha)', '--porta\n8000', 3)}
+              {campo('env', 'Variáveis (NOME=valor, uma por linha)', 'PORTA=8000', 2)}
+              <p className="text-xs text-zinc-500">
+                O app abre um só processo para todos os agentes, reinicia quando o endereço para de responder e o encerra ao fechar.
+              </p>
+            </>
+          )}
+          {campo('dependencia', 'Endereço que também precisa responder (opcional)', 'http://127.0.0.1:8080/api/health')}
         </>
       )}
 

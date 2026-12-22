@@ -24,6 +24,32 @@ describe('cadastro de MCP', () => {
     expect(mcpIdFromName('a'.repeat(39) + ' b')).toBe('a'.repeat(39))
   })
 
+  it('endereço local com comando vira compartilhado; fora daqui o comando é recusado', () => {
+    const form = {
+      ...emptyMcpForm(),
+      nome: 'Zap',
+      transporte: 'http' as const,
+      url: 'http://127.0.0.1:8000/mcp',
+      comando: 'python',
+      args: 'servidor_http.py',
+      dependencia: 'http://127.0.0.1:8080/api/health',
+    }
+    const result = readMcpForm(form)
+    if (!result.ok) throw new Error(result.message)
+    expect(result.server).toMatchObject({
+      execucao: 'compartilhado',
+      comando: 'python',
+      args: ['servidor_http.py'],
+      saude: { tipo: 'dependencia', url: 'http://127.0.0.1:8080/api/health' },
+    })
+    expect(readMcpForm({ ...form, url: 'https://exemplo.com/mcp' }).ok).toBe(false)
+    // Sem o comando, o endereço é só um endereço.
+    const semComando = readMcpForm({ ...form, comando: '', dependencia: '' })
+    if (!semComando.ok) throw new Error(semComando.message)
+    expect(semComando.server.execucao).toBeUndefined()
+    expect(semComando.server.saude).toBeUndefined()
+  })
+
   it('editar e salvar sem digitar nada mantém a definição e não reenvia segredo', () => {
     const result = readMcpForm(formFromServer(SERVIDOR))
     if (!result.ok) throw new Error(result.message)

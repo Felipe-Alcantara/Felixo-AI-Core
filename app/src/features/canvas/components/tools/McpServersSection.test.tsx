@@ -18,6 +18,15 @@ const ZAP: McpServer = {
   emTodoAgente: false, gravarNasClis: false,
 }
 
+const SAUDE = {
+  id: 'zap',
+  nome: 'WhatsApp',
+  emTodoAgente: false,
+  supervisionado: true,
+  estado: 'falhou',
+  motivo: 'O servidor não responde em 127.0.0.1:8000.',
+}
+
 const ACHADO = {
   chave: 'abc',
   id: 'obs-studio',
@@ -52,6 +61,15 @@ function montar() {
       avisarUrl = callback
       return () => {}
     }),
+    health: vi.fn(async () => ({ ok: true, servidores: [SAUDE] })),
+    onHealthChanged: vi.fn(() => () => {}),
+    checkHealth: vi.fn(async () => ({ ok: true, servidores: [{ ...SAUDE, estado: 'pronto', motivo: '' }] })),
+    restartServer: vi.fn(async () => ({ ok: true, servidores: [SAUDE] })),
+    serverLog: vi.fn(async () => ({ ok: true, log: 'porta ocupada' })),
+    codexHealth: vi.fn(async () => ({
+      ok: true,
+      contas: [{ accountId: 'c1', conta: 'Trabalho', servidores: { zap: { estado: 'precisa-login', motivo: '' } } }],
+    })),
   }
   window.felixo = {
     mcp: api,
@@ -83,6 +101,21 @@ describe('cadastro de MCPs (tela)', () => {
     expect(tela).not.toContain('grava cada MCP')
     expect(tela).toContain('Nas CLIs: Claude e Codex')
     expect(tela).toContain('Gemini: há um seu com o mesmo nome')
+  })
+
+  it('mostra por que o MCP não está pronto, deixa testar, reiniciar, ler o log e ver cada conta do Codex', async () => {
+    const { api } = montar()
+    await act(async () => {})
+    expect(document.body.textContent).toContain('Estado: com falha. O servidor não responde em 127.0.0.1:8000.')
+    await clicar('Reiniciar o MCP WhatsApp')
+    expect(api.restartServer).toHaveBeenCalledWith('zap')
+    await clicar('Log do MCP WhatsApp')
+    expect(document.body.textContent).toContain('porta ocupada')
+    await clicar('Ver o estado em cada conta do Codex')
+    expect(document.body.textContent).toContain('No Codex: Trabalho: precisa de login')
+    await clicar('Testar o MCP WhatsApp')
+    expect(api.checkHealth).toHaveBeenCalledWith('zap')
+    expect(document.body.textContent).toContain('Estado: pronto')
   })
 
   it('procura os já instalados, mostra onde estão e traz um', async () => {
