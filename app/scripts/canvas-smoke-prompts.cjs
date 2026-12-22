@@ -159,7 +159,7 @@ function criarSessaoDePrompts(deps) {
   }
 
   /** O item de um terminal na lista "Elementos" seleciona o bloco e abre a gaveta (a vista do canvas não muda). */
-  async function abrirTerminal(passo) {
+  async function abrirTerminal(passo, { comTextoPendente = false } = {}) {
     const item = page.locator(`button[title="${TERMINAL_TITLE}"]`).first()
     if (!(await item.isVisible())) {
       const abrir = page.getByRole('button', { name: 'Abrir elementos' })
@@ -169,7 +169,13 @@ function criarSessaoDePrompts(deps) {
     await pausa(450)
     await page.locator('.xterm-helper-textarea').last().waitFor({ state: 'attached', timeout })
       .catch(() => falhar(passo, 'a gaveta do terminal não abriu'))
-    await esperar(passo, 'o prompt da CLI roteirizada', terminalContem, '❯')
+    if (comTextoPendente) {
+      // O texto à espera do Enter ocupa várias linhas, como nas CLIs de verdade, e empurra o prompt para o histórico.
+      await esperar(passo, 'o texto pendente na CLI roteirizada', terminalContem, 'context read')
+      await esperarNoHistorico(passo, 'o prompt da CLI roteirizada', '❯')
+    } else {
+      await esperar(passo, 'o prompt da CLI roteirizada', terminalContem, '❯')
+    }
     // Como a pessoa faz para usar os painéis com o terminal aberto: sem fixar,
     // o clique na barra lateral fecha a gaveta, e o prompt iria para a área de
     // transferência em vez do terminal.
@@ -426,7 +432,7 @@ function criarSessaoDePrompts(deps) {
     for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1008, height: 655 }]) {
       const passo = `P7 ${viewport.width}x${viewport.height}`
       await definirViewport(page, viewport, { timeoutMs: timeout })
-      if (viewport.width === 1920) await abrirTerminal(passo)
+      if (viewport.width === 1920) await abrirTerminal(passo, { comTextoPendente: true })
       const panel = await abrirPainel(passo, 'Prompts', 'prompts')
       const abrirMenu = page.getByRole('button', { name: 'Abrir menu do canvas' })
       if (await abrirMenu.isVisible()) await acionar(abrirMenu)
