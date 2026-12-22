@@ -9,7 +9,7 @@ export const notificationsTool: InventoryElement = {
   layer: 'panel',
   owner: 'src/features/canvas/components/NotificationsPanel.tsx',
   states: {
-    normal: 'Painel aberto pelo sino do trilho (activeTool === "notifications"), dentro do CanvasPanel, no filtro "Não lidas": agentes que pediram atenção, do mais novo para o mais antigo. Só entram notificações de blocos de terminal que ainda existem no canvas. Falhas novas do n8n (com o bloco "Execuções do n8n" no canvas) viram um item fixo no topo.',
+    normal: 'Painel aberto pelo sino do trilho (activeTool === "notifications"), dentro do CanvasPanel, no filtro "Não lidas": agentes que pediram atenção, do mais novo para o mais antigo. Só entram notificações de blocos de terminal que ainda existem no canvas. Falhas novas do n8n (com o bloco "Execuções do n8n" no canvas) viram um item fixo no topo; cada domínio de "Meus domínios" a 60, 30 ou 7 dias do vencimento (ou vencido) também, com o link do Registro.br.',
     loading: 'Atualização baixando: item fixo no topo com barra de progresso (presentation.progress !== null e !presentation.canInstall).',
     empty: 'Nada a mostrar e sem atualização nem proposta: "Nenhum agente aguardando ação." (Não lidas), "Nenhuma notificação encontrada." (com busca) ou "Nenhuma notificação nos últimos 7 dias." (Histórico).',
     pending: 'Proposta de troca de conta pendente (chainItems): item fixo "A cadeia tem uma proposta de troca" com [Ver opções]; nada troca sem o clique.',
@@ -17,6 +17,13 @@ export const notificationsTool: InventoryElement = {
     disabled: '"Marcar todas como lidas" fica desabilitado com 0 não lidas; "Testar som" fica desabilitado no mudo (volume 0).',
   },
   controls: [
+    {
+      locator: 'aria-label={`Já vi o aviso de ${aviso.dominio}`}',
+      kind: 'button',
+      effect: 'dominios:visto guarda o marco visto (60, 30, 7 ou vencido): o item some e sai do badge até o marco seguinte.',
+      failure: 'sem aviso de falha; o item continua no painel.',
+      disabledWhen: 'só existe com domínio perto de vencer',
+    },
     {
       locator: 'Marcar todas como lidas',
       kind: 'button',
@@ -120,7 +127,7 @@ export const notificationsTool: InventoryElement = {
     'localStorage felixo:notification-preferences (volume, com 0 = mudo, último volume e aviso do sistema)',
     'nenhuma para filtro, busca e "Depois" da atualização (estado de React)',
   ],
-  ipc: ['updates:install', 'desktop-attention:notify', 'desktop-attention:set-unread', 'desktop-attention:open', 'n8n:watch-failures', 'n8n:failures'],
+  ipc: ['updates:install', 'desktop-attention:notify', 'desktop-attention:set-unread', 'desktop-attention:open', 'n8n:watch-failures', 'n8n:failures', 'dominios:conferir', 'dominios:visto'],
   dependsOn: [
     'CanvasPanel',
     'desktop-attention (planDesktopAttention)',

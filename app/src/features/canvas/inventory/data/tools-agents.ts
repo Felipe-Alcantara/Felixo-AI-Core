@@ -2203,7 +2203,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     persistence: ['processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre'],
     ipc: ['mcp-catalog:list', 'mcp-catalog:prepare', 'mcp-catalog:test', 'mcp-catalog:finish', 'mcp-catalog:discard', 'mcp-catalog:uninstall', 'mcp-catalog:log', 'mcp-catalog:updates'],
-    dependsOn: ['useMcpCatalog', 'mcp-catalog', 'McpRegistrySearch'],
+    dependsOn: ['useMcpCatalog', 'mcp-catalog', 'McpRegistrySearch', 'MeusDominios'],
     tests: [
       { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
       { file: 'electron/services/mcp/mcp-catalog.test.cjs' },
@@ -2280,6 +2280,42 @@ export const agentToolSurfaces: InventoryElement[] = [
         task: '3fa91f95-497e-8180-8cf2-ff91cae92ab5',
       },
     ],
+    overlap: 'Bloco dentro do catálogo de MCPs, no diálogo Configurações (z-60), sem camada própria',
+  },
+  {
+    id: 'settings-meus-dominios',
+    name: 'Meus domínios .br (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/MeusDominios.tsx`,
+    states: {
+      normal: 'Dentro do cartão "Domínios .br (Registro.br)" do catálogo: cada domínio com a data de vencimento e onde está o DNS, o campo para acompanhar outro e o link do Registro.br.',
+      empty: 'Sem domínio nenhum: só o texto de explicação, o campo e o link.',
+      pending: '"Acompanhar" vira "Consultando…" e os botões ficam desabilitados enquanto o Registro.br responde.',
+      error: 'role="alert" com a recusa (nome inválido, não registrado, repetido, teto de 20, sem internet).',
+    },
+    controls: [
+      {
+        locator: 'aria-label={`Parar de acompanhar ${item.dominio}`}',
+        kind: 'button',
+        effect: 'dominios:remover tira o domínio da lista guardada e o aviso dele sai do sino. Não muda nada no Registro.br.',
+        failure: 'role="alert"; a lista não muda.',
+      },
+      {
+        locator: 'type="submit"',
+        kind: 'button',
+        effect: '"Acompanhar" (ou Enter no campo): dominios:adicionar valida o nome, consulta o RDAP do Registro.br e guarda o domínio com a data de vencimento.',
+        failure: 'role="alert" com o motivo; o texto digitado fica no campo.',
+        disabledWhen: 'campo vazio ou consulta em andamento',
+      },
+    ],
+    persistence: ['processo principal: userData/config/meus-dominios.json'],
+    ipc: ['dominios:conferir', 'dominios:adicionar', 'dominios:remover'],
+    dependsOn: ['McpCatalogSection'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/McpCatalogSection.test.tsx' },
+      { file: 'electron/services/domains/meus-dominios.test.cjs' },
+    ],
+    gaps: [],
     overlap: 'Bloco dentro do catálogo de MCPs, no diálogo Configurações (z-60), sem camada própria',
   },
   {

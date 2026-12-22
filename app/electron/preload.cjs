@@ -593,6 +593,13 @@ contextBridge.exposeInMainWorld('felixo', {
     installGh: () => ipcRenderer.invoke('github-sessions:install-gh'),
   },
   // Catálogo curado: preparar (arquivos), testar, concluir (cofre e registro); descartar cancela.
+  // "Meus domínios" .br: a consulta e os avisos de vencimento saem do processo principal.
+  dominios: {
+    conferir: () => ipcRenderer.invoke('dominios:conferir'),
+    adicionar: (nome) => ipcRenderer.invoke('dominios:adicionar', nome),
+    remover: (dominio) => ipcRenderer.invoke('dominios:remover', dominio),
+    marcarVisto: (dominio, chave) => ipcRenderer.invoke('dominios:visto', { dominio, chave }),
+  },
   mcpCatalog: {
     list: () => ipcRenderer.invoke('mcp-catalog:list'),
     prepare: (id) => ipcRenderer.invoke('mcp-catalog:prepare', id),
