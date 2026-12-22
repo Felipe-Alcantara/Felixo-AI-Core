@@ -2088,7 +2088,7 @@ function criarCenariosDoTutorial(deps) {
   }
 
   // Os cenários soltos servem para depurar um de cada vez; o smoke usa as sessões.
-  return { sa0, sa1, sa2, sa3, sa4, sa5, sa6, sa7, sa8, sa9, sa10, sessaoA, sessaoB }
+  return { sa0, sa1, sa2, sa3, sa4, sa5, sa6, sa7, sa8, sa9, sa10, sessaoA, sessaoB, abrirTourPelaAjuda }
 }
 
 /**

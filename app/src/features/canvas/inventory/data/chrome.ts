@@ -1225,9 +1225,10 @@ export const chromeSurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/components/tools/terminals-panel-navigation.test.ts' },
       { file: 'src/features/canvas/components/tools/terminals-panel-reorder.test.ts' },
       { file: 'src/features/canvas/services/canvas-surfaces.test.ts' },
+      { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarElementosSobOAvisoDeHardware' },
     ],
     gaps: [],
-    overlap: 'Wrapper data-terminals-dock absolute (topo na altura da topbar, 64 px; fundo na da statusbar + 6 px; right-0) z-20, pointer-events-none; o inspector (18rem menos 10 px de folga, da altura do conteúdo) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela; bottom-16, acima da pílula de zoom, quando a faixa de canvas fica menor que ZOOM_PILL_RESERVE + PUCK_RESERVE) religam os cliques. Abaixo da topbar (começa em 64 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta.',
+    overlap: 'Wrapper data-terminals-dock absolute (topo na altura da topbar, 64 px; fundo na da statusbar + 6 px; right-0) z-20, pointer-events-none; o inspector (18rem menos 10 px de folga, da altura do conteúdo) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela; bottom-16, acima da pílula de zoom, quando a faixa de canvas fica menor que ZOOM_PILL_RESERVE + PUCK_RESERVE) religam os cliques. Abaixo da topbar (começa em 64 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta. A pilha de avisos (z 50) passa por cima: com o puck ela sobe acima dele (8,75rem; 12,5rem com o Mini Map); com o inspector aberto cobre o fim da lista até a pessoa responder ou fechar o aviso.',
   },
   {
     id: 'chrome-ambient-layer',
@@ -1312,7 +1313,7 @@ export const chromeSurfaces: InventoryElement[] = [
     tests: [{ file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarTecladoDuranteOperacaoEmAndamento' }, ],
     gaps: [
       {
-        what: 'Medido (canvas-smoke-sobreposicoes.cjs → checarTecladoDuranteOperacaoEmAndamento): durante limpar ou importar o overlay só bloqueia o ponteiro e Ctrl/Cmd+K abria a Busca; corrigido com a guarda isBusy no atalho. Delete e Q não foram medidos (Q só vale com o canvas focado) e a gaveta do terminal segue fora do overlay.',
+        what: 'A gaveta do terminal é irmã do container e fica fora do overlay: nela ponteiro e teclado seguem valendo durante limpar ou importar. No canvas, Ctrl/Cmd+K, Q e Delete/Backspace esperam a operação (checarTecladoDuranteOperacaoEmAndamento).',
         risk: 'baixo',
         task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
       },
