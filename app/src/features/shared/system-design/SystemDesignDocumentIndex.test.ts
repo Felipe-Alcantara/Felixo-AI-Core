@@ -8,6 +8,10 @@ import {
   SystemDesignDocumentIndex,
   SystemDesignDocumentItem,
 } from './SystemDesignDocumentIndex'
+// Carrega a prévia antes dos testes: o primeiro import frio do Markdown (react-markdown, highlight.js)
+// passou de 20 s com a suíte inteira rodando, e na coleta ele não conta no prazo de nenhum teste.
+// O componente continua carregando por lazy(), e o caso do "Carregando prévia…" segue valendo.
+import '../components/MarkdownContent'
 import type { SystemDesignDocumentReadState } from './system-design-document'
 import type { SystemDesignDocumentSummary } from './types'
 
@@ -144,10 +148,5 @@ describe('SystemDesignDocumentContent', () => {
     )
     // Pasta fora do índice não tem destino no app: fica como texto.
     expect(html).toContain('<span>pasta de scripts</span>')
-    // Timeout explícito: o `prerender` espera o chunk `lazy()` do Markdown, e o
-    // primeiro import frio do pipeline inteiro (react-markdown, highlight.js,
-    // política de URL) passou dos 5 s padrão numa máquina carregada, enquanto a
-    // mesma renderização com o módulo já carregado leva menos de 1 s. O teste é
-    // de comportamento, não de desempenho.
-  }, 20_000)
+  })
 })
