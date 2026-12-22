@@ -106,6 +106,8 @@ test('a árvore travada do Excel fixa a 2.0.0 com o hash da wheel da release; pa
   assert.match(texto, /^excel-mcp-server==2\.0\.0 /m)
   assert.ok(texto.includes(`--hash=sha256:${instalacao.sha256}`))
   const remota = ler('zernio.json')
+  // `pasta` é do esquema 2: sem subir a versão, o esquema recusaria antes da regra cruzada.
+  remota.felixo.schemaVersao = 2
   remota.felixo.pasta = { pergunta: 'Qual pasta?', argumento: '--allow-dir' }
   assert.match(validarEntrada(remota, { id: 'zernio', pasta: PASTA }).join(), /transporte "stdio"/)
 })
