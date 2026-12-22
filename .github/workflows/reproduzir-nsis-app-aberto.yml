@@ -2,12 +2,25 @@ name: Reproduzir NSIS silencioso com o app aberto
 
 # Ferramenta manual da task "Felixo AI Core/Instalador — investigar instalador
 # NSIS silencioso que não avança com o app aberto e deixa processo elevado":
-# constrói o instalador do commit e roda os cenários I e L por cima da última
-# release. Rode ao mexer em `app/installer/` ou no NSIS do electron-builder. O
-# Release roda os mesmos cenários como gate. Os cenários instalam, abrem, matam
-# e desinstalam o Felixo — o runner windows-latest é a máquina descartável.
+# constrói o instalador do commit e roda os cenários por cima de uma release
+# publicada: I e L (o Release roda os mesmos como gate, por cima da última) e M a
+# S, a saída de %TEMP% das instalações antigas. Rode ao mexer em
+# `app/installer/`, em `core/mudanca-de-pasta.cjs` ou no NSIS do
+# electron-builder. Os cenários instalam, abrem, matam e desinstalam o Felixo — o
+# runner windows-latest é a máquina descartável.
 on:
   workflow_dispatch:
+    inputs:
+      base:
+        description: 'Release instalada antes. Precisa ser anterior à saída de %TEMP%, por causa do controle negativo'
+        required: true
+        type: string
+        default: v0.1.689
+      cenarios:
+        description: 'Cenários da saída de %TEMP% a rodar'
+        required: true
+        type: string
+        default: 'M,N,O,P,Q,R,S'
 
 permissions:
   contents: read
@@ -16,7 +29,7 @@ jobs:
   reproduzir:
     name: Cenários NSIS (windows-latest)
     runs-on: windows-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: app
@@ -31,18 +44,15 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
 
-      - name: Baixar os instaladores das duas últimas releases
+      - name: Baixar o instalador da release base
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.base }}
         run: |
-          $tags = @(gh release list --repo $env:GITHUB_REPOSITORY --limit 2 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName')
-          if ($tags.Count -lt 2) { throw "Esperava duas releases, achei: $($tags -join ', ')" }
-          foreach ($tag in $tags) {
-            gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern '*-win-x64.exe' --dir "C:\fx\instaladores\$tag"
-          }
-          "ULTIMA=$((Get-ChildItem "C:\fx\instaladores\$($tags[0])" -Filter *.exe | Select-Object -First 1).FullName)" >> $env:GITHUB_ENV
-          "ANTERIOR=$((Get-ChildItem "C:\fx\instaladores\$($tags[1])" -Filter *.exe | Select-Object -First 1).FullName)" >> $env:GITHUB_ENV
+          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern '*-win-x64.exe' --dir "C:\fx\instaladores\$env:TAG"
+          if ($LASTEXITCODE -ne 0) { throw "Não baixei o instalador de $env:TAG" }
+          "BASE=$((Get-ChildItem "C:\fx\instaladores\$env:TAG" -Filter *.exe | Select-Object -First 1).FullName)" >> $env:GITHUB_ENV
           Get-ChildItem C:\fx\instaladores -Recurse -File | Select-Object FullName, Length
 
       # O "antes" já está medido com o instalador publicado: I preso na run
@@ -62,12 +72,32 @@ jobs:
           npx electron-builder --win nsis --x64 --publish never '-c.npmRebuild=false'
           "CONSTRUIDO=$((Get-ChildItem release -Filter '*-win-x64.exe' | Select-Object -First 1).FullName)" >> $env:GITHUB_ENV
 
-      # Depois: o instalador deste commit por cima da última release (cujo
-      # desinstalador ainda tem a checagem por caminho curto), I e L como gate.
+      # Depois: o instalador deste commit por cima da release base, I e L como gate.
       - name: Depois da correção (instalador deste commit)
         shell: pwsh
         run: |
-          pwsh -NoLogo -NoProfile -File scripts/windows/reproduzir-nsis-app-aberto.ps1 -Base $env:ULTIMA -Novo $env:CONSTRUIDO -Saida "$env:RUNNER_TEMP\depois" -Cenarios 'I,L' -Verificar
+          pwsh -NoLogo -NoProfile -File scripts/windows/reproduzir-nsis-app-aberto.ps1 -Base $env:BASE -Novo $env:CONSTRUIDO -Saida "$env:RUNNER_TEMP\depois" -Cenarios 'I,L' -Verificar
+
+      - name: Saída de %TEMP% (instalador deste commit)
+        if: always() && env.CONSTRUIDO != ''
+        shell: pwsh
+        env:
+          CENARIOS: ${{ inputs.cenarios }}
+        run: |
+          pwsh -NoLogo -NoProfile -File scripts/windows/reproduzir-nsis-app-aberto.ps1 -Base $env:BASE -Novo $env:CONSTRUIDO -Saida "$env:RUNNER_TEMP\depois\temp" -Cenarios $env:CENARIOS -Verificar
+
+      # O instalador da base por cima dele mesmo: sem a mudança, o cenário M
+      # precisa reprovar por ter ficado em %TEMP%.
+      - name: Controle negativo (instalador publicado, sem a mudança)
+        if: always() && env.CONSTRUIDO != ''
+        shell: pwsh
+        run: |
+          $saida = "$env:RUNNER_TEMP\depois\controle"
+          pwsh -NoLogo -NoProfile -File scripts/windows/reproduzir-nsis-app-aberto.ps1 -Base $env:BASE -Novo $env:BASE -Saida $saida -Cenarios 'M' -Verificar
+          $falhas = (Get-Content -Raw "$saida\relatorio.json" | ConvertFrom-Json).cenarios[0].falhas
+          if (-not ($falhas -like 'a instalação registrada é a da pasta padrão*')) { throw "O controle não reprovou como esperado: $($falhas -join ' | ')" }
+          Write-Host 'Controle: sem a mudança, a instalação fica em %TEMP%.'
+          exit 0
 
       - name: Publicar o relatório
         if: always()
