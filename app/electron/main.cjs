@@ -1498,13 +1498,13 @@ app.whenReady().then(async () => {
     getAppVersion: resolveRuntimeAppVersion,
     automation: resolveOnboardingAutomation({ env: process.env, devtoolsPort }),
   })
-  // Conversas e sessões do Claude ficam no login do sistema e na pasta de cada perfil de conta.
-  const claudeRoots = () => {
-    const roots = new Map([[path.join(require('node:os').homedir(), '.claude'), null]])
+  // Conversas e sessões do Claude e do Codex ficam no login do sistema e na pasta de cada perfil de conta.
+  const providerRoots = (providerId, systemDir, envKey) => {
+    const roots = new Map([[path.join(require('node:os').homedir(), systemDir), null]])
     for (const conta of cliAccounts.list()) {
-      if (conta.providerId !== 'claude') continue
+      if (conta.providerId !== providerId) continue
       try {
-        const dir = cliAccounts.buildEnv(conta.id, 'claude').CLAUDE_CONFIG_DIR
+        const dir = cliAccounts.buildEnv(conta.id, providerId)[envKey]
         if (dir && !roots.has(dir)) roots.set(dir, conta.id)
       } catch {
         // conta removida no meio da leitura
@@ -1512,12 +1512,14 @@ app.whenReady().then(async () => {
     }
     return [...roots].map(([dir, accountId]) => ({ dir, accountId }))
   }
+  const claudeRoots = () => providerRoots('claude', '.claude', 'CLAUDE_CONFIG_DIR')
   agentUsageWatching = registerAgentUsageIpcHandlers({
     service: agentUsageService,
     statuslineDir: claudeStatuslineDir,
     statusline: claudeStatusline,
     getMainWindow,
     getClaudeRoots: () => claudeRoots().map((root) => root.dir),
+    getCodexRoots: () => providerRoots('codex', '.codex', 'CODEX_HOME').map((root) => root.dir),
     listExternalSessions: () => listExternalClaudeSessions({ roots: claudeRoots() }),
     getActiveSessions: () => ptyHandlers?.manager?.listarSessoesParaUso?.() ?? [],
     onSessionReading: (reading) => agentSessionLog.observeReading(reading),

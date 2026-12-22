@@ -369,11 +369,19 @@ test('claude-cost-history lê as pastas informadas, limita o período e devolve 
   const line = (id, timestamp) =>
     JSON.stringify({ type: 'assistant', cwd: '/a/projeto-x', timestamp, requestId: id, message: { id, model: 'm', usage: { input_tokens: 7, output_tokens: 1 } } })
   fs.writeFileSync(path.join(root, 'projects', 'p', 'a.jsonl'), [line('1', now), line('2', '2020-01-01T00:00:00.000Z')].join('\n'))
+  // A mesma pasta serve de CODEX_HOME: uma conversa do Codex, com modelo que a tabela tem.
+  fs.mkdirSync(path.join(root, 'sessions'))
+  fs.writeFileSync(path.join(root, 'sessions', 'rollout-a.jsonl'), [
+    { type: 'session_meta', payload: { cwd: '/a/projeto-y' } },
+    { type: 'turn_context', payload: { model: 'outro' } },
+    { type: 'token_usage_record', payload: { response_id: 'r', usage: { input_tokens: 1000000, output_tokens: 0 } } },
+  ].map((item) => JSON.stringify({ timestamp: now, ...item })).join('\n'))
   try {
     registerAgentUsageIpcHandlers({
       service: { list: async () => ({}), refresh: async () => ({}), refreshAccount: async () => ({}), refreshLocal: async () => ({}) },
       createSessionCapture: semCaptura,
       getClaudeRoots: () => [root],
+      getCodexRoots: () => [root],
       claudePricingFile: path.join(root, 'nao-existe.json'),
       // Sem arquivo do usuário, o preço vem da tabela; 'm' não está nela, então fica "sem preço".
       aiPricing: { get: async () => ({ origin: 'reserva', table: { asOf: '2026-11-18', currency: 'USD', models: [{ id: 'outro', input: 1, output: 2, cacheRead: null, cacheWrite5m: null, cacheWrite1h: null }], subscriptions: [] } }) },
@@ -382,7 +390,10 @@ test('claude-cost-history lê as pastas informadas, limita o período e devolve 
     assert.equal(result.ok, true)
     assert.equal(result.pricing.asOf, '2026-11-18')
     assert.deepEqual(result.unpricedModels, ['m'])
-    assert.deepEqual(result.rows.map((row) => [row.project, row.input, row.costUsd]), [['projeto-x', 7, null]])
+    assert.deepEqual(result.rows.map((row) => [row.origin, row.project, row.input, row.costUsd]), [
+      ['claude', 'projeto-x', 7, null],
+      ['codex', 'projeto-y', 1000000, 1],
+    ])
 
     const pricing = await handlers.get('agent-usage:ai-pricing')({}, { force: true })
     assert.equal(pricing.ok, true)

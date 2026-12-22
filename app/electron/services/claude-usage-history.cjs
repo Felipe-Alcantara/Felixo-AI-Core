@@ -71,6 +71,8 @@ function ratesFor(pricing, model) {
   for (const prefix of Object.keys(pricing.models)) {
     // `claude-opus-5` não é o preço do `claude-opus-5-6`: número curto depois do prefixo é outra versão, data não.
     if (/\d$/.test(prefix) && /^[-.]\d{1,2}(?!\d)/.test(model.slice(prefix.length))) continue
+    // `-mini`, `-nano` e `-pro` são outro modelo: o gpt-5.1-codex-mini não custa o do gpt-5.1.
+    if (/-(mini|nano|pro|spark)(?![a-z])/.test(model.slice(prefix.length))) continue
     if (model.startsWith(prefix) && (best === null || prefix.length > best.length)) best = prefix
   }
   return best === null ? null : pricing.models[best]
@@ -91,7 +93,8 @@ function costOf(rates, tokens) {
   )
 }
 
-function listJsonl(dir, out) {
+/** Arquivos aceitos por `accept` dentro de `dir` e das subpastas, até o teto. */
+function listFiles(dir, out, accept) {
   let entries
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true })
@@ -101,8 +104,46 @@ function listJsonl(dir, out) {
   for (const entry of entries) {
     if (out.length >= MAX_FILES) return
     const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) listJsonl(full, out)
-    else if (entry.isFile() && entry.name.endsWith('.jsonl')) out.push(full)
+    if (entry.isDirectory()) listFiles(full, out, accept)
+    else if (entry.isFile() && accept(entry.name)) out.push(full)
+  }
+}
+
+/** Soma os pedidos por dia, projeto e modelo e calcula o custo no fim; igual para Claude e Codex. */
+function createUsageRows(pricing, origin) {
+  const rows = new Map()
+  const ratesByModel = new Map()
+  return {
+    add({ time, project, model, tokens }) {
+      // shortcut: dia em UTC (como o carimbo da conversa), trocar por fuso local se o Felipe pedir.
+      const day = new Date(time).toISOString().slice(0, 10)
+      if (!ratesByModel.has(model)) ratesByModel.set(model, ratesFor(pricing, model))
+      const base = ratesByModel.get(model)
+      // A faixa é do pedido, não da soma do dia: por isso o pedido longo ganha linha própria.
+      const long = base?.longPrompt !== undefined && tokens.input + tokens.cacheRead + tokens.cacheWrite5m + tokens.cacheWrite1h > base.longPrompt.overTokens
+      const id = JSON.stringify([day, project, model, long])
+      const row = rows.get(id) ?? { rates: long ? base.longPrompt : base, origin, day, project, model, messages: 0, input: 0, output: 0, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0 }
+      row.messages += 1
+      for (const field of TOKEN_FIELDS) row[field] += tokens[field]
+      rows.set(id, row)
+      return row
+    },
+    result({ filesRead, truncated }) {
+      const unpricedModels = new Set()
+      const result = [...rows.values()]
+        .sort((a, b) => a.day.localeCompare(b.day) || a.project.localeCompare(b.project) || a.model.localeCompare(b.model))
+        .map(({ rates, ...row }) => {
+          if (!rates) unpricedModels.add(row.model)
+          return { ...row, costUsd: rates ? costOf(rates, row) : null }
+        })
+      return {
+        rows: result,
+        unpricedModels: [...unpricedModels].sort(),
+        pricing: pricing ? { source: pricing.source, asOf: pricing.asOf, currency: pricing.currency } : null,
+        filesRead,
+        truncated,
+      }
+    },
   }
 }
 
@@ -125,10 +166,9 @@ function usageTokens(usage) {
  */
 async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
   const files = []
-  for (const root of roots) listJsonl(path.join(root, 'projects'), files)
+  for (const root of roots) listFiles(path.join(root, 'projects'), files, (name) => name.endsWith('.jsonl'))
   const seen = new Map()
-  const rows = new Map()
-  const ratesByModel = new Map()
+  const rows = createUsageRows(pricing, 'claude')
   let filesRead = 0
   for (const file of files) {
     try {
@@ -169,18 +209,7 @@ async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
         const time = Date.parse(entry.timestamp)
         if (!Number.isFinite(time) || time < sinceMs || message.model.startsWith('<')) continue
         const tokens = usageTokens(message.usage)
-        // shortcut: dia em UTC (como o carimbo da conversa), trocar por fuso local se o Felipe pedir.
-        const day = new Date(time).toISOString().slice(0, 10)
-        const name = project ?? path.basename(path.dirname(file))
-        if (!ratesByModel.has(message.model)) ratesByModel.set(message.model, ratesFor(pricing, message.model))
-        const base = ratesByModel.get(message.model)
-        // A faixa é do pedido, não da soma do dia: por isso o pedido longo ganha linha própria.
-        const long = base?.longPrompt !== undefined && tokens.input + tokens.cacheRead + tokens.cacheWrite5m + tokens.cacheWrite1h > base.longPrompt.overTokens
-        const id = `${day}\u0000${name}\u0000${message.model}\u0000${long}`
-        const row = rows.get(id) ?? { rates: long ? base.longPrompt : base, day, project: name, model: message.model, messages: 0, input: 0, output: 0, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0 }
-        row.messages += 1
-        for (const field of TOKEN_FIELDS) row[field] += tokens[field]
-        rows.set(id, row)
+        const row = rows.add({ time, project: project ?? path.basename(path.dirname(file)), model: message.model, tokens })
         if (key !== ':') seen.set(key, { row, tokens })
       }
     } catch {
@@ -189,20 +218,7 @@ async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
       lines.close()
     }
   }
-  const unpricedModels = new Set()
-  const result = [...rows.values()]
-    .sort((a, b) => a.day.localeCompare(b.day) || a.project.localeCompare(b.project) || a.model.localeCompare(b.model))
-    .map(({ rates, ...row }) => {
-      if (!rates) unpricedModels.add(row.model)
-      return { ...row, costUsd: rates ? costOf(rates, row) : null }
-    })
-  return {
-    rows: result,
-    unpricedModels: [...unpricedModels].sort(),
-    pricing: pricing ? { source: pricing.source, asOf: pricing.asOf, currency: pricing.currency } : null,
-    filesRead,
-    truncated: files.length >= MAX_FILES,
-  }
+  return rows.result({ filesRead, truncated: files.length >= MAX_FILES })
 }
 
-module.exports = { scanClaudeUsage, loadPricing, parsePricing }
+module.exports = { scanClaudeUsage, loadPricing, parsePricing, createUsageRows, listFiles, toCount, MAX_FILES }
