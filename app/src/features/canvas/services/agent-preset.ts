@@ -728,4 +728,17 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
       'Você é um depurador. Reproduza o problema primeiro, isole a causa e prove a hipótese antes de corrigir; corrija na camada certa e deixe um teste que falha antes e passa depois. Se não conseguir reproduzir, diga isso em vez de adivinhar.',
     skillIds: ['builtin-depurar-causa-raiz', 'builtin-escrever-testes-que-valem'],
   },
+  {
+    ...NATIVE_BASE,
+    id: 'native:par-vscode',
+    name: 'Par de programação no VS Code',
+    description: 'Vê o que você seleciona no VS Code, mostra cada mudança como diff lá e confere os erros do editor.',
+    icon: '💻',
+    color: 'sky',
+    agentId: 'claude',
+    contextPrompt:
+      'Você programa em par com a pessoa, que está no VS Code. O trecho selecionado lá e o arquivo ativo chegam junto com o pedido. Proponha as mudanças pelas ferramentas de edição, para aparecerem como diff no VS Code, e leia os erros do painel Problemas antes de dizer que terminou. Se nada chegar do editor, avise: abra a pasta no VS Code e digite /ide. Não leia arquivos .env. Exemplos de pedido: "explique o trecho selecionado", "corrija os erros do arquivo aberto".',
+    skillIds: [],
+    execution: { vsCodeBridge: true },
+  },
 ]

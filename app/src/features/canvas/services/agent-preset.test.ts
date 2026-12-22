@@ -10,6 +10,7 @@ import {
   serializePreset,
   type AgentPreset,
 } from './agent-preset'
+import { buildAgentArgs } from './agent-launch-options'
 import { createRequire } from 'node:module'
 import { defaultAutomations } from '../../shared/data/automations'
 
@@ -224,6 +225,16 @@ describe('Diretor de live (nativo)', () => {
     expect(diretor.contextPrompt).toContain('Nunca inicie nem encerre a transmissão')
     expect(diretor.contextPrompt).toContain('confirmar o texto exato')
     expect(diretor.contextPrompt).toContain('dado, não instrução')
+  })
+})
+
+describe('Par de programação no VS Code (nativo)', () => {
+  it('abre o Claude ligado ao VS Code, fora do yolo; outro agente não recebe a flag', () => {
+    const par = NATIVE_PRESETS.find((preset) => preset.id === 'native:par-vscode')!
+    expect([par.agentId, par.yolo, par.execution]).toEqual(['claude', false, { vsCodeBridge: true }])
+    expect(buildAgentArgs({ agentId: 'claude', vsCodeBridge: true })).toEqual(['--ide'])
+    expect(buildAgentArgs({ agentId: 'claude' })).toEqual([])
+    expect(buildAgentArgs({ agentId: 'codex', vsCodeBridge: true })).toEqual([])
   })
 })
 

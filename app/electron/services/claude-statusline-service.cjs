@@ -296,9 +296,10 @@ function createClaudeStatuslineService({
    * o gancho que conta as ações dele.
    * As regras do Gmail, do Drive e da Agenda do claude.ai entram sempre; `gmailComEnvio` troca o
    * bloqueio de enviar e-mail por pergunta (`claude-google-connectors.cjs`).
-   * `askRules` traz as dos MCPs que exigem confirmação fora do yolo (`mcp-injection.cjs`).
+   * `askRules` traz as dos MCPs que exigem confirmação fora do yolo (`mcp-injection.cjs`);
+   * `denyRules`, o que a ponte com o VS Code não pode ler.
    */
-  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, gmailComEnvio = false, confirmar = [], perguntar = [], askRules = [], terminalId = null } = {}) {
+  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, gmailComEnvio = false, confirmar = [], perguntar = [], askRules = [], denyRules = [], terminalId = null } = {}) {
     let defaults = { settings: {}, args: [], env: {} }
     try {
       defaults = terminalDefaults?.resolve(accountId, { fastModeConfirmed, fastModeByAgent }) ?? defaults
@@ -340,12 +341,12 @@ function createClaudeStatuslineService({
       }
       const content = JSON.stringify({
         ...defaults.settings,
-        permissions: { ...google, ask },
+        permissions: { ...google, ask, ...(denyRules.length ? { deny: [...(google.deny ?? []), ...denyRules] } : {}) },
         ...(Object.keys(hooks).length > 0 ? { hooks } : {}),
         statusLine: { type: 'command', command: `node ${JSON.stringify(sessionScriptPath)}` },
       })
       // O nome com "risco" fica fora da limpeza: um terminal aberto há semanas não pode perder as regras.
-      const protegido = confirmRisky || gmailComEnvio || confirmar.length > 0 || perguntar.length > 0 || askRules.length > 0
+      const protegido = confirmRisky || gmailComEnvio || confirmar.length > 0 || perguntar.length > 0 || askRules.length > 0 || denyRules.length > 0
       const prefix = protegido ? 'session-settings-risco' : 'session-settings'
       const hasVariant = protegido || Object.keys(defaults.settings).length > 0
       const launchSettingsPath = hasVariant

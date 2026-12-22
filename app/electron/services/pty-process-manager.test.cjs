@@ -777,6 +777,42 @@ test('padrão da aba Config: o app pede a conta do terminal e põe flag e variá
   }
 })
 
+test('ponte com o VS Code: só com --ide no comando do Claude; sem ele, nada do terminal de fora liga a ponte', () => {
+  const { spawnPty, calls } = createFakePty()
+  const pedidos = []
+  const manager = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    claudeSessionLaunch: (contexto) => {
+      pedidos.push(contexto.denyRules)
+      return { settingsPath: '/dados/s.json' }
+    },
+  })
+  // O app aberto de um terminal do VS Code, com a conexão automática pedida no ambiente.
+  const deFora = { TERM_PROGRAM: 'vscode', CLAUDE_CODE_SSE_PORT: '4242', CLAUDE_CODE_AUTO_CONNECT_IDE: 'true' }
+  const antes = Object.fromEntries(Object.keys(deFora).map((nome) => [nome, process.env[nome]]))
+  Object.assign(process.env, deFora)
+
+  try {
+    manager.spawn('vscode-desligada', { command: 'claude', args: ['--model', 'opus'] })
+    manager.spawn('vscode-ligada', { command: 'claude', args: ['--ide'] })
+    manager.spawn('vscode-shell', {})
+
+    assert.deepEqual(
+      calls.map(({ options }) => [options.env.CLAUDE_CODE_AUTO_CONNECT_IDE, options.env.TERM_PROGRAM, options.env.CLAUDE_CODE_SSE_PORT]),
+      [['false', undefined, undefined], ['true', undefined, undefined], ['true', undefined, undefined]],
+    )
+    assert.deepEqual(pedidos, [undefined, ['Read(**/.env)', 'Read(**/.env.*)']])
+    assert.deepEqual(calls[1].args, ['--settings', '/dados/s.json', '--ide'])
+  } finally {
+    for (const [nome, valor] of Object.entries(antes)) {
+      if (valor === undefined) delete process.env[nome]
+      else process.env[nome] = valor
+    }
+    for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
+  }
+})
+
 test('parar nas ações de risco: pede as regras ao preparo e, sem poder ligá-las, não abre o agente', () => {
   const { spawnPty, calls } = createFakePty()
   const pedidos = []

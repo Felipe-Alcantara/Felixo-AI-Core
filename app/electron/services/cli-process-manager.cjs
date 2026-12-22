@@ -6,6 +6,7 @@ const platform = require('../core/platform/index.cjs')
 const { getNvmNodeBinCandidates } = require('../core/platform/nvm.cjs')
 const { getAppPaths } = require('../core/app-paths.cjs')
 const { buildAccountProcessEnv } = require('./cli-account-profiles.cjs')
+const { withoutVsCodeTerminalEnv } = require('./vscode-bridge.cjs')
 const {
   getManagedCliLayout,
   getManagedCliPathCandidates,
@@ -173,7 +174,8 @@ function describeCliPath(baseEnv = process.env) {
 
 function createCliEnv(baseEnv = process.env) {
   const pathKey = platform.getPathEnvKey(baseEnv)
-  const nextEnv = { ...baseEnv }
+  // Aberto de um terminal do VS Code, o app não repassa a ponte com o editor: quem liga é o bloco.
+  const nextEnv = withoutVsCodeTerminalEnv(baseEnv)
   const nextPath = describeCliPath(baseEnv)
     .map((entry) => entry.path)
     .join(path.delimiter)

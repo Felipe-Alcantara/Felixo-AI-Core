@@ -289,6 +289,11 @@ export type AgentLaunchChoices = {
   remoteControl?: string
   /** Pastas extras liberadas ao agente (Claude, Codex e Gemini). */
   folders?: AgentFolder[]
+  /**
+   * Ponte com o VS Code (só o Claude, por `--ide`): seleção, diffs e erros do editor aberto na
+   * pasta. O processo principal lê a escolha nesta flag, então ela vale também ao reabrir o bloco.
+   */
+  vsCodeBridge?: boolean
 }
 
 /**
@@ -330,6 +335,10 @@ export function buildAgentArgs(choices: AgentLaunchChoices, agentDefinition?: Ag
 
   if (choices.remoteControl?.trim() && agent.id === 'claude') {
     args.push('--remote-control', choices.remoteControl.trim())
+  }
+
+  if (choices.vsCodeBridge && agent.id === 'claude') {
+    args.push('--ide')
   }
 
   args.push(...buildFolderArgs(agent.id, choices.folders))

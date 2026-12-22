@@ -43,6 +43,8 @@ const { createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
 const { codexProfileKey } = require('./codex-launch-gate.cjs')
 
 const DEFAULT_COLS = 80
+/** Com a ponte do VS Code ligada o agente não lê `.env`; a regra também tira dele a seleção e o aviso de arquivo aberto. */
+const VSCODE_BRIDGE_DENY_RULES = ['Read(**/.env)', 'Read(**/.env.*)']
 const DEFAULT_ROWS = 24
 const FORCE_KILL_DELAY_MS = 5000
 
@@ -265,11 +267,14 @@ class PtyProcessManager {
    *
    * @returns {string[]}
    */
-  withClaudeSessionCapture(sessionId, options, args, env, mcp = null) {
+  withClaudeSessionCapture(sessionId, options, args, env, mcp = null, denyRules = []) {
     const confirmar = mcp?.confirmar ?? []
     const perguntar = mcp?.perguntar ?? []
     const askRules = mcp?.ask ?? []
     const withoutCapture = (why) => {
+      if (denyRules.length > 0) {
+        this.reportLayer(options, 'VS Code', `A regra que deixa o .env fora da ponte não foi ligada: ${why}.`, 'vscode-deny-rules')
+      }
       if (options.confirmRisky === true && options.command) {
         throw new Error(`Este agente para nas ações de risco, e ${why}. Ele não foi aberto.`)
       }
@@ -307,6 +312,7 @@ class PtyProcessManager {
         ...(confirmar.length > 0 ? { confirmar } : {}),
         ...(perguntar.length > 0 ? { perguntar, terminalId: statuslineFileId(sessionId) } : {}),
         ...(askRules.length > 0 ? { askRules } : {}),
+        ...(denyRules.length > 0 ? { denyRules } : {}),
       })
     } catch {
       launch = null
@@ -433,13 +439,20 @@ class PtyProcessManager {
     const args = this.withCheckedFolders(options)
     // Os MCPs vêm antes: os que exigem confirmação dizem quais regras `ask` o arquivo de sessão leva.
     const mcp = this.injectMcp(sessionId, options, accountValidation.providerId, env, args)
+    // Ponte com o VS Code: a escolha do bloco é o `--ide` no comando. Sem ela vale o que a pessoa pôs
+    // na aba Config e, sem nada lá, o Claude não se conecta sozinho.
+    const isClaude = isClaudeCommandName(options.command)
+    const vsCodeBridge = isClaude && args.includes('--ide')
+    if (isClaude) delete env.CLAUDE_CODE_AUTO_CONNECT_IDE
+    if (vsCodeBridge) env.CLAUDE_CODE_AUTO_CONNECT_IDE = 'true'
     let launchArgs
     try {
-      launchArgs = this.withClaudeSessionCapture(sessionId, options, args, env, mcp)
+      launchArgs = this.withClaudeSessionCapture(sessionId, options, args, env, mcp, vsCodeBridge ? VSCODE_BRIDGE_DENY_RULES : [])
     } catch (error) {
       mcp?.dispose()
       throw error
     }
+    if (isClaude) env.CLAUDE_CODE_AUTO_CONNECT_IDE ??= 'false'
     this.injectNotionToken(options, env)
     this.injectGithubEnv(options, env)
     const defaultShell = options.defaultShell || this.platform.getDefaultShell(env)

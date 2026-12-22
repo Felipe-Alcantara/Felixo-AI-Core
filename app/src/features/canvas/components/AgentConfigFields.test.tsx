@@ -229,6 +229,28 @@ describe('AgentConfigFields (projeto, modelo, esforço e planejamento)', () => {
     expect(ultimaConfig!.folders).toEqual([])
   })
 
+  it('VS Code: desligado por padrão; marcado abre o Claude com --ide, salvar guarda e o preset religa', async () => {
+    const save = vi.fn(async (preset: object) => ({ ok: true, preset }))
+    pontes([], { agentPresets: { list: vi.fn(async () => ({ ok: true, presets: [] })), save, delete: vi.fn() } })
+    await montar()
+    const caixa = () => screen.getByRole('checkbox', { name: /Usar o VS Code aberto nesta pasta/ }) as HTMLInputElement
+
+    expect(caixa().checked).toBe(false)
+    expect(ultimaConfig!.buildOptions().args).not.toContain('--ide')
+    await clicar(caixa())
+    expect(ultimaConfig!.buildOptions().args).toContain('--ide')
+
+    await act(async () => {
+      await ultimaConfig!.saveAsPreset('Com VS Code')
+    })
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ execution: { vsCodeBridge: true } }))
+
+    await act(async () => ultimaConfig!.applyPreset(null))
+    expect(caixa().checked).toBe(false)
+    await act(async () => ultimaConfig!.applyPreset(normalizePreset({ id: 'p', name: 'Par', agentId: 'claude', execution: { vsCodeBridge: true } })))
+    expect(caixa().checked).toBe(true)
+  })
+
   it('Projeto: escolher um projeto da lista o seleciona', async () => {
     pontes([])
     await montar()

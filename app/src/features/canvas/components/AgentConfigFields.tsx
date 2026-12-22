@@ -509,6 +509,29 @@ export function AgentConfigFields({
                   </span>
                 </label>
               )}
+              {!isCloud && config.agent?.id === 'claude' && (
+                <label className="felixo-checkbox-field mb-3">
+                  <input
+                    type="checkbox"
+                    checked={config.vsCodeBridge}
+                    onChange={(event) => config.setVsCodeBridge(event.target.checked)}
+                    className="felixo-checkbox"
+                  />
+                  <span className="felixo-checkbox-copy">
+                    <span className="felixo-checkbox-label">Usar o VS Code aberto nesta pasta</span>
+                    <span className="felixo-checkbox-meta">
+                      O que você selecionar no editor vai junto com cada pedido (menos de arquivos .env)
+                    </span>
+                  </span>
+                </label>
+              )}
+              {!isCloud && (config.agent?.id === 'codex' || config.agent?.id === 'gemini') && (
+                <p className="mb-3 text-[11px] leading-relaxed text-zinc-500">
+                  {config.agent.id === 'codex'
+                    ? 'VS Code: com a pasta aberta nele, digite /ide on dentro do Codex.'
+                    : 'VS Code: o Gemini só se conecta pelo terminal do próprio VS Code.'}
+                </p>
+              )}
               {config.agent && receivesFolders(config.agent.id) && (
                 <AgentFoldersField
                   agentId={config.agent.id}

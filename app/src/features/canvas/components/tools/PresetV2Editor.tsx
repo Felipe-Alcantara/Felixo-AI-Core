@@ -171,6 +171,14 @@ export function PresetV2Editor({ draft, onChange, prompts }: Props) {
               onChange={() => onChange({ ...draft, execution: { ...draft.execution, confirmRisky: draft.execution?.confirmRisky ? undefined : true } })}
             />
           )}
+          {draft.agentId === 'claude' && (
+            <Check
+              label="Usar o VS Code aberto na pasta"
+              meta="O que você selecionar no VS Code vai junto com cada pedido."
+              checked={draft.execution?.vsCodeBridge === true}
+              onChange={() => onChange({ ...draft, execution: { ...draft.execution, vsCodeBridge: draft.execution?.vsCodeBridge ? undefined : true } })}
+            />
+          )}
         </fieldset>
       </div>
     </details>

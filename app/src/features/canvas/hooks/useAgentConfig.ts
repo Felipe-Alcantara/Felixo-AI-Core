@@ -136,6 +136,8 @@ export function useAgentConfig(
   const [fast, setFast] = useState(inicial.fast)
   // Só vale para o Claude e nunca é lembrado: expõe o agente na conta claude.ai, então liga-se bloco a bloco.
   const [remoteControl, setRemoteControl] = useState(false)
+  // Ponte com o VS Code, só do Claude. Desligada por padrão e nunca lembrada: a seleção do editor vai junto.
+  const [vsCodeBridge, setVsCodeBridge] = useState(false)
   // Pastas extras do agente. Não são lembradas entre aberturas, só vêm de um preset: o padrão é nenhuma.
   const [folders, setFolders] = useState<AgentFolder[]>([])
   // Preset aplicado + o contexto editável do agente. O contexto é um rascunho
@@ -949,6 +951,7 @@ export function useAgentConfig(
         setContextDraft('')
         setMcpIds([])
         setFolders([])
+        setVsCodeBridge(false)
         return
       }
       // Trocar de CLI zera conta/modelo/esforço; só chama quando muda de fato,
@@ -965,6 +968,7 @@ export function useAgentConfig(
       setContextDraft(preset.contextPrompt)
       setMcpIds(preset.mcpIds)
       setFolders(preset.pastas ?? [])
+      setVsCodeBridge(preset.execution?.vsCodeBridge === true)
       // Preset com sessão do GitHub que sumiu: volta para a global, com aviso.
       if (preset.githubSessionChoice) {
         const sumiu =
@@ -985,6 +989,11 @@ export function useAgentConfig(
     async (presetName: string) => {
       if (!agent || agent.isLauncher || agentValue === SHELL_AGENT_VALUE) return null
       const project = projects.find((item) => item.id === projectId)
+      const execution = {
+        // A proteção do preset ativo não se perde ao salvar um novo a partir dele.
+        ...(activePreset?.execution?.confirmRisky ? { confirmRisky: true as const } : {}),
+        ...(vsCodeBridge && agent.id === 'claude' ? { vsCodeBridge: true as const } : {}),
+      }
       const saved = await agentPresets.create({
         name: presetName,
         description: '',
@@ -1000,14 +1009,13 @@ export function useAgentConfig(
         mcpIds,
         ...(folders.length ? { pastas: folders } : {}),
         cwd: project?.path ?? '',
-        // A proteção do preset ativo não se perde ao salvar um novo a partir dele.
-        ...(activePreset?.execution?.confirmRisky ? { execution: { confirmRisky: true } } : {}),
+        ...(Object.keys(execution).length ? { execution } : {}),
         ...(githubSessionChoice !== GITHUB_DEFAULT_CHOICE ? { githubSessionChoice } : {}),
       })
       if (saved) setActivePreset(saved)
       return saved
     },
-    [activePreset, agent, agentPresets, agentValue, contextDraft, effort, fast, fastSupported, folders, githubSessionChoice, mcpIds, model, projectId, projects, yolo],
+    [activePreset, agent, agentPresets, agentValue, contextDraft, effort, fast, fastSupported, folders, githubSessionChoice, mcpIds, model, projectId, projects, vsCodeBridge, yolo],
   )
 
   const savePreferences = useCallback(() => {
@@ -1162,6 +1170,7 @@ export function useAgentConfig(
       remoteControl:
         remoteControl && remoteControlSupported ? customName || `Felixo · ${place}` : undefined,
       folders: usableFolders(agent.id, folders),
+      vsCodeBridge,
     }
     if (agent.isLauncher) {
       const launcherArgs = buildOpeniaRunArgs(
@@ -1244,6 +1253,7 @@ export function useAgentConfig(
     remoteControlSupported,
     folders,
     responsible,
+    vsCodeBridge,
     yolo,
   ])
 
@@ -1292,6 +1302,8 @@ export function useAgentConfig(
     remoteControl,
     setRemoteControl,
     remoteControlSupported,
+    vsCodeBridge,
+    setVsCodeBridge,
     folders,
     setFolders,
     presets: agentPresets,
