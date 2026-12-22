@@ -35,6 +35,8 @@
  * - outros dois ligam e desligam o mouse tracking, como a Claude Code e o
  *   Codex fazem, para o menu de link ser testado com o gesto retido pelo
  *   renderer;
+ * - os gatilhos do smoke de atalhos anunciam por OSC 7501 um pedido de
+ *   permissão ou derrubam o "processo" com código 1, para os avisos do app;
  * - `__felixo_smoke_gravacao_<nome>__` limpa a tela e toca uma gravação real
  *   de CLI (`scripts/record-terminal-fixture.cjs`), com os intervalos
  *   encurtados, para o smoke da Leitura ler a tela que a CLI desenharia. A
@@ -189,6 +191,18 @@ const SMOKE_AUTO_CONTINUE_CANCELLED = `${CSI}2J${CSI}H${[
   CLAUDE_PROMPT,
   '',
 ].join('\r\n')}`
+
+/**
+ * Gatilhos do smoke de atalhos (sessão S), para o `Alt+N` ter avisos de verdade:
+ * a CLI anuncia por OSC 7501 que trabalha e depois que pede permissão; ou o
+ * processo cai com erro. A pausa dá tempo de a tela ver o terminal trabalhando.
+ */
+const SMOKE_PERMISSION_TRIGGER = '__felixo_smoke_pede_permissao__'
+const SMOKE_PERMISSION_OUTPUTS = Object.freeze(
+  ['state=working', 'state=blocked:kind=permission'].map((status) => `\u001b]7501;${status}:app=claude-code\u001b\\`),
+)
+const SMOKE_CRASH_TRIGGER = '__felixo_smoke_cai_com_erro__'
+const SMOKE_STATUS_DELAY_MS = 300
 
 /** Gatilho da gravação: o nome é o do arquivo, sem caminho nem extensão. */
 const SMOKE_RECORDING_TRIGGER = /^__felixo_smoke_gravacao_([a-z]+-[a-z]+)__$/
@@ -368,6 +382,11 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
       output.push(SMOKE_LINK_OUTPUTS[trigger], chunkDelayMs)
     } else if (SMOKE_MOUSE_TRACKING_OUTPUTS[trigger]) {
       output.push(SMOKE_MOUSE_TRACKING_OUTPUTS[trigger], chunkDelayMs)
+    } else if (trigger === SMOKE_PERMISSION_TRIGGER) {
+      SMOKE_PERMISSION_OUTPUTS.forEach((status) => output.push(status, SMOKE_STATUS_DELAY_MS))
+    } else if (trigger === SMOKE_CRASH_TRIGGER) {
+      setTimer(() => end({ exitCode: 1, signal: 0 }), SMOKE_STATUS_DELAY_MS)
+      return
     } else if (trigger === SMOKE_WRAPPED_URL_TRIGGER) {
       output.push(renderWrappedUrlLikeClaude(cols), chunkDelayMs)
     } else if (trigger === SMOKE_STREAM_TRIGGER || trigger === SMOKE_PARAGRAPHS_TRIGGER) {
@@ -403,6 +422,16 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
       output.push(`[Felixo] ${recording.message}\r\n`, chunkDelayMs)
     }
     output.push(prompt)
+  }
+
+  function end(event) {
+    if (exited) return
+    exited = true
+    // Nada do roteiro sai depois do fim, como num processo morto.
+    output.clear()
+    setTimer(() => {
+      for (const listener of [...exitListeners]) listener(event)
+    }, 0)
   }
 
   function handleInput(data) {
@@ -489,14 +518,7 @@ function createFakeCliPty({ prompt, options = {}, pid, chunkDelayMs, setTimer, c
       rows = nextRows
     },
     kill(signal) {
-      if (exited) return
-      exited = true
-      // Nada do roteiro sai depois do fim, como num processo morto.
-      output.clear()
-      const event = { exitCode: 0, signal: signalNumber(signal) }
-      setTimer(() => {
-        for (const listener of [...exitListeners]) listener(event)
-      }, 0)
+      end({ exitCode: 0, signal: signalNumber(signal) })
     },
   }
 }
@@ -604,8 +626,11 @@ module.exports = {
   FAKE_CODEX_LOGIN_STATUS_OUTPUT,
   PROMPT,
   SMOKE_AUTO_CONTINUE_TRIGGER,
+  SMOKE_CRASH_TRIGGER,
   SMOKE_LINK_OUTPUTS,
   SMOKE_MOUSE_TRACKING_OUTPUTS,
+  SMOKE_PERMISSION_OUTPUTS,
+  SMOKE_PERMISSION_TRIGGER,
   SMOKE_RECORDING_TRIGGER,
   SMOKE_PARAGRAPHS_TRIGGER,
   SMOKE_STREAM_LINES,

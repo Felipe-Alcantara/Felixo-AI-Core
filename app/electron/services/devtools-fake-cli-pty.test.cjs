@@ -11,9 +11,12 @@ const {
   FAKE_CODEX_LOGIN_STATUS_OUTPUT,
   PROMPT,
   SMOKE_AUTO_CONTINUE_TRIGGER,
+  SMOKE_CRASH_TRIGGER,
   SMOKE_LINK_OUTPUTS,
   SMOKE_MOUSE_TRACKING_OUTPUTS,
   SMOKE_PARAGRAPHS_TRIGGER,
+  SMOKE_PERMISSION_OUTPUTS,
+  SMOKE_PERMISSION_TRIGGER,
   SMOKE_STREAM_LINES,
   SMOKE_STREAM_TRIGGER,
   SMOKE_TRIGGER_OUTPUTS,
@@ -435,6 +438,26 @@ test('gatilho da continuação automática: só um Esc sozinho cancela, e cada e
   pty.write('\u001b')
   timers.runAll()
   assert.equal(output(), '[Felixo] recebido: "\\u001b"\r\n', 'um Esc a mais só fica à vista')
+})
+
+test('gatilhos de atalhos: pedido de permissão por OSC 7501 e processo que cai com código 1', () => {
+  const { pty, timers, events, output, reset } = spawnScripted()
+  const exits = []
+  pty.onExit((event) => exits.push(event))
+  timers.runAll()
+
+  reset()
+  pty.write(`${SMOKE_PERMISSION_TRIGGER}\r`)
+  timers.runAll()
+  assert.equal(output(), `${SMOKE_PERMISSION_TRIGGER}\r\n${SMOKE_PERMISSION_OUTPUTS.join('')}${PROMPT}`)
+  const [working, blocked] = SMOKE_PERMISSION_OUTPUTS.map((data) => events.find((event) => event.data === data))
+  assert.ok(blocked.at - working.at >= 100, 'a tela precisa ver o terminal trabalhando antes do pedido')
+
+  pty.write(`${SMOKE_CRASH_TRIGGER}\r`)
+  timers.runAll()
+  pty.kill()
+  timers.runAll()
+  assert.deepEqual(exits, [{ exitCode: 1, signal: 0 }], 'um fim só, com erro')
 })
 
 test('kill encerra com um onExit só, corta o roteiro em andamento e ignora escrita depois do fim', () => {

@@ -36,6 +36,9 @@
  *
  * A troca antecipada por limiar de uso fica em `canvas-smoke-contas.cjs` (sessão Q).
  *
+ * Os atalhos para pular entre agentes, com doze deles, ficam em
+ * `canvas-smoke-atalhos.cjs` (sessão S, com a CLI roteirizada).
+ *
  * `FELIXO_SMOKE_SESSOES=D,E` roda só as sessões listadas, para quem estiver
  * mexendo numa delas; sem a variável, rodam todas (é o que a CI faz).
  * `FELIXO_SMOKE_PACKAGED=<executável>` dirige o binário empacotado (por
@@ -80,6 +83,7 @@ const { criarSessaoDeJanelas } = require('./canvas-smoke-janelas.cjs')
 const { checarSafeModeDepoisDoEncerramento } = require('./canvas-smoke-recuperacao.cjs')
 const { checarRetomadaDepoisDaQueda } = require('./canvas-smoke-retomada.cjs')
 const { CODEX_HOME: CONVERSAS_CODEX_HOME, checarListaDeConversas } = require('./canvas-smoke-conversas.cjs')
+const { checarAtalhosDosAgentes } = require('./canvas-smoke-atalhos.cjs')
 const { checarSobreposicoesDoInventario } = require('./canvas-smoke-sobreposicoes.cjs')
 const { executarChecksDaMoldura } = require('./canvas-smoke-moldura.cjs')
 const { ambienteDosPaineis, executarChecksDosPaineis } = require('./canvas-smoke-paineis.cjs')
@@ -141,7 +145,7 @@ const PROMPTS_SESSION_ENV = { ...CONTAS_SESSION_ENV, ...ambienteDaImagem() }
 // Sessão F: a mesma CLI roteirizada, tocando as gravações reais de CLI.
 const LEITURA_SESSION_ENV = { ...CONTAS_SESSION_ENV, FELIXO_DEVTOOLS_TERMINAL_RECORDINGS: RECORDINGS_DIR }
 const SESSOES = new Set(
-  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,M,N,R').split(',').map((sessao) => sessao.trim().toUpperCase()),
+  (process.env.FELIXO_SMOKE_SESSOES || 'A,B,C,D,E,F,G,H,I,J,K,M,N,O,P,Q,R,S').split(',').map((sessao) => sessao.trim().toUpperCase()),
 )
 const rodar = (sessao) => SESSOES.has(sessao)
 const DEVTOOLS_LAUNCH_TIMEOUT_MS = 60_000
@@ -2632,6 +2636,14 @@ const SESSIONS = [
     summary: 'troca antecipada por limiar (N1–N7)',
     env: CONTAS_SESSION_ENV,
     run: (page) => criarSessaoDaCadeia({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: ONBOARDING_TIMEOUT_MS }).executarLimiar(),
+  },
+  {
+    // Pular entre agentes pelo teclado, em canvas-smoke-atalhos.cjs: a mesma CLI roteirizada, com doze agentes.
+    letter: 'S',
+    failureName: 'canvas-smoke-failure-atalhos',
+    summary: 'atalhos com 12 agentes: Alt+1..9 e Alt+Q abrem o #N com o foco no terminal; Alt+N vai a quem falhou, pede resposta e terminou',
+    env: CONTAS_SESSION_ENV,
+    run: (page) => checarAtalhosDosAgentes({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }),
   },
 ]
 

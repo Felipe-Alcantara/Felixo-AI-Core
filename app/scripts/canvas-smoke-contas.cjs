@@ -76,7 +76,7 @@ async function ambienteDasContas() {
  *   timeoutMs: number,
  *   log?: (message: string) => void,
  *   estadoDaSessao?: () => { userData: string },
- * }} deps - `estadoDaSessao` só na sessão N, que grava medições no perfil isolado.
+ * }} deps - `estadoDaSessao` só na sessão Q, que grava medições no perfil isolado.
  */
 function criarSessaoDaCadeia(deps) {
   const { page, checarMontagem } = deps
@@ -662,7 +662,7 @@ function criarSessaoDaCadeia(deps) {
     log('C8 aba Trocas mostra "bloco aberto" com motivo e horário: ok')
   }
 
-  // --- troca antecipada por limiar (sessão N, perfil novo) -----------------
+  // --- troca antecipada por limiar (sessão Q, perfil novo) -----------------
 
   /** O `rate_limits` que o Codex grava no rollout da sessão: é dele que o "Atualizar" lê a medição. */
   function gravarRolloutDoCodex(contaId, usado, resetAt) {

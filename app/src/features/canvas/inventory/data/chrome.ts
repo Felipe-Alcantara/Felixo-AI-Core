@@ -1367,7 +1367,7 @@ export const chromeSurfaces: InventoryElement[] = [
     persistence: ['nenhuma'],
     ipc: [],
     dependsOn: ['useTerminalShortcuts', 'canvas-shortcuts (shortcutActionFromEvent, nextPendingNode, resolveNumberBuffer)', 'openTerminal', 'useCanvasNotifications', 'useAgentShortcuts', 'useSidebarShortcuts', 'useQuickQuestionSettings'],
-    tests: [{ file: 'src/features/canvas/services/canvas-shortcuts.test.ts' }, { file: 'src/features/canvas/components/TerminalShortcutsLayer.test.tsx' }],
+    tests: [{ file: 'src/features/canvas/services/canvas-shortcuts.test.ts' }, { file: 'src/features/canvas/components/TerminalShortcutsLayer.test.tsx' }, { file: 'scripts/canvas-smoke-atalhos.cjs', check: 'checarAtalhosDosAgentes' }],
     gaps: [],
     overlap: 'Selos de número: z-50 fixo sobre a janela, sem eventos de ponteiro. Aviso: z-50, 3rem acima da base, centralizado. Folha: z-60 modal, acima da gaveta e dos painéis.',
   },
