@@ -1,6 +1,8 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
+const path = require('node:path')
+const { appRoot } = require('../core/paths.cjs')
 const { watchBoot } = require('./boot-probe.cjs')
 
 /** Imagem BGRA em que `claros` dos 1000 pixels amostrados (1 a cada 16) são brancos. */
@@ -10,9 +12,9 @@ function imagem(claros) {
   return { toBitmap: () => bytes }
 }
 
-function janela({ pronto = true, claros = 20, capturar } = {}) {
+function janela({ pronto = true, claros = 20, capturar, ponte = true } = {}) {
   const webContents = new EventEmitter()
-  webContents.executeJavaScript = async () => pronto
+  webContents.executeJavaScript = async (codigo) => (codigo.includes('window.felixo') ? ponte : pronto)
   webContents.capturePage = capturar ?? (async () => imagem(claros))
   const win = { webContents, recargas: 0, isDestroyed: () => false, isVisible: () => true, isMinimized: () => false }
   webContents.reload = () => { win.recargas += 1 }
@@ -50,6 +52,23 @@ test('página que nunca termina de carregar ainda é sondada', async () => {
   const item = sonda(await sondar(janela({ pronto: false, claros: 0 }), () => {}))
   assert.equal(item.details.carga, 0)
   assert.equal(item.level, 'warn')
+})
+
+test('página sem a ponte do preload deixa no log uma linha com locale e caminho do app', async (t) => {
+  const terminal = t.mock.method(console, 'error', () => {})
+  const eventos = await sondar(janela({ ponte: false }))
+  const [erro, ...outros] = eventos.filter((item) => item.level === 'error')
+  assert.equal(outros.length, 0)
+  assert.ok(erro.message.includes(`LC_ALL/LC_CTYPE/LANG=${process.env.LC_ALL || process.env.LC_CTYPE || process.env.LANG || 'vazio'}`))
+  assert.ok(erro.message.includes(`Caminho do app: ${path.dirname(appRoot)}.`))
+  assert.deepEqual(terminal.mock.calls.map((call) => call.arguments), [[`[felixo] ${erro.message}`]])
+})
+
+test('com a ponte presente nada é avisado', async (t) => {
+  const terminal = t.mock.method(console, 'error', () => {})
+  const eventos = await sondar(janela())
+  assert.equal(eventos.some((item) => item.level === 'error'), false)
+  assert.equal(terminal.mock.callCount(), 0)
 })
 
 test('recarga conta como segunda carga', async () => {

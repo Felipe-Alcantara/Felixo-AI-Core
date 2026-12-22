@@ -2851,6 +2851,8 @@ e no build do repositorio:
   captura. Interface montada com a janela visível e preta, ou sem superfície de exibição: recarrega a interface uma vez
   por abertura (`recarregou`). A janela principal nasce oculta e só aparece no `ready-to-show`, já maximizada se for
   o caso (`revealWhenPainted`, limite de 3 s): mostrar e maximizar antes do primeiro quadro deixava a tela preta (Windows e macOS).
+  A cada carga ela confere também se `window.felixo` existe: sem a ponte do preload, grava um erro com o locale
+  (`LC_ALL`/`LC_CTYPE`/`LANG`) e o caminho do app, no QA Logger e no terminal do processo principal.
 - **Picture-in-picture**: auxiliar de id `pip-<...>` (`aux-windows.cjs`, `isPipId`): nasce com 520x320 no canto
   inferior direito do monitor principal, `alwaysOnTop` e visivel em todas as areas de trabalho. O nivel do
   "por cima" e `pop-up-menu` no Windows e `floating` no resto: o `floating` do Electron poe a janela logo atras da

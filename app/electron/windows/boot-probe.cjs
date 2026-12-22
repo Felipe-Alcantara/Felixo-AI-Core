@@ -11,7 +11,13 @@
  * - `pronto: true` e `fracaoClara` perto de 0: o renderer desenhou preto;
  * - `pronto: true`, com pixels claros, e a pessoa vendo preto: o quadro não
  *   chegou à tela (GPU/compositor).
+ *
+ * Também confere, a cada carga, se a ponte do preload chegou ao renderer: sem
+ * ela a interface abre sem funcionar e nenhum erro aparece no processo principal.
  */
+const path = require('node:path')
+const { appRoot } = require('../core/paths.cjs')
+
 const PROBE_DELAY_MS = 6_000
 const NEVER_LOADED_MS = 15_000
 const CAPTURE_TIMEOUT_MS = 5_000
@@ -44,6 +50,20 @@ function watchBoot(win, { log, agendar = (task, ms) => setTimeout(task, ms).unre
     }
   }
 
+  async function conferirPonte() {
+    try {
+      // A página de erro do Chromium (carga que falhou) não é o app: não acusa a ponte nela.
+      const semDefeito = "location.protocol === 'chrome-error:' || typeof window.felixo === 'object'"
+      if (await withTimeout(win.webContents.executeJavaScript(semDefeito))) return
+    } catch {
+      return // renderer mudo: quem registra é a sonda
+    }
+    const locale = process.env.LC_ALL || process.env.LC_CTYPE || process.env.LANG || 'vazio'
+    const mensagem = `A ponte do preload (window.felixo) não carregou. Locale: LC_ALL/LC_CTYPE/LANG=${locale}. Caminho do app: ${path.dirname(appRoot)}. Causa conhecida: locale sem UTF-8 com caminho acentuado; abra com LANG=C.UTF-8.`
+    record('error', mensagem, {})
+    console.error(`[felixo] ${mensagem}`)
+  }
+
   // Uma vez só: se a recarga não resolver, repetir viraria um laço de recargas.
   function recover(motivo) {
     if (recovered || win.isDestroyed()) return
@@ -55,6 +75,7 @@ function watchBoot(win, { log, agendar = (task, ms) => setTimeout(task, ms).unre
   win.webContents.on('did-finish-load', () => {
     loads += 1
     record('info', 'carregou', {})
+    void conferirPonte()
     agendar(probe, PROBE_DELAY_MS)
   })
   win.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
