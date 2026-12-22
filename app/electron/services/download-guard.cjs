@@ -1,5 +1,6 @@
 'use strict'
 
+const { appText } = require('../core/app-locale.cjs')
 const fs = require('node:fs')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
@@ -190,10 +191,10 @@ function createDownloadDialogs({ dialog, getParentWindow, env = {}, devtoolsPort
       const { response } = await dialog.showMessageBox(
         ...withParent({
           type: 'warning',
-          title: 'Baixar um programa?',
-          message: `${source} quer salvar "${fileName}" no seu computador.`,
-          detail: `É um programa ou script (.${extension || 'executável'}): ele pode instalar ou executar coisas no computador. Só baixe se você confia neste site.`,
-          buttons: ['Cancelar', 'Baixar mesmo assim'],
+          title: appText('Baixar um programa?', 'Download a program?'),
+          message: appText(`${source} quer salvar "${fileName}" no seu computador.`, `${source} wants to save "${fileName}" on your computer.`),
+          detail: appText(`É um programa ou script (.${extension || 'executável'}): ele pode instalar ou executar coisas no computador. Só baixe se você confia neste site.`, `It is a program or script (.${extension || 'executable'}): it can install or run things on your computer. Only download it if you trust this site.`),
+          buttons: [appText('Cancelar', 'Cancel'), appText('Baixar mesmo assim', 'Download anyway')],
           defaultId: 0,
           cancelId: 0,
           noLink: true,

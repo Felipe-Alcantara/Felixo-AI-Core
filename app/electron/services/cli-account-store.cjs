@@ -1,5 +1,6 @@
 'use strict'
 
+const { appText } = require('../core/app-locale.cjs')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
@@ -60,7 +61,7 @@ const GITHUB_UPDATABLE_FIELDS = Object.freeze([
 ])
 
 function createDuplicateAccountError(label) {
-  const error = new Error(`Já existe uma conta com o nome "${label}" para este agente.`)
+  const error = new Error(appText(`Já existe uma conta com o nome "${label}" para este agente.`, `There is already an account named "${label}" for this agent.`))
   error.code = DUPLICATE_ACCOUNT_CODE
   return error
 }
@@ -132,7 +133,7 @@ function aliasMapsEqual(left, right) {
 
 function createStoreUnreadableError() {
   const error = new Error(
-    `O registro de contas (${STORE_FILE}) está ilegível. Nada foi alterado para não apagar as contas cadastradas; restaure ou corrija o arquivo e tente de novo.`,
+    appText(`O registro de contas (${STORE_FILE}) está ilegível. Nada foi alterado para não apagar as contas cadastradas; restaure ou corrija o arquivo e tente de novo.`, `The account registry (${STORE_FILE}) cannot be read. Nothing was changed, to avoid erasing the registered accounts; restore or fix the file and try again.`),
   )
   error.code = STORE_UNREADABLE_CODE
   return error
@@ -140,7 +141,7 @@ function createStoreUnreadableError() {
 
 function createSecretsUnreadableError() {
   const error = new Error(
-    `O arquivo de chaves das contas (${SECRETS_FILE}) está ilegível — por exemplo, depois de trocar o chaveiro do sistema. Nada foi gravado para não apagar as chaves das outras contas; restaure o arquivo ou o chaveiro e tente de novo.`,
+    appText(`O arquivo de chaves das contas (${SECRETS_FILE}) está ilegível — por exemplo, depois de trocar o chaveiro do sistema. Nada foi gravado para não apagar as chaves das outras contas; restaure o arquivo ou o chaveiro e tente de novo.`, `The account keys file (${SECRETS_FILE}) cannot be read — for example, after changing the system keyring. Nothing was written, to avoid erasing other accounts' keys; restore the file or the keyring and try again.`),
   )
   error.code = SECRETS_UNREADABLE_CODE
   return error
@@ -521,11 +522,11 @@ function createCliAccountStore({
    */
   function validateAccount(accountId, providerId) {
     if (typeof accountId !== 'string' || !accountId.trim()) {
-      return { ok: false, message: 'O identificador da conta é inválido.' }
+      return { ok: false, message: appText('O identificador da conta é inválido.', 'The account identifier is invalid.') }
     }
 
     if (typeof providerId !== 'string' || !providerId.trim()) {
-      return { ok: false, message: 'O identificador do provedor é inválido.' }
+      return { ok: false, message: appText('O identificador do provedor é inválido.', 'The provider identifier is invalid.') }
     }
 
     let account
@@ -539,34 +540,34 @@ function createCliAccountStore({
     }
 
     if (!account) {
-      return { ok: false, message: 'A conta selecionada não existe mais.' }
+      return { ok: false, message: appText('A conta selecionada não existe mais.', 'The selected account no longer exists.') }
     }
 
     if (account.providerId !== providerId.trim()) {
       return {
         ok: false,
-        message: 'A conta selecionada pertence a outro provedor.',
+        message: appText('A conta selecionada pertence a outro provedor.', 'The selected account belongs to another provider.'),
       }
     }
 
     if (account.providerId === 'openia' && !hasConfiguredSecret(account.id)) {
       return {
         ok: false,
-        message: 'A conta do Openia não tem uma chave configurada.',
+        message: appText('A conta do Openia não tem uma chave configurada.', 'The Openia account has no key configured.'),
       }
     }
 
     if (isClaudeApiKeyAccount(account) && !hasConfiguredSecret(account.id)) {
       return {
         ok: false,
-        message: 'A conta do Claude por chave de API não tem uma chave configurada.',
+        message: appText('A conta do Claude por chave de API não tem uma chave configurada.', 'The Claude API key account has no key configured.'),
       }
     }
 
     if (isGeminiKeyAccount(account) && !hasConfiguredSecret(account.id)) {
       return {
         ok: false,
-        message: 'A conta do Gemini por chave não tem uma chave configurada.',
+        message: appText('A conta do Gemini por chave não tem uma chave configurada.', 'The Gemini key account has no key configured.'),
       }
     }
 
@@ -580,13 +581,13 @@ function createCliAccountStore({
    */
   function create({ providerId, label, authKind }) {
     if (!supportsProfiles(providerId)) {
-      throw new Error('Esta CLI não aceita mais de uma conta no app.')
+      throw new Error(appText('Esta CLI não aceita mais de uma conta no app.', 'This CLI does not accept more than one account in the app.'))
     }
 
     const name = typeof label === 'string' ? label.trim().slice(0, 60) : ''
 
     if (!name) {
-      throw new Error('Informe um nome para a conta.')
+      throw new Error(appText('Informe um nome para a conta.', 'Enter a name for the account.'))
     }
 
     // Lido antes de criar a pasta: com o registro ilegível, nada é criado.
@@ -607,7 +608,7 @@ function createCliAccountStore({
 
     // O Openia também guarda chave, mas não tem tipo: pede a chave sempre.
     if (porChave && !isClaudeApiKeyAccount({ providerId, authKind }) && !isGeminiKeyAccount({ providerId, authKind })) {
-      throw new Error('Este tipo de conta não existe para esta CLI.')
+      throw new Error(appText('Este tipo de conta não existe para esta CLI.', 'This account type does not exist for this CLI.'))
     }
 
     const account = {
@@ -651,24 +652,24 @@ function createCliAccountStore({
     const index = accounts.findIndex((item) => item?.id === resolvedId)
 
     if (index === -1) {
-      throw new Error('A conta não existe.')
+      throw new Error(appText('A conta não existe.', 'The account does not exist.'))
     }
 
     const account = accounts[index]
 
     if (account.providerId !== 'github') {
-      throw new Error('Só as sessões do GitHub aceitam atualização de dados.')
+      throw new Error(appText('Só as sessões do GitHub aceitam atualização de dados.', 'Only GitHub sessions accept data updates.'))
     }
 
     const changes = {}
 
     for (const [field, value] of Object.entries(patch ?? {})) {
       if (!GITHUB_UPDATABLE_FIELDS.includes(field)) {
-        throw new Error(`O campo "${field}" não pode ser alterado.`)
+        throw new Error(appText(`O campo "${field}" não pode ser alterado.`, `The field "${field}" cannot be changed.`))
       }
 
       if (value !== null && typeof value !== 'string' && typeof value !== 'number') {
-        throw new Error(`O valor de "${field}" é inválido.`)
+        throw new Error(appText(`O valor de "${field}" é inválido.`, `The value of "${field}" is invalid.`))
       }
 
       changes[field] = typeof value === 'string' ? value.trim() : value
@@ -678,7 +679,7 @@ function createCliAccountStore({
       changes.label = typeof changes.label === 'string' ? changes.label.slice(0, 60) : ''
 
       if (!changes.label) {
-        throw new Error('Informe um nome para a conta.')
+        throw new Error(appText('Informe um nome para a conta.', 'Enter a name for the account.'))
       }
 
       const normalized = normalizeAccountLabel(changes.label)
@@ -710,17 +711,17 @@ function createCliAccountStore({
     const account = accounts.find((item) => item?.id === resolvedId)
 
     if (!account) {
-      throw new Error('A conta não existe.')
+      throw new Error(appText('A conta não existe.', 'The account does not exist.'))
     }
 
     if (account.providerId === 'github') {
-      throw new Error('O nome das sessões do GitHub é trocado no tópico GitHub.')
+      throw new Error(appText('O nome das sessões do GitHub é trocado no tópico GitHub.', 'GitHub session names are changed in the GitHub topic.'))
     }
 
     const name = typeof label === 'string' ? label.trim().slice(0, 60) : ''
 
     if (!name) {
-      throw new Error('Informe um nome para a conta.')
+      throw new Error(appText('Informe um nome para a conta.', 'Enter a name for the account.'))
     }
 
     const normalized = normalizeAccountLabel(name)
@@ -812,7 +813,7 @@ function createCliAccountStore({
     } catch (error) {
       if (error?.code !== 'ENOENT') {
         const failure = new Error(
-          'Não foi possível apagar a pasta de login da conta. A conta e a credencial foram preservadas; corrija o bloqueio e tente novamente.',
+          appText('Não foi possível apagar a pasta de login da conta. A conta e a credencial foram preservadas; corrija o bloqueio e tente novamente.', 'Could not delete the account sign-in folder. The account and credential were kept; fix what is locking it and try again.'),
         )
         failure.code = 'CLI_ACCOUNT_PROFILE_REMOVE_FAILED'
         throw failure
@@ -1035,7 +1036,7 @@ function createCliAccountStore({
         return {
           ok: false,
           reason:
-            'O sistema está sem chaveiro (backend "basic"): a chave ficaria praticamente em texto. Instale/desbloqueie o chaveiro para usar uma conta por chave (Openia, Claude ou Gemini).',
+            appText('O sistema está sem chaveiro (backend "basic"): a chave ficaria praticamente em texto. Instale/desbloqueie o chaveiro para usar uma conta por chave (Openia, Claude ou Gemini).', 'The system has no keyring ("basic" backend): the key would be stored as nearly plain text. Install/unlock the keyring to use a key account (Openia, Claude or Gemini).'),
         }
       }
     } catch {
@@ -1043,7 +1044,7 @@ function createCliAccountStore({
     }
 
     if (!(await cifraDisponivel(safeStorage))) {
-      return { ok: false, reason: 'O sistema não oferece armazenamento cifrado.' }
+      return { ok: false, reason: appText('O sistema não oferece armazenamento cifrado.', 'The system does not offer encrypted storage.') }
     }
 
     return { ok: true, reason: null }
@@ -1056,7 +1057,7 @@ function createCliAccountStore({
   async function setSecretInTurn(accountId, secret) {
     const account = findAccount(typeof accountId === 'string' ? accountId.trim() : '')
     if (!account || !usesSecret(account)) {
-      throw new Error('A conta não existe ou não guarda chave.')
+      throw new Error(appText('A conta não existe ou não guarda chave.', 'The account does not exist or holds no key.'))
     }
 
     const permitido = await canStoreSecret()
@@ -1066,11 +1067,11 @@ function createCliAccountStore({
     }
 
     if (typeof secret !== 'string' || !secret.trim()) {
-      throw new Error('Informe a chave da conta.')
+      throw new Error(appText('Informe a chave da conta.', 'Enter the account key.'))
     }
 
     if (secret.trim().length > 4096) {
-      throw new Error('A chave da conta é longa demais.')
+      throw new Error(appText('A chave da conta é longa demais.', 'The account key is too long.'))
     }
 
     await writeSecrets({ ...(await loadSecretsForWrite()), [account.id]: secret.trim() })
@@ -1122,13 +1123,13 @@ function createCliAccountStore({
 
     if (!account) {
       if (expectedProviderId) {
-        throw new Error('A conta selecionada não existe mais.')
+        throw new Error(appText('A conta selecionada não existe mais.', 'The selected account no longer exists.'))
       }
       return {}
     }
 
     if (expectedProviderId && account.providerId !== expectedProviderId) {
-      throw new Error('A conta selecionada pertence a outro provedor.')
+      throw new Error(appText('A conta selecionada pertence a outro provedor.', 'The selected account belongs to another provider.'))
     }
 
     return buildProfileEnv({

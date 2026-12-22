@@ -1,5 +1,6 @@
 'use strict'
 
+const { appText } = require('../../core/app-locale.cjs')
 const {
   createLineSplitter,
   translateClaudeStreamMessage,
@@ -219,12 +220,12 @@ function createClaudeApiSessionManager({
 
   function start(params = {}) {
     const sessionId = typeof params.sessionId === 'string' ? params.sessionId : ''
-    if (!ID_SEGURO.test(sessionId)) return { ok: false, message: 'Bloco inválido.' }
+    if (!ID_SEGURO.test(sessionId)) return { ok: false, message: appText('Bloco inválido.', 'Invalid block.') }
     const accountId = typeof params.accountId === 'string' ? params.accountId.trim() : ''
     const valid = validateAccount(accountId)
-    if (!valid?.ok) return { ok: false, message: valid?.message ?? 'Conta inválida.' }
+    if (!valid?.ok) return { ok: false, message: valid?.message ?? appText('Conta inválida.', 'Invalid account.') }
     if (typeof params.cwd !== 'string' || !params.cwd.trim()) {
-      return { ok: false, message: 'Escolha a pasta do projeto do agente.' }
+      return { ok: false, message: appText('Escolha a pasta do projeto do agente.', 'Choose the agent project folder.') }
     }
 
     const previous = sessions.get(sessionId)
@@ -322,17 +323,17 @@ function createClaudeApiSessionManager({
    */
   function send(sessionId, text, rawImages) {
     const session = sessions.get(sessionId)
-    if (!session) return { ok: false, message: 'O bloco não está aberto.' }
-    if (typeof text !== 'string') return { ok: false, message: 'Mensagem vazia.' }
+    if (!session) return { ok: false, message: appText('O bloco não está aberto.', 'The block is not open.') }
+    if (typeof text !== 'string') return { ok: false, message: appText('Mensagem vazia.', 'Empty message.') }
     const images = normalizeClaudeApiImages(rawImages)
     if (!images.ok) return { ok: false, message: images.message }
-    if (!text.trim() && images.images.length === 0) return { ok: false, message: 'Mensagem vazia.' }
-    if (text.length > MAX_MENSAGEM) return { ok: false, message: 'Mensagem grande demais.' }
+    if (!text.trim() && images.images.length === 0) return { ok: false, message: appText('Mensagem vazia.', 'Empty message.') }
+    if (text.length > MAX_MENSAGEM) return { ok: false, message: appText('Mensagem grande demais.', 'Message too long.') }
     if (!session.child) {
       try {
         spawnFor(sessionId, session)
       } catch (error) {
-        return { ok: false, message: error?.message ?? 'Não foi possível abrir o Claude Code.' }
+        return { ok: false, message: error?.message ?? appText('Não foi possível abrir o Claude Code.', 'Could not open Claude Code.') }
       }
     }
     session.busy = true
@@ -344,13 +345,13 @@ function createClaudeApiSessionManager({
       type: 'user',
       message: { role: 'user', content: buildClaudeApiUserContent(text, images.images) },
     })
-    return ok ? { ok: true } : { ok: false, message: 'O Claude Code não está aceitando mensagens.' }
+    return ok ? { ok: true } : { ok: false, message: appText('O Claude Code não está aceitando mensagens.', 'Claude Code is not accepting messages.') }
   }
 
   function respondPermission(sessionId, requestId, decision = {}) {
     const session = sessions.get(sessionId)
     if (!session || !session.pendingPermissions?.has(requestId)) {
-      return { ok: false, message: 'Esse pedido de permissão não está mais aberto.' }
+      return { ok: false, message: appText('Esse pedido de permissão não está mais aberto.', 'That permission request is no longer open.') }
     }
     session.pendingPermissions.delete(requestId)
     const response =
@@ -367,18 +368,18 @@ function createClaudeApiSessionManager({
       type: 'control_response',
       response: { subtype: 'success', request_id: requestId, response },
     })
-    return ok ? { ok: true } : { ok: false, message: 'O Claude Code não está aceitando respostas.' }
+    return ok ? { ok: true } : { ok: false, message: appText('O Claude Code não está aceitando respostas.', 'Claude Code is not accepting answers.') }
   }
 
   function interrupt(sessionId) {
     const session = sessions.get(sessionId)
-    if (!session?.child) return { ok: false, message: 'Nada em andamento.' }
+    if (!session?.child) return { ok: false, message: appText('Nada em andamento.', 'Nothing in progress.') }
     const ok = writeLine(session, {
       type: 'control_request',
       request_id: newRequestId(),
       request: { subtype: 'interrupt' },
     })
-    return ok ? { ok: true } : { ok: false, message: 'Não foi possível interromper.' }
+    return ok ? { ok: true } : { ok: false, message: appText('Não foi possível interromper.', 'Could not interrupt.') }
   }
 
   function stop(sessionId) {

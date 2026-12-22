@@ -1,5 +1,7 @@
 'use strict'
 
+const { appText } = require('../core/app-locale.cjs')
+
 /**
  * Plugins e extensões das CLIs, por conta.
  *
@@ -207,7 +209,7 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
   function prepare(providerId, accountId) {
     if (!PROVIDERS.has(providerId)) return { ok: false, message: 'Escolha Claude, Codex ou Gemini.' }
     const resolved = resolveAccountEnv(providerId, accountId)
-    if (!resolved?.ok) return { ok: false, message: resolved?.message ?? 'Conta inválida.' }
+    if (!resolved?.ok) return { ok: false, message: resolved?.message ?? appText('Conta inválida.', 'Invalid account.') }
     const env = { ...resolved.env }
     for (const name of SECRET_ENV_NAMES) delete env[name]
     return { ok: true, env, key: `${providerId}:${accountId ?? ''}` }
@@ -235,11 +237,11 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
 
     const result = await run(providerId, ctx.env, listArgs, { outputLimit: LIST_OUTPUT_LIMIT })
     if (!result.ok) {
-      return { ok: false, message: firstMessage(result, 'A CLI não listou os plugins.') }
+      return { ok: false, message: firstMessage(result, appText('A CLI não listou os plugins.', 'The CLI did not list the plugins.')) }
     }
     const parsed = providerId === 'gemini' ? parseGeminiList(result.stdout) : parsePluginList(result.stdout)
     if (!parsed) {
-      return { ok: false, message: 'A CLI respondeu num formato que o app não reconhece.' }
+      return { ok: false, message: appText('A CLI respondeu num formato que o app não reconhece.', 'The CLI answered in a format the app does not recognize.') }
     }
 
     let marketplaces = []
@@ -254,28 +256,28 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
   async function mutate({ providerId, accountId, confirmed }, buildArgs) {
     // Sem confirmação explícita nada muda: é o que impede instalar sozinho.
     if (confirmed !== true) {
-      return { ok: false, requiresConfirmation: true, message: 'A alteração exige confirmação explícita.' }
+      return { ok: false, requiresConfirmation: true, message: appText('A alteração exige confirmação explícita.', 'The change requires explicit confirmation.') }
     }
     const ctx = prepare(providerId, accountId)
     if (!ctx.ok) return ctx
     const args = buildArgs(CAPABILITIES[providerId])
-    if (!Array.isArray(args)) return { ok: false, message: args?.message ?? 'Ação indisponível nesta CLI.' }
+    if (!Array.isArray(args)) return { ok: false, message: args?.message ?? appText('Ação indisponível nesta CLI.', 'Action not available in this CLI.') }
     if (busy.has(ctx.key)) {
-      return { ok: false, message: 'Já há uma alteração de plugin em andamento nesta conta.' }
+      return { ok: false, message: appText('Já há uma alteração de plugin em andamento nesta conta.', 'A plugin change is already in progress on this account.') }
     }
     busy.add(ctx.key)
     try {
       const result = await run(providerId, ctx.env, args, { timeoutMs: MUTATE_TIMEOUT_MS })
       const json = parseJsonLoose(result.stdout)
       const failed = !result.ok || json?.outcome === 'error'
-      return { ok: !failed, message: firstMessage(result, failed ? 'A CLI recusou a alteração.' : 'Concluído.') }
+      return { ok: !failed, message: firstMessage(result, failed ? appText('A CLI recusou a alteração.', 'The CLI refused the change.') : appText('Concluído.', 'Done.')) }
     } finally {
       busy.delete(ctx.key)
     }
   }
 
-  const invalidId = { message: 'Identificador de plugin inválido.' }
-  const noMarketplaces = { message: 'Esta CLI não tem marketplaces.' }
+  const invalidId = { message: appText('Identificador de plugin inválido.', 'Invalid plugin identifier.') }
+  const noMarketplaces = { message: appText('Esta CLI não tem marketplaces.', 'This CLI has no marketplaces.') }
   // Só o Claude tem escopo aqui; o Codex grava sempre na conta.
   const marketplaceArgs = (providerId, verb, value) =>
     ['plugin', 'marketplace', verb, value, ...(providerId === 'claude' ? ['--scope', 'user'] : []), '--json']
@@ -290,7 +292,7 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
           const url = validateHttpsSource(source)
           return url
             ? ['extensions', 'install', url, '--consent', '--skip-settings']
-            : { message: 'Informe o endereço https do repositório da extensão.' }
+            : { message: appText('Informe o endereço https do repositório da extensão.', 'Enter the https address of the extension repository.') }
         }
         if (!isValidPluginId(rest.providerId, pluginId)) return invalidId
         return rest.providerId === 'claude'
@@ -304,7 +306,7 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
         const valid = validateMarketplaceSource(source)
         return valid
           ? marketplaceArgs(rest.providerId, 'add', valid)
-          : { message: 'Informe dono/repositório ou um endereço https.' }
+          : { message: appText('Informe dono/repositório ou um endereço https.', 'Enter owner/repository or an https address.') }
       })
       // A mensagem do Claude é o log inteiro do clone; a lista relida já mostra o nome.
       return result.ok ? { ok: true, message: 'Marketplace adicionado.' } : result
@@ -315,7 +317,7 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
         if (!caps.marketplaces) return noMarketplaces
         return typeof marketplace === 'string' && NAME_PATTERN.test(marketplace)
           ? marketplaceArgs(rest.providerId, 'remove', marketplace)
-          : { message: 'Nome de marketplace inválido.' }
+          : { message: appText('Nome de marketplace inválido.', 'Invalid marketplace name.') }
       }),
 
     remove: ({ pluginId, ...rest }) =>
@@ -329,7 +331,7 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
 
     setEnabled: ({ pluginId, enabled, ...rest }) =>
       mutate(rest, (caps) => {
-        if (!caps.toggle) return { message: 'Esta CLI não liga nem desliga plugins.' }
+        if (!caps.toggle) return { message: appText('Esta CLI não liga nem desliga plugins.', 'This CLI cannot turn plugins on or off.') }
         if (!isValidPluginId(rest.providerId, pluginId)) return invalidId
         const verb = enabled === true ? 'enable' : 'disable'
         return rest.providerId === 'gemini'
@@ -339,7 +341,7 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
 
     update: ({ pluginId, ...rest }) =>
       mutate(rest, (caps) => {
-        if (!caps.update) return { message: 'Esta CLI não atualiza plugins pelo app.' }
+        if (!caps.update) return { message: appText('Esta CLI não atualiza plugins pelo app.', 'This CLI cannot update plugins from the app.') }
         if (!isValidPluginId(rest.providerId, pluginId)) return invalidId
         return rest.providerId === 'gemini'
           ? ['extensions', 'update', pluginId]

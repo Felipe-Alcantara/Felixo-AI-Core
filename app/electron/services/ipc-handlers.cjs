@@ -4,6 +4,7 @@
 // official-cli-account-ipc-handlers.cjs; o ciclo de vida de sessões
 // persistentes vive em persistent-cli-session.cjs; helpers puros
 // compartilhados vivem em cli-event-utils.cjs.
+const { appText } = require('../core/app-locale.cjs')
 const { app, ipcMain } = require('electron')
 const { CliProcessManager, createAccountCliEnv, createCliEnv } = require('./cli-process-manager.cjs')
 const {
@@ -195,7 +196,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
         message:
           error instanceof Error
             ? error.message
-            : 'Nao foi possivel carregar o historico completo da CLI.',
+            : appText('Nao foi possivel carregar o historico completo da CLI.', 'Could not load the full CLI history.'),
         sessions: [],
       }
     }
@@ -214,7 +215,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
         message:
           error instanceof Error
             ? error.message
-            : 'Nao foi possivel limpar o historico da CLI.',
+            : appText('Nao foi possivel limpar o historico da CLI.', 'Could not clear the CLI history.'),
       }
     }
   })
@@ -417,7 +418,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
         sessionId: streamSessionId,
         threadId,
       }, cliType)
-      return { ok: false, message: 'Modelo sem CLI compatível configurada.' }
+      return { ok: false, message: appText('Modelo sem CLI compatível configurada.', 'No compatible CLI configured for this model.') }
     }
 
     stoppedSessions.delete(threadId)
@@ -864,7 +865,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
           threadId,
         })
         cliManager.kill(threadId)
-        return { ok: false, message: 'Falha ao enviar prompt para a CLI.' }
+        return { ok: false, message: appText('Falha ao enviar prompt para a CLI.', 'Could not send the prompt to the CLI.') }
       }
 
       return { ok: true }
@@ -981,7 +982,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
         scope: 'cli:stop',
         message: 'Rejected stop request with invalid session.',
       })
-      return { ok: false, message: 'Sessão inválida.' }
+      return { ok: false, message: appText('Sessão inválida.', 'Invalid session.') }
     }
 
     // Parar a conversa encerra o run dela (decisão do dono, 11/11/2026): a
@@ -1446,7 +1447,7 @@ async function respondToProviderSwitch(orchestrationRunner, params, sessions = p
     return {
       ok: false,
       code: 'INVALID_PARAMS',
-      message: 'Resposta de troca de provedor inválida.',
+      message: appText('Resposta de troca de provedor inválida.', 'Invalid provider switch answer.'),
     }
   }
 
@@ -1508,14 +1509,14 @@ function createOrchestrationStatusResponse(orchestrationRunner, params = {}) {
     const run = orchestrationRunner.getRun(runId)
     return run
       ? { ok: true, run }
-      : { ok: false, message: 'Run de orquestracao nao encontrado.' }
+      : { ok: false, message: appText('Run de orquestracao nao encontrado.', 'Orchestration run not found.') }
   }
 
   if (threadId) {
     const run = orchestrationRunner.getRunByThreadId(threadId)
     return run
       ? { ok: true, run }
-      : { ok: false, message: 'Run de orquestracao nao encontrado.' }
+      : { ok: false, message: appText('Run de orquestracao nao encontrado.', 'Orchestration run not found.') }
   }
 
   return {
