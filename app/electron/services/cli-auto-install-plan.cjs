@@ -104,8 +104,8 @@ function planAutoInstall({
         cli,
         'pending',
         latestVersion
-          ? `Atualizacao disponivel (${managedVersion ?? 'versao desconhecida'} -> ${latestVersion}).`
-          : 'A versao gerenciada da CLI nao pode ser confirmada.',
+          ? `Atualização disponível (${managedVersion ?? 'versão desconhecida'} -> ${latestVersion}).`
+          : 'A versão gerenciada da CLI não pode ser confirmada.',
       )
     }
 
@@ -295,13 +295,13 @@ function summarizeAutoInstall(progress) {
   }
 
   if (installed.length === 0) {
-    return summary('idle', [{ code: 'cli.todasProntas', text: 'Todas as CLIs de IA estao prontas.' }])
+    return summary('idle', [{ code: 'cli.todasProntas', text: 'Todas as CLIs de IA estão prontas.' }])
   }
 
   return summary('done', [
     installed.length === 1
-      ? { code: 'cli.instalada', params: { name: installed[0].name }, text: `${installed[0].name} foi instalada e ja esta disponivel.` }
-      : { code: 'cli.instaladas', params: { total: installed.length }, text: `${installed.length} CLIs de IA foram instaladas e ja estao disponiveis.` },
+      ? { code: 'cli.instalada', params: { name: installed[0].name }, text: `${installed[0].name} foi instalada e já está disponível.` }
+      : { code: 'cli.instaladas', params: { total: installed.length }, text: `${installed.length} CLIs de IA foram instaladas e já estão disponíveis.` },
   ])
 }
 

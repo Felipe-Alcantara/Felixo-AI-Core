@@ -139,7 +139,7 @@ function rodada(chave, extra = {}) {
     esperado: spec.esperado,
     executada: true,
     estado: 'idle',
-    mensagem: 'Todas as CLIs de IA estao prontas.',
+    mensagem: 'Todas as CLIs de IA estão prontas.',
     duracaoMs: 1000,
     binarioPresente: true,
     instalacoes: [],

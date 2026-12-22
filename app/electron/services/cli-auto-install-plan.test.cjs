@@ -31,7 +31,7 @@ function managed(...present) {
 }
 
 describe('cli-auto-install-plan', () => {
-  it('compara semver das CLIs sem confundir patch, prerelease e versao desconhecida', () => {
+  it('compara semver das CLIs sem confundir patch, prerelease e versão desconhecida', () => {
     assert.equal(compareCliVersions('0.58.0', '0.64.0'), -1)
     assert.equal(compareCliVersions('2.1.296', '2.1.296'), 0)
     assert.equal(compareCliVersions('1.0.0', '1.0.0-beta.1'), 1)
@@ -409,7 +409,7 @@ describe('planExternalUpdates', () => {
   })
 
   it('respeita quem desligou a atualização, mesmo no "Tentar de novo"', () => {
-    const locked = { ...brew, locked: 'DISABLE_UPDATES esta ligado no ambiente' }
+    const locked = { ...brew, locked: 'DISABLE_UPDATES está ligado no ambiente' }
     for (const reason of ['startup', 'manual']) {
       const [item] = planExternalUpdates(base([locked], { reason }))
       assert.equal(item.action, 'skipped')

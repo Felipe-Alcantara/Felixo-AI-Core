@@ -145,7 +145,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     state: enabled ? 'idle' : 'disabled',
     message: enabled
       ? 'Verificando as CLIs de IA.'
-      : 'A instalacao automatica das CLIs foi desativada neste ambiente.',
+      : 'A instalação automática das CLIs foi desativada neste ambiente.',
   })
   let running = null
   let startupTimer = null
@@ -259,7 +259,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
           state: 'error',
           message: getErrorMessage(
             error,
-            'Falha na instalacao automatica das CLIs.',
+            'Falha na instalação automática das CLIs.',
           ),
         }),
       )
@@ -277,9 +277,9 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
     if (!npmCliPath) {
       return setStatus({
         state: 'error',
-        messageParts: [{ code: 'cli.semInstalador', text: 'O instalador de CLIs nao veio junto com esta versao do app. Instale as CLIs pelo gerenciador de modelos.' }],
+        messageParts: [{ code: 'cli.semInstalador', text: 'O instalador de CLIs não veio junto com esta versão do app. Instale as CLIs pelo gerenciador de modelos.' }],
         message:
-          'O instalador de CLIs nao veio junto com esta versao do app. Instale as CLIs pelo gerenciador de modelos.',
+          'O instalador de CLIs não veio junto com esta versão do app. Instale as CLIs pelo gerenciador de modelos.',
         clis: [],
       })
     }
@@ -450,7 +450,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       if (!result.ok && BUSY_OUTPUT.test(String(result.output ?? ''))) {
         updateCliProgress(progress, cli.id, {
           state: 'deferred',
-          message: `Atualizacao adiada: o npm encontrou arquivos da ${cli.name} travados.`,
+          message: `Atualização adiada: o npm encontrou arquivos da ${cli.name} travados.`,
         })
         continue
       }
@@ -544,7 +544,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         logQaEvent({
           level: 'warn',
           scope: 'cli:auto-install',
-          message: 'Falha ao verificar o orcamento do cache offline.',
+          message: 'Falha ao verificar o orçamento do cache offline.',
           details: { error: getErrorMessage(error, 'erro desconhecido') },
         })
       }
@@ -564,8 +564,8 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         ? {
             state: 'idle',
             ...(allDetected(detections)
-              ? { code: 'cli.todasProntas', message: 'Todas as CLIs de IA estao prontas.' }
-              : { code: 'cli.faltam', message: 'Faltam CLIs de IA, e a instalacao automatica ja tentou nesta versao.' }),
+              ? { code: 'cli.todasProntas', message: 'Todas as CLIs de IA estão prontas.' }
+              : { code: 'cli.faltam', message: 'Faltam CLIs de IA, e a instalação automática já tentou nesta versão.' }),
           }
         : summarizeAutoInstall(progress)
 
@@ -582,7 +582,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
         registryUnavailable && {
           code: 'cli.registry',
           params: { minutos: DEFERRED_RETRY_MINUTES },
-          text: `Registry indisponivel; nova verificacao em ${DEFERRED_RETRY_MINUTES} min.`,
+          text: `Registry indisponível; nova verificação em ${DEFERRED_RETRY_MINUTES} min.`,
         },
         ...lockedNotices.map((text) => ({ text })),
       ]),
@@ -693,12 +693,12 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       const message = redactDiagnosticText(
         ok
           ? item.repair
-            ? `${item.cli.name} do sistema reparada na versao ${item.to}.`
-            : `${item.cli.name} do sistema atualizada de ${item.from ?? 'versao desconhecida'} para ${item.to}.`
+            ? `${item.cli.name} do sistema reparada na versão ${item.to}.`
+            : `${item.cli.name} do sistema atualizada de ${item.from ?? 'versão desconhecida'} para ${item.to}.`
           : result.ok
             ? after?.executableReady === false
-              ? `O npm terminou, mas o executavel da ${item.cli.name} do sistema nao foi materializado.`
-              : `O npm terminou, mas a ${item.cli.name} do sistema continua em ${after?.version ?? 'versao desconhecida'}.`
+              ? `O npm terminou, mas o executável da ${item.cli.name} do sistema não foi materializado.`
+              : `O npm terminou, mas a ${item.cli.name} do sistema continua em ${after?.version ?? 'versão desconhecida'}.`
             : result.restored
               ? describeRestored(`${item.cli.name} do sistema`, item.from, item.to)
               : result.message,
@@ -763,7 +763,7 @@ function registerCliAutoInstallHandlers(getMainWindow, options) {
       const { cli, install } = item
       const base = { id: cli.id, name: cli.name, from: item.from, to: item.to, origin: install.label }
       if (item.action === 'skipped' && item.locked) {
-        const message = `A atualizacao do ${cli.name} (${install.label}) esta desligada na configuracao do Claude (${item.message}); o app nao mexeu.`
+        const message = `A atualização do ${cli.name} (${install.label}) está desligada na configuração do Claude (${item.message}); o app não mexeu.`
         results.push({ ...base, action: 'skipped', locked: true, message })
         continue
       }
@@ -1008,7 +1008,7 @@ function logLatestFallback(id, reason, durationMs, npmLog) {
   logQaEvent({
     level: 'warn',
     scope: 'cli:auto-install',
-    message: 'Registry indisponivel; usando o manifesto de fallback da CLI.',
+    message: 'Registry indisponível; usando o manifesto de fallback da CLI.',
     details: {
       id,
       durationMs,
@@ -1237,7 +1237,7 @@ function writeState(stateFilePath, state) {
       scope: 'cli:auto-install',
       message: getErrorMessage(
         error,
-        'Nao foi possivel registrar as tentativas de instalacao.',
+        'Não foi possível registrar as tentativas de instalação.',
       ),
     })
   }

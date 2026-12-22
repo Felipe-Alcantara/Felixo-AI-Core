@@ -76,7 +76,7 @@ proxy.listen(0, '127.0.0.1', () => {
   const vigia = setInterval(() => {
     const lidos = eventos()
     const segundas = new Set(lidos.filter((e) => e.message.startsWith('Registry respondeu so na segunda')).map((e) => e.details.id))
-    const quedas = lidos.filter((e) => e.message.startsWith('Registry indisponivel'))
+    const quedas = lidos.filter((e) => e.message.startsWith('Registry indisponível'))
     if (segundas.size === PACOTES.size || quedas.length > 0 || Date.now() - inicio > 200_000) {
       clearInterval(vigia)
       const ok = segundas.size === PACOTES.size && quedas.length === 0

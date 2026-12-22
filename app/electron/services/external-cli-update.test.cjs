@@ -94,10 +94,10 @@ test('quem desligou a atualização do Claude é reconhecido pelo ambiente e pel
     assert.match(read({ DISABLE_UPDATES: '1' }), /DISABLE_UPDATES/)
     assert.equal(read({ DISABLE_UPDATES: '0' }), null)
     settings({ env: { DISABLE_AUTOUPDATER: '1' } })
-    assert.match(read(), /DISABLE_AUTOUPDATER esta ligado em settings\.json/)
+    assert.match(read(), /DISABLE_AUTOUPDATER está ligado em settings\.json/)
     settings({ minimumVersion: '2.1.0' }, 'settings.local.json')
     settings({})
-    assert.match(read(), /minimumVersion \(2\.1\.0\) esta definido em settings\.local\.json/)
+    assert.match(read(), /minimumVersion \(2\.1\.0\) está definido em settings\.local\.json/)
   }))
 
 test('descobre a versão e a trava, sem executar nada além de --version', () =>
@@ -153,7 +153,7 @@ test('nativo: sem o pré-lançamento no canal nativo, cai no claude update e diz
 
     assert.equal(result.ok, true)
     assert.equal(result.version, '2.1.9')
-    assert.match(result.note, /canal nativo nao tem a 2\.2\.0-next\.1/)
+    assert.match(result.note, /canal nativo não tem a 2\.2\.0-next\.1/)
     assert.deepEqual(realCalls(fake), ['claude install 2.2.0-next.1', 'claude update'])
   }))
 
@@ -164,7 +164,7 @@ test('nativo: o claude update que não troca a versão é falha, não sucesso', 
 
     assert.equal(result.ok, false)
     assert.equal(result.version, '2.1.5')
-    assert.match(result.message, /nao trouxe versao nova/)
+    assert.match(result.message, /não trouxe versão nova/)
   }))
 
 test('Homebrew: usa o cask instalado e aceita o canal dele abaixo do alvo, dizendo isso', () =>
@@ -180,7 +180,7 @@ test('Homebrew: usa o cask instalado e aceita o canal dele abaixo do alvo, dizen
 
     assert.equal(result.ok, true)
     assert.equal(result.version, '2.1.4')
-    assert.match(result.note, /canal do Homebrew esta na 2\.1\.4/)
+    assert.match(result.note, /canal do Homebrew está na 2\.1\.4/)
     assert.deepEqual(realCalls(fake), ['brew upgrade --cask claude-code@latest'])
   }))
 

@@ -121,14 +121,14 @@ export const PRIMEIRO_USO_PT = {
   'principal.cli.naoInstalou': 'Não foi possível instalar: {nomes}.',
   'principal.cli.nadaAFazer': 'Você não precisa fazer nada: o app tenta de novo quando sair outra versão.',
   'principal.cli.confiraInternet': 'Confira a internet e clique em "Tentar de novo".',
-  'principal.cli.todasProntas': 'Todas as CLIs de IA estao prontas.',
-  'principal.cli.faltam': 'Faltam CLIs de IA, e a instalacao automatica ja tentou nesta versao.',
+  'principal.cli.todasProntas': 'Todas as CLIs de IA estão prontas.',
+  'principal.cli.faltam': 'Faltam CLIs de IA, e a instalação automática já tentou nesta versão.',
   'principal.cli.travados': 'Arquivos travados: {lista}; nova tentativa em {minutos} min.',
-  'principal.cli.registry': 'Registry indisponivel; nova verificacao em {minutos} min.',
-  'principal.cli.semInstalador': 'O instalador de CLIs nao veio junto com esta versao do app. Instale as CLIs pelo gerenciador de modelos.',
-  'principal.cli.falhaAutomatica': 'Falha na instalacao automatica das CLIs.',
-  'principal.cli.instalada': '{name} foi instalada e ja esta disponivel.',
-  'principal.cli.instaladas': '{total} CLIs de IA foram instaladas e ja estao disponiveis.',
+  'principal.cli.registry': 'Registry indisponível; nova verificação em {minutos} min.',
+  'principal.cli.semInstalador': 'O instalador de CLIs não veio junto com esta versão do app. Instale as CLIs pelo gerenciador de modelos.',
+  'principal.cli.falhaAutomatica': 'Falha na instalação automática das CLIs.',
+  'principal.cli.instalada': '{name} foi instalada e já está disponível.',
+  'principal.cli.instaladas': '{total} CLIs de IA foram instaladas e já estão disponíveis.',
 } as const
 
 export const PRIMEIRO_USO_EN: Record<keyof typeof PRIMEIRO_USO_PT, string> = {
