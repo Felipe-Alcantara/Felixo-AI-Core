@@ -68,6 +68,29 @@ describe('assunto e motivo do bloqueio na lista Elementos', () => {
   })
 })
 
+describe('lista Elementos durante o arrasto', () => {
+  beforeEach(() => instalarLocalStorageEmMemoria())
+  afterEach(cleanup)
+
+  it('o canvas re-renderizar com a mesma lista não refaz as linhas', () => {
+    const getSnapshot = vi.fn(() => undefined)
+    const espiao = { getSnapshot, subscribe: () => () => {} } as unknown as TerminalSessionStoreApi
+    const nada = () => {}
+    const painel = () => (
+      <TerminalSessionContext.Provider value={espiao}>
+        <TerminalsPanel nodes={nodes} activeTerminalId={null} onSelectNode={nada} onExpandNode={nada} onReorder={nada} />
+      </TerminalSessionContext.Provider>
+    )
+    const { rerender } = render(painel())
+    const depoisDeMontar = getSnapshot.mock.calls.length
+    expect(depoisDeMontar).toBeGreaterThan(0)
+
+    rerender(painel())
+
+    expect(getSnapshot.mock.calls.length).toBe(depoisDeMontar)
+  })
+})
+
 describe('"Centralizar ao clicar" na lista Elementos', () => {
   beforeEach(() => instalarLocalStorageEmMemoria())
   afterEach(cleanup)

@@ -975,7 +975,10 @@ só pula o NodeWrapper de um bloco quando recebe o mesmo objeto
 (`userNode === internalNode.internals.userNode`). O `CanvasView` assina dos
 snapshots de sessão só o conjunto de blocos que pedem ação
 (`useSessionSnapshotsSelector` + `sameIdSet`), e a linha da dock só a atividade
-(`useSessionActivity`). A bancada pura do quadro de arrasto é opt-in com
+(`useSessionActivity`). Dois pontos seguram o memo de quem não se mexeu: os
+handlers `onNode*` do `<ReactFlow>` têm identidade estável (o React Flow os
+repassa a todo NodeWrapper) e a lista Elementos (`TerminalsPanel`, memoizada)
+recebe a lista estrutural. A bancada pura do quadro de arrasto é opt-in com
 `$env:FELIXO_CANVAS_DRAG_BENCHMARK='1'; npx vitest run src/features/canvas/services/canvas-drag-frame-benchmark.test.ts`.
 
 Para medir o renderer, a bancada `npm run benchmark:canvas-connections --
