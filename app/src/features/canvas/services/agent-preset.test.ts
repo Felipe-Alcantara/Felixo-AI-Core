@@ -374,6 +374,18 @@ describe('Designer de posts (nativo)', () => {
   })
 })
 
+describe('Estúdio de imagem e vídeo (nativo)', () => {
+  it('usa o Higgsfield sem Yolo, mostra custo e saldo antes, não repete cobrança e anota o resultado no canvas', () => {
+    const estudio = NATIVE_PRESETS.find((preset) => preset.id === 'native:estudio-imagem-video')!
+    expect(estudio.mcpIds).toEqual(['higgsfield'])
+    expect(estudio.requirements).toEqual(['mcp:higgsfield'])
+    expect(estudio.yolo).toBe(false)
+    for (const trecho of ['balance', 'estimate_video_cost', 'espere o sim', 'uma variação', 'não repita', 'nota do canvas', 'modelo e o custo', 'Nunca publique', 'quem não autorizou']) {
+      expect(estudio.contextPrompt).toContain(trecho)
+    }
+  })
+})
+
 describe('Figma (nativos)', () => {
   it('usam o Figma sem Yolo, veem o assento antes de ler e só gravam ou gastam com o sim', () => {
     const [codigo, pecas] = ['native:figma-para-codigo', 'native:pecas-do-figma'].map((id) => NATIVE_PRESETS.find((preset) => preset.id === id)!)
