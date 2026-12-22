@@ -146,6 +146,35 @@ describe('TerminalDrawer (controles)', () => {
     expect(estado.store.focus).toHaveBeenCalledWith('no-1')
   })
 
+  describe('foco quando a sessão nasce depois da gaveta', () => {
+    const gaveta = () => <TerminalDrawer panes={[painel()]} focusedId="no-1" layout="colunas" zoomed={false} />
+    const nascer = (rerender: (ui: React.ReactElement) => void) => {
+      estado.store.focus.mockClear()
+      estado.snapshot = { activity: 'idle', generation: 1 }
+      rerender(gaveta())
+    }
+
+    it('vai para o terminal assim que ele existe', () => {
+      estado.snapshot = undefined
+      const { rerender } = render(gaveta())
+      nascer(rerender)
+      expect(estado.store.focus).toHaveBeenCalledWith('no-1')
+    })
+
+    it('não é tirado de onde a pessoa já o levou', () => {
+      const busca = document.body.appendChild(document.createElement('input'))
+      try {
+        estado.snapshot = undefined
+        const { rerender } = render(gaveta())
+        busca.focus()
+        nascer(rerender)
+        expect(estado.store.focus).not.toHaveBeenCalled()
+      } finally {
+        busca.remove()
+      }
+    })
+  })
+
   it('o Reiniciar do aviso respeita a opção indisponível', async () => {
     const onRestart = vi.fn()
     estado.snapshot = { activity: 'exited', generation: 1 }

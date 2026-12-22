@@ -62,6 +62,7 @@ import {
   versaoDosPedidosDeJanela,
 } from './detached-windows-memory'
 import { reportActionFailure } from '../services/canvas-persistence-status'
+import { focusWasLost } from '../services/keyboard-focus'
 import { restoreFocusIfLost } from '../services/restore-focus'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
 import { drawerPaneShortcut, type DrawerLayoutChoice } from './terminal-drawer-panes'
@@ -1180,6 +1181,8 @@ function TerminalPane({
   const [handoffError, setHandoffError] = useState<string | undefined>()
   const [previewError, setPreviewError] = useState<string | undefined>()
   const focusTerminalOnExpandRef = useRef(true)
+  /** Onde o foco estava quando a gaveta o pediu e o terminal ainda não existia; `undefined` sem pedido pendente. */
+  const focusAskedFromRef = useRef<Element | null | undefined>(undefined)
   // Busca no terminal. A referência é para o efeito de foco, que roda antes de o estado chegar.
   const [searchBar, setSearchBar] = useState<{ focus: number; initial?: TerminalSearchRequest } | null>(null)
   const searchOpenRef = useRef(false)
@@ -1334,6 +1337,11 @@ function TerminalPane({
     store.fit(sessionId)
     if (!focused) return
     const activeElement = document.activeElement
+    // A sessão nasce depois da gaveta quando o agente espera algo para subir: o pedido de foco continua
+    // valendo, a menos que a pessoa já tenha levado o foco para outro lugar.
+    const askedFrom = focusAskedFromRef.current
+    focusAskedFromRef.current = undefined
+    if (temTerminal && askedFrom !== undefined && activeElement !== askedFrom && !focusWasLost(activeElement, document.body)) return
     // Com a busca aberta, o foco do painel é o campo dela.
     if (searchOpenRef.current && !readingActive) {
       if (!paneRef.current?.contains(activeElement)) {
@@ -1347,10 +1355,11 @@ function TerminalPane({
       mountRef.current?.contains(activeElement)
     ) {
       if (readingActive) readingPanelRef.current?.focus()
-      else store.focus(sessionId)
+      else if (temTerminal) store.focus(sessionId)
+      else focusAskedFromRef.current = activeElement
       focusTerminalOnExpandRef.current = false
     }
-  }, [store, sessionId, effectiveWidth, collapsed, readingActive, focused])
+  }, [store, sessionId, temTerminal, effectiveWidth, collapsed, readingActive, focused])
 
   // Trocar de aba leva o foco junto: no Terminal, para digitar; na Leitura,
   // para rolar com o teclado.
