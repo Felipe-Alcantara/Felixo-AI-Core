@@ -236,7 +236,8 @@ function permissionHarness(t, options = {}) {
     responseInput: 'APROVA\n',
     permission: { title: 'O Codex quer rodar um comando', detail: 'Comando: rm -rf build', denyInput: 'NEGA\n' },
   }
-  return { manager, writes, events, send, emit, permission, advance: (ms) => (clock += ms) }
+  const exit = () => children.at(-1).emit('close', 1, null)
+  return { manager, writes, events, send, emit, exit, permission, advance: (ms) => (clock += ms) }
 }
 
 test('ações sensíveis: com a opção, o pedido da CLI espera o sim no chat; o não chega à CLI', async (t) => {
@@ -315,6 +316,15 @@ const PERGUNTA_DE_MCP = {
   method: 'mcpServer/elicitation/request',
   params: { threadId: 't', serverName: 'eco', mode: 'form', message: 'Enviar mesmo?', requestedSchema: { type: 'object', properties: {} } },
 }
+
+test('CLI que morre com pedido na tela leva o card junto', async (t) => {
+  const h = permissionHarness(t)
+  h.send(true)
+  await h.emit(h.permission)
+  h.exit()
+  assert.equal(h.manager.listPermissionRequests().length, 0)
+  assert.equal(h.events.find((event) => event.type === 'provider_switch_resolved').outcome, 'run_finished')
+})
 
 test('pergunta de MCP com a confirmação ligada vai ao card, e só o sim da pessoa aceita', async (t) => {
   const h = permissionHarness(t, { parseLine: require('./adapters/codex-app-server-adapter.cjs').parseLine })

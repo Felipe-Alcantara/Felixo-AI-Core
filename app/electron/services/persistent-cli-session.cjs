@@ -682,6 +682,8 @@ function createPersistentCliSessionManager({
 
     clearPersistentIdleTimer(persistentSession)
     if (persistentCliSessions.get(threadId) === persistentSession) {
+      // O card de um processo morto não pode sobrar: a resposta iria para o processo seguinte.
+      dropPermissionRequests(threadId)
       persistentCliSessions.delete(threadId)
     }
     logQaEvent({
@@ -834,6 +836,7 @@ function createPersistentCliSessionManager({
     }
 
     if (!cliManager.has(threadId)) {
+      dropPermissionRequests(threadId)
       persistentCliSessions.delete(threadId)
       return null
     }
