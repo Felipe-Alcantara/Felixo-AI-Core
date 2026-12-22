@@ -49,7 +49,9 @@ test('teste preso, laço síncrono e recurso esquecido falham dizendo o arquivo 
   })
 
   assert.equal(r.error, undefined, `o executor não terminou sozinho:\n${r.saida}`)
-  assert.notEqual(r.status, 0)
+  assert.equal(r.status, 124, r.saida) // "parado", e não o 1 de teste que falhou
+  assert.match(r.saida, /parado[^\n]*\(saída 124\)/)
+  assert.match(r.saida, /preso\.test\.cjs\.[^\n]* \[CPU do processo: \d+\.\d s\]/)
   assert.match(r.saida, /prazo de 4 s estourado em [^\n]*preso\.test\.cjs\. Testes em andamento: espera o que nunca chega/)
   assert.match(r.saida, /prazo de 4 s estourado em [^\n]*laco\.test\.cjs\. Testes em andamento: gira para sempre/)
   assert.match(r.saida, /prazo de 4 s estourado em [^\n]*esquecido\.test\.cjs\. Nenhum teste em andamento/)
@@ -86,7 +88,7 @@ test('na lista do test:native, o preso falha, a árvore dele morre e o runner se
   t.after(() => r.neto && vivo(r.neto) && process.kill(r.neto, 'SIGKILL'))
 
   assert.equal(r.error, undefined, `o executor não terminou sozinho:\n${r.saida}`)
-  assert.equal(r.status, 1, r.saida)
+  assert.equal(r.status, 124, r.saida)
   assert.match(r.saida, /prazo de 4 s estourado em [^\n]*pty\.integration\.test\.cjs\. Testes em andamento: PTY que não responde/)
   assert.match(r.saida, /roda depois do preso/)
   assert.ok(r.neto > 0, `o neto não chegou a nascer:\n${r.saida}`)
@@ -100,13 +102,25 @@ test('suíte sem teste preso continua verde', () => {
   assert.doesNotMatch(r.saida, /estourado/)
 })
 
-test('o teto da suíte inteira encerra e diz que foi o tempo', () => {
+test('teste que só falha continua saindo com 1, sem se dizer parado', () => {
+  const r = rodar({ 'falha.test.cjs': "test('falha', () => { throw new Error('quebrou') })" })
+
+  assert.equal(r.status, 1, r.saida)
+  assert.doesNotMatch(r.saida, /parado|estourado/)
+})
+
+test('o teto da suíte inteira encerra, diz quem seguia vivo e não deixa processo para trás', async (t) => {
+  // O prazo do arquivo é longo: aqui o vigia dele não dispara, só o teto da suíte.
   const r = rodar(
-    { 'preso.test.cjs': "test('espera o que nunca chega', () => new Promise(() => { setInterval(() => {}, 1000) }))" },
-    { FELIXO_TEST_FILE_TIMEOUT_MS: '8000', FELIXO_TEST_TOTAL_TIMEOUT_MS: '3000' },
+    { 'preso.test.cjs': "test('espera o que nunca chega', () => new Promise(() => { require('node:fs').writeFileSync('neto.pid', String(process.pid)); setInterval(() => {}, 1000) }))" },
+    { FELIXO_TEST_FILE_TIMEOUT_MS: '120000', FELIXO_TEST_TOTAL_TIMEOUT_MS: '5000' },
   )
+  t.after(() => r.neto && vivo(r.neto) && process.kill(r.neto, 'SIGKILL'))
 
   assert.equal(r.error, undefined, r.saida)
-  assert.equal(r.status, 1)
-  assert.match(r.saida, /a suíte passou de 3 s/)
+  assert.equal(r.status, 124, r.saida)
+  assert.match(r.saida, /a suíte passou de 5 s/)
+  assert.match(r.saida, /vivo há [^\n]*, CPU [^\n]*preso\.test\.cjs/)
+  assert.ok(r.neto > 0, `o arquivo preso não chegou a rodar:\n${r.saida}`)
+  await esperarAte(() => !vivo(r.neto), `o processo ${r.neto} do arquivo preso morrer`)
 })

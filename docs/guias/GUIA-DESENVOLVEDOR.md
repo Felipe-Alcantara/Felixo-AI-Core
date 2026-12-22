@@ -625,11 +625,19 @@ comando nem `npm rebuild` dentro do worktree ligado.
 
 Em nenhum dos dois comandos um teste fica preso em silêncio. Cada arquivo tem 5 minutos
 (`scripts/test-support/prazo-por-arquivo.cjs`): estourado o prazo, a saída diz
-`[test] prazo de 300 s estourado em <arquivo>` e os testes em andamento (ou que
-algo ficou ligado depois deles), o processo do arquivo e os descendentes são
-encerrados e a suíte falha. A suíte inteira tem 12 minutos. Para mudar numa
-execução: `FELIXO_TEST_FILE_TIMEOUT_MS` e `FELIXO_TEST_TOTAL_TIMEOUT_MS`. Não vale
-para um `node --test` chamado direto.
+`[test] prazo de 300 s estourado em <arquivo>`, os testes em andamento (ou que
+algo ficou ligado depois deles) e a CPU gasta pelo processo: perto de zero é
+espera, perto do prazo é laço. O processo do arquivo e os descendentes são
+encerrados. A suíte inteira tem 12 minutos; estourados, a saída lista os arquivos
+ainda vivos, há quanto tempo e com quanta CPU, e encerra a árvore toda.
+
+Parado não sai como teste que falhou: o código de saída é **124** (o de falha
+continua 1), e os avisos de prazo por arquivo se repetem no fim do log. Para
+mudar os prazos numa execução: `FELIXO_TEST_FILE_TIMEOUT_MS` e
+`FELIXO_TEST_TOTAL_TIMEOUT_MS`. Nada disso vale para um `node --test` chamado
+direto. Antes de encerrar à mão uma suíte parada, anote a linha de comando dos
+filhos do `node --test`: matar a árvore já deixou o binário do Electron truncado
+(`spawn EFTYPE`; `node node_modules/electron/install.js` recupera).
 
 Antes de checar algo assíncrono, espere a condição com
 `scripts/test-support/esperar-ate.cjs`, não um tempo fixo: numa máquina carregada o
