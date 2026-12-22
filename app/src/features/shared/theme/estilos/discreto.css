@@ -62,6 +62,7 @@
   }
 
   .felixo-sidebar-action {
+    --linha: 1.85rem;
     min-height: 2.25rem;
     border-radius: 10px;
     padding: 0.25rem 0.5rem 0.25rem 0.3125rem;
