@@ -56,6 +56,12 @@ const TEMPO_APP_MS = 120_000
 const TEMPO_INSTALACAO_MS = 10 * 60_000
 /** Teto de gasto que esta validação se impõe (a chave de teste pode não ter limite próprio). */
 const TETO_CUSTO_USD = 0.05
+/**
+ * O terminal ecoa o que se digita: a resposta esperada não pode estar escrita na
+ * pergunta, senão o eco passa por resposta do modelo.
+ */
+const PERGUNTA_DO_CHAT = 'Responda apenas com a palavra pong em letras maiúsculas, sem mais nada.'
+const RESPOSTA_DO_CHAT = 'PONG'
 const AMBIENTE_DO_APP = Object.freeze({ FELIXO_AUTO_INSTALL_CLIS: '0', FELIXO_DISABLE_AUTO_UPDATE: '1' })
 
 // ---------------------------------------------------------------------------
@@ -400,9 +406,11 @@ async function main(argv = process.argv.slice(2)) {
           const xterm = page.locator('.xterm-helper-textarea').last()
           await xterm.waitFor({ state: 'attached', timeout: 30_000 })
           await xterm.focus()
-          await page.keyboard.type('Responda apenas com a palavra pong, sem mais nada.')
+          await page.keyboard.type(PERGUNTA_DO_CHAT)
           await page.keyboard.press('Enter')
-          await page.waitForFunction(() => /\bpong\b/i.test(window.__felixoSaida.slice(-4_000)), null, { timeout: 120_000 })
+          // O `llm` sem pergunta nos argumentos lê a entrada até o fim dela.
+          await page.keyboard.press('Control+d')
+          await page.waitForFunction((resposta) => window.__felixoSaida.slice(-4_000).includes(resposta), RESPOSTA_DO_CHAT, { timeout: 120_000 })
           chat.respondeuPong = true
         } catch (error) {
           chat.erro = redigirSegredo(error.message, chave).slice(0, 300)
@@ -519,6 +527,8 @@ function finalizar(relatorio, falhas, opcoes, chave) {
 }
 
 module.exports = {
+  PERGUNTA_DO_CHAT,
+  RESPOSTA_DO_CHAT,
   dentroDeLibraryPython,
   ehPep668,
   interromperPip,
