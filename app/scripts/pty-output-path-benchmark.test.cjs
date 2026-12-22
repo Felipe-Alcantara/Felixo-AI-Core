@@ -210,7 +210,8 @@ test('o --check do arquivo reprova saída incompleta, custo extra e lote lento, 
 })
 
 test('a variante ipc entrega a saída inteira e em ordem nos dois lados e agrupa as mensagens', async () => {
-  const ipc = await benchmark.runIpcBenchmark({ ipcMs: 250 })
+  // Prazo menor que uma batida imita a máquina carregada do gate: o eco tem de sair assim mesmo.
+  const ipc = await benchmark.runIpcBenchmark({ ipcMs: 1 })
 
   assert.equal(ipc.antes.intact, true)
   assert.equal(ipc.depois.intact, true)

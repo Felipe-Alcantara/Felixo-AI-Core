@@ -118,6 +118,7 @@ const ARCHIVE_FLUSH_EVERY_CHUNKS = 25
 /** Variante `ipc` (11/11/2026): tetos definidos antes de medir. */
 const IPC_SESSIONS = 20
 const IPC_CHUNK_INTERVAL_MS = 10
+const IPC_ECHO_EVERY_TICKS = 10
 const DEFAULT_IPC_MS = 1000
 const MAX_IPC_MESSAGES_RATIO = 0.25
 const MAX_ECHO_P95_MS = 2
@@ -591,6 +592,10 @@ async function runArchiveBenchmark(options) {
  * 100 ms a sessão 0 recebe uma "tecla" (`noteInput`) e o eco logo depois, e a
  * espera dele entre `push` e `send` é medida à parte da espera dos pedaços
  * comuns (só no lado agrupado; sem agrupar, tudo sai na hora).
+ *
+ * A rodada só acaba depois do primeiro eco: numa máquina carregada o
+ * `setInterval` atrasa, e `ipcMs` vencia antes da décima batida, sem eco
+ * nenhum para medir.
  */
 function runIpcSide({ batched, ipcMs }) {
   return new Promise((resolve) => {
@@ -639,14 +644,14 @@ function runIpcSide({ batched, ipcMs }) {
         emitted[session].push(data)
         push(`s${session}`, data)
       }
-      if (tick % 10 === 0) {
+      if (tick % IPC_ECHO_EVERY_TICKS === 0) {
         const data = `eco-${tick};`
         emitted[0].push(data)
         batcher?.noteInput('s0')
         echoChunk = { data, at: performance.now() }
         push('s0', data)
       }
-      if (performance.now() - startedAt >= ipcMs) {
+      if (tick >= IPC_ECHO_EVERY_TICKS && performance.now() - startedAt >= ipcMs) {
         clearInterval(interval)
         batcher?.flushAll()
         const seconds = (performance.now() - startedAt) / 1000
