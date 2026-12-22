@@ -1317,7 +1317,7 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`, `context7`, `descript`, `elevenlabs`, `excel`, `github`, `godaddy`, `microsoft-365`, `obs`, `office`, `porkbun`, `shopify-dev`, `shopify-loja`, `stripe` e
+instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`, `context7`, `descript`, `elevenlabs`, `excel`, `figma`, `github`, `godaddy`, `microsoft-365`, `obs`, `office`, `porkbun`, `shopify-dev`, `shopify-loja`, `stripe` e
 `zernio`; a `filesystem` e a `registro-br`, que levam a uma função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
 (`tipo: "recusado"`): `fetch` e `google-flow`. A `registro-br` não abre
@@ -1368,8 +1368,8 @@ campos com a versão 1 é erro:
 | `motivo` | Obrigatório em `recusado`: por que o app não oferece |
 | `conteudo`, `riscos`, `naoOferecidos` | `modulo`: o que entra, os riscos e o que fica de fora |
 | `ferramentasBloqueadas` | Ferramentas que o agente nunca recebe (a `elevenlabs` tira apagar, publicar para pessoas e clonar voz). Viram `ferramentasForaDaSessao` no cadastro: saem da sessão nas três CLIs, mesmo no yolo, e o MCP não é gravado na configuração global delas |
-| `confirmacao` | Ferramentas que só rodam com o sim da pessoa (`ferramentas`, `aviso` e, se houver, `padroes`; a `descript` usa em `publish_project`). No Claude viram regra `ask`, que pergunta até no yolo, mais um hook (`claude-confirm-hook.cjs`) que mostra o aviso e preenche o que o agente não disse; sem como gravar essas regras, saem do terminal. No Codex e no Gemini saem da sessão. O MCP não é gravado na configuração global |
-| `conectorClaude` | Nome do conector do claude.ai que já cobre o MCP (`claude.ai Descript`). O Claude cujo `.claude.json` diz já ter conectado, sem desligar em `/mcp`, não recebe a cópia do app; a `confirmacao` vale também para o conector |
+| `confirmacao` | Ferramentas que só rodam com o sim da pessoa (`ferramentas`, `aviso` e, se houver, `padroes`; a `descript` usa em `publish_project` e a `figma`, em tudo que grava ou gasta crédito). No Claude viram regra `ask`, que pergunta até no yolo, mais um hook (`claude-confirm-hook.cjs`) que mostra o aviso e preenche o que o agente não disse; sem como gravar essas regras, saem do terminal. No Codex e no Gemini saem da sessão. O MCP não é gravado na configuração global |
+| `conectorClaude` | Nome do conector do claude.ai que já cobre o MCP (`claude.ai Descript`). O Claude cujo `.claude.json` diz já ter conectado, sem desligar em `/mcp`, não recebe a cópia do app; a `confirmacao` vale também para o conector (e para o plugin de mesmo nome, `mcp__plugin_<id>_<id>__`) |
 | `prazoFerramentaSeg` | Segundos que uma ferramenta pode levar (a `canva` usa 90, porque gerar design demora). Só vira `tool_timeout_sec` no Codex, cujo padrão é 60; o MCP gravado nas CLIs do sistema não o leva |
 | `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
 | `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |

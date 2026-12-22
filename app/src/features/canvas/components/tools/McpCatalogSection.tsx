@@ -270,6 +270,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const uncurated = felixo.naoCurado === true
   const bloqueadas = felixo.ferramentasBloqueadas ?? []
   const agemFora = felixo.ferramentasQueAgemFora.filter((tool) => !bloqueadas.includes(tool))
+  const pedemSim = felixo.confirmacao?.ferramentas ?? []
   const semSuporte = felixo.agentes
     ? Object.entries(AGENTES).flatMap(([id, nome]) => (felixo.agentes?.some((agente) => agente.id === id) ? [] : [nome]))
     : []
@@ -427,7 +428,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           )}
           <p className="mt-2 text-xs text-(--color-warning)">
             {felixo.confirmacao
-              ? `${felixo.confirmacao.ferramentas.join(', ')} ${felixo.confirmacao.ferramentas.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. No modo yolo o agente usa as outras ferramentas sem perguntar.`
+              ? `${pedemSim.length > 8 ? `${pedemSim.length} das ferramentas que agem fora` : pedemSim.join(', ')} ${pedemSim.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. No modo yolo o agente usa as outras ferramentas sem perguntar.`
               : `No modo yolo o agente usa ${bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}
           </p>
           {felixo.autorizacao.tipo === 'conta-github' && (

@@ -1,0 +1,130 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.figma.mcp/mcp",
+  "title": "Figma",
+  "description": "Funciona com o Figma: lê seus designs para virar código e, com o seu sim, grava no arquivo.",
+  "version": "1.0.3",
+  "repository": { "url": "https://github.com/figma/mcp-server-guide", "source": "github" },
+  "websiteUrl": "https://developers.figma.com/docs/figma-mcp-server/",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.figma.com/mcp" }],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "figma",
+    "nome": "Figma",
+    "categoria": "criativo/design",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço comercial",
+      "mantenedor": "Figma",
+      "registroOficial": "com.figma.mcp/mcp"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": ["mcp:connect"],
+      "passos": [
+        "Ter uma conta Figma. Não há chave para copiar: o login é no navegador, depois de concluir aqui, pelo próprio agente.",
+        "No Gemini, digite /mcp auth figma no terminal do agente.",
+        "Se o seu Claude já usa o conector Figma do claude.ai, não precisa entrar de novo: o app mantém o conector.",
+        "Para testar, cole no agente o link de um frame e peça para ler com get_metadata. Essa leitura conta no limite do seu assento."
+      ]
+    },
+    "preRequisitos": [
+      "Conta Figma. No plano Starter, ou com assento View ou Collab, são poucas leituras por mês: a página de limites do Figma diz 20, o guia deles no GitHub ainda diz 6.",
+      "Para usar todo dia, é preciso assento Dev ou Full em plano pago (Professional, Organization ou Enterprise)."
+    ],
+    "saude": { "tipo": "ferramenta", "ferramenta": "whoami" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude", "observacao": "Login em um MCP entregue pelo app ainda não medido." },
+      { "id": "codex", "observacao": "Login ainda não medido. Só lê: não grava no Figma nem gasta crédito." },
+      { "id": "gemini", "observacao": "Login ainda não medido. Só lê: não grava no Figma nem gasta crédito." }
+    ],
+    "ferramentasQueAgemFora": [
+      "use_figma",
+      "create_new_file",
+      "upload_assets",
+      "generate_figma_design",
+      "html_to_figma",
+      "send_code_to_figma",
+      "send_prompt",
+      "generate_image",
+      "generate_vector_illustration",
+      "generate_diagram",
+      "create_branch",
+      "save_file_version",
+      "set_comment_resolved_state",
+      "add_code_connect_map",
+      "send_code_connect_mappings",
+      "create_generative_plugin",
+      "update_generative_plugin",
+      "create_shader",
+      "update_shader",
+      "create_custom_skill",
+      "edit_custom_skill",
+      "update_library_guidelines",
+      "weave_build_workflow",
+      "weave_run_tool",
+      "weave_run_model",
+      "weave_upload_asset",
+      "weave_cancel_tool_run",
+      "weave_request_report",
+      "send_feedback"
+    ],
+    "confirmacao": {
+      "ferramentas": [
+        "use_figma",
+        "create_new_file",
+        "upload_assets",
+        "generate_figma_design",
+        "html_to_figma",
+        "send_code_to_figma",
+        "send_prompt",
+        "generate_image",
+        "generate_vector_illustration",
+        "generate_diagram",
+        "create_branch",
+        "save_file_version",
+        "set_comment_resolved_state",
+        "add_code_connect_map",
+        "send_code_connect_mappings",
+        "create_generative_plugin",
+        "update_generative_plugin",
+        "create_shader",
+        "update_shader",
+        "create_custom_skill",
+        "edit_custom_skill",
+        "update_library_guidelines",
+        "weave_build_workflow",
+        "weave_run_tool",
+        "weave_run_model"
+      ],
+      "aviso": "Isto grava no seu Figma ou gasta crédito. Gerar imagem ou vetor e pedir algo ao Figma Make usam os créditos de IA do plano; rodar ferramenta ou modelo do Weave usa os créditos do Weave. Gravar no canvas é grátis só enquanto durar o beta."
+    },
+    "conectorClaude": "claude.ai Figma",
+    "riscos": [
+      "No Starter e nos assentos View e Collab o limite mensal de leituras acaba rápido, e o app não conta quantas você já usou.",
+      "Gerar imagem gasta créditos de IA do plano; o Weave gasta créditos próprios. O app não mostra o saldo: confira no Figma.",
+      "Gravar no canvas é grátis só no beta: o Figma avisa que vai passar a cobrar por uso.",
+      "O agente pode criar e mudar arquivos da sua conta.",
+      "Se o seu Claude já usa o conector Figma do claude.ai, o app não entrega outra cópia a ele."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": [
+        "Revogar o acesso nas configurações da sua conta Figma.",
+        "Se você instalou o plugin ou a extensão do Figma, remova na tela de Plugins."
+      ]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/",
+      "https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/",
+      "https://developers.figma.com/docs/figma-mcp-server/tools-and-prompts/",
+      "https://github.com/figma/mcp-server-guide",
+      "https://mcp.figma.com/.well-known/oauth-protected-resource"
+    ]
+  }
+}

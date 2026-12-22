@@ -388,6 +388,26 @@ test('Descript: endereço genérico, sem chave, e a confirmação não se perde 
   assert.deepEqual([editado.confirmacao, editado.conectorClaude, editado.gravarNasClis], [confirmacao, conectorClaude, false])
 })
 
+test('Figma: login no navegador, sem chave; gravar no arquivo ou gastar crédito pede o sim, ler não', async () => {
+  const { catalog, registry, pastas } = montar()
+  assert.deepEqual(await catalog.preparar('figma'), { ok: true })
+  const salvo = await catalog.concluir('figma')
+  assert.equal(salvo.url, 'https://mcp.figma.com/mcp')
+  assert.deepEqual([salvo.segredos, pastas(), salvo.gravarNasClis], [[], [], false])
+  // O teste usa o whoami, que não conta no limite mensal de leituras do Figma.
+  assert.deepEqual(salvo.saude, { tipo: 'ferramenta', ferramenta: 'whoami' })
+  const pedemSim = salvo.confirmacao.ferramentas
+  for (const tool of ['use_figma', 'create_new_file', 'upload_assets', 'send_code_to_figma', 'add_code_connect_map', 'update_shader', 'generate_image', 'generate_vector_illustration', 'weave_run_tool', 'weave_run_model']) {
+    assert.ok(pedemSim.includes(tool), tool)
+  }
+  for (const tool of ['whoami', 'get_metadata', 'get_design_context', 'get_screenshot', 'get_variable_defs', 'search_design_system']) {
+    assert.equal(pedemSim.includes(tool), false, tool)
+  }
+  assert.match(salvo.confirmacao.aviso, /créditos de IA/)
+  assert.match(salvo.confirmacao.aviso, /créditos do Weave/)
+  assert.equal(salvo.conectorClaude, 'claude.ai Figma')
+})
+
 test('Canva: login no navegador, sem chave, com prazo de ferramenta maior e o sim para o que os outros veem ou o que muda um design', async () => {
   const { catalog, registry, pastas } = montar()
   assert.deepEqual(await catalog.preparar('canva'), { ok: true })

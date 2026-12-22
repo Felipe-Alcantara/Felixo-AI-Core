@@ -24,6 +24,7 @@ const PLAYWRIGHT = require('../../../../../resources/mcp-catalogo/playwright.jso
 const DESCRIPT = require('../../../../../resources/mcp-catalogo/descript.json') as McpCatalogEntry
 const PORKBUN = require('../../../../../resources/mcp-catalogo/porkbun.json') as McpCatalogEntry
 const CANVA = require('../../../../../resources/mcp-catalogo/canva.json') as McpCatalogEntry
+const FIGMA = require('../../../../../resources/mcp-catalogo/figma.json') as McpCatalogEntry
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
 
@@ -371,6 +372,22 @@ describe('catálogo de MCPs (tela)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
     await clicar('Instalar')
     expect(screen.getByText(/acesso negado.*administrador/)).toBeTruthy()
+    expect(document.querySelector('input[type="password"]')).toBeNull()
+  })
+
+  it('Figma: antes de conectar avisa o limite de leituras e o crédito, sem despejar a lista do que pede o sim', async () => {
+    montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: FIGMA, instalado: false, compativel: true }] })) })
+    await act(async () => {})
+    await clicar('Ver e instalar Figma')
+    const tela = screen.getByRole('group', { name: 'Instalação de Figma' }).textContent ?? ''
+    for (const trecho of ['View ou Collab', 'a página de limites do Figma diz 20', 'ainda diz 6', 'o app não conta', 'créditos de IA', 'vai passar a cobrar', '25 das ferramentas que agem fora sempre pedem a sua confirmação no Claude']) {
+      expect(tela).toContain(trecho)
+    }
+    // Tudo o que pede o sim tem o nome na lista recolhida das que agem fora.
+    expect(FIGMA.felixo.ferramentasQueAgemFora).toEqual(expect.arrayContaining(FIGMA.felixo.confirmacao!.ferramentas))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    expect(screen.getByText(/mcp auth figma/)).toBeTruthy()
     expect(document.querySelector('input[type="password"]')).toBeNull()
   })
 

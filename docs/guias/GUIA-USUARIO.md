@@ -1352,6 +1352,37 @@ anunciando a live de sexta e me mande os links".
 - Só os agentes abertos pelo app recebem este MCP: ele não é gravado na
   configuração das CLIs do sistema.
 
+#### Figma (design para código e peças)
+
+A entrada **Figma** liga o agente ao servidor oficial da empresa. Não há chave
+para copiar: depois de concluir, entre pelo navegador (no **Claude**, `/mcp` e
+**Authenticate**; no **Codex**, **Entrar pelo Codex** em **Meus MCPs**; no
+**Gemini**, `/mcp auth figma`). Para começar, abra o preset **Do Figma para o
+código** e cole o link de um frame, ou o **Peças do design system**.
+
+- **Poucas leituras no plano grátis e nos assentos View e Collab.** A [página de
+  limites do Figma](https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/)
+  diz até 20 por mês; o guia deles no GitHub ainda diz 6 (conferido em
+  22/12/2026). Com assento Dev ou Full em plano pago o limite é diário e muito
+  maior. O app não conta as chamadas: quem recusa o excesso é o Figma. Os presets
+  pedem ao agente que veja o assento com `whoami` (que não conta) antes de ler.
+- **Gerar imagem ou vetor gasta os créditos de IA do plano**, e o Weave gasta os
+  créditos dele. O app não mostra o saldo.
+- **Gravar no canvas do Figma é grátis só no beta:** o Figma avisa que vai cobrar
+  por uso.
+- **Gravar no arquivo e gastar crédito sempre pedem o seu sim no Claude**, até no
+  modo yolo, no agente que recebeu este MCP do app; vale também para o plugin
+  oficial e para o conector do claude.ai. No Codex e no Gemini a cópia do app só
+  lê.
+- **O plugin oficial é opcional** (`figma@claude-plugins-official`, instalável por
+  conta em **Plugins**). Ele traz as instruções de uso; sem ele o agente as busca
+  no próprio servidor.
+- **Servidor do app de computador do Figma** (`http://127.0.0.1:3845/mcp`, só com
+  o app aberto em Dev Mode): o Figma recomenda o remoto. Quem precisar pode
+  cadastrar esse endereço à mão em **Meus MCPs**, sem as confirmações acima.
+- Só os agentes abertos pelo app recebem este MCP: ele não é gravado na
+  configuração das CLIs do sistema.
+
 #### Filesystem: função do app
 
 O catálogo mostra o **Filesystem** para levar quem procura por ele às
