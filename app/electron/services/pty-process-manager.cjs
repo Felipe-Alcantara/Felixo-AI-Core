@@ -309,6 +309,8 @@ class PtyProcessManager {
     ) {
       return withoutCapture(failed)
     }
+    // Sem `node` no PATH do terminal (ou só o `.cmd`, que o Git Bash não acha) o app empresta o dele.
+    const node = resolveCommandPath('node', env)
     let launch = null
     try {
       launch = this.claudeSessionLaunch({
@@ -320,12 +322,17 @@ class PtyProcessManager {
         ...(perguntar.length > 0 ? { perguntar, terminalId: statuslineFileId(sessionId) } : {}),
         ...(askRules.length > 0 ? { askRules } : {}),
         ...(denyRules.length > 0 ? { denyRules } : {}),
+        ...(!node || /\.cmd$/i.test(node) ? { semNode: true } : {}),
       })
     } catch {
       launch = null
     }
     if (!launch?.settingsPath) return withoutCapture(failed)
     env.FELIXO_PTY_SESSION_ID = statuslineFileId(sessionId)
+    if (launch.pathDir) {
+      const pathKey = platform.getPathEnvKey(env)
+      env[pathKey] = [env[pathKey], launch.pathDir].filter(Boolean).join(path.delimiter)
+    }
     // Padrão da aba Config que só tem flag ou variável da CLI (o `.claude.json` não passa pelo
     // `--settings`). O que a pessoa já pediu no próprio comando vale mais que o padrão do app.
     for (const [name, value] of Object.entries(launch.env ?? {})) env[name] ??= value

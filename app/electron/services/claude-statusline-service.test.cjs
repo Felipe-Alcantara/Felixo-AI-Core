@@ -462,6 +462,25 @@ test('Zapier: as regras ask valem sem confirmRisky e o gancho conta só ação q
   }
 })
 
+test('sem Node no computador, o comando da status line roda no Node do app e grava a captura', () => {
+  const env = createEnvironment()
+  try {
+    assert.equal(env.service.sessionLaunch().pathDir, undefined)
+    const launch = env.service.sessionLaunch({ semNode: true })
+    const { statusLine } = JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8'))
+    // PATH sem nenhum Node: só a pasta do app (e o System32, de onde o node.cmd chama o chcp).
+    const PATH = [launch.pathDir, ...(process.platform === 'win32' ? [path.join(process.env.SystemRoot, 'System32')] : [])].join(path.delimiter)
+    const semPath = Object.fromEntries(Object.entries(process.env).filter(([nome]) => nome.toUpperCase() !== 'PATH'))
+    const rodou = spawnSync(statusLine.command, { shell: true, encoding: 'utf8', input: '{"session_id":"abc"}', env: { ...semPath, PATH, FELIXO_PTY_SESSION_ID: 'canvas_1' } })
+
+    assert.equal(rodou.status, 0, rodou.stderr)
+    assert.equal(JSON.parse(fs.readFileSync(path.join(launch.sessionsDir, 'canvas_1.json'), 'utf8')).agentSessionId, 'abc')
+    if (process.platform === 'win32') assert.match(fs.readFileSync(path.join(launch.pathDir, 'node'), 'utf8'), /^#!\/bin\/sh\nELECTRON_RUN_AS_NODE=1 exec '[^']+' "\$@"\n$/)
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})
+
 test('sessionLaunch com confirmar: regra ask e hook que avisa e preenche o padrão sem trocar o que o agente disse', () => {
   const env = createEnvironment()
   const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir })
