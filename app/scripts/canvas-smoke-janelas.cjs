@@ -13,7 +13,9 @@
  *
  * O terminal sai para uma janela, recebe digitação lá e volta pelo X, pelo
  * botão da gaveta, pelo botão da janela e com a gaveta fechada; depois a
- * interface recarrega com o terminal e uma Página Web destacados.
+ * interface recarrega com o terminal e uma Página Web destacados. Por fim a
+ * Página Web vai para uma janela e volta levando o histórico, a rolagem e o
+ * que foi preenchido.
  *
  * Que o `pty:kill` não é chamado sai de cada digitação: o eco tem de chegar com
  * todas as marcas anteriores na tela. Um PTY encerrado não responde, e um novo
@@ -53,8 +55,6 @@ function criarSessaoDeJanelas(deps) {
   const contexto = page.context()
   /** Tudo o que foi digitado: tem de continuar na tela até o fim. */
   const marcas = []
-  /** Pedidos da Página Web ao servidor local: prova de que o guest novo carregou. */
-  let pedidos = 0
 
   const auxiliares = () => contexto.pages().filter((item) => item !== page && !item.isClosed() && item.url() === 'about:blank')
   const telaDe = (alvo) => alvo.evaluate(() =>
@@ -277,14 +277,14 @@ function criarSessaoDeJanelas(deps) {
     let terminal = await destacar(passo)
     // Mudar a Página Web de janela pergunta antes; o "tem certeza?" pode sair em qualquer janela.
     contexto.once('dialog', (dialog) => void dialog.accept())
-    let antes = pedidos
-    const paginaCarregada = async (janela) => pedidos > antes && (await quantos(janela, `webview[src="${url}"]`)) === 1
+    // Pelo conteúdo, e não por um pedido ao servidor: a página que volta com o histórico pode vir do cache.
+    const paginaCarregada = async (janela) =>
+      (await naPagina(janela, 'location.href + document.body.innerText'))?.startsWith(`${url}local`) === true
     await page.locator(`.react-flow__node[data-id="${WEBPAGE_ID}"] [data-felixo-abrir-em-janela]`).dispatchEvent('click')
     let pagina = await janelaCom(passo, 'webview')
     await esperar(passo, 'a Página Web carregar na janela', () => paginaCarregada(pagina))
 
     const antigas = [terminal, pagina]
-    antes = pedidos
     await page.reload()
     await checarMontagem(page)
     await esperar(passo, 'as janelas antigas fecharem', () => antigas.every((janela) => janela.isClosed()))
@@ -305,11 +305,54 @@ function criarSessaoDeJanelas(deps) {
     await digitar(passo, page, 'no-fim')
   }
 
+  /** O que a pessoa vê na Página Web de `alvo`; `null` enquanto o guest não responde. */
+  const naPagina = (alvo, codigo) => alvo.locator('webview').first()
+    .evaluate((guest, script) => guest.executeJavaScript(script), codigo)
+    .catch(() => null)
+
+  async function exigirPagina(passo, alvo, campo) {
+    let visto
+    const mantida = await esperarAte(async () => {
+      visto = await naPagina(alvo, '({ caminho: location.pathname, rolagem: Math.round(scrollY), campo: document.getElementById("campo")?.value })')
+      const voltar = await alvo.locator('webview').first().evaluate((guest) => guest.canGoBack()).catch(() => false)
+      return visto?.caminho === '/segunda' && visto.rolagem === 800 && visto.campo === campo && voltar
+    }, { timeoutMs: timeout })
+    if (!mantida) falhar(passo, 'a página não veio como estava (histórico, rolagem e campo)', visto)
+  }
+
+  async function preencher(alvo, texto) {
+    await naPagina(alvo, 'document.getElementById("campo").focus({ preventScroll: true }); document.getElementById("campo").select()')
+    await alvo.locator('webview').first().evaluate((guest, valor) => guest.insertText(valor), texto)
+    // Depois de digitar, porque digitar rola até o campo.
+    await naPagina(alvo, 'scrollTo(0, 800)')
+    // O Chromium grava o estado no histórico com até 1 s de atraso na página visível e 5 s na escondida,
+    // que é como as janelas do smoke estão.
+    await page.waitForTimeout(6_000)
+  }
+
+  async function moverComAPagina(url) {
+    const passo = 'L9 mover a Página Web como estava'
+    const bloco = page.locator(`.react-flow__node[data-id="${WEBPAGE_ID}"]`)
+    await esperar(passo, 'a Página Web carregar no bloco', async () => (await naPagina(bloco, 'document.readyState')) === 'complete')
+    await bloco.locator('webview').evaluate((guest, destino) => guest.loadURL(destino), `${url}segunda`)
+    await preencher(bloco, 'no-bloco')
+    if ((await naPagina(bloco, 'document.getElementById("campo").value')) !== 'no-bloco') falhar(passo, 'o campo não recebeu o texto antes de mover')
+
+    contexto.once('dialog', (dialog) => void dialog.accept())
+    await bloco.locator('[data-felixo-abrir-em-janela]').dispatchEvent('click')
+    const janela = await janelaCom(passo, 'webview')
+    await exigirPagina(passo, janela, 'no-bloco')
+
+    await preencher(janela, 'na-janela')
+    await fecharPeloX(janela)
+    await esperarFechar(passo, janela)
+    await exigirPagina(passo, bloco, 'na-janela')
+  }
+
   async function executar() {
     const servidor = http.createServer((request, response) => {
-      if (request.url === '/') pedidos += 1
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-      response.end('<!doctype html><meta charset="utf-8"><title>Página das janelas</title><p>local</p>')
+      response.end('<!doctype html><meta charset="utf-8"><title>Página das janelas</title><p>local</p><input id="campo"><div style="height:3000px"></div>')
     })
     await new Promise((resolve) => servidor.listen(0, '127.0.0.1', resolve))
     const url = `http://127.0.0.1:${servidor.address().port}/`
@@ -317,7 +360,8 @@ function criarSessaoDeJanelas(deps) {
       await prepararCanvas('L0 preparar', url)
       await destacarEVoltar()
       await recarregarComJanelas(url)
-      log(`terminal destacado, devolvido por quatro caminhos e recarregado (${marcas.length} ecos no mesmo PTY)`)
+      await moverComAPagina(url)
+      log(`terminal destacado, devolvido por quatro caminhos e recarregado (${marcas.length} ecos no mesmo PTY); Página Web movida como estava`)
     } finally {
       servidor.close()
       servidor.closeAllConnections()

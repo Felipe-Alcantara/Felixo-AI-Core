@@ -14,9 +14,7 @@
  * estabilidade do Playwright expirar. O que se mede é a superfície aberta, não o clique.
  *
  * Os avisos de hardware, de instalação das CLIs e de link usam estado forjado pelo processo principal
- * (`devtools:main-eval`: perfil de hardware, `clis:setup-status`, `external-links:open-failed`). Fora daqui,
- * como lacuna no inventário: a volta automática da placa de vídeo (estado de máquina), o card do tutorial
- * junto do aviso de link, e a barra de status e a dock sob a sugestão do Modo Performance.
+ * (`devtools:main-eval`: perfil de hardware, `graphics:get-config`, `clis:setup-status`, `external-links:open-failed`).
  *
  * Três cenários são de comportamento, o que só um app rodando mostra (task 42291f95-497e-8199-99e2-e7703485d803): a
  * sugestão do Modo Performance respondida, a tela de recuperação num erro de render real e as alças com mouse e setas.
@@ -24,7 +22,7 @@
  */
 
 const { SUBPIXEL, intersects } = require('./canvas-smoke-onboarding-geometry.cjs')
-const { registrarPerguntaNoPerfil } = require('./canvas-smoke-onboarding.cjs')
+const { criarCenariosDoTutorial, registrarPerguntaNoPerfil } = require('./canvas-smoke-onboarding.cjs')
 const { readState } = require('../electron/cli/felixo-devtools.cjs')
 
 const TASK_SOBREPOSICOES = '3ec91f95-497e-8112-82f9-fd1b86e3ec7d'
@@ -158,6 +156,16 @@ function resultado(risco, caso, medidas, problemas) {
 // ---------------------------------------------------------------------------
 // Renderer: leitura, preparo e navegação (Playwright; `page.evaluate` onde lê o DOM)
 // ---------------------------------------------------------------------------
+
+/** Relê até `bom` ou por uns 5 s: transição em andamento passa, cobertura de verdade continua lá. */
+async function lerAteAssentar(page, ler, bom) {
+  let medidas = await ler()
+  for (let tentativa = 0; tentativa < 10 && !bom(medidas); tentativa += 1) {
+    await page.waitForTimeout(500)
+    medidas = await ler()
+  }
+  return medidas
+}
 
 /** Retângulos visíveis dos seletores nomeados; `null` quando o elemento não existe ou está oculto. */
 async function lerCaixas(page, seletores) {
@@ -741,7 +749,8 @@ async function checarPerguntaDoAgenteSobDialogos(page) {
  * processo principal), o aviso da instalação das CLIs (o estado é enviado pelo canal que o app usa) e o aviso
  * "o link não abriu". Os três entram na pilha única de avisos (`.felixo-notice-stack`). Mede cada um
  * contra a janela, os pares entre si, o botão de cada um (quem o clique alcança) e o minimapa.
- * Não cobre a gaveta do terminal nem o card do tutorial junto do aviso de link: ficam como lacuna.
+ * Roda de novo com o aviso da volta da placa de vídeo no lugar da sugestão (o mesmo lugar na tela), e o
+ * "Entendi" dele tem de tirá-lo. A gaveta do terminal fica em `checarGitEAvisoDeClisComGavetaAberta`.
  */
 const SELETOR_AVISO_FIXO = '[data-felixo-tour-avoid][role="status"]'
 const SELETOR_AVISO_DE_LINK = '[data-felixo-link-open-failure]'
@@ -771,9 +780,34 @@ async function limparRespostaDaSugestao(page) {
   })
 }
 
+/** O que o processo principal responde depois de voltar a GPU para Automático: o renderer lê em `graphics:get-config`. */
+const PLACA_QUE_VOLTOU = "{ ok: true, config: { gpu: { preference: 'auto', applied: 'auto', notApplied: null, sessionOutcome: 'reverted', supported: true, fallback: { from: 'dedicada', reason: 'gpu-disabled', at: null, detail: null } } } }"
+
+const AVISOS_DE_HARDWARE = [
+  {
+    risco: 'avisos-flutuantes-juntos',
+    marca: 'Modo Performance',
+    forjar: (page) => forjarPerfilDeHardware(page, PERFIL_DE_POUCAS_CPUS),
+    devolver: devolverPerfilDeHardware,
+  },
+  {
+    risco: 'aviso-da-placa-de-video',
+    marca: 'Placa de vídeo',
+    botaoQueDispensa: 'Entendi',
+    forjar: (page) => mainEval(page, `(() => { const ipc = mainWindow.webContents.ipc; ipc.removeHandler('graphics:get-config'); ipc.handle('graphics:get-config', () => (${PLACA_QUE_VOLTOU})); return true })()`),
+    devolver: (page) => mainEval(page, `mainWindow.webContents.ipc.removeHandler('graphics:get-config')`),
+  },
+]
+
 async function checarAvisosFlutuantesJuntos(page) {
   const resultados = []
-  await forjarPerfilDeHardware(page, PERFIL_DE_POUCAS_CPUS)
+  for (const hardware of AVISOS_DE_HARDWARE) resultados.push(...(await medirAvisosJuntos(page, hardware)))
+  return resultados
+}
+
+async function medirAvisosJuntos(page, { risco, marca, botaoQueDispensa, forjar, devolver }) {
+  const resultados = []
+  await forjar(page)
   try {
     for (const caso of VIEWPORTS_DOS_RISCOS) {
       await page.evaluate(() => {
@@ -790,27 +824,27 @@ async function checarAvisosFlutuantesJuntos(page) {
       await mainEval(page, `mainWindow.webContents.send('external-links:open-failed', { url: 'https://exemplo.com/', kind: 'falhou' })`)
       const apareceram = await page
         .waitForFunction(
-          ([aviso, link]) => {
+          ([aviso, link, marca]) => {
             const textos = [...document.querySelectorAll(aviso)].map((el) => el.textContent ?? '')
-            return textos.some((t) => t.includes('Modo Performance')) && textos.some((t) => !t.includes('Modo Performance')) && Boolean(document.querySelector(link))
+            return textos.some((t) => t.includes(marca)) && textos.some((t) => !t.includes(marca)) && Boolean(document.querySelector(link))
           },
-          [SELETOR_AVISO_FIXO, SELETOR_AVISO_DE_LINK],
+          [SELETOR_AVISO_FIXO, SELETOR_AVISO_DE_LINK, marca],
           { timeout: INTERACTION_TIMEOUT_MS * 2, polling: POLLING_MS },
         )
         .then(() => true, () => false)
       if (!apareceram) {
-        resultados.push({ risco: 'avisos-flutuantes-juntos', caso, rotulo: `${caso.width}x${caso.height}`, medido: false, medidas: {}, problemas: [], motivo: 'os três avisos não apareceram juntos (Modo Performance, instalação das CLIs e link)' })
+        resultados.push(naoMedido(risco, caso, `os três avisos não apareceram juntos (${marca}, instalação das CLIs e link)`))
         continue
       }
       const medidas = await page.evaluate(
-        ([aviso, link]) => {
+        ([aviso, link, marca]) => {
           const caixa = (el) => {
             const r = el.getBoundingClientRect()
             return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }
           }
           const avisos = [...document.querySelectorAll(aviso)]
           const linkEl = document.querySelector(link)
-          const todos = { performance: avisos.find((el) => (el.textContent ?? '').includes('Modo Performance')) ?? null, clis: avisos.find((el) => !(el.textContent ?? '').includes('Modo Performance')) ?? null, link: linkEl }
+          const todos = { hardware: avisos.find((el) => (el.textContent ?? '').includes(marca)) ?? null, clis: avisos.find((el) => el !== linkEl && !(el.textContent ?? '').includes(marca)) ?? null, link: linkEl }
           const botoes = []
           for (const [nome, el] of Object.entries(todos)) {
             if (!el) continue
@@ -824,23 +858,23 @@ async function checarAvisosFlutuantesJuntos(page) {
           }
           const minimapa = document.querySelector('.react-flow__minimap')
           return {
-            performance: todos.performance ? caixa(todos.performance) : null,
+            hardware: todos.hardware ? caixa(todos.hardware) : null,
             clis: todos.clis ? caixa(todos.clis) : null,
             link: todos.link ? caixa(todos.link) : null,
             minimapa: minimapa ? caixa(minimapa) : null,
             botoes,
           }
         },
-        [SELETOR_AVISO_FIXO, SELETOR_AVISO_DE_LINK],
+        [SELETOR_AVISO_FIXO, SELETOR_AVISO_DE_LINK, marca],
       )
       medidas.barraDeStatus = (await lerCaixas(page, { barra: '.felixo-canvas-statusbar' })).barra
       const problemas = []
-      const sobBarra = sobreposicao(medidas.performance, medidas.barraDeStatus)
+      const sobBarra = sobreposicao(medidas.hardware, medidas.barraDeStatus)
       if (sobBarra) problemas.push({ tipo: 'aviso-cobre-a-barra-de-status', area: sobBarra })
-      for (const nome of ['performance', 'clis', 'link']) {
+      for (const nome of ['hardware', 'clis', 'link']) {
         for (const corte of cortesDaJanela(medidas[nome], caso)) problemas.push({ ...corte, aviso: nome })
       }
-      for (const [a, b] of [['clis', 'performance'], ['link', 'performance'], ['link', 'clis']]) {
+      for (const [a, b] of [['clis', 'hardware'], ['link', 'hardware'], ['link', 'clis']]) {
         const area = sobreposicao(medidas[a], medidas[b])
         if (area) problemas.push({ tipo: 'avisos-se-cobrem', avisos: [a, b], area })
       }
@@ -849,10 +883,136 @@ async function checarAvisosFlutuantesJuntos(page) {
       for (const botao of medidas.botoes) {
         if (botao.alcancadoPor !== botao.aviso) problemas.push({ tipo: 'botao-de-aviso-coberto', ...botao })
       }
-      resultados.push(resultado('avisos-flutuantes-juntos', caso, medidas, problemas))
+      if (botaoQueDispensa) {
+        const aviso = page.locator(SELETOR_AVISO_FIXO).filter({ hasText: marca })
+        await aviso.getByRole('button', { name: botaoQueDispensa }).dispatchEvent('click')
+        await aviso.waitFor({ state: 'detached', timeout: INTERACTION_TIMEOUT_MS })
+      }
+      resultados.push(resultado(risco, caso, medidas, problemas))
     }
   } finally {
+    await devolver(page).catch(() => {})
+  }
+  return resultados
+}
+
+/**
+ * Risco: `overlays.ts` (avisos de hardware) → a caixa (z 50) cobrir o Elementos (z 20). No puck, ele tem de seguir
+ * clicável com Mini Map e sem (com movimento reduzido o mapa não existe); aberto, os botões do cabeçalho.
+ */
+async function checarElementosSobOAvisoDeHardware(page) {
+  const risco = 'elementos-sob-o-aviso-de-hardware'
+  const chaveDoPuck = 'felixo:elements-dock-collapsed'
+  const estados = [
+    { nome: 'puck-sem-mapa', recolhido: '1', movimento: 'reduce' },
+    { nome: 'puck', recolhido: '1', movimento: 'no-preference' },
+    { nome: 'aberto', recolhido: '0', movimento: 'no-preference' },
+  ]
+  const resultados = []
+  await forjarPerfilDeHardware(page, PERFIL_DE_POUCAS_CPUS)
+  try {
+    for (const caso of VIEWPORTS_DOS_RISCOS) {
+      for (const { nome, recolhido, movimento } of estados) {
+        await page.emulateMedia({ reducedMotion: movimento })
+        await limparRespostaDaSugestao(page)
+        await page.evaluate(([chave, valor]) => localStorage.setItem(chave, valor), [chaveDoPuck, recolhido])
+        await page.reload()
+        // `attached`: em janela estreita o Elementos aberto esconde a pílula de zoom.
+        await page.waitForSelector('.felixo-zoom-pill', { state: 'attached', timeout: HYDRATION_TIMEOUT_MS })
+        await definirJanela(page, caso)
+        await page.locator(SELETOR_AVISO_FIXO).filter({ hasText: 'Este computador tem' }).waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
+        await terminarAnimacoes(page, ['.felixo-elements-inspector', '[data-felixo-tour-anchor="inspector-puck"]'])
+        // Na janela que acabou de estreitar a barra lateral ainda recolhe por cima do puck.
+        const medidas = await lerAteAssentar(page, () => page.evaluate((marca) => {
+          const caixa = (el) => {
+            const r = el.getBoundingClientRect()
+            return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }
+          }
+          const aberto = Boolean(document.querySelector('.felixo-elements-inspector.felixo-anim-corner-dock-expanded'))
+          const controles = document.querySelectorAll(aberto ? '[data-felixo-tour-anchor="inspector-elementos"] button' : '[data-felixo-tour-anchor="inspector-puck"]')
+          const aviso = [...document.querySelectorAll(marca)].find((el) => (el.textContent ?? '').includes('Modo Performance'))
+          return {
+            aberto,
+            mapa: Boolean(document.querySelector('.felixo-canvas-minimap')),
+            aviso: aviso ? caixa(aviso) : null,
+            controles: [...controles].map((controle) => {
+              const r = caixa(controle)
+              const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)
+              const alcancavel = Boolean(hit) && controle.contains(hit)
+              return { rotulo: controle.getAttribute('aria-label'), caixa: r, alcancavel, atingido: alcancavel ? null : `${hit?.tagName} ${hit?.getAttribute('class')}`.slice(0, 120) }
+            }),
+          }
+        }, SELETOR_AVISO_FIXO), (lido) => lido.controles.every((controle) => controle.alcancavel))
+        const problemas = medidas.controles
+          .filter((controle) => !controle.alcancavel)
+          .map((controle) => ({ tipo: 'controle-do-elementos-coberto', estado: nome, rotulo: controle.rotulo }))
+        if (!medidas.controles.length) problemas.push({ tipo: 'sem-medida', estado: nome })
+        resultados.push(resultado(risco, caso, { estado: nome, ...medidas }, problemas))
+      }
+    }
+  } finally {
+    await page.emulateMedia({ reducedMotion: null }).catch(() => {})
+    await page.evaluate((chave) => localStorage.removeItem(chave), chaveDoPuck).catch(() => {})
+    await limparRespostaDaSugestao(page).catch(() => {})
     await devolverPerfilDeHardware(page).catch(() => {})
+  }
+  return resultados
+}
+
+/**
+ * Risco: `overlays.ts` (card do tutorial) → o aviso "o link não abriu" (z 70) ficar por cima do card (z 55) e engolir
+ * Pular e Próximo. Nas duas ordens: o aviso já na tela quando o tour abre, e o aviso nascendo com o card já posto.
+ */
+async function checarCardDoTutorialComAvisoDeLink(page) {
+  const risco = 'tutorial-com-aviso-de-link'
+  const cartao = '[data-felixo-onboarding="card"]'
+  // O mesmo "abrir pela Ajuda" do smoke do tutorial.
+  const { abrirTourPelaAjuda } = criarCenariosDoTutorial({ page, timeoutMs: HYDRATION_TIMEOUT_MS })
+  const avisarFalha = async () => {
+    await mainEval(page, `mainWindow.webContents.send('external-links:open-failed', { url: 'https://exemplo.com/', kind: 'falhou' })`)
+    await page.waitForSelector(SELETOR_AVISO_DE_LINK, { timeout: INTERACTION_TIMEOUT_MS })
+  }
+  const resultados = []
+  for (const caso of VIEWPORTS_DOS_RISCOS) {
+    for (const ordem of ['aviso-antes', 'aviso-depois']) {
+      await page.reload()
+      await page.waitForSelector('.felixo-zoom-pill', { state: 'attached', timeout: HYDRATION_TIMEOUT_MS })
+      await definirJanela(page, caso)
+      if (ordem === 'aviso-antes') await avisarFalha()
+      await abrirTourPelaAjuda(risco)
+      if (ordem === 'aviso-depois') {
+        // Só na janela estreita o aviso cai sobre o card, e só com o canvas parado: enquanto os blocos da fixture
+        // assentam, outro evento reposiciona o card e o cenário passaria sem provar nada.
+        if (caso.width === VIEWPORTS_DOS_RISCOS[0].width) await page.waitForTimeout(15_000)
+        await avisarFalha()
+      }
+      const ler = () => page.evaluate(
+        ([seletorDoCartao, seletorDoAviso]) => {
+          const caixa = (el) => {
+            const r = el.getBoundingClientRect()
+            return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }
+          }
+          const card = document.querySelector(seletorDoCartao)
+          const aviso = document.querySelector(seletorDoAviso)
+          const botoes = [...card.querySelectorAll('button[data-felixo-onboarding-action]'), ...aviso.querySelectorAll('button')].map((botao) => {
+            const r = botao.getBoundingClientRect()
+            const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)
+            return { rotulo: (botao.getAttribute('aria-label') || botao.textContent || '').trim().slice(0, 30), alcancavel: Boolean(hit) && botao.contains(hit) }
+          })
+          return { cartao: caixa(card), aviso: caixa(aviso), botoes }
+        },
+        [cartao, SELETOR_AVISO_DE_LINK],
+      )
+      const medidas = await lerAteAssentar(page, ler, (lido) => !sobreposicao(lido.cartao, lido.aviso) && lido.botoes.every((botao) => botao.alcancavel))
+      const problemas = [...cortesDaJanela(medidas.cartao, caso)]
+      const area = sobreposicao(medidas.cartao, medidas.aviso)
+      if (area) problemas.push({ tipo: 'card-e-aviso-de-link-se-cobrem', ordem, area })
+      for (const botao of medidas.botoes.filter((item) => !item.alcancavel)) problemas.push({ tipo: 'botao-coberto', ordem, rotulo: botao.rotulo })
+      resultados.push(resultado(risco, caso, { ordem, ...medidas }, problemas))
+      // Fecha antes do próximo reload: a sessão do tour em sessionStorage o reabriria.
+      await page.locator(`${cartao} [data-felixo-onboarding-action="pular"]`).dispatchEvent('click')
+      await page.waitForSelector(cartao, { state: 'detached', timeout: INTERACTION_TIMEOUT_MS })
+    }
   }
   return resultados
 }
@@ -1346,12 +1506,17 @@ async function checarQaLoggerEmJanelaPequena(page) {
 /**
  * Risco: `chrome.ts` → o overlay de operação (limpar, importar) só bloqueia o ponteiro: o teclado continua chegando ao
  * canvas. Troca o `canvas:clear` por um que só responde quando o smoke manda (o contexto do main-eval não tem timers), aciona "Limpar" (e confirma no diálogo) e, com o overlay de
- * pé, dispara Ctrl+K: se a Busca abre, o atalho vale durante a operação.
+ * pé, dispara Delete (com um bloco selecionado antes), Q e Ctrl+K: se o bloco sai, o modo do canvas troca ou a
+ * Busca abre, o atalho vale durante a operação.
  */
 async function checarTecladoDuranteOperacaoEmAndamento(page) {
   const caso = { width: 1280, height: 800 }
   await definirJanela(page, caso)
   await enquadrarTodos(page)
+  // Grupo vazio: sai sem pergunta, então o Delete não para num `confirm`.
+  const bloco = `.react-flow__node[data-id="${NO_GRUPO.id}"]`
+  await page.locator(bloco).click({ force: true, position: { x: 12, y: 12 } })
+  await page.waitForSelector(`${bloco}.selected`, { timeout: INTERACTION_TIMEOUT_MS })
   await mainEval(
     page,
     `(() => { const ipc = mainWindow.webContents.ipc; ipc.removeHandler('canvas:clear'); ipc.handle('canvas:clear', () => new Promise((resolve) => { globalThis.__liberarClear = resolve })); return true })()`,
@@ -1363,16 +1528,29 @@ async function checarTecladoDuranteOperacaoEmAndamento(page) {
     const overlay = '[data-felixo-region="canvas"] div.cursor-wait[aria-hidden="true"]'
     const ocupado = await page.locator(overlay).first().waitFor({ state: 'attached', timeout: INTERACTION_TIMEOUT_MS }).then(() => true, () => false)
     if (!ocupado) return [naoMedido('teclado-durante-operacao', caso, 'o overlay de operação não apareceu')]
-    const medidas = await page.evaluate(async (sobre) => {
-      const tecla = (key, extras = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extras }))
-      tecla('k', { ctrlKey: true })
-      await new Promise((resolve) => setTimeout(resolve, 600))
+    const medidas = await page.evaluate(async ([sobre, seletorDoBloco]) => {
+      const pausa = () => new Promise((resolve) => setTimeout(resolve, 600))
+      // No body: é onde o foco fica depois do diálogo, e onde o Q e o Delete valem. A tecla solta só depois da pausa:
+      // as duas na mesma tarefa o React junta, o React Flow não vê o Delete e o cenário passaria à toa.
+      const tecla = async (key, extras = {}) => {
+        const evento = (tipo) => new KeyboardEvent(tipo, { key, bubbles: true, cancelable: true, ...extras })
+        document.body.dispatchEvent(evento('keydown'))
+        await pausa()
+        document.body.dispatchEvent(evento('keyup'))
+      }
+      await tecla('Delete', { code: 'Delete' })
+      const blocoApagado = !document.querySelector(seletorDoBloco)
+      await tecla('q', { code: 'KeyQ' })
+      const modoTrocou = Boolean(document.querySelector('.react-flow.cursor-grab'))
+      await tecla('k', { ctrlKey: true })
       const buscaAbriu = Boolean(document.querySelector('[data-felixo-canvas-panel="search"]'))
       const ov = document.querySelector(sobre)
       const r = ov?.getBoundingClientRect()
-      return { overlayAtivo: Boolean(ov), overlay: r ? { width: Math.round(r.width), height: Math.round(r.height) } : null, buscaAbriu }
-    }, overlay)
-    const problemas = medidas.buscaAbriu ? [{ tipo: 'atalho-vale-durante-a-operacao', atalho: 'Ctrl+K' }] : []
+      return { overlayAtivo: Boolean(ov), overlay: r ? { width: Math.round(r.width), height: Math.round(r.height) } : null, blocoApagado, modoTrocou, buscaAbriu }
+    }, [overlay, bloco])
+    const problemas = [['Delete', medidas.blocoApagado], ['Q', medidas.modoTrocou], ['Ctrl+K', medidas.buscaAbriu]]
+      .filter(([, valeu]) => valeu)
+      .map(([atalho]) => ({ tipo: 'atalho-vale-durante-a-operacao', atalho }))
     return [resultado('teclado-durante-operacao', caso, medidas, problemas)]
   } finally {
     await mainEval(page, `(() => { if (globalThis.__liberarClear) globalThis.__liberarClear({ ok: true }); mainWindow.webContents.ipc.removeHandler('canvas:clear'); return true })()`).catch(() => {})
@@ -1411,11 +1589,19 @@ async function terminarAnimacoes(page, seletores) {
 
 /**
  * Riscos: `tools-workspace.ts` (Git, variante workspace) e `overlays.ts` (aviso de instalação das CLIs) com a gaveta do
- * terminal aberta. Mede o painel de Git contra a gaveta (largura do piso de 260 px incluída; estreitar para dividir o
- * espaço é o esperado) e o aviso de CLIs contra a gaveta e o alcance dos botões dele.
+ * terminal aberta. Mede o painel de Git, com o repositório de fixture carregado, contra a gaveta (largura do piso de
+ * 260 px incluída; estreitar para dividir o espaço é o esperado), os controles dele que passam dos lados e a rolagem
+ * na horizontal, e o aviso de CLIs contra a gaveta e o alcance dos botões dele. A sessão precisa de
+ * `FELIXO_DEVTOOLS_PROJECT_FOLDER`.
  */
 async function checarGitEAvisoDeClisComGavetaAberta(page) {
   const resultados = []
+  // Aqui dentro, e não no topo: o módulo dos painéis importa este.
+  const { criarRepositorioDeFixture, exigirClique, garantirProjetoDeFixture } = require('./canvas-smoke-paineis.cjs')
+  const repositorio = require('node:path').basename(criarRepositorioDeFixture())
+  await definirJanela(page, { width: 1280, height: 800 })
+  await garantirSidebarAberta(page)
+  await garantirProjetoDeFixture(page)
   for (const caso of [{ width: 768, height: 900 }, { width: 1280, height: 800 }]) {
     await fecharGavetaDoTerminal(page)
     await page.reload()
@@ -1442,13 +1628,34 @@ async function checarGitEAvisoDeClisComGavetaAberta(page) {
     if (!abriu) {
       resultados.push(naoMedido('git-com-gaveta-do-terminal', caso, 'o painel de Git não abriu com a gaveta aberta'))
     } else {
+      // Sem repositório escolhido o painel é quase vazio e mediria pouco: explorador, ações e commit só existem com um.
+      await exigirClique(page, painelGit, /^Repositório$/, 'seletor de repositório')
+      await exigirClique(page, 'body', new RegExp(repositorio), 'opção do repositório')
+      await page.waitForFunction((sel) => /novo\.txt/.test(document.querySelector(sel)?.innerText ?? ''), painelGit, { timeout: INTERACTION_TIMEOUT_MS * 2, polling: POLLING_MS })
       await terminarAnimacoes(page, [painelGit, '[data-canvas-terminal-drawer]'])
       const medidas = await lerCaixas(page, { painel: painelGit, gaveta: '[data-canvas-terminal-drawer]', topbar: '[data-felixo-region="topbar"]' })
+      const controles = await page.locator(painelGit).first().evaluate((painel) => {
+        const borda = painel.getBoundingClientRect()
+        const todos = [...painel.querySelectorAll('button, input, textarea')].filter((el) => el.getBoundingClientRect().width > 0)
+        const cortados = todos
+          .filter((el) => {
+            const r = el.getBoundingClientRect()
+            return r.right > borda.right + 1 || r.left < borda.left - 1
+          })
+          .map((el) => (el.getAttribute('aria-label') || el.textContent || el.title || el.tagName).trim().slice(0, 40))
+        // Rolagem na horizontal é conteúdo que não coube na largura que sobrou ao painel.
+        const rolam = [painel, ...painel.querySelectorAll('*')]
+          .filter((el) => el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX))
+          .map((el) => `${el.getAttribute('class')?.split(' ')[0]} ${el.scrollWidth}/${el.clientWidth}`)
+        return { total: todos.length, cortados, rolam }
+      })
       const problemas = [...cortesDaJanela(medidas.painel, caso)]
+      if (controles.cortados.length) problemas.push({ tipo: 'git-controles-passam-do-painel', rotulos: controles.cortados })
+      if (controles.rolam.length) problemas.push({ tipo: 'git-rola-na-horizontal', elementos: controles.rolam })
       const cobre = sobreposicao(medidas.painel, medidas.gaveta)
       if (cobre) problemas.push({ tipo: 'git-e-gaveta-se-cobrem', area: cobre })
       if (medidas.painel && medidas.painel.width < 260 - SUBPIXEL) problemas.push({ tipo: 'git-abaixo-do-piso-de-largura', largura: Math.round(medidas.painel.width) })
-      resultados.push(resultado('git-com-gaveta-do-terminal', caso, { ...medidas, larguraSemGaveta }, problemas))
+      resultados.push(resultado('git-com-gaveta-do-terminal', caso, { ...medidas, larguraSemGaveta, controles }, problemas))
     }
     await mainEval(
       page,
@@ -1499,7 +1706,9 @@ const CENARIOS = [
   { risco: 'alcas-sobre-botoes', inventario: 'overlays.ts (Alças de redimensionar)', medir: checarAlcasDoDialogoSobBotoes },
   { risco: 'alcas-mouse-e-setas', inventario: 'overlays.ts (Alças de redimensionar)', medir: checarAlcasComMouseESetas },
   { risco: 'menu-perfil-acompanha-zoom', inventario: 'nodes.ts (Menu de perfil da Página Web)', medir: checarMenuDoPerfilAcompanhaOZoom },
-  { risco: 'avisos-flutuantes-juntos', inventario: 'overlays.ts (avisos de baixo)', medir: checarAvisosFlutuantesJuntos },
+  { risco: 'avisos-flutuantes-juntos', riscos: AVISOS_DE_HARDWARE.map((aviso) => aviso.risco), inventario: 'overlays.ts (avisos de baixo)', medir: checarAvisosFlutuantesJuntos },
+  { risco: 'elementos-sob-o-aviso-de-hardware', inventario: 'overlays.ts (Avisos de hardware) e chrome.ts (Elementos)', medir: checarElementosSobOAvisoDeHardware },
+  { risco: 'tutorial-com-aviso-de-link', inventario: 'overlays.ts (Card do tutorial)', medir: checarCardDoTutorialComAvisoDeLink },
   { risco: 'painel-de-aprovacoes', inventario: 'terminal.ts (Painel de aprovações pendentes)', medir: checarPainelDeAprovacoes },
   { risco: 'sugestao-modo-performance', inventario: 'overlays.ts (Avisos de hardware)', medir: checarSugestaoDoModoPerformance },
   { risco: 'sugestao-por-carga', inventario: 'overlays.ts (Sugestão do Modo Performance por carga)', medir: checarSugestaoPorCarga },
@@ -1575,6 +1784,8 @@ module.exports = {
   checarAlcasComMouseESetas,
   checarAlcasDoDialogoSobBotoes,
   checarAvisosFlutuantesJuntos,
+  checarCardDoTutorialComAvisoDeLink,
+  checarElementosSobOAvisoDeHardware,
   checarPainelDeAprovacoes,
   checarSugestaoDoModoPerformance,
   checarTelaDeRecuperacao,

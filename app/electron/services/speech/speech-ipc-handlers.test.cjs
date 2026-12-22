@@ -23,7 +23,8 @@ function fakeStore({ key = 'sk-guardada' } = {}) {
     setKey: (k) => { calls.push(['setKey', k]) },
     clearKey: () => { calls.push(['clearKey']) },
     readConfig: () => ({ baseUrl: 'https://x/v1', model: 'whisper-1', language: 'pt' }),
-    readKeyForRequest: () => key,
+    readKeyForRequest: async () => key,
+    origemNoCofre: () => null,
   }
 }
 
@@ -41,6 +42,20 @@ test('transcrever lê chave e config no processo principal e devolve só o texto
   assert.equal(recebido[0].config.model, 'whisper-1')
   // O renderer não escolhe endereço nem modelo: vêm da config guardada aqui.
   assert.equal('config' in { audio: 1 }, false)
+})
+
+test('com a chave no cofre do sistema, transcrever não a lê: o addon envia', async () => {
+  const recebido = []
+  const store = {
+    ...fakeStore(),
+    origemNoCofre: () => 'digital',
+    readKeyForRequest: () => assert.fail('o JS não pode ler a chave'),
+  }
+  registrar({ store, addon: {}, transcribe: async (args) => { recebido.push(args); return { ok: true, text: 'oi' } } })
+  await handlers.get('speech:transcribe')(null, { audio: new Uint8Array(2000), mimeType: 'audio/webm' })
+  assert.equal(recebido[0].apiKey, undefined)
+  assert.equal(recebido[0].keyInTransport, true)
+  assert.equal(typeof recebido[0].fetchImpl, 'function')
 })
 
 test('o renderer nunca recebe a chave de volta (nem na config, nem ao salvar)', async () => {

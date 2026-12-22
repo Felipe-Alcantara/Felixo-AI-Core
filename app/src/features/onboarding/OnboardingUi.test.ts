@@ -375,7 +375,8 @@ describe('menu Ajuda (todos os estados)', () => {
     expect(closed).not.toContain('Redefinir o progresso de todos os tutoriais?')
     const confirming = renderMenu([entry()], { confirming: true })
     expect(confirming).toContain('Redefinir o progresso de todos os tutoriais?')
-    expect(actionsOf(confirming)).toEqual(['iniciar', 'atalhos', 'confirmar-redefinir', 'cancelar-redefinir'])
+    // Cancelar recebe o foco e vem antes: o Tab chega a Redefinir sem sair do menu.
+    expect(actionsOf(confirming)).toEqual(['iniciar', 'atalhos', 'cancelar-redefinir', 'confirmar-redefinir'])
     expect(confirming).toMatch(/role="group" aria-labelledby="[^"]+"/)
   })
 

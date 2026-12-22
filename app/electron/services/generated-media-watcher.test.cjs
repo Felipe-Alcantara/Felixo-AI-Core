@@ -60,6 +60,20 @@ test('mídia nova na pasta do bloco é avisada uma vez, com o bloco que a gerou'
   await until(() => notified.length > 1, 'aviso do arquivo refeito')
 })
 
+// No macOS o `fs.watch` volta antes de o FSEvents começar a avisar: aqui o evento nunca chega.
+test('mídia escrita antes de o vigia começar a avisar ainda é vista', async (t) => {
+  const root = path.join(tempDir(), 'generated-media')
+  t.mock.method(fs, 'watch', () => ({ on() {}, close() {} }))
+  const notified = []
+  const media = createGeneratedMediaWatcher({ root, settleMs: SETTLE_MS, notify: (artifact) => notified.push(artifact.name) })
+  t.after(() => media.dispose())
+  media.start()
+  fs.writeFileSync(path.join(media.folderFor('canvas:terminal-1'), 'voz.mp3'), 'ID3')
+
+  await until(() => notified.length > 0, 'aviso sem evento')
+  assert.deepEqual(notified, ['voz.mp3'])
+})
+
 test('a pasta só nasce para terminal do canvas, e um id não escapa dela', () => {
   const root = tempDir()
   const media = createGeneratedMediaWatcher({ root, notify: () => {} })

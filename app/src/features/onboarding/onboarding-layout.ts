@@ -43,6 +43,8 @@ export const SHEET_HEIGHT_RATIO = 0.6
  * linha e o título do passo sem quebra. Abaixo disso a coluna não é oferecida.
  */
 export const SHEET_MIN_COLUMN_WIDTH = 160
+/** Até onde o card ancorado estreita para caber depois da coluna sem cobrir um aviso. */
+export const CLEAR_COLUMN_MIN_WIDTH = 220
 /** O anel fica dentro da janela por esta folga, para o contorno não sumir na borda. */
 export const RING_INSET = 2
 /** Fração mínima do alvo que precisa estar visível na janela e no contêiner rolável. */
@@ -141,6 +143,12 @@ export type PlacementInput = {
   card: { width: number; height: number }
   preferredSide?: CardSide
   obstacles?: readonly Rect[]
+  /**
+   * Borda direita da coluna aberta ao lado do alvo (a sidebar, quando o alvo é um
+   * botão do trilho). Havendo espaço, o card começa depois dela e não a tampa,
+   * estreitando se um aviso ocupar a direita.
+   */
+  clearRight?: number
 }
 
 const SIDE_ORDER: readonly CardSide[] = ['baixo', 'cima', 'esquerda', 'direita']
@@ -432,8 +440,19 @@ function sheetPlacement(input: PlacementInput): CardPlacement {
  * Determinístico.
  */
 export function computeCardPlacement(input: PlacementInput): CardPlacement {
-  if (isCompactViewport(input.viewport) || !input.target) return sheetPlacement(input)
-  return anchoredPlacement(input, input.target) ?? sheetPlacement(input)
+  const { viewport, target, card, clearRight } = input
+  if (isCompactViewport(viewport) || !target) return sheetPlacement(input)
+  if (clearRight !== undefined && clearRight > right(target)) {
+    const widened = { ...target, width: clearRight - target.left }
+    const limits = (input.obstacles ?? []).filter((item) => item.left > clearRight).map((item) => item.left - LAYOUT_GAP)
+    const room = Math.min(viewport.width - LAYOUT_MARGIN, ...limits) - (clearRight + TARGET_INFLATE + LAYOUT_GAP)
+    const widths = room >= CLEAR_COLUMN_MIN_WIDTH && room < card.width ? [card.width, room] : [card.width]
+    for (const width of widths) {
+      const beyond = anchoredPlacement({ ...input, card: { width, height: card.height } }, widened)
+      if (beyond?.side === 'direita') return beyond
+    }
+  }
+  return anchoredPlacement(input, target) ?? sheetPlacement(input)
 }
 
 /**
@@ -871,7 +890,8 @@ export function resolveFocusAfterModal<T>(input: {
  * que sairia do menu (depois do último controle, ou Shift+Tab antes do primeiro)
  * fecha o menu e o foco fica no gatilho, o botão Ajuda. Entre os controles o Tab
  * segue normal; setas não, porque o menu é um grupo de botões com texto de estado,
- * não uma lista de opções. O Esc com o foco no menu ou no botão também fecha.
+ * não uma lista de opções. O Esc com o foco no menu, no botão ou em lugar nenhum
+ * também fecha.
  */
 export function helpMenuKeyAction<T>(input: {
   key: string
@@ -879,13 +899,15 @@ export function helpMenuKeyAction<T>(input: {
   defaultPrevented: boolean
   /** O alvo da tecla está no menu ou no botão Ajuda. */
   inScope: boolean
+  /** A tecla veio do body: o foco não está em lugar nenhum. Só o Esc ainda vale para o menu. */
+  focusLost?: boolean
   /** Os controles focáveis do menu, na ordem de Tab. */
   focusables: readonly T[]
   active: T | null
 }): 'escape' | 'tab' | null {
-  if (input.defaultPrevented || !input.inScope) return null
-  if (input.key === 'Escape') return 'escape'
-  if (input.key !== 'Tab' || input.active === null || !input.focusables.includes(input.active)) return null
+  if (input.defaultPrevented) return null
+  if (input.key === 'Escape') return input.inScope || input.focusLost ? 'escape' : null
+  if (!input.inScope || input.key !== 'Tab' || input.active === null || !input.focusables.includes(input.active)) return null
   return tabTrapTarget(input.focusables, input.active, input.shiftKey) === null ? null : 'tab'
 }
 

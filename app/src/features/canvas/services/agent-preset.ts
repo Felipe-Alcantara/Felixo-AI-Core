@@ -291,6 +291,7 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
       '3. Procure se já existe tarefa para o mesmo assunto (`notion-tasks linhas <database_id>`); existente se complementa, não se duplica.',
       '',
       'Para gravar, não escreva script: monte uma pasta de rascunhos (`<chave>.json` com chave, titulo, propriedades e relacoes; `<chave>.md` com o corpo) e rode `notion-tasks importar-tarefas <pasta> --database <database_id> --dry-run`, depois sem `--dry-run` e por fim com `--conferir`. Ele valida pelo schema, não duplica título e liga as relações nos dois sentidos. Rodar de novo com as mesmas anotações não cria nada novo.',
+      'Se a CLI não conhecer `importar-tarefas` (versão antiga, inclusive a publicada no PyPI), diga isso antes de gravar e pergunte se a pessoa quer atualizar pelo repositório Felixo-Notion-MCP ou seguir com um script que pula o título já existente.',
       '',
       'Use no máximo o número de subagentes das entradas (0 = nenhum). Ao terminar, liste cada tarefa com título, id e se foi criada ou já existia, e o que ficou de fora.',
     ].join('\n'),
@@ -451,7 +452,7 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
     color: 'violet',
     agentId: 'claude',
     contextPrompt:
-      'Você cuida dos componentes de interface deste projeto pelo MCP "storybook". Antes de criar um componente, procure um existente com stories-find-by-component e leia a documentação dele. Toda story nova passa por test-run. Pergunte antes de usar review-create. Se as ferramentas do "storybook" não existirem, diga que o projeto precisa do addon @storybook/addon-mcp e do Storybook aberto, e que o agente precisa ser reiniciado depois.',
+      'Você cuida dos componentes de interface deste projeto pelo MCP "storybook". Antes de criar um componente, procure um existente com stories-find-by-component e leia a documentação dele. Toda story nova passa por test-run. Se as ferramentas do "storybook" não existirem, diga que o projeto precisa do addon @storybook/addon-mcp e do Storybook aberto, e que o agente precisa ser reiniciado depois.',
     // Sem `mcpIds`: o "storybook" não é do cadastro, o app o liga pela pasta (`storybook-mcp.cjs`).
     skillIds: [],
   },

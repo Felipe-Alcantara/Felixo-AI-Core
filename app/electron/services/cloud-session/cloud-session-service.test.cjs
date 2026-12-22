@@ -532,6 +532,21 @@ test('no macOS o PTY roda o shell de login e o texto da tarefa só aparece nas v
   assert.equal('ANTHROPIC_API_KEY' in spawns[0].options.env, false)
 })
 
+test('no macOS a linha da sessão na nuvem devolve a pasta da conta depois do .zshrc', async () => {
+  const { service, spawns, ptys } = setup({
+    platform: MAC,
+    resolveClaude: () => ({ command: 'claude', viaShell: false }),
+    resolveProfileEnv: () => ({ CLAUDE_CONFIG_DIR: '/perfis/trabalho' }),
+  })
+
+  const pending = service.launch(input({ accountId: 'trabalho' }))
+  ptys[0].emit(SUCCESS)
+  await pending
+
+  assert.match(spawns[0].args.at(-1), /export CLAUDE_CONFIG_DIR="\$FELIXO_CONTA_CLAUDE_CONFIG_DIR"; unset FELIXO_CONTA_CLAUDE_CONFIG_DIR; exec /)
+  assert.equal(spawns[0].options.env.FELIXO_CONTA_CLAUDE_CONFIG_DIR, '/perfis/trabalho')
+})
+
 test('no macOS o follow-up usa o shell de login sem modo interativo (não há TTY) e as variáveis', async () => {
   const { service, execs } = setup({
     platform: MAC,

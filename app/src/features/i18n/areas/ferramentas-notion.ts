@@ -1459,6 +1459,7 @@ export const FERRAMENTAS_NOTION_PT = {
   'mcp.conector.drive.link': 'Conectar o Drive no site do Claude',
   'mcp.conector.agenda.link': 'Conectar a Agenda no site do Claude',
   'notion.falhaDetalhes': 'Não foi possível ler a database de detalhes.',
+  'plugins.atualizar.gemini': ' Ela pode trazer contexto, servidores MCP ou hooks novos, e confirmar aqui aceita essas mudanças.',
 } as const
 
 export const FERRAMENTAS_NOTION_EN: Record<keyof typeof FERRAMENTAS_NOTION_PT, string> = {
@@ -2921,4 +2922,5 @@ export const FERRAMENTAS_NOTION_EN: Record<keyof typeof FERRAMENTAS_NOTION_PT, s
   'mcp.conector.drive.link': 'Connect Drive on the Claude site',
   'mcp.conector.agenda.link': 'Connect Calendar on the Claude site',
   'notion.falhaDetalhes': 'Couldn\'t read the details database.',
+  'plugins.atualizar.gemini': ' It may bring new context, MCP servers or hooks, and confirming here accepts those changes.',
 }

@@ -165,7 +165,7 @@ S2 e S6 não se resolvem com Rust: são decisões de produto e de arquitetura.
 **Por dentro:**
 
 - Crate `keyring`: Windows Credential Manager, Keychain do macOS e Secret Service no Linux. O mesmo requisito do `safeStorage` hoje.
-- Crate `zeroize`: o valor é apagado da memória do Rust depois do uso. O que volta ao JS vira string comum; o ganho real vem das operações que usam o segredo dentro do Rust, como a chamada de transcrição do ditado (fase R5).
+- Crate `zeroize`: o valor é apagado da memória do Rust depois do uso. O que volta ao JS vira string comum; o ganho real vem das operações que usam o segredo dentro do Rust, como a chamada de transcrição do ditado (fase R5, feita: só no app instalado do Windows, onde a cópia está ligada; `ARQUITETURA.md`, "Ditado por voz").
 - `catch_unwind` na borda: um `panic` vira exceção JS em vez de derrubar o processo principal.
 - "Ilegível" nunca é "vazio": `get` distingue ausente, ilegível e backend indisponível.
 
@@ -279,7 +279,7 @@ Aceite de cada tópico: tudo que a tabela 3.4 manda para ele está lá, com selo
 - [x] **R4 Medições:** Keychain em macOS sem assinatura ao atualizar; Linux sem Secret Service; tamanho máximo no Windows; tempo de abertura do app com e sem addon. Números e decisão do macOS na seção 4.2.
 - [ ] **R5 (depois)** Transcrição do ditado dentro do Rust, para a chave nunca virar string JS.
 
-Merge da branch na `main` depois de R3, com CI e release verdes; R4 e R5 na `main`.
+Merge da branch na `main` depois de R3, com CI e release verdes; R4 e R5 na `main`. **R5 feito em 22/12/2026:** vale onde a cópia no cofre está ligada (app instalado do Windows); o JS monta o multipart, o addon põe a chave e envia. Ao guardar, a chave ainda passa uma vez pelo JS (é onde a pessoa digita). O `.bin` continua mandando, e sem cópia em dia o envio é o de antes.
 
 ### Fase 5 — Validação no app real (1 agente)
 

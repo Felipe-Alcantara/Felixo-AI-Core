@@ -158,6 +158,10 @@ executado:
       "Interrompido" na Ajuda.
 - [ ] **Reinstalação real pelo NSIS** no Windows preservando a pasta de dados: o
       tutorial não reabre. Com a pasta de dados apagada à mão: abre uma vez.
+      Roteiro (em `app/`), só em máquina descartável do GitHub Actions, porque apaga
+      o perfil: `node scripts/tutorial-reinstalacao-nsis.cjs --base <anterior.exe>
+      --novo <novo.exe> --saida <pasta>`. PASS em 22/12/2026 de v0.1.700 e de
+      v0.1.425 (a primeira com o tutorial) para v0.1.701.
 - [ ] **Escala de fonte do sistema** (Windows a 150%, fonte grande no macOS e no
       GNOME): nenhum texto do card cortado, rodapé com os botões sempre visível.
 - [ ] **Primeiro boot do pacote numa máquina com até 4 CPUs lógicas**: o tutorial e

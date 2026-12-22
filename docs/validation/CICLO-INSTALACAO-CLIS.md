@@ -56,6 +56,31 @@ Se o Release for mais velho que o runner e não tiver um módulo que ele usa (`i
 exemplo), o filho sai com o código **4** (`erro-do-runner`) e nomeia o módulo, em vez de cair com o
 código 1 do `require` quebrado, que seria lido como regressão.
 
+## O upgrade real entre dois instaladores
+
+A rodada 3 das outras origens **simula** a atualização (troca a versão que o app grava). A entrada
+`upgrade` da matriz faz o que a pessoa vive, com dois instaladores publicados e o `userData` de
+verdade do runner (`%APPDATA%\felixo-ai-core`, o que o NSIS novo não pode apagar):
+
+1. instala em silêncio o Release anterior ao alvo que tenha instalador `win-x64` (quem não tem é
+   pulado; sem nenhum, o job falha);
+2. `--fase antes`: rodadas 1 e 2 **dentro do app antigo**, gravando o estado em `antes.json`, fora do
+   `userData`;
+3. instala o alvo (o último Release, ou a tag do input `versao`) **por cima, na mesma pasta**;
+4. `--fase depois`: rodadas 3 e 4 **dentro do app novo**, sobre o mesmo `userData`. O veredito e o
+   relatório são das quatro rodadas.
+
+Se o app não mudou de versão entre as fases, a segunda sai com o código 4: o instalador novo não
+substituiu o antigo e nada foi provado. O `latest` da CLI consultado na fase "antes" vai no estado,
+para uma publicação no meio do job não virar uma reinstalação legítima lida como regressão. A fase
+"depois" **não é repetida** em caso de infra (a rodada 4 apaga o binário, e repetir faria a rodada 3
+reinstalar): rode a workflow de novo.
+
+O ciclo roda em modo Node dentro do executável (o mesmo do job `instalado`): prova o instalador e o
+módulo de instalação de cada versão, não a janela aberta nem a atualização pelo botão do app (o
+instalador com o app aberto e com os parâmetros do `electron-updater` é exercitado pelo
+`reproduzir-nsis-app-aberto.ps1`, que não olha as CLIs).
+
 ## O Codex num Windows sem Node
 
 O `windows-latest` traz Node, então o `codex.cmd` do npm funciona nele e as quatro rodadas não veem o
@@ -83,15 +108,15 @@ há o que provar). Como o resto do job, ele prova a **versão já publicada**.
   instalação vista pelo app, sem depender de commit nosso.
 - **Sob demanda:** Actions > *Ciclo de instalação das CLIs* > *Run workflow*. As opções
   `controle`, `controle_npm` e `infra` ligam os controles negativos (abaixo); `versao` escolhe a tag do
-  Release cujo instalador o job `instalado` instala (vazio = o último).
+  Release cujo instalador os jobs `instalado` e `upgrade` instalam (vazio = o último).
 
 Fica **fora do CI de PR** (rede real, minutos de duração, falha por instabilidade do registry) e
 **fora do Release** (uma falha de rede de terceiros atrasaria a publicação do instalador e deixaria
 um pré-release órfão). O `official-cli-install.yml` também roda instalação real fora do PR, mas com
 `npm install -g` cru: prova que o npm instala a CLI, não que o Felixo decide certo sobre reinstalar.
 
-No Windows a matriz é `gemini` (fonte), `claude` (fonte), `codex` (fonte) e `claude` (instalado); o
-`claude` pela fonte roda também no Linux e no macOS.
+No Windows a matriz é `gemini` (fonte), `claude` (fonte), `codex` (fonte), `claude` (instalado) e
+`claude` (upgrade); o `claude` pela fonte roda também no Linux e no macOS.
 
 O **Codex** tem no Windows o caso conhecido da dependência nativa opcional
 (`@openai/codex-win32-x64`): sem ela o npm sai com 0, o app recusa a instalação e o veredito é
@@ -142,7 +167,8 @@ São três, e cada um PRECISA terminar vermelho com o veredito certo. Servem par
 e nada do que ele diz vale.
 
 - **`controle` (regressão).** `--control-regressao` no script. Apaga o binário **antes** da rodada 2,
-  então ela reinstala; o veredito esperado é `regressao` (código 1), acusando só a rodada 2.
+  então ela reinstala; o veredito esperado é `regressao` (código 1), acusando só a rodada 2. No job
+  `upgrade` o binário é apagado **entre os dois instaladores**, e quem acusa é a rodada 3.
 - **`controle_npm` (caminho do npm, só no app instalado).** `--control-npm` junto de `--packaged`.
   Troca o npm esperado por um que não é o do pacote (`resources/npm-fora-do-pacote/...`); o app
   instalado, que usa o certo, precisa ser acusado: veredito esperado `regressao` (código 1) nas
@@ -234,17 +260,13 @@ reprodução medida era a da máquina, não a do ciclo. Num runner limpo isso n�
 
 ## O que este runner não cobre
 
-- **Um upgrade real entre dois instaladores.** O job `instalado` instala **um** NSIS num runner
-  limpo e roda o ciclo; ele simula o upgrade (rodada 3) trocando a versão que o app grava, como o
-  resto do runner. Instalar o NSIS antigo, depois o novo por cima, e conferir que as CLIs gerenciadas
-  (que ficam em `userData`, e o NSIS não apaga por não ter `deleteAppDataOnUninstall`) não são
-  reinstaladas, ainda não foi medido.
-- **O Release só é provado depois de publicado.** O job `instalado` testa o instalador do último
-  Release, não o do commit; um defeito no empacotamento só aparece na run seguinte à publicação.
+- **O Release só é provado depois de publicado.** Os jobs `instalado` e `upgrade` testam
+  instaladores já publicados, não o do commit; um defeito no empacotamento só aparece na run seguinte
+  à publicação.
 - **macOS e Linux, só pela origem fonte.** Desde 15/11/2026 o Claude roda também no `ubuntu-latest`
   e no `macos-latest`. Lá o npm global grava em `lib/node_modules`, e o app lia `node_modules`
-  (versão desconhecida, reinstalação a cada abertura) sem nenhum job ver. O job `instalado` continua
-  só no Windows (o NSIS); o AppImage e o DMG não passam pelo ciclo.
+  (versão desconhecida, reinstalação a cada abertura) sem nenhum job ver. Os jobs `instalado` e
+  `upgrade` continuam só no Windows (o NSIS); o AppImage e o DMG não passam pelo ciclo.
 - **O Codex no Linux e no macOS.** Só o Windows o roda. O **Openia** não passa pela instalação
   automática (instala por `pip`, sob confirmação).
 - **Quando o próprio GitHub está instável.** O Actions teve um incidente em 22/10/2026 (listagens de

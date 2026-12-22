@@ -5,7 +5,8 @@ import { ReactFlow, useNodesState, type Node } from '@xyflow/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CanvasScreens } from './CanvasScreens'
 import { NodeColorMenu } from './NodeColorMenu'
-import { screenSurfaceId } from '../services/canvas-screens'
+import { MAIN_VIEW_ID, screenSurfaceId } from '../services/canvas-screens'
+import { registerContinuousWindow } from '../services/canvas-continuous'
 import { auxIdDaSuperficie, destacarSuperficie, recarregarSuperficiesParaTeste } from '../../shared/janelas/superficies'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 
@@ -135,6 +136,20 @@ it('o botão da tela entra e sai da tela cheia só daquela janela', async () => 
   await act(async () => void botao('Sair da tela cheia')!.click())
   expect(fullScreen).toHaveBeenLastCalledWith(auxId, false)
   expect(botao('Tela cheia')).toBeDefined()
+})
+
+it('no modo contínuo a tela olha o pedaço do canvas ao lado do que a principal mostra', async () => {
+  localStorage.setItem('felixo.canvas.telas.continuo', '1')
+  const auxId = auxIdDaSuperficie(screenSurfaceId(2))
+  const layout = { available: true, windows: { principal: { x: 0, y: 0, width: 1024, height: 768 }, [auxId]: { x: 1024, y: 0, width: 1024, height: 768 } }, monitors: [] }
+  vi.stubGlobal('felixo', { auxWindows: { screenLayout: async () => layout, onScreenLayout: () => () => {}, capabilities: async () => ({ onTop: true, motivo: '' }), fullScreen: async () => false, setOnTop: async () => true } })
+  const sair = registerContinuousWindow(MAIN_VIEW_ID, { layoutKey: 'principal', container: () => document.body, view: () => ({ x: 5, y: 7, zoom: 1 }), setView: vi.fn() })
+  const { documento } = await montar()
+  // O onInit do React Flow sai num timer marcado depois do primeiro quadro.
+  await passar()
+
+  expect(documento.querySelector<HTMLElement>('.react-flow__viewport')!.style.transform).toBe('translate(-1019px,7px) scale(1)')
+  sair()
 })
 
 it('Delete numa tela sem nada selecionado, ou com o foco num campo, não apaga nada', async () => {

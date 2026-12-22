@@ -512,6 +512,20 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener('desktop-attention:open', handler)
     },
   },
+  // Janelas de outros programas na mesa: a tela manda quem está onde, o principal mexe; `live*` é a imagem ao vivo.
+  windowDock: {
+    availability: () => ipcRenderer.invoke('window-dock:availability'),
+    list: () => ipcRenderer.invoke('window-dock:list'),
+    sync: (state) => ipcRenderer.invoke('window-dock:sync', state),
+    liveSources: () => ipcRenderer.invoke('window-dock:live-sources'),
+    liveChoose: (id) => ipcRenderer.invoke('window-dock:live-choose', id),
+    liveRaise: (id) => ipcRenderer.invoke('window-dock:live-raise', id),
+    onEvent: (callback) => {
+      const handler = (_event, payload) => callback(payload)
+      ipcRenderer.on('window-dock:event', handler)
+      return () => ipcRenderer.removeListener('window-dock:event', handler)
+    },
+  },
   approvalWindows: {
     onWindow: (callback) => {
       const handler = (_event, window) => callback(window)
@@ -545,6 +559,11 @@ contextBridge.exposeInMainWorld('felixo', {
       ipcRenderer.on('webview-popups:blocked', handler)
       return () => ipcRenderer.removeListener('webview-popups:blocked', handler)
     },
+  },
+  // Página Web mudando de janela: o processo principal guarda o histórico do guest para o novo.
+  // Síncrono para o `<webview>` só sair depois de lido.
+  webviewHistory: {
+    keep: (guestId) => ipcRenderer.sendSync('webview-history:keep', guestId),
   },
   // Scripts de usuário instalados: as Configurações listam e o bloco Página Web diz quais rodaram.
   userscripts: {
@@ -584,6 +603,13 @@ contextBridge.exposeInMainWorld('felixo', {
     place: (id, displayId) => ipcRenderer.invoke('aux-window:place', id, displayId),
     fullScreen: (id, valor) => ipcRenderer.invoke('aux-window:full-screen', id, valor),
     listScreens: () => ipcRenderer.invoke('screens:list'),
+    // Modo contínuo: onde cada janela do canvas e cada monitor está, agora e a cada mudança.
+    screenLayout: () => ipcRenderer.invoke('screens:layout'),
+    onScreenLayout: (callback) => {
+      const handler = (_event, layout) => callback(layout)
+      ipcRenderer.on('screens:layout-changed', handler)
+      return () => ipcRenderer.removeListener('screens:layout-changed', handler)
+    },
     showMain: () => ipcRenderer.invoke('aux-window:show-main'),
     // Enquanto uma destacada é arrastada: onde soltar para encaixar de volta (null quando o arrasto acaba).
     onDockHint: (callback) => {

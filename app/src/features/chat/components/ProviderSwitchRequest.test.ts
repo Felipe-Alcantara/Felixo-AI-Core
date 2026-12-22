@@ -71,6 +71,19 @@ describe('ProviderSwitchRequest', () => {
     expect(html).not.toContain('Responda ')
   })
 
+  it('a região já existe na árvore de acessibilidade antes do primeiro card', () => {
+    // `hidden` (display: none) tirava a região da árvore: o primeiro card entrava junto com ela e o NVDA não o lia.
+    const html = renderToStaticMarkup(
+      createElement(ProviderSwitchRequestList, {
+        requests: [],
+        getCardState: () => ({ busy: false, error: null, stale: false }),
+        onRespond: () => {},
+        onDismiss: () => {},
+      }),
+    )
+    expect(html).toMatch(/<div role="region"[^>]*aria-live="polite"[^>]*class="sr-only"/)
+  })
+
   it('o prazo que se atualiza a cada 30 s não é reanunciado; a região anuncia só card novo', () => {
     // A região inteira era aria-live: o "em N min" mudando reanunciava o card a cada 30 s.
     const html = renderToStaticMarkup(

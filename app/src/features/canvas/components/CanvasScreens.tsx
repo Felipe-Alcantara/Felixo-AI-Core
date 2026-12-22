@@ -2,7 +2,7 @@
 // segundo <ReactFlow> sobre os MESMOS blocos, com a SUA vista (x, y e zoom) e a
 // SUA seleção. O estado dos blocos é um só (o da principal).
 import { useI18n } from '../../i18n/useI18n'
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Background, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewport, type Edge, type EdgeChange, type Node, type NodeChange, type NodeProps, type NodeTypes, type ReactFlowProps } from '@xyflow/react'
 import { Expand, Maximize, Minus, MoveRight, Plus, Shrink } from 'lucide-react'
 import { abrirJanelaAuxiliar } from '../../shared/janelas/multijanela'
@@ -10,7 +10,18 @@ import { useSuperficie, useSuperficiesDestacadas } from '../../shared/janelas/su
 import { SuperficieDestacavel } from '../../shared/janelas/SuperficieDestacavel'
 import { auxIdDaSuperficie } from '../../shared/janelas/superficies'
 import { atalhoDeApagar, atalhoDeMoverParaTela } from '../services/canvas-screens-shortcut'
-import { readScreenView, registerViewCenter, saveScreenView, screenNumberOf, screenSurfaceId, takePlacement } from '../services/canvas-screens'
+import { MAIN_VIEW_ID, readScreenView, registerViewCenter, saveScreenView, screenNumberOf, screenSurfaceId, takePlacement } from '../services/canvas-screens'
+import {
+  continuousActive,
+  fitContinuous,
+  isContinuousEnabled,
+  registerContinuousWindow,
+  setScreenLayout,
+  subscribeContinuous,
+  syncContinuousFrom,
+  type ScreenLayout,
+} from '../services/canvas-continuous'
+import { textosDoReactFlow } from '../services/react-flow-textos'
 
 /** O que as telas herdam da principal: blocos, ligações e os mesmos tratadores de mudança. */
 export type ScreenFlowProps = Pick<
@@ -28,6 +39,9 @@ export type ScreenFlowProps = Pick<
   | 'elementsSelectable'
   | 'selectionOnDrag'
   | 'panOnDrag'
+  | 'autoPanOnNodeDrag'
+  | 'autoPanOnConnect'
+  | 'autoPanOnSelection'
 >
 
 /** Onde o clique direito caiu num bloco, nas coordenadas da janela dele. */
@@ -129,8 +143,12 @@ function BotaoTelaCheia({ auxId, janela }: { auxId: string; janela: Window | nul
 
 function BarraDaTela({ auxId, janela, onMoveSelection, reduceMotion }: { auxId: string; janela: Window | null; onMoveSelection: () => void; reduceMotion: boolean }) {
   const { t } = useI18n()
-  const { zoomIn, zoomOut, fitView } = useReactFlow()
+  const { zoomIn, zoomOut, fitView, getNodes, getNodesBounds } = useReactFlow()
   const { zoom } = useViewport()
+  const enquadrar = () => {
+    // No modo contínuo o enquadramento é de todas as telas juntas.
+    if (!fitContinuous(getNodesBounds(getNodes()))) void fitView({ duration: reduceMotion ? 0 : 200, padding: 0.1 })
+  }
   return (
     <Panel position="top-left">
       <div role="toolbar" aria-label={t('blocos.telas.vista')} className="flex items-center gap-1 rounded-lg bg-zinc-800/90 p-1 ring-1 ring-white/10">
@@ -143,7 +161,7 @@ function BarraDaTela({ auxId, janela, onMoveSelection, reduceMotion }: { auxId: 
         <button type="button" className={BARRA} onClick={() => void zoomIn({ duration: reduceMotion ? 0 : 120 })} aria-label={t('blocos.telas.aumentarDesta')} title={t('blocos.telas.aumentar')}>
           <Plus size={14} aria-hidden />
         </button>
-        <button type="button" className={BARRA} onClick={() => void fitView({ duration: reduceMotion ? 0 : 200, padding: 0.1 })} title={t('blocos.telas.enquadrarNesta')}>
+        <button type="button" className={BARRA} onClick={enquadrar} title={t('blocos.telas.enquadrarTodos')}>
           <Maximize size={14} aria-hidden /> {t('blocos.toolbar.enquadrar')}
         </button>
         <button type="button" className={BARRA} onClick={onMoveSelection} title={t('blocos.telas.levar')}>
@@ -157,8 +175,9 @@ function BarraDaTela({ auxId, janela, onMoveSelection, reduceMotion }: { auxId: 
 
 function VistaDaTela({ number, flowProps, onMoveSelection, renderNodeMenu, performanceMode, reduceMotion, documento }: Props & { number: number; documento: Document }) {
   const surfaceId = screenSurfaceId(number)
-  const { screenToFlowPosition, deleteElements, getNodes, getEdges } = useReactFlow()
+  const { screenToFlowPosition, deleteElements, getNodes, getEdges, getViewport, setViewport } = useReactFlow()
   const janela = documento.defaultView
+  const caixa = useRef<HTMLDivElement>(null)
   // Lida uma vez: o React Flow só usa a vista inicial na montagem; depois ela é dele.
   const lembrada = useMemo(() => readScreenView(number), [number])
 
@@ -176,6 +195,17 @@ function VistaDaTela({ number, flowProps, onMoveSelection, renderNodeMenu, perfo
   useEffect(
     () => registerViewCenter(surfaceId, () => (janela ? screenToFlowPosition({ x: janela.innerWidth / 2, y: janela.innerHeight / 2 }) : null)),
     [janela, screenToFlowPosition, surfaceId],
+  )
+
+  useEffect(
+    () =>
+      registerContinuousWindow(surfaceId, {
+        layoutKey: auxIdDaSuperficie(surfaceId),
+        container: () => caixa.current,
+        view: getViewport,
+        setView: (view) => void setViewport(view),
+      }),
+    [getViewport, setViewport, surfaceId],
   )
 
   // Os atalhos do canvas valem na janela focada: estes são os desta tela.
@@ -201,9 +231,10 @@ function VistaDaTela({ number, flowProps, onMoveSelection, renderNodeMenu, perfo
   }, [deleteElements, documento, getEdges, getNodes])
 
   return (
-    <div style={{ position: 'relative', flex: '1 1 0', minHeight: 0 }} data-felixo-canvas-screen={number}>
+    <div ref={caixa} style={{ position: 'relative', flex: '1 1 0', minHeight: 0 }} data-felixo-canvas-screen={number}>
       <ReactFlow
         {...flowProps}
+        ariaLabelConfig={textosDoReactFlow()}
         nodes={nodes}
         edges={edges}
         onNodesChange={aoMudarNos}
@@ -214,9 +245,15 @@ function VistaDaTela({ number, flowProps, onMoveSelection, renderNodeMenu, perfo
           setMenu({ nodeId: node.id, x: event.clientX, y: event.clientY })
         }}
         defaultViewport={lembrada}
-        fitView={lembrada === undefined}
+        // No modo contínuo a tela nasce com o plano da principal: enquadrar aqui a puxaria junto.
+        fitView={lembrada === undefined && !isContinuousEnabled()}
         fitViewOptions={{ padding: 0.1 }}
-        onMoveEnd={(_, viewport) => saveScreenView(number, viewport)}
+        onInit={() => syncContinuousFrom(MAIN_VIEW_ID)}
+        onMove={() => syncContinuousFrom(surfaceId)}
+        // A vista derivada do modo contínuo não apaga a que a tela tinha sozinha.
+        onMoveEnd={(_, viewport) => {
+          if (!continuousActive()) saveScreenView(number, viewport)
+        }}
         minZoom={0.05}
         onlyRenderVisibleElements
         proOptions={{ hideAttribution: true }}
@@ -268,6 +305,26 @@ export function CanvasScreens(props: Props) {
     const number = screenNumberOf(item.id)
     return number === null ? [] : [number]
   })
+  const continuo = useSyncExternalStore(subscribeContinuous, isContinuousEnabled)
+  const ativo = continuo && numeros.length > 0
+  const telas = numeros.join()
+  // Modo contínuo: a posição de cada janela e dos monitores vem do processo principal, a cada mudança.
+  useEffect(() => {
+    if (!ativo) return undefined
+    let vivo = true
+    const aplicar = (layout: ScreenLayout) => {
+      if (!vivo) return
+      setScreenLayout(layout)
+      syncContinuousFrom(MAIN_VIEW_ID)
+    }
+    const cancelar = window.felixo?.auxWindows?.onScreenLayout?.(aplicar)
+    void window.felixo?.auxWindows?.screenLayout?.().then(aplicar)
+    return () => {
+      vivo = false
+      cancelar?.()
+    }
+  }, [ativo, telas])
+
   return (
     <>
       {numeros.map((number) => (

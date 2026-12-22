@@ -141,6 +141,15 @@ export type AgentScrollbarHost = {
   readConversation?: () => Promise<string | null>
 }
 
+/** Só a conversa do Claude o app lê: é dela que sai o ponto no meio. O id é lido na hora, porque muda ao reabrir. */
+export function claudeConversationReader(session: { command?: string; ptySessionId: string }): AgentScrollbarHost['readConversation'] {
+  if (providerIdentity(session.command).id !== 'claude') return undefined
+  return async () => {
+    const read = await window.felixo?.pty?.readConversation?.({ sessionId: session.ptySessionId })
+    return read?.ok ? (read.text ?? null) : null
+  }
+}
+
 export type AgentScrollbar = { refresh: () => void; dispose: () => void }
 
 /**

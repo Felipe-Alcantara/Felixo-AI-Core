@@ -108,6 +108,9 @@ function createGeneratedMediaWatcher({ root, notify, settleMs = SETTLE_MS }) {
     }
     for (const file of listFiles()) announced.add(file.filePath)
     watcher = observeAgentRequests(root, schedule, { recursive: true })
+    // No macOS o `fs.watch` volta antes de o FSEvents começar a avisar, e o que é escrito nesse
+    // intervalo não gera evento: esta olhada pega.
+    schedule()
   }
 
   function dispose() {

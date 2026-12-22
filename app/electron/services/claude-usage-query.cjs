@@ -25,10 +25,11 @@ const CLAUDE_USAGE_ARGS = Object.freeze([
   'json',
 ])
 
-// "Current week (all models): 46% used · resets Dec 2, 2am (America/Sao_Paulo)".
-// Sem uso na janela, a CLI omite o trecho do reset.
+// "Current week (all models): 46% used · day 3 of 7 · resets Dec 2, 2am (America/Sao_Paulo)".
+// Sem uso na janela, a CLI omite o trecho do reset. O que ela puser entre o uso e o
+// reset (a 2.1.355 põe "day 3 of 7") é ignorado: linha não reconhecida some do painel.
 const WINDOW_LINE_PATTERN =
-  /^Current (session|week \(all models\)):\s*(\d+(?:[.,]\d+)?)\s*% used(?:\s*·\s*(resets\s+([^(]+?)(?:\s*\(([^)]+)\))?))?$/i
+  /^Current (session|week \(all models\)):\s*(\d+(?:[.,]\d+)?)\s*% used(?:\s*·(?!\s*resets\s)[^·]*)*(?:\s*·\s*(resets\s+([^(]+?)(?:\s*\(([^)]+)\))?))?$/i
 
 const WINDOWS = Object.freeze({
   session: { detail: 'currentSession', key: 'rate_limits.five_hour', label: 'Janela de 5 horas' },

@@ -1,4 +1,4 @@
-const { BrowserWindow, dialog, ipcMain } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain } = require('electron')
 const fs = require('fs/promises')
 const path = require('path')
 
@@ -9,10 +9,7 @@ const path = require('path')
 function registerFileExportIpcHandlers(getMainWindow, { saveDialog = dialog, folderDialog = dialog } = {}) {
   ipcMain.handle('files:save-text', async (_event, params) => {
     const content = typeof params?.content === 'string' ? params.content : null
-    const defaultPath =
-      typeof params?.defaultPath === 'string' && params.defaultPath.trim()
-        ? params.defaultPath.trim()
-        : 'felixo-export.txt'
+    const defaultPath = textDefaultPath(params, () => app.getPath('downloads'))
     const filters = normalizeFilters(params?.filters)
 
     if (content === null) {
@@ -83,6 +80,22 @@ function registerFileExportIpcHandlers(getMainWindow, { saveDialog = dialog, fol
       }
     }
   })
+}
+
+/**
+ * O nome que o "Salvar como" sugere. Sem pasta, o Windows e o macOS abrem em
+ * Documentos; quem pede `inDownloads` (a exportação da conversa) começa em
+ * Downloads, como todo download do app.
+ *
+ * @param {{ defaultPath?: unknown, inDownloads?: unknown } | undefined} params
+ * @param {() => string} getDownloadsDir
+ */
+function textDefaultPath(params, getDownloadsDir) {
+  const name =
+    typeof params?.defaultPath === 'string' && params.defaultPath.trim()
+      ? params.defaultPath.trim()
+      : 'felixo-export.txt'
+  return params?.inDownloads === true ? path.join(getDownloadsDir(), path.basename(name)) : name
 }
 
 function normalizeFolderFiles(value) {
@@ -164,5 +177,6 @@ function normalizeFilters(value) {
 
 module.exports = {
   registerFileExportIpcHandlers,
+  textDefaultPath,
   writeTextFilesToFolder,
 }

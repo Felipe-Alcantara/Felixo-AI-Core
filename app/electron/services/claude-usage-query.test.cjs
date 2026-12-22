@@ -62,6 +62,26 @@ test('só a janela semanal: a coleta vale e não inventa a de 5 horas', async ()
   assert.equal(result.measuredAt, '2026-11-27T12:00:00.000Z')
 })
 
+test('a 2.1.355 põe o dia da semana entre o uso e o reset: a janela continua lida', () => {
+  const { metrics, details } = parseClaudeUsageText(
+    [
+      // Forma vista na CLI de verdade; os números são inventados.
+      'Current week (all models): 46% used · day 3 of 7 · resets Dec 2, 2am (America/Sao_Paulo)',
+      'Current session: 12% used · hour 2 of 5',
+    ].join('\n'),
+    { now: () => NOW },
+  )
+
+  assert.deepEqual(
+    metrics.map(({ key, used, resetAt }) => ({ key, used, resetAt })),
+    [
+      { key: 'rate_limits.seven_day', used: 46, resetAt: '2026-12-02T05:00:00.000Z' },
+      { key: 'rate_limits.five_hour', used: 12, resetAt: null },
+    ],
+  )
+  assert.equal(details.usage.currentWeek.resetText, 'resets Dec 2, 2am (America/Sao_Paulo)')
+})
+
 test('janela de 5 horas sem uso vem sem reset e não herda o da semana', () => {
   const { metrics } = parseClaudeUsageText(SESSAO_ZERADA, { now: () => NOW })
 

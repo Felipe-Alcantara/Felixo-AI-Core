@@ -34,6 +34,7 @@ const { createAccountCliEnv } = require('./cli-process-manager.cjs')
 const { listCredentialsToUnset } = require('./cli-account-profiles.cjs')
 const { discoverAgentSession, isSafeSessionId, listAgentSessions, selectDiscoveryContext } = require('./agent-session-discovery.cjs')
 const { statuslineFileId } = require('./agent-usage-session-capture.cjs')
+const { currentSessionId } = require('./claude-conversation-transcript.cjs')
 const { normalizeCliVersion } = require('./agent-cli-versions.cjs')
 const { applyGithubSessionEnv } = require('./github-session-env.cjs')
 const { validatePtyAccountSelection, resolveProviderIdForCommand } = require('./pty-account-validation.cjs')
@@ -123,7 +124,7 @@ class PtyProcessManager {
    * @param {(provider: string) => string | null} [dependencies.getCliVersion] - Última versão lida da CLI (`agent-cli-versions.cjs`), gravada junto de cada conversa.
    * @param {((entry: object) => void) | null} [dependencies.logDiagnostic] - Log de diagnóstico do app (`logQaEvent`).
    */
-  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null } = {}) {
+  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null } = {}) {
     this.sessions = new Map()
     // MCPs do registro central entram so no spawn (args, env, arquivo de sessao); nunca na config da CLI.
     this.buildMcpInjection = buildMcpInjection
@@ -153,6 +154,7 @@ class PtyProcessManager {
     this.outputArchive = outputArchive && typeof outputArchive.append === 'function' ? outputArchive : null
     // Captura de consumo por terminal do Claude (`--settings` + ID do terminal no ambiente).
     this.claudeSessionLaunch = typeof claudeSessionLaunch === 'function' ? claudeSessionLaunch : null
+    this.statuslineSessionsDir = statuslineSessionsDir
   }
 
   /**
@@ -478,14 +480,17 @@ class PtyProcessManager {
       ? createPtyLaunchSpec(
           command,
           juntarDisallowedTools([
-            ...codexNoDaemonArgs(requestedCommand, accountEnv, launchArgs),
+            ...codexNoDaemonArgs(requestedCommand, accountEnv, launchArgs, this.knownCliVersion('codex')),
             ...(mcp?.args ?? []),
             ...openCodeArgs(requestedCommand, this.knownCliVersion('opencode'), launchArgs),
           ]),
           env,
           this.platform,
           keepShellOpen,
-          { unset: listCredentialsToUnset({ providerId: accountValidation.providerId, profileEnv: accountEnv }) },
+          {
+            unset: listCredentialsToUnset({ providerId: accountValidation.providerId, profileEnv: accountEnv }),
+            account: accountEnv,
+          },
         )
       : { command, args: getDefaultPtyShellArgs(command, this.platform) }
     const cols = normalizeDimension(options.cols, DEFAULT_COLS)
@@ -645,6 +650,8 @@ class PtyProcessManager {
       // Onde a CLI deste terminal grava o histórico (pasta do perfil da conta,
       // ou a do login do sistema). Só as variáveis de pasta, nunca o ambiente.
       agentSessionContext: selectDiscoveryContext(env),
+      // A variável só existe com a status line do app ligada neste terminal (a herdada saiu acima).
+      temStatusline: Boolean(this.statuslineSessionsDir && env.FELIXO_PTY_SESSION_ID),
       // Horário do último pedaço de saída; `null` = ainda não imprimiu nada.
       // A cadeia de contas pergunta por ele antes de abrir a continuação de um
       // terminal que ainda está trabalhando.
@@ -1488,13 +1495,23 @@ class PtyProcessManager {
       this.queueAgentSessionDiscoveryAttempt(sessionId, entry)
     }
 
+    // A status line diz qual conversa ESTE terminal usa, e aí a data do arquivo não decide.
+    // Antes de ela falar, só vale conversa nascida depois do spawn: a antiga que o processo
+    // recém-fechado gravou ao sair não é deste terminal.
+    const daStatusline = entry.temStatusline
+      ? currentSessionId({ ptySessionId: sessionId, statuslineSessionsDir: this.statuslineSessionsDir, spawnedAt: entry.spawnedAt })
+      : null
+    const nascidaDepoisDe = createdAfter ?? (entry.temStatusline ? entry.spawnedAt : undefined)
+
     let found = null
     try {
       found = this.discoverAgentSession({
         command: entry.discoveryCommand,
         cwd: entry.cwd,
         startedAt: entry.spawnedAt,
-        ...(createdAfter === undefined ? {} : { createdAfter }),
+        ...(daStatusline
+          ? { onlySessionId: daStatusline }
+          : nascidaDepoisDe === undefined ? {} : { createdAfter: nascidaDepoisDe }),
         excludeSessionIds: this.collectClaimedAgentSessionIds(sessionId),
         now,
         env: entry.agentSessionContext?.env,
@@ -1726,7 +1743,8 @@ function resolvePtyCommand(command, isExplicitCommand, env, adapter, resolveCode
 function createPtyLaunchSpec(command, args, env, adapter = platform, keepShellOpen = false, launchOptions = {}) {
   if (adapter.name === 'darwin') {
     const shell = adapter.getDefaultShell(env)
-    const { before, wrapper } = unsetAfterRcFiles(shell, launchOptions.unset)
+    const { before, wrapper, copies } = undoRcFiles(shell, launchOptions.unset, launchOptions.account)
+    Object.assign(env, copies)
     const commandLine = wrapper + [command, ...args]
       .map((value) => adapter.escapeArg(String(value)))
       .join(' ')
@@ -1808,18 +1826,31 @@ function createPtyLaunchSpec(command, args, env, adapter = platform, keepShellOp
 }
 
 /**
- * O que pôr na linha do shell de login do macOS para as variáveis não voltarem: o `-l -i` relê o
- * .zprofile/.zshrc depois que o app as tirou do ambiente.
+ * O que pôr na linha do shell de login do macOS para o `.zprofile`/`.zshrc`, relidos pelo `-l`,
+ * não desfazerem a conta: as credenciais que o app tirou saem de novo, e a pasta (ou a chave) da
+ * conta volta ao valor do perfil.
  *
  * @param {string} shell
  * @param {string[]} [names] - Nomes fixos da política de contas, nunca texto de fora.
- * @returns {{ before: string, wrapper: string }} `before` abre a linha; `wrapper` vai antes do comando.
+ * @param {Record<string, string>} [account] - Variáveis do perfil da conta.
+ * @returns {{ before: string, wrapper: string, copies: Record<string, string> }} `before` abre a
+ * linha, `wrapper` vai antes do comando e `copies` entra no ambiente do processo.
  */
-function unsetAfterRcFiles(shell, names = []) {
-  if (names.length === 0) return { before: '', wrapper: '' }
+function undoRcFiles(shell, names = [], account = {}) {
+  const fish = /(^|\/)fish$/.test(shell)
+  // O valor volta de uma cópia no ambiente, apagada antes da CLI: escrita na linha, uma chave
+  // apareceria na lista de processos.
+  const copies = {}
+  let restore = ''
+  for (const [name, value] of Object.entries(account)) {
+    const copy = `FELIXO_CONTA_${name}`
+    copies[copy] = value
+    restore += fish ? `set -gx ${name} "$${copy}"; set -e ${copy}; ` : `export ${name}="$${copy}"; unset ${copy}; `
+  }
+  if (names.length === 0) return { before: restore, wrapper: '', copies }
   // O fish não tem `unset`, e o `set -e` dele apagaria para sempre uma variável universal da pessoa.
-  if (/(^|\/)fish$/.test(shell)) return { before: '', wrapper: `env ${names.map((name) => `-u ${name}`).join(' ')} ` }
-  return { before: `unset ${names.join(' ')}; `, wrapper: '' }
+  if (fish) return { before: restore, wrapper: `env ${names.map((name) => `-u ${name}`).join(' ')} `, copies }
+  return { before: `unset ${names.join(' ')}; ${restore}`, wrapper: '', copies }
 }
 
 /**
@@ -2010,9 +2041,13 @@ function resolveWindowsCodexPath(command, env, exists = fs.existsSync) {
  * AF_UNIX cabe em 107 bytes no Windows e no Linux e em 103 no macOS; a pasta de
  * perfil de uma conta do app passa disso, e o bloco nem abre ("path must be
  * shorter than SUN_LEN"). Medido no Windows com o Codex 0.171.0-alpha.12:
- * 64 caracteres abrem, 65 falham; com `--no-daemon` abrem com 156. Só entra a
- * flag quando a pasta passa do limite, porque CLIs sem daemon não a conhecem.
- * shortcut: o limite do macOS (61 de pasta) vem do tamanho de sockaddr_un, não foi medido.
+ * 64 caracteres abrem, 65 falham; com `--no-daemon` abrem com 156. A pasta de
+ * conta sempre passa do limite, então o que poupa a CLI antiga é a versão: a
+ * flag existe desde a 0.156.0, e a 0.155.0 recusa o argumento e nem abre
+ * (medido no Linux, macOS e Windows em 22/12/2026).
+ * shortcut: o limite é o menor entre os sistemas (macOS); com 100 caracteres e sem
+ * a flag, a 0.171.0 e a 0.179.0 abriram nas máquinas do GitHub, então ela fica
+ * por segurança onde o SUN_LEN já foi visto.
  */
 const CODEX_DAEMON_SOCKET_SUFFIX = 43
 const CODEX_MIN_SOCKET_PATH_LIMIT = 103
@@ -2021,11 +2056,13 @@ const CODEX_MIN_SOCKET_PATH_LIMIT = 103
  * @param {string} command
  * @param {Record<string, string> | undefined} accountEnv - Ambiente da conta (só ele traz o CODEX_HOME do perfil).
  * @param {string[]} args
+ * @param {string | null} [version] - Versão lida do Codex; sem ela, vale a CLI atual.
  * @returns {string[]}
  */
-function codexNoDaemonArgs(command, accountEnv, args) {
+function codexNoDaemonArgs(command, accountEnv, args, version) {
   const home = accountEnv?.CODEX_HOME
   if (!isCodexCommand(command) || typeof home !== 'string') return []
+  if (Number(/^0\.(\d+)/.exec(version ?? '')?.[1]) < 156) return []
   if (home.length + CODEX_DAEMON_SOCKET_SUFFIX <= CODEX_MIN_SOCKET_PATH_LIMIT) return []
   return args.includes('--no-daemon') ? [] : ['--no-daemon']
 }
@@ -2202,7 +2239,7 @@ module.exports = {
   isOpenCodeCommand,
   openCodeArgs,
   createPtyLaunchSpec,
-  unsetAfterRcFiles,
+  undoRcFiles,
   getDefaultPtyShellArgs,
   isWindowsLongPathFailure,
   resolvePtyCommand,

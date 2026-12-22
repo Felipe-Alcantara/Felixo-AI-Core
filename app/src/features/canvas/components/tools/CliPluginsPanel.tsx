@@ -385,8 +385,8 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
               <ul className="flex flex-col gap-1">
                 {rows.map((entry) => (
                   <li key={entry.id} className="rounded-sm bg-zinc-800/60 px-2 py-1.5">
-                    <div className="flex items-center gap-2">
-                      <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <div className="min-w-0 flex-1 basis-48">
                         <div className="truncate text-sm text-zinc-100">
                           {entry.name}
                           {entry.version && <span className="ml-1 text-xs text-zinc-500">{entry.version}</span>}
@@ -400,7 +400,7 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
                           {[entry.marketplace, entry.origin].filter(Boolean).join(' · ') || t('plugins.origemDesconhecida')}
                         </div>
                       </div>
-                      <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                      <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-1">
                         {actionsFor(entry).map(({ label, action }) => (
                           <button
                             key={action}

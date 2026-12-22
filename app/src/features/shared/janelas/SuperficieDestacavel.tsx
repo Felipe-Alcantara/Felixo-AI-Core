@@ -1,6 +1,7 @@
 import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import type { WebviewTag } from 'electron'
 import { reportActionFailure } from '../../canvas/services/canvas-persistence-status'
 import { BarraDestacada } from './BarraDestacada'
 import { eAtalhoDeDestacar, eAtalhoDeVoltar } from './atalhos-de-janela'
@@ -47,6 +48,17 @@ function primeiroDoConteudo(caixa: HTMLElement): HTMLElement | undefined {
  * bloco cria outro no documento certo.
  */
 const soltarPaginas = (raiz: HTMLElement) => raiz.querySelectorAll('webview').forEach((pagina) => pagina.remove())
+
+/** Mudança de janela: o histórico (com rolagem e formulário) passa para o <webview> que vai nascer. */
+function guardarPaginas(raiz: HTMLElement) {
+  raiz.querySelectorAll('webview').forEach((pagina) => {
+    try {
+      window.felixo?.webviewHistory?.keep((pagina as WebviewTag).getWebContentsId())
+    } catch {
+      // Guest ainda sem dom-ready: não há histórico a levar.
+    }
+  })
+}
 
 const CAIXA_NA_JANELA = 'display:flex;flex-direction:column;box-sizing:border-box;height:100vh;width:100vw;overflow:hidden'
 
@@ -117,6 +129,7 @@ export function SuperficieDestacavel({ id, titulo, aviso, marcador, aoVoltar, ch
       intitular(doc, tituloRef.current)
       doc.body.style.cssText = 'margin:0;overflow:hidden;background:var(--f-canvas-bg, #09090b)'
       const pararEstilos = clonarEstilos(document, doc)
+      guardarPaginas(caixa)
       soltarPaginas(caixa)
       estilizar(caixa, CAIXA_NA_JANELA)
       doc.body.appendChild(caixa)
@@ -129,6 +142,9 @@ export function SuperficieDestacavel({ id, titulo, aviso, marcador, aoVoltar, ch
         voltarRef.current()
       }
       doc.addEventListener('keydown', aoTeclar, true)
+      // No `pagehide` do X o processo principal já destruiu o guest: o histórico é lido antes.
+      const aoFechar = () => guardarPaginas(caixa)
+      janela.addEventListener('beforeunload', aoFechar)
       // X da janela: o conteúdo volta sem perguntar (a janela já está fechando).
       const aoSair = () => {
         soltarPaginas(caixa)
@@ -146,11 +162,13 @@ export function SuperficieDestacavel({ id, titulo, aviso, marcador, aoVoltar, ch
       primeiroDoConteudo(caixa)?.focus()
 
       desfazer = () => {
+        janela.removeEventListener('beforeunload', aoFechar)
         janela.removeEventListener('pagehide', aoSair)
         window.removeEventListener('beforeunload', aoDescarregar)
         doc.removeEventListener('keydown', aoTeclar, true)
         pararEstilos()
         soltarJanela()
+        guardarPaginas(caixa)
         soltarPaginas(caixa)
         paraCasa()
         setDocumento(undefined)

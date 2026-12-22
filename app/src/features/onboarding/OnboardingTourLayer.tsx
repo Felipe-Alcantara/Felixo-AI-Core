@@ -82,10 +82,11 @@ const OWN_SURFACES_SELECTOR = '[data-felixo-onboarding="card"], [data-felixo-onb
  * Com o alvo preferido fora de alcance, o tour aponta uma alternativa (o menu do
  * canvas, por exemplo). Algo que só cobriu ou deslocou o preferido por um
  * instante (um contêiner rolado pelo foco, um overlay saindo) pode sumir sem
- * disparar nenhum dos gatilhos; então, só nesse estado, a posição é conferida
- * de novo a cada meio segundo. No alvo preferido não há verificação periódica.
+ * disparar nenhum dos gatilhos; então, nesse estado, a posição é conferida de
+ * novo a cada meio segundo. No alvo preferido a verificação periódica só
+ * compara os avisos (`OBSTACLE_SELECTOR`) e reposiciona quando um deles muda.
  */
-const FALLBACK_RECHECK_MS = 500
+const RECHECK_MS = 500
 
 /** O aviso de novidade fica ao lado da Ajuda. */
 const NOTICE_TARGETS: readonly StepTarget[] = Object.freeze([
@@ -168,6 +169,10 @@ function placeSurface(
   }
 
   const viewport = env.viewport
+  // Um botão do trilho tem a coluna do canvas (Criar, Página Web) aberta à direita.
+  const column = (resolution?.element as Element | undefined)
+    ?.closest('.felixo-activity-rail')
+    ?.closest(SIDEBAR_REGION_SELECTOR)
   surface.style.width = isCompactViewport(viewport) ? `${Math.max(0, viewport.width - LAYOUT_MARGIN * 2)}px` : ''
   surface.style.maxHeight = ''
   const natural = surface.getBoundingClientRect()
@@ -177,10 +182,11 @@ function placeSurface(
     card: { width: natural.width, height: natural.height },
     preferredSide: resolution?.target.side,
     obstacles: readObstacles(),
+    clearRight: column?.getBoundingClientRect().right,
   }
   let placement = computeCardPlacement(input)
-  if (placement.mode === 'folha' && Math.abs(placement.width - natural.width) > 0.5) {
-    // A folha tem outra largura: o texto reflui e a altura muda; mede de novo.
+  if (Math.abs(placement.width - natural.width) > 0.5) {
+    // Outra largura (folha, ou card estreitado): o texto reflui e a altura muda; mede de novo.
     surface.style.width = `${placement.width}px`
     placement = computeCardPlacement({
       ...input,
@@ -259,6 +265,10 @@ function useSurfacePlacement({ surfaceRef, ringRef, targets, trackKey, revealKey
 
   useLayoutEffect(() => {
     let onFallback = layout()
+    // Os avisos ficam numa pilha no body, fora do que os observadores veem: um que nasce com o
+    // card já posto ficava por cima dele (z 70 no "link não abriu") até algo mais mexer.
+    const obstacleKey = () => JSON.stringify(readObstacles())
+    let obstacles = obstacleKey()
 
     let frame = 0
     const schedule = () => {
@@ -266,11 +276,12 @@ function useSurfacePlacement({ surfaceRef, ringRef, targets, trackKey, revealKey
       frame = window.requestAnimationFrame(() => {
         frame = 0
         onFallback = layout()
+        obstacles = obstacleKey()
       })
     }
     const recheck = window.setInterval(() => {
-      if (onFallback) schedule()
-    }, FALLBACK_RECHECK_MS)
+      if (onFallback || obstacleKey() !== obstacles) schedule()
+    }, RECHECK_MS)
     const elements = candidates()
     const region = document.querySelector(CANVAS_REGION_SELECTOR)
 

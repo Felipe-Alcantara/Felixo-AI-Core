@@ -520,6 +520,7 @@ function getPlatformCommand(descriptor, platformName = platform.name) {
  * @param {Record<string, string>} [options.env]
  * @param {number} [options.timeoutMs]
  * @param {AbortSignal} [options.signal] - Cancelamento pedido de fora.
+ * @param {string} [options.input] - Respondido no stdin do filho; sem ele, o stdin fica fechado.
  * @param {string} [options.platformName]
  * @param {typeof import('cross-spawn')} [options.spawn] - Injetável nos testes.
  * @param {typeof import('../core/process-tree.cjs').killProcessTree} [options.killTree] - Injetável nos testes.
@@ -534,12 +535,13 @@ async function runBufferedCommand({
   // Listas em JSON de marketplace passam de 2 MB; cortar o começo quebraria o JSON.
   outputLimit = OUTPUT_LIMIT,
   signal,
+  input,
   platformName = platform.name,
   spawn,
   killTree,
 }) {
   const run = await runSupervisedProcess({
-    command, args, cwd, env, timeoutMs, outputLimit, signal, platformName, spawn, killTree,
+    command, args, cwd, env, timeoutMs, outputLimit, signal, input, platformName, spawn, killTree,
   })
   const { stdout, stderr, errorCode } = run
   const failed = (message, extra) => ({ stdout, stderr, ok: false, message, ...extra })

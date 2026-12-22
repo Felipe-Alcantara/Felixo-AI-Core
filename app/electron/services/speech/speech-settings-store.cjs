@@ -1,5 +1,6 @@
 'use strict'
 
+const { createHash } = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const { writeFileAtomically } = require('../../core/atomic-write.cjs')
@@ -79,8 +80,11 @@ function normalizeConfig(value) {
  * ela existe (`keyConfigured`) e nunca a recebe de volta. Sem cifra disponível
  * (ex.: Linux sem keyring) a chave NÃO é gravada em texto puro — o erro diz
  * por quê, em vez de guardar em silêncio algo inseguro.
+ *
+ * Com `addon` (cópia no cofre ligada, `vault-mirror.cjs`), a chave já copiada é usada dentro do Rust
+ * e este processo não a decifra: nem ao abrir, nem para dizer que existe, nem para transcrever (R5).
  */
-function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs, mirror = null } = {}) {
+function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs, mirror = null, addon = null } = {}) {
   if (typeof userData !== 'string' || !userData.trim()) {
     throw new Error('createSpeechSettingsStore requer userData.')
   }
@@ -114,12 +118,42 @@ function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs, mir
     }
   }
 
+  async function readKeyForRequest() {
+    if (!safeStorage) return ''
+    try {
+      return await cofre.carregar()
+    } catch {
+      return ''
+    }
+  }
+
+  const digitalDoArquivo = () => createHash('sha256').update(fileSystem.readFileSync(secretPath)).digest('hex')
+
+  /** A digital do `.bin`, se a cópia no cofre do sistema é dele; senão `null` e vale o caminho em JS. */
+  function origemNoCofre() {
+    if (!addon) return null
+    try {
+      const origem = digitalDoArquivo()
+      return addon.speechKeyReady(origem) ? origem : null
+    } catch {
+      return null
+    }
+  }
+
+  // Com o addon, a cópia leva junto a digital do `.bin` de que saiu (`<digital>\n<chave>`, lida no Rust).
+  const comoMapa = (chave) => (chave ? { apiKey: addon ? `${digitalDoArquivo()}\n${chave}` : chave } : {})
+
+  async function copiar(anterior, chave) {
+    await mirror?.(anterior, comoMapa(chave))
+    // Cópia conferida: daqui em diante o JS não precisa mais do texto.
+    if (origemNoCofre()) cofre.esquecer()
+  }
+
   // Decifra a chave que já existe e, com a cópia ligada (vault-mirror.cjs), leva ao cofre do sistema.
-  const comoMapa = (chave) => (chave ? { apiKey: chave } : {})
   const pronto = cofre.emFila(async () => {
-    if (!safeStorage) return
+    if (!safeStorage || origemNoCofre()) return
     await cofre.carregar()
-    if (mirror && readKey()) await mirror({}, comoMapa(readKey()))
+    if (mirror && readKey()) await copiar({}, readKey())
   }).catch(() => {})
 
   return {
@@ -127,7 +161,8 @@ function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs, mir
       const config = readConfig()
       // Servidor local não exige chave; nuvem exige. É o que a tela e o
       // pré-teste do ditado usam para decidir se pedem a chave.
-      return { ...config, keyConfigured: Boolean(readKey()), keyRequired: !isLoopbackBaseUrl(config.baseUrl) }
+      const keyConfigured = Boolean(origemNoCofre() || readKey())
+      return { ...config, keyConfigured, keyRequired: !isLoopbackBaseUrl(config.baseUrl) }
     },
     saveConfig(next) {
       const config = normalizeConfig(next)
@@ -145,16 +180,17 @@ function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs, mir
             appText('Este sistema não oferece armazenamento cifrado (no Linux, um keyring como o GNOME Keyring ou o KWallet). Por segurança a chave não é gravada sem cifra.', 'This system doesn\'t offer encrypted storage (on Linux, a keyring such as GNOME Keyring or KWallet). For safety the key isn\'t written unencrypted.'),
           )
         }
-        const anterior = mirror ? readKey() : ''
+        // Ao gravar, a cópia só apaga por nome: com o addon, nada a decifrar para isso.
+        const anterior = mirror && !addon ? comoMapa(readKey()) : {}
         await cofre.gravar(value, { mode: 0o600 })
         chmodPrivate(secretPath)
-        await mirror?.(comoMapa(anterior), comoMapa(value))
+        await copiar(anterior, value)
       })
     },
     clearKey() {
       // Na fila: um `setKey` ainda cifrando não pode regravar a chave depois de apagada.
       return cofre.emFila(async () => {
-        const anterior = mirror ? readKey() : ''
+        const anterior = mirror && !addon ? readKey() : ''
         try {
           fileSystem.rmSync(secretPath, { force: true })
         } catch {
@@ -165,7 +201,9 @@ function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs, mir
       })
     },
     /** Só o processo principal chama isto, imediatamente antes da requisição. */
-    readKeyForRequest: readKey,
+    readKeyForRequest,
+    /** Com valor, o Rust pode enviar com a chave do cofre; `null`, o JS envia com `readKeyForRequest`. */
+    origemNoCofre,
     readConfig,
   }
 }

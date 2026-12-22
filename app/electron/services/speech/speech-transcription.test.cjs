@@ -1,7 +1,7 @@
 require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { MAX_AUDIO_BYTES, baseMimeType, transcribeAudio } = require('./speech-transcription.cjs')
+const { MAX_AUDIO_BYTES, baseMimeType, createVaultFetch, transcribeAudio } = require('./speech-transcription.cjs')
 
 const CONFIG = { baseUrl: 'https://api.exemplo.com/v1', model: 'whisper-1', language: 'pt' }
 const AUDIO = new Uint8Array(4096).fill(7)
@@ -43,6 +43,50 @@ test('sem chave, formato estranho, áudio curto ou grande demais: recusa antes d
   assert.match((await transcribeAudio({ ...base, audio: new Uint8Array(10), mimeType: 'audio/webm' })).message, /curta demais/)
   assert.match((await transcribeAudio({ ...base, audio: new Uint8Array(MAX_AUDIO_BYTES + 1), mimeType: 'audio/webm' })).message, /10 MB/)
   assert.equal(chamadas.length, 0)
+})
+
+/** Transcreve com o envio pelo addon (R5), com um addon e um `fetch` de mentira. */
+async function peloCofre(resposta, { chave = 'sk-do-arquivo' } = {}) {
+  const noAddon = []
+  const noJs = respostaFalsa()
+  const addon = { speechTranscribe: async (...args) => { noAddon.push(args); return resposta } }
+  const fetchImpl = createVaultFetch({ addon, origin: 'digital', readKey: async () => chave, fetchImpl: noJs.fetchImpl })
+  const result = await transcribeAudio({ audio: AUDIO, mimeType: 'audio/webm', config: CONFIG, fetchImpl, keyInTransport: true })
+  return { result, noAddon, noJs: noJs.chamadas }
+}
+
+test('pelo cofre: o addon recebe o multipart pronto e o JS não usa a chave', async () => {
+  const { result, noAddon, noJs } = await peloCofre({ status: 200, body: '{"text":"oi"}' })
+  assert.deepEqual(result, { ok: true, text: 'oi' })
+  const [origem, url, tipo, corpo] = noAddon[0]
+  assert.equal(origem, 'digital')
+  assert.equal(url, 'https://api.exemplo.com/v1/audio/transcriptions')
+  const form = await new Response(corpo, { headers: { 'content-type': tipo } }).formData()
+  assert.equal(form.get('model'), 'whisper-1')
+  assert.equal(form.get('file').size, AUDIO.byteLength)
+  assert.equal(noJs.length, 0)
+})
+
+test('pelo cofre: os erros viram as mesmas mensagens, sem reenviar', async () => {
+  for (const [resposta, esperado] of [
+    [{ status: 401, body: '{}' }, /chave.*recusada/],
+    [{ status: 0, body: '', error: 'PRAZO' }, /demorou demais/],
+    [{ status: 0, body: '', error: 'REDE' }, /Não foi possível falar/],
+  ]) {
+    const { result, noJs } = await peloCofre(resposta)
+    assert.match(result.message, esperado)
+    assert.equal(noJs.length, 0)
+  }
+})
+
+test('pelo cofre: sem a chave lá, o JS envia a do arquivo; sem nenhuma, nada sai', async () => {
+  const semChave = { status: 0, body: '', error: 'SEM_CHAVE' }
+  const comArquivo = await peloCofre(semChave)
+  assert.equal(comArquivo.result.ok, true)
+  assert.equal(comArquivo.noJs[0].init.headers.Authorization, 'Bearer sk-do-arquivo')
+  const semNada = await peloCofre(semChave, { chave: '' })
+  assert.equal(semNada.result.ok, false)
+  assert.equal(semNada.noJs.length, 0)
 })
 
 test('mapeia os erros da API em mensagens claras (401, 404, 413, 429)', async () => {

@@ -8,6 +8,7 @@ import {
   ISOLATED_EMBED_SANDBOX,
   isExcalidrawEmbedLink,
   isolatedEmbedSrc,
+  opensOnlyInBrowser,
 } from './excalidraw-embeds'
 
 const require = createRequire(import.meta.url)
@@ -63,21 +64,27 @@ describe('embeds do Excalidraw: a lista inteira (14 domínios)', () => {
 })
 
 describe('embeds com script de terceiro rodam isolados da origem do app', () => {
-  it('X, Reddit e Gist viram a página de embed do próprio site, nunca srcdoc', () => {
-    expect(isolatedEmbedSrc('https://x.com/u/status/123', 'dark')).toBe(
-      'https://platform.twitter.com/embed/Tweet.html?dnt=true&theme=dark&id=123',
-    )
-    expect(isolatedEmbedSrc('https://twitter.com/u/status/123', 'light')).toContain('platform.twitter.com')
+  it('Reddit e Gist viram a página de embed do próprio site; X, que não se desenha sem a origem dele, vira cartão', () => {
+    expect(opensOnlyInBrowser('https://x.com/u/status/123')).toBe(true)
+    expect(opensOnlyInBrowser('https://twitter.com/u/status/123')).toBe(true)
+    expect(opensOnlyInBrowser('https://x.com/u')).toBe(false)
+    expect(opensOnlyInBrowser('https://link.excalidraw.com/l/a/b')).toBe(true)
+    expect(opensOnlyInBrowser('https://link.excalidraw.com/readonly/a')).toBe(false)
     expect(isolatedEmbedSrc('https://www.reddit.com/r/sub/comments/abc/slug', 'light')).toBe(
       'https://embed.reddit.com/r/sub/comments/abc/slug/?embed=true&theme=light',
     )
     expect(isolatedEmbedSrc('https://gist.github.com/u/abc123', 'light')).toBe('https://gist.github.com/u/abc123.pibb')
   })
 
-  it('o Excalidraw monta srcdoc quando a expressão dele casa em qualquer ponto do link: aqui também isola', () => {
-    expect(isolatedEmbedSrc('https://stackblitz.com/edit/x?u=twitter.com/a/status/9', 'light')).toContain(
-      'platform.twitter.com',
-    )
+  it('o endereço antigo do val.town vira cartão; o atual segue no frame do Excalidraw', () => {
+    for (const link of ['https://val.town/v/u.nome', 'https://www.val.town/embed/u.nome']) {
+      expect(opensOnlyInBrowser(link), link).toBe(true)
+    }
+    expect(opensOnlyInBrowser('https://val.town/embed/x/autor/nome/embed.tsx')).toBe(false)
+  })
+
+  it('o Excalidraw monta srcdoc quando a expressão dele casa em qualquer ponto do link: aqui também segura', () => {
+    expect(opensOnlyInBrowser('https://stackblitz.com/edit/x?u=twitter.com/a/status/9')).toBe(true)
   })
 
   it('os embeds de iframe simples seguem no frame padrão do Excalidraw (null)', () => {
@@ -94,13 +101,13 @@ describe('embeds com script de terceiro rodam isolados da origem do app', () => 
 
   it('o frame isolado é https, tem sandbox com scripts e não tem allow-same-origin nem allow-top-navigation', () => {
     const html = renderToStaticMarkup(
-      createElement(IsolatedEmbedFrame, { src: 'https://platform.twitter.com/embed/Tweet.html?id=1' }),
+      createElement(IsolatedEmbedFrame, { src: 'https://embed.reddit.com/r/a/comments/b/c/' }),
     )
     const sandbox = /sandbox="([^"]*)"/.exec(html)?.[1] ?? ''
     expect(sandbox.split(' ')).toContain('allow-scripts')
     expect(sandbox).not.toContain('allow-same-origin')
     expect(sandbox).not.toContain('allow-top-navigation')
-    expect(html).toContain('src="https://platform.twitter.com/')
+    expect(html).toContain('src="https://embed.reddit.com/')
     expect(html).not.toContain('srcDoc')
     expect(html).not.toContain('srcdoc')
   })

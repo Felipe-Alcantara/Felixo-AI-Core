@@ -3,7 +3,7 @@
 const { ipcMain, safeStorage, systemPreferences } = require('electron')
 const { toErrorResult } = require('../ipc-result.cjs')
 const { createSpeechSettingsStore } = require('./speech-settings-store.cjs')
-const { transcribeAudio } = require('./speech-transcription.cjs')
+const { createVaultFetch, transcribeAudio } = require('./speech-transcription.cjs')
 const { appText } = require('../../core/app-locale.cjs')
 
 /**
@@ -23,15 +23,21 @@ function microphoneStatus(prefs = systemPreferences) {
 
 /**
  * Ponte do ditado por voz. Áudio e chave só existem aqui: o renderer manda o
- * áudio gravado, este processo lê a chave cifrada, chama a API e devolve só o
- * texto. A chave nunca volta ao renderer.
+ * áudio gravado, este processo chama a API e devolve só o texto. A chave nunca
+ * volta ao renderer; com a cópia no cofre do sistema, nem ao JS daqui: o
+ * addon nativo a lê e faz o envio.
  *
  * @param {{ userData: string, dependencies?: object }} options
  */
 function registerSpeechIpcHandlers({ userData, dependencies = {} }) {
   const store =
     dependencies.store ??
-    createSpeechSettingsStore({ userData, safeStorage: dependencies.safeStorage ?? safeStorage, mirror: dependencies.mirror })
+    createSpeechSettingsStore({
+      userData,
+      safeStorage: dependencies.safeStorage ?? safeStorage,
+      mirror: dependencies.mirror,
+      addon: dependencies.addon,
+    })
   const transcribe = dependencies.transcribe ?? transcribeAudio
   const prefs = dependencies.systemPreferences ?? systemPreferences
   const platform = dependencies.platform ?? process.platform
@@ -74,11 +80,18 @@ function registerSpeechIpcHandlers({ userData, dependencies = {} }) {
 
   ipcMain.handle('speech:transcribe', async (_event, params) => {
     try {
+      const origin = store.origemNoCofre()
+      const credential = origin
+        ? {
+            fetchImpl: createVaultFetch({ addon: dependencies.addon, origin, readKey: store.readKeyForRequest }),
+            keyInTransport: true,
+          }
+        : { apiKey: await store.readKeyForRequest() }
       return await transcribe({
         audio: params?.audio,
         mimeType: params?.mimeType,
         config: store.readConfig(),
-        apiKey: store.readKeyForRequest(),
+        ...credential,
       })
     } catch (error) {
       return toErrorResult(error, appText('Nao foi possivel transcrever o audio.', 'Couldn\'t transcribe the audio.'))

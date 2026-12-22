@@ -25,7 +25,8 @@
  * Página Web em janela própria, com recarga) ficam em `canvas-smoke-janelas.cjs`
  * (sessão L, com a CLI roteirizada). O envio em
  * massa (só os marcados recebem) e a gaveta dividida (2 e 4 agentes: foco, zoom
- * e fechar painel) ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem). A lista
+ * e fechar painel, e o foco que volta a um cartão desmontado fora da vista)
+ * ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem). A lista
  * de conversas da faixa de retomada fica em `canvas-smoke-conversas.cjs`
  * (sessão O, com a CLI roteirizada e um histórico de mentira do Codex).
  *
@@ -63,6 +64,7 @@ const {
 const {
   MATRIX_SURFACES,
   OVERLAP_THRESHOLD_CSS_PX,
+  STATUSBAR_DRAWER_VARIANT_CASES,
   STATUSBAR_DRAWER_VIEWPORTS,
   THEMES: MATRIX_THEMES,
   VIEWPORTS: MATRIX_VIEWPORTS,
@@ -635,13 +637,77 @@ async function checarAuditoriaDeAcessibilidade(page) {
  * Com a gaveta do terminal aberta (o terminal fica selecionado) a barra de
  * status não pode quebrar linha nem estourar, e o Remover tem de ficar na
  * barra, na janela e receber o clique, em 1320 e em 768 px (critério de aceite
- * acompanhado no gestor de tarefas interno). Mede de novo até assentar: a
- * barra anima o `left` por 180 ms depois de cada resize. Devolve a janela ao
- * tamanho de antes, com a gaveta ainda aberta.
+ * acompanhado no gestor de tarefas interno), também no alto contraste e com a
+ * barra lateral recolhida. Mede de novo até assentar: a barra anima o `left`
+ * por 180 ms depois de cada resize. Devolve a janela, o tema e a barra lateral
+ * ao que eram, com a gaveta ainda aberta.
  */
 async function checarBarraComGaveta(page) {
+  const lateralRecolhida = () => page.evaluate(
+    () => document.querySelector('.felixo-sidebar-content')?.getAttribute('aria-hidden') === 'true',
+  )
+  const ajustarBarraLateral = async (recolhida) => {
+    if (await lateralRecolhida() === recolhida) return
+    // Por evento: em janela estreita a gaveta pode ficar por cima do trilho.
+    await page.locator('nav.felixo-activity-rail')
+      .getByRole('button', { name: /Recolher sidebar|Expandir sidebar/ })
+      .dispatchEvent('click')
+    await page.waitForFunction(
+      (esperado) => (document.querySelector('.felixo-sidebar-content')?.getAttribute('aria-hidden') === 'true') === esperado,
+      recolhida,
+      { timeout: INTERACTION_TIMEOUT_MS },
+    )
+  }
   const original = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
+  const temaOriginal = await page.evaluate(() => document.documentElement.dataset.theme)
+  const lateralOriginal = await lateralRecolhida()
+  // O ThemeProvider só grava este atributo: trocá-lo direto não recarrega a tela nem fecha a gaveta.
+  const aplicarTema = (tema) => page.evaluate((valor) => { document.documentElement.dataset.theme = valor }, tema)
   const problemas = []
+  const medirCaso = async (label, viewport, mode) => {
+    await page.waitForTimeout(240)
+    // Até duas leituras seguidas iguais (teto de 3 s): no macOS da CI, os 240 ms
+    // pegavam a gaveta e a barra lateral no meio da transição.
+    let surfaces = await lerSuperficies(page)
+    for (const limite = Date.now() + 3000; Date.now() < limite;) {
+      await page.waitForTimeout(120)
+      const releitura = await lerSuperficies(page)
+      if (JSON.stringify(releitura) === JSON.stringify(surfaces)) break
+      surfaces = releitura
+    }
+    const statusbar = await page.evaluate(medirBarraDeStatus)
+    const statusbarProblems = findStatusbarProblems(statusbar)
+    const matrixCase = { viewport }
+    const overlaps = findSurfaceOverlaps(surfaces, matrixCase)
+    const focusedDrawerMode = mode === 'maximizada' || viewport.width <= 980
+    const missing = findMissingSurfaces(surfaces, matrixCase, {
+      requiredSurfaces: ['drawer'],
+      optionalSurfaces: focusedDrawerMode ? ['zoom', 'inspector', 'inspector-puck'] : [],
+      requireInspector: !focusedDrawerMode,
+    })
+    const visibleSelectors = MATRIX_SURFACES
+      .filter((surface) => surfaces.some((item) => item.name === surface.name && item.visible &&
+        item.rect.left >= 0 && item.rect.top >= 0 &&
+        item.rect.right <= viewport.width && item.rect.bottom <= viewport.height))
+      .map((surface) => surface.selector)
+    await recordVisualEvidence(page, label, visibleSelectors, {
+      event: 'drawer-surfaces',
+      mode,
+      requestedViewport: viewport,
+      surfaces,
+      overlaps,
+      missing,
+      statusbar,
+      statusbarProblems,
+    })
+    for (const problem of statusbarProblems) problemas.push({ caso: label, tipo: 'statusbar', ...problem })
+    for (const problem of overlaps) problemas.push({ caso: label, tipo: 'sobreposicao', detalhe: problem })
+    for (const problem of missing) problemas.push({ caso: label, tipo: 'superficie', detalhe: problem })
+    console.log('[canvas-gaveta] ' + label + ': ' + surfaces.filter((item) => item.visible).length +
+      ' superfícies, ' + overlaps.length + ' sobreposições, ' + missing.length + ' ausências, ' +
+      statusbarProblems.length + ' problemas na barra de ' +
+      Math.round((statusbar.bar?.right ?? 0) - (statusbar.bar?.left ?? 0)) + ' px')
+  }
   try {
     for (const mode of ['normal', 'maximizada']) {
       if (mode === 'maximizada') {
@@ -650,55 +716,27 @@ async function checarBarraComGaveta(page) {
       for (const viewport of STATUSBAR_DRAWER_VIEWPORTS) {
         await page.setViewportSize(viewport)
         await waitForViewport(page, viewport)
-        const label = `gaveta-${mode}-${viewport.width}x${viewport.height}`
-        await page.waitForTimeout(240)
-        // Até duas leituras seguidas iguais (teto de 3 s): no macOS da CI, os 240 ms
-        // pegavam a gaveta e a barra lateral no meio da transição.
-        let surfaces = await lerSuperficies(page)
-        for (const limite = Date.now() + 3000; Date.now() < limite;) {
-          await page.waitForTimeout(120)
-          const releitura = await lerSuperficies(page)
-          if (JSON.stringify(releitura) === JSON.stringify(surfaces)) break
-          surfaces = releitura
-        }
-        const statusbar = await page.evaluate(medirBarraDeStatus)
-        const statusbarProblems = findStatusbarProblems(statusbar)
-        const matrixCase = { viewport }
-        const overlaps = findSurfaceOverlaps(surfaces, matrixCase)
-        const focusedDrawerMode = mode === 'maximizada' || viewport.width <= 980
-        const missing = findMissingSurfaces(surfaces, matrixCase, {
-          requiredSurfaces: ['drawer'],
-          optionalSurfaces: focusedDrawerMode ? ['zoom', 'inspector', 'inspector-puck'] : [],
-          requireInspector: !focusedDrawerMode,
-        })
-        const visibleSelectors = MATRIX_SURFACES
-          .filter((surface) => surfaces.some((item) => item.name === surface.name && item.visible &&
-            item.rect.left >= 0 && item.rect.top >= 0 &&
-            item.rect.right <= viewport.width && item.rect.bottom <= viewport.height))
-          .map((surface) => surface.selector)
-        await recordVisualEvidence(page, label, visibleSelectors, {
-          event: 'drawer-surfaces',
-          mode,
-          requestedViewport: viewport,
-          surfaces,
-          overlaps,
-          missing,
-          statusbar,
-          statusbarProblems,
-        })
-        for (const problem of statusbarProblems) problemas.push({ caso: label, tipo: 'statusbar', ...problem })
-        for (const problem of overlaps) problemas.push({ caso: label, tipo: 'sobreposicao', detalhe: problem })
-        for (const problem of missing) problemas.push({ caso: label, tipo: 'superficie', detalhe: problem })
-        console.log('[canvas-gaveta] ' + label + ': ' + surfaces.filter((item) => item.visible).length +
-          ' superfícies, ' + overlaps.length + ' sobreposições, ' + missing.length + ' ausências, ' +
-          statusbarProblems.length + ' problemas na barra')
+        await medirCaso(`gaveta-${mode}-${viewport.width}x${viewport.height}`, viewport, mode)
       }
+    }
+    await page.getByRole('button', { name: 'Restaurar largura' }).click()
+    for (const { viewport, theme, sidebarCollapsed } of STATUSBAR_DRAWER_VARIANT_CASES) {
+      await page.setViewportSize(viewport)
+      await waitForViewport(page, viewport)
+      await aplicarTema(theme)
+      await ajustarBarraLateral(sidebarCollapsed)
+      const label = `gaveta-${theme}-lateral-${sidebarCollapsed ? 'recolhida' : 'aberta'}-${viewport.width}x${viewport.height}`
+      await medirCaso(label, viewport, 'normal')
+      // O app pode recolher sozinho depois do clique: sem isto o caso mediria outra tela.
+      if (await lateralRecolhida() !== sidebarCollapsed) problemas.push({ caso: label, tipo: 'barra-lateral-mudou-sozinha' })
     }
   } finally {
     const restoreButton = page.getByRole('button', { name: 'Restaurar largura' })
     if (await restoreButton.count()) await restoreButton.click()
+    await aplicarTema(temaOriginal)
     await page.setViewportSize(original)
     await waitForViewport(page, original)
+    await ajustarBarraLateral(lateralOriginal)
   }
   if (problemas.length) {
     visualReport.failure = { scenario: 'superficies-com-gaveta', message: problemas.length + ' problemas' }
@@ -1057,24 +1095,42 @@ async function checarDesenhoLeve(page) {
   }
 }
 
-/** Excalidraw: desenha um retângulo, espera a cena gravar e confere que ela volta depois do reload. */
+/**
+ * Excalidraw: desenha um retângulo, espera a cena gravar e confere que ela volta depois do reload.
+ * Depois sai na hora, antes dos 600 ms de espera do bloco (recarregar e ir para o Chat): o traço fica.
+ */
 async function checarDesenhoExcalidraw(page) {
   const bloco = page.locator('[data-id="fixture-excalidraw"]')
   const tela = bloco.locator('canvas.interactive').first()
-  await tela.waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
-  const caixa = await tela.boundingBox()
-  if (!caixa) throw new Error('[canvas-smoke] a tela do Excalidraw não tem caixa')
-  await tela.click({ position: { x: caixa.width * 0.9, y: caixa.height * 0.9 } })
-  await page.keyboard.press('r')
-  await page.mouse.move(caixa.x + caixa.width * 0.3, caixa.y + caixa.height * 0.3)
-  await page.mouse.down()
-  await page.mouse.move(caixa.x + caixa.width * 0.45, caixa.y + caixa.height * 0.45, { steps: 10 })
-  await page.mouse.up()
-  const temRetangulo = (bloco) => elementosDaCena(bloco).some((elemento) => elemento.type === 'rectangle' && !elemento.isDeleted)
-  await esperarBlocoSalvo(page, 'fixture-excalidraw', temRetangulo, 'o retângulo desenhado')
+  const desenhar = async (fracaoX, fracaoY) => {
+    await tela.waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
+    const caixa = await tela.boundingBox()
+    if (!caixa) throw new Error('[canvas-smoke] a tela do Excalidraw não tem caixa')
+    await tela.click({ position: { x: caixa.width * 0.9, y: caixa.height * 0.9 } })
+    await page.keyboard.press('r')
+    await page.mouse.move(caixa.x + caixa.width * fracaoX, caixa.y + caixa.height * fracaoY)
+    await page.mouse.down()
+    await page.mouse.move(caixa.x + caixa.width * (fracaoX + 0.15), caixa.y + caixa.height * (fracaoY + 0.15), { steps: 10 })
+    await page.mouse.up()
+  }
+  const esperarRetangulos = (quantos, descricao) =>
+    esperarBlocoSalvo(page, 'fixture-excalidraw', (salvo) => elementosDaCena(salvo).filter((elemento) => elemento.type === 'rectangle' && !elemento.isDeleted).length === quantos, descricao)
+
+  await desenhar(0.3, 0.3)
+  await esperarRetangulos(1, 'o retângulo desenhado')
   await recarregarCanvas(page)
-  await esperarBlocoSalvo(page, 'fixture-excalidraw', temRetangulo, 'o retângulo depois de reabrir')
-  await page.locator('[data-id="fixture-excalidraw"] canvas.interactive').first().waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
+  await esperarRetangulos(1, 'o retângulo depois de reabrir')
+
+  await desenhar(0.55, 0.3)
+  await recarregarCanvas(page)
+  await esperarRetangulos(2, 'o retângulo desenhado logo antes de recarregar')
+
+  await desenhar(0.4, 0.55)
+  await page.getByRole('button', { name: 'Chat', exact: true }).click()
+  await page.locator('button[title="Voltar para o canvas"]').click()
+  await checarMontagem(page)
+  await esperarRetangulos(3, 'o retângulo desenhado logo antes de ir para o Chat')
+  await tela.waitFor({ state: 'visible', timeout: HYDRATION_TIMEOUT_MS })
 }
 
 /** Nome editável e X do cabeçalho: renomeia, depois remove o bloco pelo X. */
@@ -1413,6 +1469,7 @@ async function checarMesaComNotaEPaginaWeb(page, base) {
   await exigir(paginaNoPainel, 'a Página Web não acompanhou a tela cheia', medirPagina)
   if (!(await paginaIntacta())) falhar('a Página Web recarregou na tela cheia')
   await capturar('tela-cheia')
+  if (process.platform === 'win32') await checarJanelaEncaixada(page, { exigir, falhar })
 
   // Trabalhar no bloco não o marca no canvas, e o Delete num botão do painel não o apaga.
   await page.locator('[data-felixo-mesa-slot="fixture-note"] textarea').click()
@@ -1453,6 +1510,130 @@ async function checarMesaComNotaEPaginaWeb(page, base) {
   await page.getByRole('button', { name: 'Sair da tela cheia' }).click()
   await page.getByRole('button', { name: 'Fechar terminal' }).click()
   await page.waitForFunction(() => !document.querySelector('[data-canvas-terminal-drawer]'), null, teto)
+}
+
+/**
+ * Só no Windows: encaixa no painel vazio uma janela de outro processo e confere, na própria janela, o
+ * retângulo (dentro de 1 px), a ordem, o atalho de voltar, o minimizar e o retorno ao lugar ao soltar.
+ */
+async function checarJanelaEncaixada(page, { exigir, falhar }) {
+  const { createWindowLab, sameRect } = require('../electron/__fixtures__/window-dock-lab.cjs')
+  const lab = createWindowLab()
+  try {
+    const alvo = await lab.call('create', { title: 'felixo-smoke-alvo', x: 40, y: 40, width: 500, height: 400 })
+    const estado = () => lab.call('state', { hwnd: alvo })
+    const original = await estado()
+    const titulo = await page.title()
+    const app = await lab.call('origin', { title: titulo })
+    if (app.hwnd === '0' || app.page === '0') falhar('a janela do app não foi achada para medir', app)
+    const doApp = (how) => lab.call('show', { hwnd: app.hwnd, how })
+    // As sessões anteriores emulam um viewport maior que a tela do runner, e o Windows não deixa uma janela
+    // passar do tamanho dela: aqui o app fica maximizado e a página cabe no monitor.
+    const antes = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+    await doApp(3)
+    await page.setViewportSize({ width: 1000, height: 620 })
+    const painel = page.locator('[data-felixo-janela-encaixada]')
+    // O corpo do painel em pixels do monitor, medido por fora do app (origem da janela + CSS × escala).
+    const esperado = async () => {
+      const origem = await lab.call('origin', { title: titulo })
+      const caixa = await painel.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return { x: r.left * devicePixelRatio, y: r.top * devicePixelRatio, width: r.width * devicePixelRatio, height: r.height * devicePixelRatio }
+      })
+      return { x: Math.round(origem.x + caixa.x), y: Math.round(origem.y + caixa.y), width: Math.round(caixa.width), height: Math.round(caixa.height) }
+    }
+    const medida = async () => ({ janela: await estado(), painel: await esperado() })
+    const noPainel = async () => {
+      const { janela, painel: lugar } = await medida()
+      return !janela.iconic && sameRect(janela, lugar)
+    }
+    const minimizada = async () => (await estado()).iconic
+
+    await page.getByRole('button', { name: 'Encaixar janela' }).click()
+    await page.getByRole('menuitem', { name: 'felixo-smoke-alvo' }).click()
+    await exigir(noPainel, 'a janela não coincidiu com o painel', medida)
+    await exigir(() => lab.call('above', { hwnd: alvo, other: app.hwnd }), 'a janela ficou atrás do Felixo')
+    // Trocar o arranjo, arrastar a divisória e ampliar o painel: a janela vai junto.
+    await page.locator('[data-felixo-header-menu="gaveta"]').click()
+    await page.locator('[data-felixo-drawer-layout="colunas"]').click()
+    await exigir(noPainel, 'a janela não acompanhou a troca de arranjo', medida)
+    const largura = (await esperado()).width
+    await page.locator('[data-felixo-mosaic-divider]').last().press('ArrowRight')
+    await exigir(async () => (await esperado()).width !== largura && (await noPainel()), 'a janela não acompanhou a divisória', medida)
+    await page.locator('[data-felixo-mesa-pane]:has([data-felixo-janela-encaixada]) [data-felixo-header-menu="painel"]').click()
+    await page.getByRole('menuitem', { name: 'Zoom do painel' }).click()
+    await exigir(noPainel, 'a janela não acompanhou o zoom do painel', medida)
+    const foto = visualOutputPath('mesa-janela-encaixada-tela.png')
+    fs.mkdirSync(path.dirname(foto), { recursive: true })
+    await lab.call('screenshot', { path: foto })
+    await page.getByRole('button', { name: 'Voltar do zoom do painel' }).click()
+    await exigir(noPainel, 'a janela não voltou do zoom do painel', medida)
+
+    // O Felixo muda de tamanho, minimiza e volta: a janela vai junto.
+    await doApp(9)
+    await exigir(noPainel, 'a janela não acompanhou o Felixo ao sair do maximizado', medida)
+    await doApp(6)
+    await exigir(minimizada, 'minimizar o Felixo não minimizou a janela')
+    await doApp(3)
+    await exigir(noPainel, 'a janela não voltou com o Felixo', medida)
+
+    // Zoom do app (mesma conta da escala do monitor): o retângulo continua batendo.
+    await page.evaluate(() => window.felixo.windowZoom.apply('in'))
+    await exigir(noPainel, 'a janela não acompanhou o zoom do app', medida)
+    await page.evaluate(() => window.felixo.windowZoom.apply('reset'))
+    await exigir(noPainel, 'a janela não voltou depois do zoom', medida)
+
+    // Menu por cima do painel: a janela sai da frente e volta.
+    await page.locator('[data-felixo-mesa-pane]:has([data-felixo-janela-encaixada]) [data-felixo-header-menu="painel"]').click()
+    await exigir(minimizada, 'o menu sobre o painel não minimizou a janela')
+    await page.keyboard.press('Escape')
+    await exigir(noPainel, 'a janela não voltou depois do menu', medida)
+
+    await page.getByRole('button', { name: 'Sair da tela cheia' }).click()
+    await exigir(minimizada, 'sair da tela cheia não minimizou a janela')
+    await page.locator('[data-felixo-header-menu="gaveta"]').click()
+    await page.getByRole('menuitemcheckbox', { name: 'Tela cheia' }).click()
+    await exigir(noPainel, 'a janela não voltou com a tela cheia', medida)
+
+    // Ctrl+Alt+Shift+M de dentro da janela encaixada devolve o foco ao Felixo.
+    const voltar = { keys: [0x11, 0x12, 0x10, 0x4d] }
+    // A pessoa clica na barra de título da janela encaixada. Onde o runner não deixa o clique de mentira
+    // ativar a janela, o pedido vai pelas filas de entrada juntas: o que se prova é o atalho, não o clique.
+    const focado = async () => (await lab.call('foreground')) === alvo
+    const clicarNoAlvo = async () => {
+      await lab.call('front', { hwnd: alvo })
+      const janela = await estado()
+      const ponto = { x: janela.x + Math.round(janela.width / 3), y: janela.y + 12 }
+      await lab.call('click', ponto)
+      if (await esperarAte(focado, { timeoutMs: 3_000 })) return
+      console.log('[canvas-smoke] mesa: o clique não ativou a janela de teste', JSON.stringify({ alvo, app: app.hwnd, ...(await lab.call('why', ponto)) }))
+      await lab.call('force', { hwnd: alvo })
+      await exigir(focado, 'não foi possível focar a janela de teste', () => lab.call('why', ponto))
+    }
+    await clicarNoAlvo()
+    await lab.call('chord', voltar)
+    await exigir(async () => (await lab.call('foreground')) === app.hwnd, 'o atalho de voltar não trouxe o Felixo')
+
+    await page.getByRole('button', { name: 'Soltar janela' }).click()
+    await exigir(
+      async () => {
+        const janela = await estado()
+        return !janela.iconic && sameRect(janela, original)
+      },
+      'soltar não devolveu o retângulo original',
+      async () => ({ janela: await estado(), original }),
+    )
+    // Sem janela encaixada o atalho deixa de existir: o foco fica onde está.
+    await clicarNoAlvo()
+    await lab.call('chord', voltar)
+    await page.waitForTimeout(1_000)
+    if ((await lab.call('foreground')) !== alvo) falhar('o atalho de voltar seguiu registrado sem janela encaixada')
+    // O resto da sessão segue com o app no tamanho de antes.
+    await doApp(9)
+    await page.setViewportSize(antes)
+  } finally {
+    lab.close()
+  }
 }
 
 /** Menu de perfil: cria e usa um perfil, volta ao Padrão, troca de volta e exclui (com confirmação). */
@@ -2566,11 +2747,13 @@ const SESSIONS = [
   },
   {
     // Os riscos de sobreposição do inventário do canvas (task 3ec91f95): cenários e defeitos conhecidos em
-    // canvas-smoke-sobreposicoes.cjs. Perfil novo, sem variável extra.
+    // canvas-smoke-sobreposicoes.cjs. Perfil novo; o cenário do Git adiciona o repositório de fixture como projeto.
     letter: 'H',
     failureName: 'canvas-smoke-failure-sobreposicoes',
     summary: 'sobreposições do inventário (menus, painéis, diálogos e alças), sugestão do Modo Performance (hardware e carga), tela de recuperação e alças com mouse e setas',
-    env: {},
+    get env() {
+      return ambienteDosPaineis()
+    },
     run: (page) => checarSobreposicoesDoInventario(page),
   },
   {
@@ -2614,7 +2797,7 @@ const SESSIONS = [
     // As janelas destacadas no app de verdade (terminal e Página Web), com a CLI roteirizada.
     letter: 'L',
     failureName: 'canvas-smoke-failure-janelas',
-    summary: 'janelas destacadas (L1–L8): destacar, voltar, principal sem quadros, menu de link e recarga',
+    summary: 'janelas destacadas (L1–L9): destacar, voltar, principal sem quadros, menu de link, recarga e Página Web que muda de janela como estava',
     env: CONTAS_SESSION_ENV,
     run: (page) => criarSessaoDeJanelas({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },

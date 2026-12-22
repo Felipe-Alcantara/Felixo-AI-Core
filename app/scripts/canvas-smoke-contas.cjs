@@ -1141,8 +1141,8 @@ function criarSessaoDaCadeia(deps) {
     }
     await mainEval(`mainWindow.webContents.send('cli:stream', ${JSON.stringify(evento)})`)
     const regiao = page.getByRole('region', { name: 'Trocas de provedor esperando sua confirmação' })
-    await regiao.waitFor({ state: 'visible', timeout })
-    exigir((await regiao.textContent())?.includes('Trocar de provedor?'), passo, 'o card não pergunta a troca')
+    // A região já existe vazia (invisível na tela): espera o card, não ela.
+    await regiao.getByRole('heading', { name: /Trocar de provedor\?/ }).waitFor({ state: 'visible', timeout })
     await regiao.getByRole('button', { name: 'Não trocar' }).click()
     await regiao.getByRole('alert').filter({ hasText: 'Essa troca já foi respondida ou expirou.' }).waitFor({ state: 'visible', timeout })
     log('C13 card do orquestrador no chat: [Não trocar] chama o main e mostra DECISION_NOT_PENDING: ok')

@@ -164,11 +164,11 @@ test('o frame-src tem exatamente os hosts dos 14 domínios do Excalidraw, só ht
     'https://www.figma.com', // figma.com
     'https://link.excalidraw.com',
     'https://gist.github.com',
-    'https://platform.twitter.com', // twitter.com, x.com
     'https://embed.reddit.com', // reddit.com
     'https://*.simplepdf.eu',
     'https://stackblitz.com',
     'https://val.town',
+    'https://www.val.town', // para onde o val.town redireciona
     'https://giphy.com',
   ])
   assert.equal(EXCALIDRAW_EMBED_LINK_HOSTS.length, 14)
@@ -223,12 +223,13 @@ test('o vite.config.ts liga o plugin da CSP no build', () => {
 
 // As barreiras andam juntas: o frame-src (hosts dos frames), o validador do
 // Excalidraw (o que ele aceita montar) e o frame isolado dos embeds com script.
-test('o Excalidraw aceita os 14 domínios, e X, Reddit e Gist vão por frame sem allow-same-origin', () => {
+test('o Excalidraw aceita os 14 domínios, Reddit e Gist vão por frame sem allow-same-origin e X vira cartão', () => {
   const dir = path.join(__dirname, '..', 'src', 'features', 'canvas')
   const canvas = fs.readFileSync(path.join(dir, 'components', 'ExcalidrawCanvas.tsx'), 'utf8')
   assert.match(canvas, /validateEmbeddable=\{isExcalidrawEmbedLink\}/)
   assert.doesNotMatch(canvas, /validateEmbeddable=\{(?:false|true)\}/)
   assert.match(canvas, /renderEmbeddable=/)
+  assert.match(canvas, /opensOnlyInBrowser\(/)
 
   const embeds = fs.readFileSync(path.join(dir, 'services', 'excalidraw-embeds.ts'), 'utf8')
   for (const host of EXCALIDRAW_EMBED_LINK_HOSTS) assert.ok(embeds.includes(`'${host}'`), host)

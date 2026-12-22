@@ -194,8 +194,14 @@ async function runSequence(seed: number): Promise<Violation[]> {
       explicitActions++
       store.open(pick(['inicial', 'novidade-ajuda', 'inexistente']), 'ajuda', random() < 0.3 ? { stepId: 'terminal' } : {})
     }],
-    [4, () => store.next()],
-    [2, () => store.back()],
+    [4, () => {
+      if (store.getSnapshot().tour) explicitActions++
+      store.next()
+    }],
+    [2, () => {
+      if (store.getSnapshot().tour) explicitActions++
+      store.back()
+    }],
     [1, () => store.retarget(pick(ANCHORS))],
     [2, () => {
       if (store.getSnapshot().tour) explicitActions++

@@ -15,8 +15,7 @@
       "descricao": "Não precisa instalar: num projeto com o addon @storybook/addon-mcp, o app liga o Storybook sozinho aos agentes Claude, Codex e Gemini abertos na pasta dele. Com o Storybook fechado, o bloco do agente avisa e abre."
     },
     "riscos": [
-      "É uma prévia do Storybook: os nomes das ferramentas podem mudar a cada versão.",
-      "Ainda não se sabe o que a ferramenta review-create cria: confira o pedido de aprovação do agente."
+      "É uma prévia do Storybook: os nomes das ferramentas podem mudar a cada versão."
     ],
     "origem": {
       "oficial": true,

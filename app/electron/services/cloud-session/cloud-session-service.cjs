@@ -22,7 +22,7 @@ const { execFile: nodeExecFile } = require('node:child_process')
 const defaultPlatform = require('../../core/platform/index.cjs')
 const { createCliEnv } = require('../cli-process-manager.cjs')
 const { applyProfileEnv, getInheritedCredentialNames } = require('../cli-account-profiles.cjs')
-const { createPtyLaunchSpec, unsetAfterRcFiles } = require('../pty-process-manager.cjs')
+const { createPtyLaunchSpec, undoRcFiles } = require('../pty-process-manager.cjs')
 const { ensureNodePtySpawnHelperExecutable } = require('../pty-native-assets.cjs')
 const { createNodePtySpawn } = require('../node-pty-windows-kill.cjs')
 const { buildPosixExecLine, buildWindowsCommandLine } = require('./cloud-session-command-line.cjs')
@@ -159,10 +159,10 @@ function createCloudSessionService({
   }
 
   function buildEnv(accountId) {
-    const profileEnv = resolveProfileEnv(accountId)
+    const account = resolveProfileEnv(accountId)
     // `applyProfileEnv` remove as credenciais herdadas do Claude mesmo quando
     // o perfil é vazio (Login do sistema): a nuvem exige login de assinatura.
-    return applyProfileEnv(createBaseEnv(), { providerId: 'claude', profileEnv }, platform.name)
+    return { account, env: applyProfileEnv(createBaseEnv(), { providerId: 'claude', profileEnv: account }, platform.name) }
   }
 
   /**
@@ -178,20 +178,21 @@ function createCloudSessionService({
    * - Linux e o resto: o node-pty entrega a lista como argv ao processo.
    * - Só o shim `.cmd` do Windows (`viaShell`) usa o launch spec do app.
    */
-  function buildSpec(claude, args, env, { pty }) {
+  function buildSpec(claude, args, env, { pty, account }) {
     if (claude.viaShell) {
       return createPtyLaunchSpec(claude.command, args, env, platform)
     }
     if (platform.name === 'darwin') {
       const variables = Object.fromEntries(args.map((value, index) => [`FELIXO_ARG_${index}`, String(value)]))
       const shell = platform.getDefaultShell(env)
-      // O que `buildEnv` tirou (e o perfil não define) não volta pelo .zshrc que o `-l` relê.
-      const { before, wrapper } = unsetAfterRcFiles(shell, getInheritedCredentialNames('claude').filter((name) => !(name in env)))
+      // O .zshrc que o `-l` relê não devolve o que `buildEnv` tirou nem troca a pasta da conta.
+      const removed = getInheritedCredentialNames('claude').filter((name) => !(name in env))
+      const { before, wrapper, copies } = undoRcFiles(shell, removed, account)
       const line = before + buildPosixExecLine(wrapper + platform.escapeArg(claude.command), args.length)
       return {
         command: shell,
         args: pty ? ['-l', '-i', '-c', line] : ['-l', '-c', line],
-        env: { ...env, ...variables },
+        env: { ...env, ...variables, ...copies },
       }
     }
     return {
@@ -203,8 +204,9 @@ function createCloudSessionService({
   /** Env + executável + recusa de texto que um shell reinterpretaria. */
   function prepare(accountId, args, freeText, { pty }) {
     let env
+    let account
     try {
-      env = buildEnv(accountId)
+      ;({ env, account } = buildEnv(accountId))
     } catch (error) {
       return { error: fail('invalid-input', error?.message || CLOUD_SESSION_ERROR_MESSAGES['invalid-input']) }
     }
@@ -217,7 +219,7 @@ function createCloudSessionService({
         ),
       }
     }
-    const spec = buildSpec(claude, args, env, { pty })
+    const spec = buildSpec(claude, args, env, { pty, account })
     return { env: spec.env ?? env, spec }
   }
 

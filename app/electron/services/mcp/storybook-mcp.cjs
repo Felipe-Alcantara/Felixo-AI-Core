@@ -47,8 +47,9 @@ function projetoDe(cwd) {
 }
 
 // O Storybook muda de porta quando a dele está ocupada: o aviso de pronto, no terminal, diz a real.
+// O 10 anuncia `localhost`; o 11, `127.0.0.1`.
 function portaNaSaida(saida) {
-  const achados = [...saida.replace(ANSI, '').matchAll(/storybook[\s\S]{0,600}?Local:\s*http:\/\/localhost:(\d+)/gi)]
+  const achados = [...saida.replace(ANSI, '').matchAll(/storybook[\s\S]{0,600}?Local:\s*http:\/\/(?:localhost|127\.0\.0\.1):(\d+)/gi)]
   return porta6000(achados.at(-1)?.[1])
 }
 

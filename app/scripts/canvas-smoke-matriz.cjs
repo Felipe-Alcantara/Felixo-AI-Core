@@ -189,6 +189,14 @@ const STATUSBAR_DRAWER_VIEWPORTS = [
 ]
 
 /**
+ * Alto contraste e barra lateral recolhida, só nas duas larguras do critério para
+ * o smoke não triplicar. O "aberta" entra de novo em 768: ali a gaveta recolhe a
+ * barra lateral sozinha, e o caso de cima nunca a mede aberta.
+ */
+const STATUSBAR_DRAWER_VARIANT_CASES = [{ width: 768, height: 900 }, { width: 1320, height: 800 }].flatMap((viewport) =>
+  THEMES.flatMap((theme) => [false, true].map((sidebarCollapsed) => ({ viewport, theme, sidebarCollapsed }))))
+
+/**
  * Roda no renderer (`page.evaluate`): não pode usar nada de fora desta função.
  * `elementFromPoint` no centro do botão diz se o clique chega nele, e não em
  * outra superfície por cima (o inspector "Elementos" cobria a barra).
@@ -240,6 +248,7 @@ function findStatusbarProblems(measure, tolerance = 1) {
 module.exports = {
   ALLOWED_OUTSIDE,
   ALLOWED_OVERLAPS,
+  STATUSBAR_DRAWER_VARIANT_CASES,
   STATUSBAR_DRAWER_VIEWPORTS,
   THEMES,
   VIEWPORTS,

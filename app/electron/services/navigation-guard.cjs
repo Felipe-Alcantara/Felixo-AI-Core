@@ -86,8 +86,10 @@ function registerMainWindowNavigationGuard(webContents, { appUrl, openExternal }
     openExternal(target).catch(() => {})
   })
 
+  // `will-redirect` vale para qualquer frame, e a guarda é do documento do app: sem o filtro, todo 302 de um
+  // embed (Figma, link.excalidraw.com, val.town) era cancelado. Para onde um subframe vai, o `frame-src` decide.
   webContents.on('will-redirect', (event, url) => {
-    if (isApp(navigationUrl(event, url))) return
+    if (event.isMainFrame === false || isApp(navigationUrl(event, url))) return
     event.preventDefault()
   })
 }

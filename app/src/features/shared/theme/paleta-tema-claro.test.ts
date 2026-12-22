@@ -21,6 +21,14 @@ describe('paleta do tema claro', () => {
     expect(css).not.toContain('--color-zinc-500:')
   })
 
+  it('o texto terciário sobe um degrau no claro, sem tocar nas ilhas escuras nem em fundo e borda', () => {
+    const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+
+    expect(css).toContain(
+      ":root[data-theme='light'] :is(.text-zinc-600, .placeholder\\:text-zinc-600):not(.felixo-paleta-escura, .felixo-paleta-escura *) {\n  --color-zinc-600: var(--color-zinc-500);\n}",
+    )
+  })
+
   it('cobre todas as famílias da paleta instalada', () => {
     const css = renderLightPaletteCss(themeCss)
     for (const family of readTailwindPalette(themeCss).keys()) {

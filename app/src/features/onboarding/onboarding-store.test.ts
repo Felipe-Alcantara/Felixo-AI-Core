@@ -319,6 +319,7 @@ describe('store do tutorial: várias instâncias, reload e restart (T3.d)', () =
     first.store.next()
     first.store.next()
     expect(first.snapshot().tour?.stepIndex).toBe(2)
+    await first.store.settled()
     const writes = disk.writes.length
 
     const reloaded = createHarness({ disk, session })
@@ -344,6 +345,65 @@ describe('store do tutorial: várias instâncias, reload e restart (T3.d)', () =
     expect(h.snapshot().fase).toBe('ocioso')
     expect(h.snapshot().ajuda[0]).toMatchObject({ status: 'interrompido', passo: 1 })
     expect(disk.writes).toHaveLength(0)
+  })
+
+  it('Próximo e Voltar guardam o passo: depois de reiniciar a Ajuda oferece o último visto', async () => {
+    const disk = createDisk()
+    const first = createHarness({ disk })
+    first.store.canvasReady(0)
+    await first.store.settled()
+    first.store.next()
+    first.store.next()
+    first.store.next()
+    first.store.back()
+    await first.store.settled()
+
+    const restarted = createHarness({ disk })
+    restarted.store.canvasReady(0)
+    await restarted.store.settled()
+    expect(restarted.snapshot().ajuda[0]).toMatchObject({ status: 'interrompido', passo: 3, passoId: 'contexto' })
+  })
+
+  it.each(['skip', 'complete'] as const)('reload não reabre o tour que outra janela já fechou (%s)', async (fechar) => {
+    const disk = createDisk()
+    const session = memoryStorage()
+    const daqui = createHarness({ disk, session })
+    daqui.store.canvasReady(0)
+    await daqui.store.settled()
+
+    const outra = createHarness({ disk })
+    outra.store.canvasReady(0)
+    await outra.store.settled()
+    outra.advance(1000)
+    outra.store.open('inicial', 'ajuda')
+    await outra.store.settled()
+    outra.advance(1000)
+    if (fechar === 'skip') outra.store.skip('botao')
+    else outra.store.complete()
+    await outra.store.settled()
+
+    const reloaded = createHarness({ disk, session })
+    reloaded.store.canvasReady(0)
+    await reloaded.store.settled()
+    expect(reloaded.snapshot().tour).toBeNull()
+    expect(session.getItem('felixo:onboarding:sessao')).toBeNull()
+  })
+
+  it('reload retoma o tutorial já concluído que a pessoa reabriu pela Ajuda', async () => {
+    const disk = createDisk({ value: serializeOnboardingState(completedState()) })
+    const session = memoryStorage()
+    const first = createHarness({ disk, session })
+    first.store.canvasReady(0)
+    await first.store.settled()
+    first.advance(1000)
+    first.store.open('inicial', 'ajuda')
+    first.store.next()
+    await first.store.settled()
+
+    const reloaded = createHarness({ disk, session })
+    reloaded.store.canvasReady(0)
+    await reloaded.store.settled()
+    expect(reloaded.snapshot().tour).toMatchObject({ stepIndex: 1, trigger: 'retomada' })
   })
 
   it('voltar do chat reaparece no mesmo passo, sem puxar o foco e sem nova instância', async () => {
@@ -509,11 +569,11 @@ describe('store do tutorial: ações da pessoa', () => {
     expect(h.snapshot().fase).toBe('ocioso')
     release.resolve()
     await h.store.settled()
-    expect(h.disk.writes.map((write) => write.applied)).toEqual([true, true])
+    expect(h.disk.writes.map((write) => write.applied)).toEqual([true, true, true])
     expect(tourStatus(h.disk)).toBe('dispensado')
   })
 
-  it('Voltar no primeiro passo e Próximo no último não saem do intervalo; nenhum dos dois escreve', async () => {
+  it('Voltar no primeiro passo e Próximo no último não saem do intervalo nem escrevem', async () => {
     const h = createHarness({ automation: { autoOpen: false, reason: 'devtools' } })
     h.store.canvasReady(0)
     h.store.open('inicial', 'ajuda')
@@ -521,10 +581,13 @@ describe('store do tutorial: ações da pessoa', () => {
     const writes = h.disk.writes.length
     h.store.back()
     expect(h.snapshot().tour?.stepIndex).toBe(0)
+    await h.store.settled()
+    expect(h.disk.writes).toHaveLength(writes)
     for (let index = 0; index < 10; index++) h.store.next()
     expect(h.snapshot().tour?.stepIndex).toBe(9)
     await h.store.settled()
-    expect(h.disk.writes).toHaveLength(writes)
+    // Uma escrita por passo novo; o décimo Próximo não muda nada.
+    expect(h.disk.writes).toHaveLength(writes + 9)
   })
 
   it('conflito ao pular e concluir reaplica sobre o estado da outra instância sem perder o que ela acrescentou', async () => {
@@ -621,6 +684,22 @@ describe('store do tutorial: ações da pessoa', () => {
 })
 
 describe('store do tutorial: ações durante a leitura', () => {
+  it('abrir a Ajuda enquanto o anúncio grava: o aviso não aparece por cima do menu', async () => {
+    const state = completedState()
+    const knownFeatures = state.knownFeatures.filter((id) => id !== 'feature.ajuda')
+    const disk = createDisk({ value: serializeOnboardingState({ ...state, knownFeatures }) })
+    const gate = deferred()
+    const h = createHarness({ disk, writeGate: () => gate.promise })
+    h.store.canvasReady(0)
+    await new Promise((resolve) => setTimeout(resolve))
+    h.store.dismissNotice() // o clique no botão Ajuda
+    gate.resolve()
+    await h.store.settled()
+
+    expect(h.snapshot().aviso).toBeNull()
+    expect(h.snapshot().ajuda.find((entry) => entry.tourId === 'novidade-ajuda')?.status).toBe('novo')
+  })
+
   it('abrir pela Ajuda antes da leitura terminar: a novidade espera o tour fechar em vez de ser gasta em silêncio', async () => {
     const gate = deferred()
     const h = createHarness({ signals: PREVIOUS_USE, readGate: gate })

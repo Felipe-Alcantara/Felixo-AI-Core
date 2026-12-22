@@ -5,7 +5,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { codificarPasta, configuracaoClaude, configuracaoCodex, escolherModo, escreverConversa, escreverConversaCodex, listarConversas, listarConversasCodex, montarCenario } = require('./retomada-e2e-empacotado.cjs')
+const { codificarPasta, configuracaoClaude, configuracaoCodex, escreverConversa, escreverConversaCodex, listarConversas, listarConversasCodex, montarCenario, prepararClaude } = require('./retomada-e2e-empacotado.cjs')
 const { listAgentSessions } = require('../electron/services/agent-session-discovery.cjs')
 
 test('codificarPasta troca tudo que não é letra ou dígito por hífen', () => {
@@ -52,17 +52,25 @@ test('escreverConversaCodex grava um rollout que o app reconhece como conversa d
   fs.rmSync(home, { recursive: true, force: true })
 })
 
-test('escolherModo: com token roda tudo; sem token (ou vazio, como no CI sem secret) pula o disco com o motivo', () => {
-  assert.deepEqual(escolherModo({ CLAUDE_CODE_OAUTH_TOKEN: 'token-de-teste' }), { comLogin: true, naoExecutados: [] })
-  const ids = { ausente: 'a', disco: 'd', movido: 'm', conta: 'c', gemini: 'g' }
-  for (const env of [{}, { CLAUDE_CODE_OAUTH_TOKEN: '' }]) {
-    const { comLogin, naoExecutados } = escolherModo(env)
-    assert.equal(comLogin, false)
-    assert.deepEqual(naoExecutados.map((n) => n.desfecho), ['disco'])
-    assert.match(naoExecutados[0].motivo, /sem login/)
-    const cartoes = montarCenario({ projeto: '/p', movido: '/m', ids, comLogin }).map((n) => n.id)
-    assert.deepEqual(cartoes, ['e2e-ausente', 'e2e-movido', 'e2e-conta', 'e2e-gemini', 'e2e-codex-ausente', 'e2e-codex-disco'])
+test('prepararClaude: com o secret não mexe no ambiente; sem ele (ou vazio, como no CI) usa credencial de mentira', () => {
+  const comSecret = { CLAUDE_CODE_OAUTH_TOKEN: 'token-de-teste', ANTHROPIC_API_KEY: 'k' }
+  assert.equal(prepararClaude(comSecret), 'token do secret')
+  assert.deepEqual(comSecret, { CLAUDE_CODE_OAUTH_TOKEN: 'token-de-teste', ANTHROPIC_API_KEY: 'k' })
+  for (const env of [{ ANTHROPIC_API_KEY: 'k' }, { CLAUDE_CODE_OAUTH_TOKEN: '' }]) {
+    assert.equal(prepararClaude(env), 'de mentira, sem conta')
+    // A chave que estava no ambiente sai, e o endereço é local: nada chega à Anthropic.
+    assert.deepEqual(env, { ANTHROPIC_BASE_URL: 'http://127.0.0.1:9', ANTHROPIC_AUTH_TOKEN: 'e2e-sem-conta', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' })
   }
+})
+
+test('montarCenario com conta do Codex soma um bloco de retomada preso a ela', () => {
+  const ids = { ausente: 'a', disco: 'd', movido: 'm', conta: 'c', gemini: 'g', 'codex-conta': 'xc' }
+  const nos = montarCenario({ projeto: '/p', movido: '/m', ids, contaCodex: 'conta-1' })
+  const retoma = nos[7].data
+  assert.equal(nos.length, 8)
+  assert.equal(new Set(nos.map((n) => `${n.position.x},${n.position.y}`)).size, 8)
+  assert.equal(retoma.providerId, 'codex')
+  assert.deepEqual([retoma.accountId, retoma.agentSession.accountId, retoma.agentSession.sessionId], ['conta-1', 'conta-1', 'xc'])
 })
 
 test('montarCenario cria os sete cartões; o movido nasceu em outra pasta', () => {

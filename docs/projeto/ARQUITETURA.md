@@ -59,6 +59,9 @@ o que a versão anterior cifrou continua sendo lido.
   cifra" e não grava.
 - Um arquivo novo de segredo entra em `ARQUIVOS_CIFRADOS`; o teste do módulo
   confere a lista contra o que as lojas gravam.
+- **Exceção do ditado (R5):** no app instalado do Windows, com a cópia no
+  cofre do sistema em dia, `speech-key.bin` não é decifrado nem ao abrir nem ao
+  transcrever: o addon `felixo-vault` envia o áudio com a chave do cofre.
 
 ### Tarefas do Notion no Canvas
 
@@ -793,7 +796,7 @@ do padrao:
 | Campo | O que faz ao abrir |
 | --- | --- |
 | `promptIds` | Prompts do catalogo, com a edicao da pessoa (`resolveVisiblePrompts` + `composeSelectedPromptInsertion`), no artefato `catalog-prompt`. Id que falta no catalogo e avisado na tela de presets (e ao importar) e ignorado. O arquivo exportado leva so o id, nunca o texto (prompt pode ter dado pessoal): a exportacao lista os prompts proprios ou editados (`findLocalPrompts`) para mandar junto como `.md`. |
-| `inputs` | Ate 12 perguntas (`texto`, `linha`, `escolha`, `bloco`). A marcada como principal vira o primeiro pedido, **enviado**; as demais entram no artefato `agent-preset`, em "Entradas". |
+| `inputs` | Ate 12 perguntas (`texto`, `linha`, `escolha`, `bloco`). A marcada como principal vira o primeiro pedido, **enviado** (o aviso dos arquivos manda executa-lo depois de ler); as demais entram no artefato `agent-preset`, em "Entradas". |
 | `requirements` | Ids do catalogo de ferramentas ou `mcp:<id>`. Faltando algum, o agente nao abre e a tela diz o que falta. |
 | `limits.maxSubagents` | Linha de instrucao no artefato do preset. O app nao controla os subagentes das CLIs. |
 | `contextArtifacts` | `qualityStandard: false` tira o padrao de qualidade; `skillsManifest: 'preset'` lista so as skills do preset. |
@@ -945,14 +948,23 @@ igual nos 3 SOs e sem binarios, com o motor atras de uma fronteira estreita
 (`speech-transcription.cjs`) para trocar por whisper local depois.
 
 Fluxo: o renderer grava (`voice-recorder.ts`, getUserMedia + MediaRecorder) e
-manda o audio ao processo principal (`speech:transcribe`), que le a chave
-cifrada e chama a API; so o texto volta. A chave fica em arquivo proprio,
+manda o audio ao processo principal (`speech:transcribe`), que chama a API; so o
+texto volta. A chave fica em arquivo proprio,
 cifrada pelo `safeStorage` (`speech-settings-store.cjs`), e o renderer so sabe
 SE ela existe. Sem cifra disponivel (Linux sem keyring) a chave NAO e gravada
 em texto puro. O endereco so aceita https (ou http em loopback), e vem da
 config guardada no processo principal — o renderer nao escolhe para onde a
 chave vai. Mensagens de erro da API passam pela redacao (elas costumam ecoar
 parte da chave).
+
+Quem envia (R5): onde a copia no cofre do sistema esta ligada (`vault-mirror.cjs`,
+so no app instalado do Windows), o JS monta o multipart e o addon `felixo-vault`
+(`src/envio.rs`) le a chave no cofre, poe o `Authorization` e faz a requisicao:
+o processo principal nao tem a chave como string. A copia e gravada como
+`<sha256 do speech-key.bin>\n<chave>`, e o Rust so a usa se a digital for a do
+arquivo atual; senao (copia que falhou, outro perfil) o JS decifra o arquivo e
+envia como nos outros sistemas, e a copia e refeita na proxima abertura. O
+`speech-key.bin` continua sendo gravado e e o que manda.
 
 O texto transcrito vem de uma API externa e vai para um shell/agente, entao:
 `sanitizeDictatedText` troca quebras por espaco e remove todo controle
@@ -1408,6 +1420,14 @@ outro terminal do app ficam fora da disputa. Os arquivos de subagente do Claude 
 mesma `sessionId` em dois arquivos conta uma vez. No Gemini, o
 `.project_root` é comparado como o próprio Gemini normaliza (`path.resolve`, e
 minúsculas no win32); antes, a descoberta do Gemini nunca casava no Windows.
+
+**A status line diz qual conversa é a do bloco.** Num terminal do Claude com a
+status line do app, o `session_id` que ela grava vale mais que a data dos
+arquivos: a descoberta só aceita essa conversa (`onlySessionId`), inclusive a
+escolhida no seletor do `/resume`, nascida antes do bloco. Enquanto ela não
+fala, só vale conversa nascida depois do spawn. Sem isso, um bloco aberto logo
+depois de fechar outro na mesma pasta ficava com a conversa do fechado (a CLI
+grava no arquivo ao sair) e a retomada abria a conversa errada.
 
 A descoberta roda no processo principal, a cada 250 ms enquanto a janela está
 aberta, e por isso lê o disco de forma assíncrona, com 32 `stat` por vez: com
@@ -1894,7 +1914,8 @@ Portões do processo principal:
 - `navigation-guard.cjs`:
   - a janela principal nega `will-navigate`/`will-redirect` para fora do
     próprio documento, porque o preload exporia a API do app a qualquer página
-    carregada ali;
+    carregada ali. O `will-redirect` só vale para o frame principal: o destino
+    de um subframe (embeds do Excalidraw) é do `frame-src`;
   - todo `<webview>` anexado perde preload e Node e só nasce em página web
     (`will-attach-webview`), não importa o que o atributo `webpreferences`
     peça.
@@ -1921,6 +1942,7 @@ Portões do processo principal:
   - o QA Logger registra `scope: download` com origem (esquema + host; num `blob:`, a origem de dentro), nome, tamanho e resultado, nunca a query;
   - os diálogos são assíncronos e não travam o processo principal; o app não conta com o diálogo implícito do Electron;
   - só na instância de automação, `FELIXO_DEVTOOLS_DOWNLOAD_DIR` (e `FELIXO_DEVTOOLS_DOWNLOAD_CONFIRM=sim`) respondem os diálogos sem abrir janela. Na janela do app, o Playwright do `felixo devtools` desvia os downloads dela; o webview dos blocos não é afetado.
+- Exportar a conversa no desktop não é download: vai pelo `files:save-text` com `inDownloads`, para o diálogo começar em Downloads (só com o nome do arquivo, o Windows e o macOS abrem em Documentos, medido no app publicado). As outras exportações deixam o sistema escolher a pasta.
 
 #### Escolha de destino: nenhum link abre direto
 
@@ -1957,7 +1979,8 @@ Peças, quase todas em `src/features/shared/links/`:
   bloco Página Web, que devolve `{ id, cameraSettled }`. Sem canvas montado
   (tela do chat), o menu não oferece essa escolha.
 - `LinkChooserHost.tsx`, montado uma vez no `App`, desenha o menu:
-  - `role=menu` (com `aria-describedby` no resumo do destino), setas,
+  - `role=menu` e cada `menuitem` com `aria-describedby` no resumo do destino
+    (o NVDA não lê a descrição do menu ao cair numa escolha), setas,
     Home/End, Enter/Espaço, Esc e Tab. Enter ou Espaço repetidos pela tecla
     segurada não escolhem nada. O container tem `tabIndex=-1`, então clicar no
     resumo não solta o teclado para o que está atrás;
@@ -1970,7 +1993,8 @@ Peças, quase todas em `src/features/shared/links/`:
     que a câmera chega (`afterCamera`). O React Flow desenha o nó ainda sem
     medida e o desmonta quando o mede fora da tela, então focar antes jogaria
     o foco no `body`;
-  - a região `status` anuncia "Link copiado" a cada cópia;
+  - a região `status` anuncia "Link copiado" a cada cópia: fica vazia por 200 ms
+    antes de receber o texto, senão o NVDA não anuncia a segunda cópia seguida;
   - o aviso de link que não abriu (`role=alert`, com "Copiar link" e fechar).
     O processo principal manda `{ url, kind, reason? }` pelo canal
     `external-links:open-failed` quando o `openExternalUrl` rejeita: `falhou`
@@ -2222,8 +2246,8 @@ bloqueado em silêncio.
   inteira dele, 14 domínios, inclusive X, Reddit e Gist; antes, desde 29/09, o
   bloco recusava todo embed). O `frame-src` tem só os hosts dos frames
   (www.youtube.com, player.vimeo.com, www.figma.com, link.excalidraw.com,
-  gist.github.com, platform.twitter.com, embed.reddit.com, *.simplepdf.eu,
-  stackblitz.com, val.town, giphy.com), todos https, e o `script-src` do
+  gist.github.com, embed.reddit.com, *.simplepdf.eu, stackblitz.com, val.town,
+  www.val.town, giphy.com), todos https, e o `script-src` do
   documento principal segue sem host remoto. O `validateEmbeddable` do
   `ExcalidrawCanvas.tsx` é `isExcalidrawEmbedLink` (`excalidraw-embeds.ts`):
   https e um dos 14 domínios, sempre boolean.
@@ -2234,16 +2258,31 @@ bloqueado em silêncio.
   aparecer exatamente uma vez. Em dev o aviso segue em inglês.
 - Script de terceiro nunca roda com a origem do app. O Excalidraw monta X,
   Reddit e Gist como `srcdoc` com `<script src>` do site e, em X e Reddit, com
-  `allow-same-origin`. Por isso o `renderEmbeddable` manda esses três para
-  `IsolatedEmbedFrame`: iframe `src` na página de embed do próprio site
-  (outra origem), com `sandbox` sem `allow-same-origin` e sem
-  `allow-top-navigation`. YouTube, Vimeo, Figma e os demais seguem no iframe
+  `allow-same-origin`. Por isso o `renderEmbeddable` não os devolve a ele:
+  Reddit e Gist vão para `IsolatedEmbedFrame` (iframe `src` na página de embed
+  do próprio site, outra origem, com `sandbox` sem `allow-same-origin` e sem
+  `allow-top-navigation`). YouTube, Vimeo, Figma e os demais seguem no iframe
   simples do Excalidraw, de outra origem, limitado pelo `frame-src`.
+- Três tipos de link viram um cartão com "Abrir no navegador"
+  (`EmbedBrowserCard`), porque ficariam em branco: post do X (sem
+  `allow-same-origin` ele busca o post com `Origin: null`),
+  `link.excalidraw.com/l/` (o editor quebra no `localStorage`) e o endereço
+  antigo do val.town, `/v/autor.nome` (o site o manda para um 404 que recusa o
+  frame, e o Excalidraw 0.18.1 ainda o transforma em `embedal.town` sem
+  `www.`). O endereço atual do val.town (`/embed/x/…`) carrega.
+- No app instalado a janela é `app://felixo`, que os sites não tratam como
+  página web. `electron/services/embed-frame-headers.cjs` manda ao YouTube o
+  `Referer` do app (sem ele, "Erro 153") e acrescenta `app:` ao
+  `frame-ancestors *` de Gist e Reddit (o `*` não cobre esse esquema).
   `scripts/excalidraw-embeds.test.cjs` prova no Chromium do Electron que o
   script de um frame assim não alcança `window.parent`, o storage do pai
   nem a navegação da janela (com um controle `allow-same-origin` que alcança).
-  Não validado: o carregamento real de cada host no app (rede, X-Frame-Options,
-  login do Figma).
+- Medido em 22/12/2026 no app com o `dist` (Linux e Windows): carregam
+  YouTube, Vimeo, Figma, link.excalidraw.com `/readonly/`, Gist, Reddit,
+  SimplePDF, StackBlitz, val.town e Giphy, sem violação de `frame-src` e sem
+  navegar a janela; link fora da lista vira texto. O Figma só mostra arquivo público (o
+  de teste não era, e o quadro diz isso). Não medido: um desenho real do
+  link.excalidraw.com `/readonly/` e um arquivo público do Figma.
 
 O dev server fica sem CSP. Ele usa scripts inline do React Refresh e o
 WebSocket do HMR, e uma política afrouxada para caber nele não provaria nada
@@ -2458,8 +2497,12 @@ módulo imports de criação de nó, PTY, terminal, chat, rede e ponte fora de
 `onboarding-state-repository.cjs` faz o compare-and-set dentro de um
 `BEGIN IMMEDIATE` (um SELECT e um UPSERT); uma linha corrompida vira
 `corrupted: true` com revisão 0 e pode ser regravada. Não há espelho no
-localStorage. Só a retomada do passo fica em `sessionStorage`
-(`felixo:onboarding:sessao`, por janela).
+localStorage. A retomada depois de um reload usa o `sessionStorage`
+(`felixo:onboarding:sessao`, por janela), descartado quando o estado diz que o
+tour foi pulado ou concluído depois da última abertura (outra janela). Próximo e
+Voltar também gravam o passo no estado, para a Ajuda oferecê-lo depois de
+reiniciar. Campos que um build mais novo acrescentou ao v1 são regravados como
+vieram.
 
 **Canais IPC** (`onboarding-ipc-handlers.cjs`, expostos em
 `window.felixo.onboarding`):
@@ -2484,8 +2527,10 @@ sem ponte (`dev:web`, bancada de bundle) nada é gravado. A decisão fica expost
 **Convivência.** O card é `position: fixed` em z 55, o anel em z 54: acima dos
 toasts (z 50) e abaixo dos diálogos que bloqueiam agente (z 60). Nenhum ancestral
 do host pode criar containing block ou stacking context (o smoke confere). O
-posicionamento desvia de `[data-felixo-tour-avoid]` (toast das CLIs e
-`NoticeToast` dos HardwareNotices) e nunca usa `scrollIntoView`. O teste de alvo
+posicionamento desvia de `[data-felixo-tour-avoid]` (toast das CLIs,
+`NoticeToast` dos HardwareNotices e aviso de link) e nunca usa `scrollIntoView`. Ancorado num
+botão do trilho, o card (ou o aviso) começa depois da coluna aberta da sidebar,
+para não tampar Criar nem Página Web. O teste de alvo
 (`elementFromPoint`) olha através do próprio card e do aviso, para a escolha do
 alvo não depender de onde o card está. O recálculo acontece em resize, mudança de
 tamanho dos alvos e do card, estrutura da sidebar, atributos dos alvos, fim de
@@ -2496,7 +2541,9 @@ outros contêineres rolantes), sempre com no máximo
 um quadro por vez e só com o tour ou o aviso na tela. Enquanto o tour aponta uma
 alternativa ao alvo preferido (o menu do canvas com a sidebar recolhida, por
 exemplo), a posição também é conferida a cada 500 ms: o que cobriu ou deslocou o
-alvo pode sumir sem disparar evento nenhum.
+alvo pode sumir sem disparar evento nenhum. No mesmo compasso o tour compara os
+retângulos dos avisos e reposiciona quando um nasce, muda ou sai, porque a pilha
+de avisos fica no `body`, fora do que os observadores veem.
 
 **Rolagem da sidebar.** Para mostrar um alvo abaixo da dobra, o tour rola só o
 `.felixo-sidebar-scroll`, de forma instantânea, e só até a pessoa rolar: da
@@ -2829,7 +2876,10 @@ vale `pinned`), `chainOrigin` e `chainSuccessorNodeId`, persistidos. O
   Windows o nome não diferencia maiúsculas. O Login do sistema não muda.
 - No macOS o `-l -i` do shell relê os arquivos da pessoa e exportaria a chave de
   novo: `createPtyLaunchSpec` recebe os nomes (`listCredentialsToUnset`) e os
-  retira dentro da linha do shell (`unsetAfterRcFiles`).
+  retira dentro da linha do shell (`undoRcFiles`). As variáveis do perfil (pasta
+  da conta e, na conta por chave, a chave) voltam ao valor dele na mesma linha, a
+  partir de cópias `FELIXO_CONTA_*` no ambiente, apagadas antes da CLI: o valor
+  nunca é escrito na linha.
 - A descoberta de conversa recebe só as pastas de histórico do ambiente da conta
   (`selectDiscoveryContext`: `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GEMINI_HOME` e a
   HOME do perfil). O Claude procura em `${CLAUDE_CONFIG_DIR || ~/.claude}/projects`.
@@ -2967,10 +3017,11 @@ artefato realmente baixado/servido, não uma duplicata da primeira.
 `electron/core/supervised-process.cjs` é o ciclo de vida de um comando que termina
 sozinho: nasce (líder de grupo no POSIX), guarda o fim da saída, vence o prazo,
 aceita `signal`, mata a árvore e resolve uma vez. Quem mata a árvore é quem resolve.
-`runBufferedCommand` (pip, script e consultas às CLIs), `runOpeniaCommand` (registro,
-modelos e chave do Openia) e a geração de imagem só traduzem o resultado. Comando novo
-usa esse módulo, não um `spawn` próprio. O `runCommand` do instalador do npm ainda tem
-a cópia dele.
+`runBufferedCommand` (pip, script e consultas às CLIs), `runCommand` do instalador
+(npm e uv), `runOpeniaCommand` (registro, modelos e chave do Openia) e a geração de
+imagem só traduzem o resultado. `onOutput` entrega cada pedaço de stdout e de stderr na
+ordem em que chega, para o log ao vivo. Comando novo usa esse módulo, não um `spawn`
+próprio.
 
 ## Instalação de CLI em andamento: Cancelar e fechar o app
 
@@ -3035,7 +3086,9 @@ sessão e tira cada um quando chega o sinal de leitura. Se um terminal de agente
 sai com sobra, o bloco avisa que não há registro de leitura (um sinal que chega
 depois do fim tira o aviso). O texto fala em registro porque o agente que leu mas
 não pôde gravar o sinal cai no mesmo aviso. As duas regras ficam em
-`terminal-context-reads.ts`.
+`terminal-context-reads.ts`. Se o processo sai enquanto o contexto inicial ainda
+está sendo gravado, o store põe o aviso e libera os arquivos quando a gravação
+termina, sem voltar o bloco para "trabalhando".
 
 ### Identidade das inserções de prompt
 
@@ -3334,7 +3387,9 @@ usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland 
   (`placementSupport`, falso no Wayland). `aux-window:place` põe a janela de tela (id `s-screen-…`) na `workArea` do monitor e maximiza
   (`placeOnDisplay`: `setBounds` antes de `maximize`). O gerenciador guarda em que monitor cada tela está (`getDisplayMatching`, e
   `moved`) e, em `display-removed`, **fecha as telas daquele monitor** em vez de empurrá-las para outro (a janela já teria sido
-  movida pelo sistema, então só o monitor lembrado diz quem fecha).
+  movida pelo sistema, então só o monitor lembrado diz quem fecha). No Wayland a janela não sabe onde está
+  (a posição vem 0,0): no sway com duas saídas (22/12/2026) a tela não fechou, e o compositor a levou
+  para o monitor que sobrou.
 - **Renderer** (`canvas/services/canvas-screens.ts`): funções puras testadas com listas de monitores fabricadas (`planScreenTargets`,
   `describeDisplay`, `rememberedScreenFor`, `positionsCenteredOn`, `viewCenterOf`) e o registro do centro de cada vista
   (`registerViewCenter`), que a principal e cada tela preenchem; mover blocos entre telas é `positionsCenteredOn(nós, ids, centro da
@@ -3351,10 +3406,25 @@ usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland 
 - **Tela cheia por tela** (`aux-window:full-screen`, `screenFullScreen`): macOS `setSimpleFullScreen` (a nativa cria um Space, então
   as telas do canvas nascem com `fullscreenable: false` no macOS), Linux `setFullScreen`, Windows maximizar e restaurar (por isso
   `placeOnDisplay` deixa no Windows um retângulo de 80% por trás do maximizado).
+- **Estado próprio dentro do bloco**: cada vista monta o bloco de novo, e o que ele guarda fora dos props precisa
+  acompanhar as outras. O editor Excalidraw só lê a cena na montagem, então funde a cena gravada por outra vista
+  (`reconcileElements`); ele também ouve o arrasto no `window` da principal, e o bloco repassa os eventos da janela
+  onde está. O observador do arquivo (`useFileNodeDocument`) é um por arquivo e só sai com a última vista.
 - **Partes vivas**: o `<webview>` não pode estar em duas janelas, então a Página Web aparece nas telas extras como uma moldura
   (`webpage-espelho`). O card do terminal é só estado e aparece nas duas; o xterm vivo continua sob a regra de dono único.
-- **Não feito (tasks abertas)**: o modo contínuo (vistas deslocadas pela posição real e pelo `scaleFactor` dos monitores, com
-  "Enquadrar todos" pela união das telas) e a validação com dois monitores reais.
+- **Conferido em 22/12/2026** nas máquinas do GitHub, com monitor virtual vertical ao lado do horizontal: Windows (100% e
+  150%), macOS e sway (Wayland). Abrir, mover terminal (mesmo PID), fechar e reabrir, desligar e religar o monitor passaram
+  no app publicado. Ficaram de fora monitores físicos e o macOS com "Monitores têm Spaces separados" desligado.
+- **Modo contínuo** (`canvas/services/canvas-continuous.ts`, chave no painel Telas, `felixo.canvas.telas.continuo`): as janelas
+  viram vigias de um plano só. `screens:layout` (pedido) e `screens:layout-changed` (a cada mover, redimensionar ou mudança de
+  monitor) dão a área de desenho de cada janela em DIP; a vista compartilhada é `canto da caixa + x, y` e o zoom é o mesmo em
+  DIP, então um bloco não muda de tamanho ao atravessar além do que o sistema muda em qualquer janela. O movimento de qualquer
+  janela é repassado às outras (guarda de reentrada); quando o layout muda, a principal é a âncora. A autorrolagem da borda é
+  desligada. **No Windows**, o ponteiro preso à janela e levado a um monitor de outra escala chega medido com a escala de
+  origem: um ouvinte em captura reescreve `clientX/Y` (`pointOnRealMonitor`, com os limites físicos de `dipToScreenRect`)
+  antes de o React Flow ler; macOS e X11 não precisam. "Enquadrar todos" usa o melhor retângulo dentro da **união** das áreas
+  visíveis (`fitIntoUnion`), nunca o retângulo que as envolve. Indisponível no Wayland.
+- **Não conferido**: o modo contínuo em monitores de escalas diferentes (a conta do ponteiro só tem teste unitário).
 
 ## Janelas auxiliares (multijanela, mesmo renderer)
 
@@ -3444,8 +3514,32 @@ e no build do repositorio:
   `nokey` (Delete e setas nao chegam ao React Flow) e o clique na mesa nao seleciona o cartao. A virtualizacao segue
   ligada: so os blocos da mesa, e a Pagina Web que passou por ela, ficam montados fora da vista, marcados `dragging`
   (e o que o React Flow monta sempre); a caixa de selecao os ignora e as telas extras recebem o bloco sem a marca
-  (`useMesaDeTrabalho.ts`). As tasks de encaixar janela de outro programa entram como mais um tipo de folha, no painel
-  vazio.
+  (`useMesaDeTrabalho.ts`).
+- **Janela de outro programa no painel vazio** (`electron/services/window-dock/`): a janela continua sendo do
+  programa dela, e o Felixo so a acompanha. A tela manda o estado inteiro por `window-dock:sync` (janela e
+  retangulo do painel; sem retangulo, minimizar; fora da lista, soltar), e `window-dock-service.cjs` o traduz para
+  o contrato de um adaptador por sistema (`dock`, `place`, `minimize`, `release`, eventos `closed`/`size`/`lost`;
+  o comentario do modulo descreve). No Windows o adaptador (`window-dock-win32.cjs`) conversa por linhas JSON com um
+  PowerShell que fica vivo (`window-dock-win32.ps1`, fora do asar): sem modulo nativo para compilar. **Nunca ha
+  relacao de dono entre as janelas** (juntaria as filas de entrada, e um programa travado travaria o Felixo); todo
+  pedido e assincrono (`SWP_ASYNCWINDOWPOS`, `ShowWindowAsync`); enquanto ha janela encaixada o ajudante confere a
+  cada 60 ms se ela fechou, se saiu do lugar (ate 4 reaplicacoes, para nao brigar em laco) e se continua logo acima
+  do Felixo. O retangulo vai em pixels fisicos (`screenRect`), medido pela borda visivel (DWM), nao pelas bordas
+  invisiveis do Windows 10/11. Minimiza, nunca esconde: menu ou dialogo sobre o painel, arrasto de painel, saida da
+  tela cheia, zoom em outro painel, Felixo minimizado ou na bandeja. Aviso de baixo vai para um canto livre
+  (`posicionarAvisos`) ou, sem canto, sai pelo sistema. O atalho de voltar (`globalShortcut`) so fica registrado
+  enquanto ha janela encaixada. Fechada a entrada do ajudante (o Felixo saiu), ele devolve cada janela; morto junto
+  com o app, as janelas continuam normais e na barra de tarefas. Nada e gravado (o identificador nao sobrevive) e
+  titulos de janela nao vao para log. Prova com janelas de verdade: `window-dock-win32.integration.test.cjs` e o
+  passo "janela encaixada" do smoke do mosaico (`electron/__fixtures__/window-dock-lab.*`).
+- **Imagem ao vivo onde nao ha encaixe** (`window-live.cjs`, `useImagemAoVivo.ts`): quando `availability` responde
+  `available: false`, o painel vazio (so em tela cheia) oferece a janela pela captura do Electron. A tela escolhe a
+  janela (`window-dock:live-choose`) e chama `getDisplayMedia`; o `setDisplayMediaRequestHandler` da sessao padrao so
+  entrega a captura para o quadro principal do app, uma vez por escolha, e as sessoes dos sites ficam sem captura. No
+  Wayland nao ha lista (`picker: true`): o pedido abre o seletor do sistema, uma vez a cada captura. Video sem som, ate
+  15 quadros por segundo; as faixas sao paradas ao fechar ou recolher o painel, por um bloco, sair da tela cheia, zoom
+  em outro painel ou Felixo escondido, e nada volta sozinho. O clique chama `window-dock:live-raise`: X11 com `wmctrl`
+  ou `xdotool`, macOS abrindo o `.app` dono da janela (sem Acessibilidade); no Wayland o painel explica. Nada e gravado.
 - **O xterm segue a janela**: mover o elemento nao basta. `TerminalSessionStore` chama `open()` de novo a cada
   mudanca de hospedeiro (num terminal aberto, so troca a janela de que saem o quadro de animacao, o DPR e os
   observadores) e `release(id)` devolve o xterm a principal ANTES de uma janela fechar. Sem a primeira, com a
@@ -3467,6 +3561,13 @@ e no build do repositorio:
 - **`<webview>` e documento**: movido de documento ou destruido junto com a janela ele derruba o app (medido ao
   recarregar com a Pagina Web destacada). A superficie remove os `<webview>` antes de mover, no `pagehide` da
   auxiliar e no `beforeunload` da principal; o bloco cria outro no documento certo, e por isso a pagina recarrega.
+- **Historico que atravessa a troca** (`electron/services/webview-history.cjs`): antes de tirar o `<webview>`, a
+  superficie manda o processo principal ler o historico do guest (`webview-history:keep`, sincrono). No attach do
+  guest novo, da mesma sessao e endereco em ate 10 s, o `src` sai e entra `navigationHistory.restore`, que traz
+  voltar/avancar, rolagem e campos (`pageState`). Nada volta ao renderer nem vai para o disco. Nao voltam: senha
+  digitada, `contenteditable`, memoria JS e `sessionStorage`. O `pageState` e gravado com ate 1 s de atraso na
+  pagina visivel e 5 s na escondida. `WebContentsView` moveria a pagina inteira viva, mas foi medido e recusado:
+  e pintado por cima de todo o DOM (menus, avisos, outros blocos) e nao acompanha o zoom em CSS do canvas.
 - **Virtualizacao**: com um bloco destacado o canvas nao usa `onlyRenderVisibleElements` (sair da tela
   desmontaria o bloco e esvaziaria a janela).
 - **Mosaico lembrado** (`drawer-panes-memory.ts`, `felixo.canvas.mosaico`): salvo a cada mudanca, restaurado uma

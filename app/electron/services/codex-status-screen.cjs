@@ -160,7 +160,7 @@ function createCodexStatusScreenQuery({
         queryEnv,
         platformAdapter,
         false,
-        { unset: listCredentialsToUnset({ providerId: 'codex', profileEnv: accountEnv }) },
+        { unset: listCredentialsToUnset({ providerId: 'codex', profileEnv: accountEnv }), account: accountEnv },
       )
       // O rodapé da CLI mostra a pasta da sessão: o nome único da pasta
       // temporária confirma que o campo visível é o desta sessão, e não uma

@@ -62,6 +62,8 @@ type Harness = {
   encerrar: () => void
   /** Saída da CLI antes do fim; sem ela o encerramento cai no ramo "encerrou sem produzir saída". */
   emitirSaida: (data: string) => void
+  /** Segura as próximas gravações de contexto até a função devolvida ser chamada. */
+  segurarGravacao: () => () => void
   /** Ids passados a `contextFiles.release`: o fim da sessão tira os arquivos dela da pasta viva. */
   liberacoes: string[]
   /** Nomes passados a `contextFiles.markPathTyped`, na ordem. */
@@ -90,6 +92,7 @@ async function createHarness(): Promise<Harness> {
   const dados: Array<(event: { sessionId: string; data: string }) => void> = []
   let sessaoId = ''
   let encerrada = false
+  let porta: Promise<void> = Promise.resolve()
 
   ;(globalThis as { window?: unknown }).window = {
     navigator: { platform: 'Linux x86_64' },
@@ -120,7 +123,10 @@ async function createHarness(): Promise<Harness> {
         kill: async () => ({ ok: true }),
       },
       contextFiles: {
+        // Sem a ponte que conta as leituras o bloco não cobra o "não leu" no fim.
+        onReadStatus: () => () => {},
         write: async (params: ContextWrite) => {
+          await porta
           if (contextMode === 'falha') return { ok: false, message: 'diretório de contexto indisponível' }
           contextWrites.push({ kind: params.kind, insertion: params.insertion, content: params.content })
           return { ok: true, name: `felixo-context-${contextWrites.length}-${params.kind}.txt`, commandPath: COMMAND_PATH }
@@ -163,6 +169,13 @@ async function createHarness(): Promise<Harness> {
     },
     emitirSaida: (data) => {
       for (const listener of dados) listener({ sessionId: sessaoId, data })
+    },
+    segurarGravacao: () => {
+      let soltar = () => {}
+      porta = new Promise((resolve) => {
+        soltar = resolve
+      })
+      return soltar
     },
     liberacoes,
     marcacoes,
@@ -271,12 +284,12 @@ describe('origens de prompt: entrega pelo arquivo de contexto', () => {
     expect(harness.contextWrites[0].kind).toBe(origin.kind)
     expect(harness.contextWrites[0].content).toBe(stripPromptSubmission(text))
     expect(harness.contextWrites[0].insertion).not.toHaveProperty('content')
-    // O PTY recebe só a referência, com o caminho do `felixo` entre aspas; Enter só no link de arquivo.
-    expect(harness.ptyWrites).toHaveLength(1)
-    const written = harness.ptyWrites[0]
+    // O PTY recebe só a referência, com o caminho do `felixo` entre aspas; Enter só no link de arquivo, e à
+    // parte: na mesma escrita do texto, o Claude e o Codex leem o Enter como quebra de linha de uma colagem.
+    const [written, ...enters] = harness.ptyWrites
     expect(written).toContain(`Leia com: "${COMMAND_PATH}" context read "felixo-context-1-${origin.kind}.txt"`)
-    expect(countSubmissions(written)).toBe(origin.submissions)
-    expect(written.endsWith('\r')).toBe(origin.submissions === 1)
+    expect(countSubmissions(written)).toBe(0)
+    expect(enters).toEqual(origin.submissions === 1 ? ['\r'] : [])
     // O cartão mostra o nome, não a referência do arquivo.
     expect(cardLabel(harness)).toBe(origin.expectedLabel)
     expect(stableMetadata(harness.store.getSnapshot(ID)?.lastPromptInsertion)).toMatchSnapshot()
@@ -309,10 +322,11 @@ describe('fallback inline', () => {
 
     expect(result).toEqual({ delivered: true, inline: true })
     expect(toActivationResult(result)).toBe('sent-inline')
-    const written = harness.ptyWrites[0]
+    const [written, ...enters] = harness.ptyWrites
     expect(written.startsWith('AVISO DO FELIXO AI CORE')).toBe(true)
     expect(written).toContain(stripPromptSubmission(text))
-    expect(countSubmissions(written)).toBe(origin.submissions)
+    expect(countSubmissions(written)).toBe(0)
+    expect(enters).toEqual(origin.submissions === 1 ? ['\r'] : [])
     expect(harness.store.getSnapshot(ID)?.contextWarning).toContain('fallback inline')
     expect(stableMetadata(harness.store.getSnapshot(ID)?.lastPromptInsertion)).toEqual(normal)
     expect(cardLabel(harness)).toBe(origin.expectedLabel)
@@ -559,16 +573,27 @@ describe('painéis só digitam: quem envia é a pessoa', () => {
     expect(segundoEnter).toBeUndefined()
   })
 
-  it('registro de sessões: o que o app envia leva a identidade na própria escrita, e o Enter seguinte não', async () => {
+  it('registro de sessões: o que o app envia leva a identidade no Enter dele, e o Enter seguinte não', async () => {
     harness = await createHarness()
     await harness.store.sendText(ID, 'Trabalhem juntos\r', { kind: 'collaboration' })
 
     harness.type('\r')
 
-    const [envio, enterDaPessoa] = harness.ptyInsertions
+    const [texto, envio, enterDaPessoa] = harness.ptyInsertions
+    expect(texto).toBeUndefined()
     expect(envio).toMatchObject({ source: 'collaboration' })
     expect(envio).not.toHaveProperty('content')
     expect(enterDaPessoa).toBeUndefined()
+  })
+
+  it('Enter recusado depois do texto: o envio sai como não entregue', async () => {
+    harness = await createHarness()
+    harness.queuePtyWriteResults({ ok: true, delivered: true }, { ok: true, delivered: false })
+
+    const result = await harness.store.sendText(ID, 'Trabalhem juntos\r', { kind: 'collaboration' })
+
+    expect(harness.ptyWrites.at(-1)).toBe('\r')
+    expect(result).toEqual({ delivered: false, reason: 'rejected' })
   })
 
   it('prompt só digitado e abandonado com Ctrl+C: o próximo pedido é da pessoa, sem o nome dele', async () => {
@@ -643,7 +668,36 @@ describe('sessão encerrada antes da leitura do contexto', () => {
     await flush()
 
     expect(harness.ptyWrites).toEqual([])
+    expect(harness.marcacoes).toEqual([])
     expect(harness.liberacoes).toHaveLength(1)
+    expect(harness.store.getSnapshot('contexto-inicial')?.contextWarning).toContain('não há registro de que o agente leu')
+  })
+
+  it('CLI que sai enquanto o contexto é gravado: o bloco continua encerrado, avisa e não deixa arquivo na pasta viva', async () => {
+    harness = await createHarness()
+    const soltarGravacao = harness.segurarGravacao()
+    harness.store.ensure('sai-cedo', {
+      command: 'claude',
+      args: [],
+      cwd: '/tmp/projeto',
+      initialText: 'Contexto inicial do canvas. '.repeat(40),
+    })
+    await flush()
+    harness.emitirSaida('Claude Code: opção desconhecida\r\n')
+    await flush()
+    harness.encerrar()
+    await flush()
+    soltarGravacao()
+    await flush()
+    await flush()
+
+    expect(harness.contextWrites).not.toEqual([])
+    expect(harness.store.getSnapshot('sai-cedo')?.activity).toBe('exited')
+    expect(harness.store.getSnapshot('sai-cedo')?.contextWarning).toContain('não há registro de que o agente leu')
+    expect(harness.ptyWrites).toEqual([])
+    expect(harness.marcacoes).toEqual([])
+    // Uma liberação no fim do processo e outra para o que foi gravado depois dele.
+    expect(harness.liberacoes).toEqual(['canvas:sai-cedo', 'canvas:sai-cedo'])
   })
 })
 

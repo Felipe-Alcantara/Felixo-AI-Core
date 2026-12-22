@@ -282,6 +282,13 @@
     height: 8px;
   }
 
+  /* Sem isto, o encontro das duas barras é um quadrado branco. */
+  textarea::-webkit-scrollbar-corner,
+  section::-webkit-scrollbar-corner,
+  div::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
   textarea::-webkit-scrollbar-thumb,
   section::-webkit-scrollbar-thumb,
   div::-webkit-scrollbar-thumb {
@@ -1781,6 +1788,25 @@
   z-index: 70;
 }
 
+/* Janela de outro programa encaixada na mesa: a pilha vai para um canto sem janela (`posicionarAvisos`), acima
+   da gaveta em tela cheia (60). Os cantos são os que `cantoLivre` mediu. */
+body[data-felixo-avisos] > .felixo-notice-stack {
+  z-index: 70;
+  right: 1rem;
+  bottom: 1rem;
+}
+
+body[data-felixo-avisos$="esquerdo"] > .felixo-notice-stack {
+  right: auto;
+  left: 1rem;
+}
+
+body[data-felixo-avisos^="superior"] > .felixo-notice-stack {
+  bottom: auto;
+  top: 1rem;
+  flex-direction: column;
+}
+
 /* Maximizada ou em tela cheia, a gaveta não tem lado de fora: os avisos ficam no canto. */
 body:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer--fullscreen) > .felixo-notice-stack {
   --felixo-drawer-width: 0px;
@@ -2048,6 +2074,43 @@ body:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer
 .felixo-sidebar-action {
   border: 1px solid transparent;
   transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease, transform 90ms ease;
+  --vao: 0.5rem;
+  --fim: 0.5rem;
+  --linha: 1.75rem;
+}
+
+/* O nome é texto solto entre o ícone e a seta. Num flex ele quebrava em duas linhas centradas com a barra estreita, e
+   reticências não funcionam ali: só num bloco de linha. A linha é mais alta que o ícone, e ele se centra nela, não na fonte.
+   Na grade de dois por linha segue o flex, porque lá o botão que não cabe desce inteiro. */
+.felixo-sidebar-action:not(.felixo-sidebar-button-grid *) {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding-block: 0;
+  line-height: var(--linha);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.felixo-sidebar-action:not(.felixo-sidebar-button-grid *) > svg:first-child {
+  position: relative;
+  top: calc(var(--linha) / 2);
+  display: inline-block;
+  margin-right: var(--vao);
+  translate: 0 -50%;
+  vertical-align: top;
+}
+
+.felixo-sidebar-action:not(.felixo-sidebar-button-grid *):has(> svg:last-child:not(:first-child)) {
+  /* Só 1 px antes da seta: na largura mínima é o que deixa "Novo bloco" e "Página Web" inteiros. */
+  padding-right: calc(var(--fim) + 14px + 1px);
+}
+
+.felixo-sidebar-action:not(.felixo-sidebar-button-grid *) > svg:last-child:not(:first-child) {
+  position: absolute;
+  inset: 0 var(--fim) 0 auto;
+  margin-block: auto;
 }
 
 /* Dois por linha, com a mesma largura, enquanto o conteúdo cabe. Quando a
@@ -5046,6 +5109,18 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   color: var(--f-core-white-soft);
 }
 
+/* No piso do painel (260 px, com a gaveta do terminal aberta) o seletor de branch cede largura e as abas
+   apertam: com o mínimo de 11rem o indicador de envio passava da borda e o painel rolava na horizontal. */
+@container scm (max-width: 18rem) {
+  .felixo-scm-branch-field .felixo-scm-branch {
+    min-width: 0;
+  }
+
+  .felixo-scm-tab {
+    padding-inline: 0.4rem;
+  }
+}
+
 .felixo-scm-count.is-warning {
   background: color-mix(in srgb, var(--color-warning) 22%, transparent);
   color: var(--color-warning);
@@ -5640,6 +5715,13 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
 :root[data-theme='light'] .markdown-content .hljs-tag,
 :root[data-theme='light'] .markdown-content .hljs-name {
   color: #2a6464;
+}
+
+/* O tom terciário (`text-zinc-600`) espelhado vira zinc-400, que some nos cinzas do claro (medido no app: 1,65:1 num
+   placeholder e 1,95:1 no horário do chat). Só no texto ele sobe para o zinc-500: fundo e borda zinc-600 ficam como
+   estão, e as ilhas escuras ficam de fora. */
+:root[data-theme='light'] :is(.text-zinc-600, .placeholder\:text-zinc-600):not(.felixo-paleta-escura, .felixo-paleta-escura *) {
+  --color-zinc-600: var(--color-zinc-500);
 }
 
 :root[data-theme='light'] .felixo-switch {

@@ -184,6 +184,22 @@ test('ao abrir, apaga a cópia de .ssh deixada em perfis antigos, só dentro do 
   }
 })
 
+test('no Windows, a conta que troca a pasta pessoal nasce com o AppData que o navegador procura', () => {
+  const env = createEnvironment()
+
+  try {
+    const windows = createCliAccountStore({ userData: env.userData, homeDir: env.homeDir, platformName: 'win32' })
+    const gemini = windows.create({ providerId: 'gemini', label: 'pessoal' })
+    const codex = windows.create({ providerId: 'codex', label: 'pessoal' })
+    const casa = windows.buildEnv(gemini.id).USERPROFILE
+
+    for (const pasta of ['Local', 'Roaming']) assert.equal(fs.existsSync(path.join(casa, 'AppData', pasta)), true)
+    assert.equal(fs.existsSync(path.join(windows.buildEnv(codex.id).CODEX_HOME, 'AppData')), false)
+  } finally {
+    env.cleanup()
+  }
+})
+
 test('a limpeza do .ssh antigo remove o link e preserva o destino', () => {
   const env = createEnvironment({ comHome: true })
 

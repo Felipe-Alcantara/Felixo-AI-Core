@@ -29,10 +29,10 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 182 (12 blocos, 19 ferramentas, 151 outras superfícies)
-- **Controles:** 716, dos quais 158 com teste específico
+- **Elementos:** 184 (12 blocos, 19 ferramentas, 153 outras superfícies)
+- **Controles:** 725, dos quais 166 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 97 (alto 2, médio 54, baixo 41), em 66 tasks
+- **Lacunas:** 94 (alto 2, médio 52, baixo 40), em 65 tasks
 
 ## Moldura do canvas
 
@@ -251,11 +251,11 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ### Canvas em várias telas (botão Telas)
 
 - **ID:** `chrome-canvas-screens` · **Dono:** `src/features/canvas/components/CanvasScreensButton.tsx`
-- **Persistência:** localStorage felixo.canvas.superficies-destacadas (telas abertas); localStorage felixo.canvas.telas (vista e monitor de cada tela); processo principal: window.aux.<id>.state (posição e tamanho da janela)
-- **IPC:** `screens:list`, `aux-window:place`
+- **Persistência:** localStorage felixo.canvas.superficies-destacadas (telas abertas); localStorage felixo.canvas.telas (vista e monitor de cada tela); localStorage felixo.canvas.telas.continuo (modo contínuo); processo principal: window.aux.<id>.state (posição e tamanho da janela)
+- **IPC:** `screens:list`, `aux-window:place`, `screens:layout`, `screens:layout-changed`
 - **Depende de:** `canvas-screens (planScreenTargets, rememberedScreenFor)`, `superficies (destacarSuperficie, devolverSuperficie)`, `CanvasScreens`
 - **Sobreposição:** O botão fica na barra superior (z-18, overflow hidden), ao lado de Perguntar; o painel vai por portal para o body (fixed, z-50, ancorado embaixo do botão, alinhado à direita, max-h 70vh).
-- **Testes:** `src/features/canvas/services/canvas-screens.test.ts`, `electron/windows/screens.test.cjs`, `electron/windows/aux-windows.test.cjs`
+- **Testes:** `src/features/canvas/services/canvas-screens.test.ts`, `src/features/canvas/services/canvas-continuous.test.ts`, `electron/windows/screens.test.cjs`, `electron/windows/aux-windows.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
@@ -263,22 +263,23 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | loading | "Lendo os monitores…" enquanto o processo principal lista os monitores (screens:list). |
 | empty | Sem monitores na lista o painel só mostra o aviso. |
 | error | "Não consegui listar os monitores." sem resposta do processo principal; "Limite de telas atingido" com 6 janelas. |
-| denied | No Wayland o app não escolhe o monitor: o painel mostra o motivo e a pessoa arrasta a janela uma vez. O modo contínuo aparece como ainda não disponível. |
+| denied | No Wayland o app não escolhe o monitor: o painel mostra o motivo e a pessoa arrasta a janela uma vez. "Modo contínuo" aparece desligado, com o motivo (o app não sabe onde fica cada monitor). |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `data-canvas-screens-trigger` (button) | clique | Abre ou fecha o painel; a cada abertura relê os monitores. Esc e clique fora fecham. | Sem falha própria. | — |
 | `onClick={() => abrirEm(target.display)}` (button) | clique | Abre uma janela com o mesmo canvas, maximizada na área útil daquele monitor (aux-window:place). O monitor que já teve uma tela reabre com a vista (x, y, zoom) que ela tinha. | Wayland: a janela abre onde o sistema quiser. Janela recusada: o conteúdo não destaca e a barra de status avisa. | — |
 | `t('blocos.telas.fechar')` (button) | clique | Fecha a janela daquela tela; os blocos continuam no canvas, nas mesmas coordenadas, e a vista fica lembrada. (desabilitado: só aparece no monitor que já tem tela aberta) | Sem falha própria. | — |
+| `onChange={setContinuousEnabled}` (toggle) | clique | Liga o modo contínuo: as janelas do canvas viram um plano só, preso à posição de cada uma na área de trabalho (screens:layout). Pan e zoom numa vale em todas, um bloco arrastado para fora de uma aparece na vizinha, a borda deixa de rolar a vista e "Enquadrar todos" usa a união das telas. (desabilitado: Wayland) | Sem outra tela aberta não muda nada. Com a barra de uma janela entre dois monitores (um sobre o outro), "Enquadrar todos" usa o maior deles. | — |
 
 ### Tela extra do canvas (janela por monitor)
 
 - **ID:** `chrome-canvas-screen-window` · **Dono:** `src/features/canvas/components/CanvasScreens.tsx`
-- **Persistência:** localStorage felixo.canvas.telas (x, y e zoom de cada tela); canvas salvo (posição dos blocos movidos); processo principal: window.aux.<id>.state (maximizada ou tela cheia)
+- **Persistência:** localStorage felixo.canvas.telas (x, y e zoom de cada tela; no modo contínuo a vista vem da principal e não é gravada); canvas salvo (posição dos blocos movidos); processo principal: window.aux.<id>.state (maximizada ou tela cheia)
 - **IPC:** `canvas:save`, `aux-window:full-screen`
 - **Depende de:** `CanvasView (blocos, ligações, tratadores e renderNodeMenu)`, `NodeColorMenu`, `SuperficieDestacavel`, `canvas-screens (registerViewCenter, saveScreenView)`
 - **Sobreposição:** A barra mora no canto superior esquerdo da janela da tela, abaixo da barra de janela destacada; a Página Web aparece como moldura "aberta na janela principal", porque a parte viva só existe numa janela.
-- **Testes:** `src/features/canvas/components/CanvasScreens.test.tsx`, `src/features/canvas/services/canvas-screens.test.ts`, `src/features/canvas/services/canvas-screens-shortcut.test.ts`, `electron/windows/screens.test.cjs`, `electron/windows/aux-windows.test.cjs`
+- **Testes:** `src/features/canvas/components/CanvasScreens.test.tsx`, `src/features/canvas/services/canvas-screens.test.ts`, `src/features/canvas/services/canvas-continuous.test.ts`, `src/features/canvas/services/canvas-screens-shortcut.test.ts`, `electron/windows/screens.test.cjs`, `electron/windows/aux-windows.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
@@ -290,7 +291,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | --- | --- | --- | --- | --- |
 | `aria-label={t('blocos.telas.diminuirDesta')}` (button) | clique | Diminui o zoom só desta tela; a vista é gravada ao fim do movimento. | Sem falha própria. | — |
 | `aria-label={t('blocos.telas.aumentarDesta')}` (button) | clique | Aumenta o zoom só desta tela; a vista é gravada ao fim do movimento. | Sem falha própria. | — |
-| `title={t('blocos.telas.enquadrarNesta')}` (button) | clique | Enquadra todos os blocos do canvas na vista desta tela. | Sem blocos não há o que enquadrar. | — |
+| `title={t('blocos.telas.enquadrarTodos')}` (button) | clique | Enquadra todos os blocos do canvas na vista desta tela; no modo contínuo, na união de todas as telas. | Sem blocos não há o que enquadrar. | — |
 | `title={t('blocos.telas.levar')}` (button) | clique | Leva os blocos selecionados nesta tela (fora de grupo) para o centro da vista da janela seguinte; a posição é gravada como a de um arrasto. | Sem outra tela, ou sem seleção, a barra de status avisa. | — |
 | `title={t('blocos.telas.soEsta')}` (button) | clique | Tela cheia só desta janela, sem mexer nas outras (aux-window:full-screen): no macOS a tela cheia simples, sem criar Space; no Linux a do sistema; no Windows o botão é Maximizar/Restaurar, sem tela cheia exclusiva. O rótulo vira "Sair da tela cheia" (ou "Restaurar") e acompanha a janela quando ela muda de tamanho. | Janela já fechada: o botão não muda de estado. | — |
 
@@ -418,8 +419,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** localStorage felixo:elements-dock-collapsed (recolhido); localStorage felixo-ai-core.elements-center-on-click (Centralizar ao clicar); canvas salvo (ordem do dock em data.orderIndex, via reorderNodes → canvas:save); nenhuma para modo de envio em massa e rascunhos
 - **IPC:** `pty:write`, `canvas:save`
 - **Depende de:** `useCanvasSurfaces (reportInspectorWidth)`, `useTerminalSessions`, `useSessionSnapshot`, `terminals-panel-groups`, `terminals-panel-reorder`, `terminals-panel-navigation`, `terminals-panel-drafts`, `terminals-panel-collapse`
-- **Sobreposição:** Wrapper data-terminals-dock absolute (topo na altura da topbar, 64 px; fundo na da statusbar + 6 px; right-0) z-20, pointer-events-none; o inspector (18rem menos 10 px de folga, da altura do conteúdo) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela; bottom-16, acima da pílula de zoom, quando a faixa de canvas fica menor que ZOOM_PILL_RESERVE + PUCK_RESERVE) religam os cliques. Abaixo da topbar (começa em 64 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta.
-- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarInspectorElementos`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `scripts/canvas-smoke.cjs` → `checarDockRecolhidaSemBloqueio`, `scripts/canvas-smoke-onboarding.cjs` → `recolherInspector`, `scripts/canvas-smoke-links.cjs` → `focar`, `scripts/canvas-smoke-prompts.cjs` → `abrirTerminal`, `scripts/canvas-smoke.cjs` → `checarOclusaoDoFixture`, `src/features/canvas/components/tools/TerminalsPanel.test.tsx`, `src/features/canvas/hooks/useFocusAfterLayout.test.ts`, `src/features/canvas/services/center-on-click-preference.test.ts`, `src/features/canvas/components/tools/terminals-panel-collapse.test.ts`, `src/features/canvas/components/tools/terminals-panel-drafts.test.ts`, `src/features/canvas/components/tools/terminals-panel-groups.test.ts`, `src/features/canvas/components/tools/terminals-panel-navigation.test.ts`, `src/features/canvas/components/tools/terminals-panel-reorder.test.ts`, `src/features/canvas/services/canvas-surfaces.test.ts`
+- **Sobreposição:** Wrapper data-terminals-dock absolute (topo na altura da topbar, 64 px; fundo na da statusbar + 6 px; right-0) z-20, pointer-events-none; o inspector (18rem menos 10 px de folga, da altura do conteúdo) e o puck (bottom-2.5 right-3, o mesmo lugar de antes na tela; bottom-16, acima da pílula de zoom, quando a faixa de canvas fica menor que ZOOM_PILL_RESERVE + PUCK_RESERVE) religam os cliques. Abaixo da topbar (começa em 64 px) e até o topo da statusbar, que passa por baixo dele de ponta a ponta (right: 0); topbar e Mini Map reservam 18rem (1rem com o puck) via :has(). Publica a largura em reportInspectorWidth, que encolhe painel e gaveta. A pilha de avisos (z 50) passa por cima: com o puck ela sobe acima dele (8,75rem; 12,5rem com o Mini Map); com o inspector aberto cobre o fim da lista até a pessoa responder ou fechar o aviso.
+- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarInspectorElementos`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `scripts/canvas-smoke.cjs` → `checarDockRecolhidaSemBloqueio`, `scripts/canvas-smoke-onboarding.cjs` → `recolherInspector`, `scripts/canvas-smoke-links.cjs` → `focar`, `scripts/canvas-smoke-prompts.cjs` → `abrirTerminal`, `scripts/canvas-smoke.cjs` → `checarOclusaoDoFixture`, `src/features/canvas/components/tools/TerminalsPanel.test.tsx`, `src/features/canvas/hooks/useFocusAfterLayout.test.ts`, `src/features/canvas/services/center-on-click-preference.test.ts`, `src/features/canvas/components/tools/terminals-panel-collapse.test.ts`, `src/features/canvas/components/tools/terminals-panel-drafts.test.ts`, `src/features/canvas/components/tools/terminals-panel-groups.test.ts`, `src/features/canvas/components/tools/terminals-panel-navigation.test.ts`, `src/features/canvas/components/tools/terminals-panel-reorder.test.ts`, `src/features/canvas/services/canvas-surfaces.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarElementosSobOAvisoDeHardware`
 
 | Estado | Quando |
 | --- | --- |
@@ -517,7 +518,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Medido (canvas-smoke-sobreposicoes.cjs → checarTecladoDuranteOperacaoEmAndamento): durante limpar ou importar o overlay só bloqueia o ponteiro e Ctrl/Cmd+K abria a Busca; corrigido com a guarda isBusy no atalho. Delete e Q não foram medidos (Q só vale com o canvas focado) e a gaveta do terminal segue fora do overlay. | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
+| A gaveta do terminal é irmã do container e fica fora do overlay: nela ponteiro e teclado seguem valendo durante limpar ou importar. No canvas, Ctrl/Cmd+K, Q e Delete/Backspace esperam a operação (checarTecladoDuranteOperacaoEmAndamento). | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Persistência do canvas
 
@@ -882,7 +883,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Excalidraw completo com a cena gravada; cada mudança agenda a gravação da cena 600 ms depois, e fechar o bloco, ir para o Chat, recarregar ou fechar o app antes disso entrega a cena pendente na hora. |
+| normal | Excalidraw completo com a cena gravada; cada mudança agenda a gravação da cena 600 ms depois, e fechar o bloco, ir para o Chat, recarregar ou fechar o app antes disso entrega a cena pendente na hora. Post do X, link.excalidraw.com/l/ e endereço antigo do val.town não se desenham dentro do app: o quadro vira um cartão com "Abrir no navegador". |
 | loading | Suspense do módulo lazy (~47 MB descompactado): spinner "Carregando Excalidraw…". |
 | empty | Cena sem elementos: grava scene vazio e reabre em branco (#ffffff). |
 | error | data.scene inválido ou sem "elements" vira cena vazia sem aviso (parseScene devolve null). Falha do chunk ou erro de render do Excalidraw fica dentro do bloco (BlockErrorBoundary: "Não foi possível carregar o Excalidraw." e Tentar de novo); o resto do canvas segue. |
@@ -987,19 +988,18 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** nenhum
 - **Depende de:** `@excalidraw/excalidraw (lazy)`, `onSceneChange (ExcalidrawDrawingNode)`
 - **Sobreposição:** Dentro do bloco Excalidraw (nodrag nowheel nopan, h-full); os menus do editor ficam presos ao cartão, e o mínimo do bloco (460×340) é o que faz o menu "More tools" caber.
-- **Testes:** `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPopoverDoExcalidrawEmBlocoPequeno`, `scripts/renderer-csp.test.cjs`, `scripts/excalidraw-embeds.test.cjs`, `src/features/canvas/components/ExcalidrawCanvas.test.tsx`, `src/features/canvas/services/excalidraw-embeds.test.ts`, `scripts/excalidraw-fonts.test.cjs`, `scripts/excalidraw-texts.test.cjs`
+- **Testes:** `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPopoverDoExcalidrawEmBlocoPequeno`, `scripts/renderer-csp.test.cjs`, `scripts/excalidraw-embeds.test.cjs`, `electron/services/embed-frame-headers.test.cjs`, `src/features/canvas/components/ExcalidrawCanvas.test.tsx`, `src/features/canvas/services/excalidraw-embeds.test.ts`, `scripts/excalidraw-fonts.test.cjs`, `scripts/excalidraw-texts.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
 | normal | Editor Excalidraw com a cena inicial; cada onChange entrega elements + viewBackgroundColor ao bloco. |
 | empty | Cena inicial nula: elementos vazios e fundo #ffffff. |
-| denied | Link fora dos 14 domínios do Excalidraw (ou http) é recusado pelo validateEmbeddable (isExcalidrawEmbedLink); o link recusado mostra aviso em português (trocado no build por scripts/excalidraw-texts.cjs); o link aceito vira frame limitado pelo frame-src da CSP. X, Reddit e Gist montam em IsolatedEmbedFrame (sandbox sem allow-same-origin). |
+| denied | Link fora dos 14 domínios do Excalidraw (ou http) é recusado pelo validateEmbeddable (isExcalidrawEmbedLink); o link recusado mostra aviso em português (trocado no build por scripts/excalidraw-texts.cjs); o link aceito vira frame limitado pelo frame-src da CSP. Reddit e Gist montam em IsolatedEmbedFrame (sandbox sem allow-same-origin); post do X, link.excalidraw.com/l/ e endereço antigo do val.town viram cartão com "Abrir no navegador" (ficariam em branco). |
 
 Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Os embeds do Excalidraw (14 domínios, decisão de 17/11) só foram validados por teste; falta ver cada host carregando no app, sem violação de frame-src. | médio | `41b91f95-497e-8109-9ae0-e01470ee50d4` |
 | O export embute a face inteira da fonte: o worker de subset quebra no build (document is not defined) e, na thread principal, a CSP recusa o WASM do subset (script-src eval, "Skipped glyph subsetting"). | baixo | `41a91f95-497e-8182-b7f6-eeaf764195c5` |
 
 ### Desenho do bloco Diagrama (SVG)
@@ -1008,18 +1008,18 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** nenhuma: zoom e destaque são locais
 - **IPC:** nenhum
 - **Depende de:** `posições do layout (diagrama/layout.ts, ELK)`, `FRAME_COLOR_SWATCHES (frame-colors)`
-- **Sobreposição:** Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; ampliado, vira nodrag nowheel nopan. Num bloco estreito a legenda esconde os itens que não cabem.
-- **Testes:** `src/features/canvas/components/DiagramNode.test.tsx`, `src/features/canvas/diagrama/layout.test.ts`
+- **Sobreposição:** Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; maior que o bloco, vira nodrag nowheel nopan com o bloco selecionado ou na mesa, com o zoom escolhido ou em janela própria. Num bloco estreito a legenda esconde os itens que não cabem.
+- **Testes:** `src/features/canvas/components/diagrama/DiagramaDesenho.test.tsx`, `src/features/canvas/components/DiagramNode.test.tsx`, `src/features/canvas/diagrama/layout.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Grupos, caixas, setas e rótulos num SVG que cabe inteiro no bloco; título e contagem em cima, zoom e legenda dos tipos embaixo. Com uma caixa clicada, as setas que não passam por ela ficam apagadas; clicar de novo desfaz. |
+| normal | Grupos, caixas, setas e rótulos num SVG. Cabe inteiro no bloco quando o nome das caixas fica com 11 px ou mais; senão, nasce ampliado até esse tamanho, a partir do começo do fluxo. Título e contagem em cima, zoom e legenda dos tipos embaixo. Com uma caixa clicada, as setas que não passam por ela ficam apagadas; clicar de novo desfaz. |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `aria-pressed={foco === no.id}` (button) | clique | Destaca as ligações da caixa (estado local). | Sem falha própria. | — |
-| `aria-label={t('blocos.diagrama.diminuirRotulo')}` (button) | clique | Divide o zoom do desenho por 1,5, até o desenho inteiro. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
-| `aria-label={t('blocos.diagrama.aumentarRotulo')}` (button) | clique | Multiplica o zoom por 1,5 (até 6×) mantendo o centro; ampliado, a roda e o arrasto andam no desenho, não no canvas. (desabilitado: Zoom máximo.) | Sem falha própria. | — |
+| `aria-label={t('blocos.diagrama.diminuirRotulo')}` (button) | clique | Divide o zoom do desenho por 1,5, até o desenho inteiro. A partir daqui o zoom é o escolhido e não segue mais o tamanho do bloco. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
+| `aria-label={t('blocos.diagrama.aumentarRotulo')}` (button) | clique | Multiplica o zoom por 1,5 (até 6×) mantendo o centro; a partir daqui a roda e o arrasto andam no desenho, não no canvas. (desabilitado: Zoom máximo.) | Sem falha própria. | — |
 | `aria-label={t('blocos.diagrama.inteiro')}` (button) | clique | Volta ao desenho inteiro no bloco. (desabilitado: Desenho inteiro.) | Sem falha própria. | — |
 
 ### Texto do bloco Diagrama
@@ -1267,7 +1267,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Estado | Quando |
 | --- | --- |
 | normal | Folha do mosaico que não é terminal: um bloco do canvas (nota, arquivo, Página Web, tarefas do Notion e os demais, menos grupo) ou um painel vazio. O bloco continua montado no canvas e só o conteúdo muda de lugar (BlocoNaMesa.tsx): não perde estado, e o cartão diz "Na mesa". A Página Web não se move no DOM; sobe para a camada do topo, ancorada no painel. O "+" de dividir, que o painel do agente também usa, mora neste arquivo. |
-| empty | Painel vazio: "Painel vazio" no meio, com o "+" que põe um bloco ali. Bloco excluído deixa o painel no lugar, vazio. |
+| empty | Painel vazio: "Painel vazio" no meio, com o "+" que põe um bloco ali e, em tela cheia, "Encaixar janela" no Windows (ver mesa-janela-encaixada) ou "Mostrar janela ao vivo" onde não dá para encaixar (ver mesa-janela-ao-vivo). Bloco excluído deixa o painel no lugar, vazio. |
 | disabled | Página Web escondida enquanto há menu, diálogo ou aviso por cima dela: o painel diz o motivo. |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
@@ -1278,7 +1278,55 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Voltar do zoom do painel"` (button) | clique; só com zoom | Volta ao arranjo (toggle-zoom). | Sem falha própria. | `src/features/canvas/components/terminal-drawer-panes.test.ts` |
 | `label="Mais opções do painel"` (menu) | clique no "⋯" do cabeçalho do painel de bloco ou vazio | Abre o menu com o zoom do painel; no painel único, fixar, recolher e tela cheia. | Sem falha própria. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
 | `label="Zoom do painel"` (menu) | menu "⋯" do painel ou a tecla de zoom do painel; só com 2 ou mais painéis | O painel em foco ocupa a gaveta inteira; o conteúdo dos outros espera escondido, sem remontar. | Sem falha própria. | `src/features/canvas/components/terminal-drawer-panes.test.ts` |
+| `aria-label="Soltar janela"` (button) | clique; só no painel com janela de outro programa encaixada | Devolve a janela ao lugar e tamanho de antes (window-dock:sync sem ela); o painel continua, vazio. Fechar o painel, pôr um bloco nele, fechar a gaveta ou fechar o Felixo também soltam. | Sem falha própria: janela já fechada só sai do painel. | `src/features/canvas/components/JanelaNaMesa.test.tsx` |
+| `aria-label="Parar imagem ao vivo"` (button) | clique; só no painel que mostra a janela de outro programa ao vivo | Para a captura (o indicador de compartilhamento do sistema some); o painel continua, vazio. | Sem falha própria. | `src/features/canvas/components/useImagemAoVivo.test.tsx` |
 | `aria-label="Fechar painel"` (button) | clique; só com 2 ou mais painéis | Tira o painel do arranjo (close-pane): o vizinho fica com o espaço, o bloco volta ao cartão no canvas, sem ser apagado. | Sem falha própria. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
+
+### Janela de outro programa encaixada na mesa
+
+- **ID:** `mesa-janela-encaixada` · **Dono:** `src/features/canvas/components/JanelaNaMesa.tsx`
+- **Persistência:** nenhuma: o identificador da janela não sobrevive a reabrir o app, e o painel volta vazio
+- **IPC:** `window-dock:availability`, `window-dock:list`, `window-dock:sync`, `window-dock:event`
+- **Depende de:** `MesaPane`, `HeaderMenu`, `useAgentShortcuts`, `window-dock-service (processo principal)`
+- **Sobreposição:** A janela é de outro processo e fica por cima do painel; nada do Felixo é desenhado sobre ela, por isso ela minimiza quando algo precisa aparecer ali.
+- **Testes:** `src/features/canvas/components/JanelaNaMesa.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Só no Windows e com a mesa em tela cheia. No painel vazio, "Encaixar janela" abre a lista das janelas redimensionáveis de outros programas, agrupadas por programa. Encaixada, o cabeçalho leva o título da janela e "Soltar janela"; a janela continua sendo do programa dela e o processo principal a mantém sobre o corpo do painel (services/window-dock/), logo acima do Felixo. "Maior que o painel" no cabeçalho quando o programa não aceita aquele tamanho. Menu, diálogo, arrasto de painel, saída da tela cheia, zoom em outro painel, Felixo minimizado ou na bandeja minimizam a janela, que volta sozinha; aviso de baixo vai para um canto livre ou, sem canto, sai pelo sistema. |
+| loading | "Procurando janelas…" enquanto o ajudante do Windows lista. |
+| empty | "Nenhuma janela redimensionável aberta." |
+| error | Janela recusada (fechada ou de administrador): o motivo fica no painel vazio. Falha ao listar: "Não foi possível listar as janelas abertas.". Programa fechado: o painel volta vazio. Atalho de voltar ocupado: o painel diz qual e manda trocar em Configurações. |
+| disabled | Na gaveta lateral, só a frase "Em tela cheia dá para encaixar aqui a janela de outro programa.". Fora do Windows não há encaixe (ver mesa-janela-ao-vivo). |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `id="encaixar"` (menu) | clique em "Encaixar janela" no meio do painel vazio; só em tela cheia | Abre a lista das janelas abertas (window-dock:list). O Felixo, as que não redimensionam e as já encaixadas ficam de fora. | Sem o ajudante do Windows, o menu diz que não deu para listar. Esc e clique fora fecham. | `src/features/canvas/components/JanelaNaMesa.test.tsx` |
+| `key={janela.id}` (menu) | clique ou Enter numa janela da lista | Encaixa a janela neste painel (window-dock:sync) e registra o atalho de voltar (Mod+Alt+Shift+M, trocável em Configurações). (desabilitado: aria-disabled com "Aberta como administrador" quando o Windows não deixa mexer nela) | Janela fechada no meio do caminho: o painel continua vazio e diz o motivo. | `src/features/canvas/components/JanelaNaMesa.test.tsx` |
+| `onClick={agendarEnvio}` (button) | clique no corpo do painel encaixado; serve quando a janela foi minimizada pela barra de título dela | Manda o estado de novo (window-dock:sync): a janela volta para o painel. | Sem falha própria. | `src/features/canvas/components/JanelaNaMesa.test.tsx` |
+
+### Imagem ao vivo da janela de outro programa na mesa
+
+- **ID:** `mesa-janela-ao-vivo` · **Dono:** `src/features/canvas/components/JanelaNaMesa.tsx`
+- **Persistência:** nenhuma: a captura não é gravada e o painel volta vazio
+- **IPC:** `window-dock:availability`, `window-dock:live-sources`, `window-dock:live-choose`, `window-dock:live-raise`
+- **Depende de:** `MesaPane`, `HeaderMenu`, `useImagemAoVivo`, `window-live (processo principal)`
+- **Sobreposição:** Dentro do painel, como qualquer conteúdo da gaveta: menus e diálogos passam por cima.
+- **Testes:** `src/features/canvas/components/useImagemAoVivo.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Onde o encaixe responde "não disponível" (hoje Linux e macOS), com a mesa em tela cheia. No painel vazio, "Mostrar janela ao vivo" abre a lista das outras janelas; no Wayland é um botão, e quem pergunta qual janela é o sistema. A imagem preenche o painel mantendo a proporção, sem som, a até 15 quadros por segundo; o cabeçalho leva o título e "Parar imagem ao vivo". A captura só começa por clique e para ao fechar ou recolher o painel, pôr um bloco, sair da tela cheia, zoom em outro painel ou Felixo escondido. Nada é gravado. |
+| loading | "Procurando janelas…" enquanto o sistema lista. |
+| empty | "Nenhuma outra janela aberta." |
+| error | Captura que não começa (seletor cancelado, janela fechada): o motivo fica no painel vazio. No macOS sem Gravação de Tela, a lista diz onde liberar. Janela fechada: o painel volta vazio. Onde não dá para trazer a janela para a frente, o painel diz como chegar nela. |
+| disabled | Na gaveta lateral, só a frase "Em tela cheia dá para ver aqui, ao vivo, a janela de outro programa.". |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `id="ao-vivo"` (menu) | clique em "Mostrar janela ao vivo" no meio do painel vazio; só em tela cheia e onde não há encaixe | Abre a lista das outras janelas (window-dock:live-sources); escolher uma começa a captura (window-dock:live-choose). | Falha ao listar ou permissão faltando: o menu diz. Esc e clique fora fecham. | `src/features/canvas/components/useImagemAoVivo.test.tsx` |
+| `onClick={() => void aoVivo.mostrar()}` (button) | clique; só onde o seletor é do sistema (Wayland) | Abre o seletor de janela do sistema e mostra a escolhida no painel. | Seletor cancelado: o painel continua vazio e diz que a imagem não começou. | `src/features/canvas/components/useImagemAoVivo.test.tsx` |
+| `aria-label={`Trazer a janela ${imagem.titulo} para a frente`}` (button) | clique ou Enter na imagem | Traz a janela de verdade para a frente (window-dock:live-raise): no X11 com wmctrl ou xdotool, no macOS abrindo o app dono dela. | No Wayland, ou sem a ferramenta, o painel diz como chegar na janela. | `src/features/canvas/components/useImagemAoVivo.test.tsx` |
 
 ### Menu do cabeçalho do terminal
 
@@ -2285,7 +2333,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Atalhos
 
 - **ID:** `tool-shortcuts` · **Dono:** `src/features/canvas/components/tools/ShortcutsEditor.tsx`
-- **Persistência:** localStorage felixo:sidebar-shortcuts (ação → atalho); localStorage felixo:agent-shortcuts (jump, next-pending, show-numbers, drawer-focus, drawer-zoom → atalho)
+- **Persistência:** localStorage felixo:sidebar-shortcuts (ação → atalho); localStorage felixo:agent-shortcuts (jump, next-pending, show-numbers, drawer-focus, drawer-zoom, mesa-voltar → atalho)
 - **IPC:** nenhum
 - **Depende de:** `sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)`, `dictation (shortcutFromEvent, formatShortcut)`, `canvas-shortcuts (physicalShortcutFromEvent)`, `useAgentShortcuts`, `useMatrixArrange`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho pequeno (sm)
@@ -3884,7 +3932,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Iniciar com o sistema, Ao fechar a janela, Idioma (rotulado "Parcial"), Abrir o tutorial no primeiro uso, Redefinir tutoriais, Atualizações (versão, última verificação, estado) e Instalar e atualizar as CLIs sozinho (desligada, um aviso diz o que deixa de funcionar), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (botão com aria-expanded, fechado; o bloco fica montado e escondido) esconde Baixar atualizações automaticamente |
+| normal | Iniciar com o sistema, Ao fechar a janela, Idioma, Abrir o tutorial no primeiro uso, Redefinir tutoriais, Atualizações (versão, última verificação, estado) e Instalar e atualizar as CLIs sozinho (desligada, um aviso diz o que deixa de funcionar), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (botão com aria-expanded, fechado; o bloco fica montado e escondido) esconde Baixar atualizações automaticamente |
 | loading | Ao fechar a janela mostra "Carregando…" e o tutorial/atualizações ficam sem a chave até o processo principal responder |
 | error | role=alert com a mensagem do processo principal quando uma escolha não grava; a escolha mostrada continua a que vale |
 | pending | Redefinir tutoriais mostra a confirmação na própria tela (role=group); depois de mudar o tutorial automático aparece o "Reiniciar agora" (vale na próxima abertura) |
@@ -4182,8 +4230,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** processo principal: SQLite, tabela settings, chave onboarding.state (compare-and-set via onboarding:write); sessionStorage felixo:onboarding:sessao (tour e passo abertos, para retomar depois de um reload; apagado ao pular ou concluir)
 - **IPC:** `onboarding:write`
 - **Depende de:** `describeTourCard`, `OnboardingTourLayer (TourSurface)`, `onboardingStore`
-- **Sobreposição:** fixed, z 55, min(22rem, 100vw − 24px), ancorado ao lado do alvo a 10 px dele e a 12 px da borda; em viewport compacto vira folha de largura cheia. Fica inert sob diálogos (60). Coberto pelo menu e pelo aviso de link (70) e pelo menu Ajuda (1000).
-- **Testes:** `src/features/onboarding/OnboardingUi.test.ts`, `src/features/onboarding/onboarding-store.test.ts`, `scripts/canvas-smoke-onboarding.cjs` → `sa1`, `scripts/canvas-smoke-onboarding.cjs` → `sa2`, `scripts/canvas-smoke-onboarding.cjs` → `sb2`
+- **Sobreposição:** fixed, z 55, min(22rem, 100vw − 24px), ancorado ao lado do alvo a 10 px dele e a 12 px da borda; em viewport compacto vira folha de largura cheia. Fica inert sob diálogos (60). Desvia dos avisos de baixo, inclusive o de link (z 70), e confere a cada 500 ms se um nasceu, mudou ou saiu. Coberto pelo menu de link (70) e pelo menu Ajuda (1000).
+- **Testes:** `src/features/onboarding/OnboardingUi.test.ts`, `src/features/onboarding/onboarding-store.test.ts`, `scripts/canvas-smoke-onboarding.cjs` → `sa1`, `scripts/canvas-smoke-onboarding.cjs` → `sa2`, `scripts/canvas-smoke-onboarding.cjs` → `sb2`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarCardDoTutorialComAvisoDeLink`
 
 | Estado | Quando |
 | --- | --- |
@@ -4201,7 +4249,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Leitor de tela e toque reais nunca foram usados no card: a árvore de acessibilidade é lida pelo CDP no SA4, não por NVDA/VoiceOver. | baixo | `3e891f95-497e-8148-b00e-f27e78767664` |
-| O card do tutorial aberto junto do aviso "link não abriu" nunca foi medido no app (o aviso é [data-felixo-tour-avoid], e o card desvia dele). | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Aviso de novidade do tutorial (Ver, Agora não)
 
@@ -4412,8 +4459,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** localStorage felixo-ai-core.performance-suggestion (resposta à sugestão); localStorage felixo-ai-core.performance-mode.v1 (preferência do Modo Performance); migração da chave antiga felixo-ai-core.performance-mode; processo principal: userData/gpu-preference.json (fallback reconhecido)
 - **IPC:** `hardware:get-profile`, `graphics:get-config`, `graphics:gpu-preference-changed`, `graphics:acknowledge-gpu-fallback`
 - **Depende de:** `useGpuStatus (gpu-status-store)`, `usePerformanceMode (PerformanceModeContext)`, `shouldSuggestPerformanceMode`, `loadSuggestionAnswered`, `saveSuggestionAnswered`, `NoticeToast`
-- **Sobreposição:** Wrapper fixed inset-x-0 bottom-4 z 50 com pointer-events none; a caixa (w-[22rem], pointer-events auto) é [data-felixo-tour-avoid] e o card desvia dela (SB1 confere que os botões continuam clicáveis). Montado no App: vale no canvas e no chat.
-- **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAvisosFlutuantesJuntos`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarSugestaoDoModoPerformance`, `src/features/shared/performance/performance-suggestion.test.ts`, `src/features/shared/graphics/gpu-status-store.test.ts`, `electron/core/hardware-profile.test.cjs`, `electron/core/gpu-preference.test.cjs`, `scripts/canvas-smoke-onboarding.cjs` → `sb1`, `src/features/shared/hardware/HardwareNotices.test.ts`
+- **Sobreposição:** Na pilha única de avisos (.felixo-notice-stack, no body), z 50; a caixa é [data-felixo-tour-avoid] e o card desvia dela. Não cobre os outros avisos, a barra de status nem o puck do Elementos; com o Elementos aberto fica sobre o fim da lista até a pessoa responder. Montado no App: vale no canvas e no chat.
+- **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAvisosFlutuantesJuntos`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarSugestaoDoModoPerformance`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarElementosSobOAvisoDeHardware`, `src/features/shared/performance/performance-suggestion.test.ts`, `src/features/shared/graphics/gpu-status-store.test.ts`, `electron/core/hardware-profile.test.cjs`, `electron/core/gpu-preference.test.cjs`, `scripts/canvas-smoke-onboarding.cjs` → `sb1`, `src/features/shared/hardware/HardwareNotices.test.ts`
 
 | Estado | Quando |
 | --- | --- |
@@ -4431,8 +4478,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| O aviso da placa de vídeo nunca foi visto rodando: depende de uma volta automática de GPU real. | médio | `3d591f95-497e-8192-b911-cdb759933401` |
-| Medido: a sugestão do Modo Performance (na pilha única de avisos, z 50) convive com o card do tour (SB1) e, com o aviso de CLIs e o de link abertos juntos, nenhum cobre o outro nem a barra de status (checarAvisosFlutuantesJuntos). A dock (20) no centro de baixo segue sem medida, e a volta da placa de vídeo depende de estado de máquina. | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
+| A volta automática de uma placa de vídeo real nunca foi vista: o aviso é medido no app com o estado forjado no processo principal (checarAvisosFlutuantesJuntos). | baixo | `3d591f95-497e-8192-b911-cdb759933401` |
 
 ### Aviso de guia do System Design que pede login
 
@@ -4509,7 +4555,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3eb91f95-497e-8178-bc58-cd545a4f4cc8` — 2 lacunas
 - `3eb91f95-497e-817d-baf1-fbf8f400f399` — 1 lacuna
 - `3eb91f95-497e-81b8-a70f-dfce2a446a3e` — 2 lacunas
-- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 3 lacunas
+- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 1 lacuna
 - `3ec91f95-497e-8122-a08b-d26d4991acca` — 1 lacuna
 - `3ec91f95-497e-818f-b9f2-f9710605c303` — 2 lacunas
 - `3ec91f95-497e-81ca-8319-ee657b0b6492` — 7 lacunas
@@ -4523,7 +4569,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3fa91f95-497e-81fc-b87c-e65a5bdce2a5` — 1 lacuna
 - `41591f95-497e-8166-84cb-cf8af3736c2b` — 1 lacuna
 - `41a91f95-497e-8182-b7f6-eeaf764195c5` — 1 lacuna
-- `41b91f95-497e-8109-9ae0-e01470ee50d4` — 1 lacuna
 - `41b91f95-497e-81c9-b12f-edb0b8ed0b2d` — 1 lacuna
 - `41c91f95-497e-8120-9fbf-d6db17ae781b` — 1 lacuna
 - `41c91f95-497e-8121-a191-d493fb08519b` — 1 lacuna

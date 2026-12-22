@@ -118,14 +118,7 @@ export function OnboardingHelpMenuContent({
               {model.redefinir.pergunta}
             </p>
             <div className="felixo-onboarding-help__actions">
-              <button
-                type="button"
-                className="felixo-onboarding-button felixo-onboarding-button--primary"
-                data-felixo-onboarding-action="confirmar-redefinir"
-                onClick={onConfirmReset}
-              >
-                {model.redefinir.confirmar}
-              </button>
+              {/* Cancelar primeiro: o foco entra nele, e o Tab segue para Redefinir em vez de sair do menu. */}
               <button
                 ref={cancelRef}
                 type="button"
@@ -134,6 +127,14 @@ export function OnboardingHelpMenuContent({
                 onClick={onCancelReset}
               >
                 {model.redefinir.cancelar}
+              </button>
+              <button
+                type="button"
+                className="felixo-onboarding-button felixo-onboarding-button--primary"
+                data-felixo-onboarding-action="confirmar-redefinir"
+                onClick={onConfirmReset}
+              >
+                {model.redefinir.confirmar}
               </button>
             </div>
           </div>
@@ -223,6 +224,8 @@ export function OnboardingHelpMenu({ id, triggerRef, onClose, onOpenShortcuts, s
         shiftKey: event.shiftKey,
         defaultPrevented: event.defaultPrevented,
         inScope: inside(event.target),
+        // Um clique no título (que não recebe foco) deixa o foco no body.
+        focusLost: event.target === document.body,
         focusables: event.key === 'Tab' && surface ? getFocusableElements(surface) : [],
         active: document.activeElement instanceof HTMLElement ? document.activeElement : null,
       })

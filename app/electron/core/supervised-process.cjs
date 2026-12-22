@@ -31,6 +31,8 @@ const { killProcessTree } = require('./process-tree.cjs')
  * @param {number} [options.timeoutMs] - Sem ele, o prazo é de quem chama (via `signal`).
  * @param {AbortSignal} [options.signal] - Cancelamento pedido de fora.
  * @param {number} [options.outputLimit] - Caracteres guardados de stdout e de stderr (o fim).
+ * @param {(pedaco: string) => void} [options.onOutput] - Cada pedaço de stdout e de stderr, na
+ *   ordem em que chega: é o log ao vivo, e a única forma de ver os dois misturados.
  * @param {string} [options.platformName]
  * @param {{ ask: () => void, graceMs: number }} [options.cooperative] - Antes de matar, pede
  *   ao filho para sair sozinho e espera `graceMs`. Quem pede isso ganha também a garantia
@@ -54,6 +56,7 @@ function runSupervisedProcess({
   timeoutMs,
   signal,
   outputLimit = 12000,
+  onOutput,
   platformName = process.platform,
   cooperative,
   killGraceMs,
@@ -132,14 +135,14 @@ function runSupervisedProcess({
     if (timeoutMs !== undefined) timer = setTimeout(() => interrupt('timedOut'), timeoutMs)
 
     const keep = (current, chunk) => `${current}${chunk}`.slice(-outputLimit)
-    child.stdout?.setEncoding('utf8')
-    child.stdout?.on('data', (chunk) => {
-      outcome.stdout = keep(outcome.stdout, chunk)
-    })
-    child.stderr?.setEncoding('utf8')
-    child.stderr?.on('data', (chunk) => {
-      outcome.stderr = keep(outcome.stderr, chunk)
-    })
+    for (const name of ['stdout', 'stderr']) {
+      // Os filhos de mentira dos testes não têm `setEncoding`.
+      child[name]?.setEncoding?.('utf8')
+      child[name]?.on('data', (chunk) => {
+        outcome[name] = keep(outcome[name], chunk)
+        onOutput?.(String(chunk))
+      })
+    }
     if (input !== undefined) {
       // Filho que sai sem ler devolve EPIPE aqui; quem decide o resultado é o código de saída.
       child.stdin?.on('error', () => {})

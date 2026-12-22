@@ -16,8 +16,9 @@ function contagem(valor: number | null | undefined): string {
 
 
 /**
- * Onde as chaves (contas das CLIs, Notion, MCP e ditado) estão guardadas. O app lê sempre do arquivo
- * cifrado; o cofre do sistema recebe uma cópia (R3). Só modo e contagens chegam aqui, nunca um segredo.
+ * Onde as chaves (contas das CLIs, Notion, MCP e ditado) estão guardadas. O arquivo cifrado manda e o
+ * cofre do sistema recebe uma cópia (R3), que só o ditado usa para enviar (R5). Só modo e contagens chegam
+ * aqui, nunca um segredo.
  */
 export function CofreDoSistemaSection() {
   const [resumo, setResumo] = useState<Resumo | null>(null)

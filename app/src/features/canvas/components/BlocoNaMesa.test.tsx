@@ -36,6 +36,7 @@ function Tela({ id, type, painel, props }: { id: string; type: string; painel: b
           id={id}
           title="Bloco"
           empty={false}
+          telaCheia={false}
           solo={false}
           focused={false}
           collapsed={false}
@@ -98,7 +99,7 @@ describe('bloco na mesa', () => {
       <div style={{ width: 800, height: 600 }}>
         <ReactFlow nodes={nodes} nodeTypes={tipos} onNodesChange={onNodesChange} onBeforeDelete={onBeforeDelete} deleteKeyCode={['Delete', 'Backspace']} />
         {painel && (
-          <MesaPane id="nota" title="Nota" empty={false} solo={false} focused={false} collapsed={false} zoomed={false} dragging={false} full={false}
+          <MesaPane id="nota" title="Nota" empty={false} telaCheia={false} solo={false} focused={false} collapsed={false} zoomed={false} dragging={false} full={false}
             soloHeading={{ id: 't', expand: null, size: null, windowItems: null, viewItems: null, close: null }} {...acoes()} />
         )}
       </div>
@@ -127,7 +128,7 @@ describe('bloco na mesa', () => {
       <ReactFlowProvider>
         <Bloco {...({ id: 'nota', type: 'note', data } as unknown as NodeProps)} />
         {painel && (
-          <MesaPane id="nota" title="Nota" empty={false} solo={false} focused={false} collapsed={false} zoomed={false} dragging={false} full={false}
+          <MesaPane id="nota" title="Nota" empty={false} telaCheia={false} solo={false} focused={false} collapsed={false} zoomed={false} dragging={false} full={false}
             soloHeading={{ id: 't', expand: null, size: null, windowItems: null, viewItems: null, close: null }} {...acoes()} />
         )}
       </ReactFlowProvider>

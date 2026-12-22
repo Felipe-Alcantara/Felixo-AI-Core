@@ -1398,7 +1398,8 @@ terminal nem de Node.
   automatizar redes sociais e lojas pode violar os termos do site.
 
 As capturas de tela e os arquivos salvos ficam nos dados do app, em
-`mcp/saidas/playwright`, e continuam lá se você desinstalar.
+`mcp/saidas/playwright`, e continuam lá se você desinstalar. Ali também fica o
+texto de cada página que o agente abriu (arquivos `.yml`).
 
 #### Context7: documentação atual das bibliotecas
 
@@ -1671,8 +1672,11 @@ relatório, deixe uma nota no canvas e aceite a escrita quando ele pedir.
   e apaga cookies e senhas dos cabeçalhos de rede que o agente lê.
 - **No Gemini** o app liga o navegador que o próprio Gemini já traz
   (`browser_agent`), num perfil temporário e sem estatísticas, em vez deste
-  servidor; ali os cabeçalhos de rede não são apagados. A sua configuração do
-  Gemini não muda.
+  servidor; ali os cabeçalhos de rede não são apagados. Como o Gemini sozinho
+  só abre GitHub, Google e este computador, o app libera os outros sites e
+  continua bloqueando arquivos (`file:`); se você já tem a sua lista em
+  `agents.browser.allowedDomains`, é ela que vale. A sua configuração do Gemini
+  não muda.
 - **Cuidado:** uma página pode conter instruções para enganar o agente. No modo
   yolo ele clica, envia e roda código na página sem perguntar.
 - **Não aponte o agente para o próprio Felixo AI Core.**
@@ -1721,7 +1725,8 @@ abrir um terminal:
 - **Storybook: porta ocupada:** outro projeto ou programa está na porta. Quando o
   Storybook perguntar por outra, aceite no terminal e reinicie o agente.
 - **Ligar Storybook:** o projeto não tem o addon; roda
-  `npx storybook add @storybook/addon-mcp`, que muda o `package.json`.
+  `npx storybook add @storybook/addon-mcp`, que muda o `package.json`. O
+  Storybook 11 instalado com as respostas padrão não traz o addon.
 
 A porta vem do `-p` do script `storybook` ou do aviso que ele mostra num terminal
 do app, e só vale de 6000 a 6999, para um projeto baixado de outra pessoa não
@@ -2069,7 +2074,8 @@ não confere.
 1. **Configurações → Integrações → Catálogo → Remotion**: responda a pergunta da
    licença e clique em **Escolher pasta e criar projeto**. O app cria a pasta
    `video-remotion` no lugar escolhido, baixa os pacotes e um navegador próprio
-   (precisa de internet e leva alguns minutos) e testa 1 segundo de vídeo.
+   (cerca de 200 MB, e perto de 1 GB no disco; precisa de internet e leva alguns
+   minutos) e testa 1 segundo de vídeo.
 2. **Abrir prévia no canvas** abre o Studio num bloco Página Web. Remover o bloco
    (ou fechar o app) encerra o Studio.
 3. Abra o preset **Vídeo com código** na pasta `video-remotion` e peça, por exemplo,
@@ -2734,9 +2740,14 @@ que começou (a conta automática da cadeia conta como conta: ao trocar de conta
 a conversa recomeça). Se a pasta ou a conta mudou, o chat não retoma, abre uma
 sessão nova da CLI, reenvia o histórico no próprio pedido e escreve o motivo
 (**A conversa é de outra conta**, **A conversa nasceu em outra pasta**) acima do
-campo de mensagem, com os mesmos textos do canvas e sem nenhum ID. O Gemini do
-chat nunca volta a uma conversa pelo ID (o `--resume <id>` fora do terminal
-interativo ainda não foi medido): ele sempre recebe o histórico no pedido.
+campo de mensagem, com os mesmos textos do canvas e sem nenhum ID.
+
+No **Gemini CLI** a partir da 0.57, o chat também volta à conversa pelo ID e
+manda só a mensagem nova. Se o Gemini CLI responder que não achou a conversa
+(apagada ou expirada), o app refaz o mesmo pedido como conversa nova, com o
+histórico, sem você precisar reenviar. Abaixo da 0.57, ou enquanto o app não
+leu a versão, o histórico vai no pedido. O **Gemini ACP** não volta pelo ID:
+quando o processo dele encerra, o histórico vai no pedido.
 
 **Nada é apagado.**
 
@@ -2796,7 +2807,9 @@ Windows: abre com até 64 caracteres na pasta e falha a partir de 65. A versão
 0.171.0-alpha.11 também falha com 156, e a 0.171.0-alpha.12 falha a partir de 65 (medido em
 18/11/2026). As pastas de conta do app passam desse limite, então o app acrescenta
 `--no-daemon` ao Codex quando a pasta de conta é longa: com a flag, o terminal abre
-e retoma normalmente (medido com 156 caracteres, também antes do `resume`).
+e retoma normalmente (medido com 156 caracteres, também antes do `resume`). Num
+Codex anterior ao 0.156.0 o app não acrescenta a flag: essa CLI não a conhece e
+recusaria abrir.
 
 O Gemini CLI apaga sozinho, ao abrir, as conversas com mais de 30 dias e as que
 ele não consegue ler (a opção `general.sessionRetention` das configurações dele,
@@ -2991,13 +3004,14 @@ Para uma dúvida que não precisa de terminal, clique em **Perguntar** na barra 
 Com mais de um monitor, o botão **Telas** (barra de cima, ao lado de Perguntar) abre o **mesmo canvas** em outra tela: uma janela por monitor, cada uma com a própria vista (posição e zoom). Os blocos são os mesmos; só o que cada tela enquadra é dela.
 
 - **Abrir**: **Telas** lista os monitores (nome, tamanho, orientação e escala). **Abrir aqui** abre uma janela maximizada naquele monitor; **Fechar tela** a fecha. A janela principal é a tela 1; podem existir até 5 telas extras.
-- **Cada tela navega sozinha**: arraste, dê zoom e use **Enquadrar** na barra no canto da tela. A vista (x, y e zoom) e o monitor ficam lembrados: ao reabrir o app, as telas voltam como estavam.
+- **Cada tela navega sozinha**: arraste, dê zoom e use **Enquadrar** na barra no canto da tela. A vista (x, y e zoom) e o monitor ficam lembrados: ao reabrir o app, as telas voltam como estavam (no Wayland, só a vista).
+- **Modo contínuo**: a chave no fim do painel **Telas** transforma as janelas num canvas só, como uma parede de vídeo. Cada uma mostra o pedaço que corresponde ao lugar dela nos monitores; arrastar o fundo ou dar zoom numa vale em todas, e um bloco arrastado para além da borda de uma tela aparece na vizinha, no mesmo zoom. Enquanto ele está ligado, encostar na borda não rola a vista, e **Enquadrar todos** usa a área das telas juntas, sem jogar blocos no vão que sobra quando elas têm tamanhos diferentes (com uma barra entre dois monitores, como um em cima do outro, usa o maior). Desligado, cada tela volta a navegar sozinha.
 - **Levar um bloco para outra tela**: clique direito no bloco → **Mover para a próxima tela**, ou selecione e aperte `Ctrl+Alt+M` (`Cmd+Alt+M` no macOS), ou **Mover seleção** na barra da tela. O bloco vai para o centro da vista da janela seguinte (principal → tela 2 → … → principal). Um terminal que muda de tela continua sendo o mesmo processo, com o mesmo histórico.
 - **Menu do bloco em qualquer tela**: o clique direito num bloco abre ali mesmo o menu da principal (cor, **Abrir em janela**, **Mover para a próxima tela**, **Tirar do grupo**).
 - **Tela cheia por tela**: o botão **Tela cheia** na barra de cada tela vale só para ela, e as outras continuam como estão. No macOS é a tela cheia simples, sem criar um Space (por isso o botão verde da tela apenas maximiza); no Wayland, o sistema decide o monitor. No Windows o botão é **Maximizar** / **Restaurar**: a barra de tarefas continua visível.
-- **Monitor desligado**: a tela dele fecha; nenhum bloco se perde, todos seguem no canvas, nas mesmas coordenadas e visíveis na janela principal. Ao ligar o monitor de novo, **Abrir aqui** devolve a tela com a vista que ela tinha.
+- **Monitor desligado**: a tela dele fecha; nenhum bloco se perde, todos seguem no canvas, nas mesmas coordenadas e visíveis na janela principal. Ao ligar o monitor de novo, **Abrir aqui** devolve a tela com a vista que ela tinha. No Wayland a tela não fecha sozinha: o sistema a leva para um monitor que sobrou.
 - **Página Web**: a parte viva só existe numa janela por vez. Nas telas extras ela aparece como uma moldura "aberta na janela principal".
-- **Wayland (Linux)**: o app não escolhe o monitor da janela. Abra a tela e arraste a janela para o monitor desejado uma vez; o app lembra. O modo contínuo (o canvas atravessando a borda entre monitores) ainda não existe em nenhum sistema.
+- **Wayland (Linux)**: o app não escolhe o monitor da janela. Abra a tela e arraste a janela para o monitor desejado; ao reabrir o app, a vista volta, mas o sistema pode pôr a janela em outro monitor, e você a arrasta de novo. O modo contínuo também não existe no Wayland, porque o app não sabe onde fica cada monitor.
 - **Cada tela tem a sua seleção**: selecionar um bloco numa tela não o seleciona nas outras, e `Delete`/`Backspace` apaga só o que está selecionado na janela em que você está.
 - As perguntas e pedidos de escrita dos agentes continuam na janela principal.
 
@@ -3037,7 +3051,7 @@ Quando um site num bloco **Página Web** abre uma janela (o login do Google, da 
 Quando um site num bloco **Página Web** baixa um arquivo:
 
 - **Você escolhe onde salvar:** abre o diálogo de salvar do sistema, começando na pasta Downloads. Se você cancelar, nada é salvo.
-- **Programas e scripts perguntam antes:** um arquivo que executa ou instala algo (`.exe`, `.msi`, `.bat`, `.ps1`, `.lnk`, `.dmg`, `.sh`, `.AppImage`…) abre antes uma pergunta, "Baixar um programa?", que diz de qual site ele veio. O botão em destaque é **Cancelar**; para salvar, escolha **Baixar mesmo assim**.
+- **Programas e scripts perguntam antes:** um arquivo que executa ou instala algo (`.exe`, `.msi`, `.bat`, `.ps1`, `.lnk`, `.dmg`, `.sh`, `.AppImage`…) abre antes uma pergunta, "Baixar um programa?", que diz de qual site ele veio. O botão em destaque é **Cancelar** (no macOS nenhum fica em destaque, e o Enter não baixa nada); para salvar, escolha **Baixar mesmo assim**.
 - **Exportações continuam funcionando:** um arquivo que o próprio site monta (uma planilha exportada, por exemplo) segue o mesmo caminho. A exportação de conversas do chat também.
 - **Registro:** o QA Logger guarda de qual site veio, o nome, o tamanho e o resultado de cada download, nunca o endereço completo.
 
@@ -3186,8 +3200,10 @@ macOS e no Windows, para que o pedido chegue ao painel correto.
 - **Largura da gaveta do terminal:** arraste o grip da borda esquerda da gaveta. Dois cliques nele (ou **Home**, com o foco nele) voltam à largura padrão; as setas ajustam pelo teclado, e com Shift o passo é maior.
 - **Cabeçalho do terminal e o menu ⋯:** à vista ficam o nome do agente, o estado (trabalhando, aguardando, aguardando aprovação, encerrado) e, no máximo, quatro botões: dividir (**+**), **Maximizar terminal**, o menu **⋯** e fechar. O **⋯** reúne o resto, com nome e atalho: em **Janela**, abrir em outra janela, picture-in-picture, fixar e recolher; em **Sessão**, copiar a seleção ou a tela, Histórico arquivado, passar responsabilidade e reiniciar; em **Visualização**, tela cheia, zoom do painel e ver o arquivo renderizado. O que está ligado aparece com ✓, e o que não vale no momento aparece apagado com o motivo. Setas, Home e End andam pelo menu, Esc fecha, e a digitação volta ao terminal. Quando precisa de atenção, a saída aparece no próprio cabeçalho: **Trazer o terminal de volta**, **Sair da tela cheia** e **Voltar do zoom do painel**. Quando o agente encerra (ou não chega a abrir), o painel continua aberto, com o texto final à vista, e mostra **Este terminal encerrou.** com o botão **Reiniciar**.
 - **Mesa de trabalho (mosaico, até 8 painéis):** o **+** no cabeçalho de cada painel lista os blocos do canvas que ainda não estão na gaveta (agentes, notas, arquivos, Página Web, tarefas do Notion, desenhos e os demais, menos grupos), além de **Painel vazio**, que reserva um espaço com o seu próprio **+**. Um bloco fica num lugar por vez: enquanto está na mesa, o cartão no canvas diz **Na mesa**, e fechar o painel devolve o conteúdo ao cartão, como estava (a Página Web não recarrega). Excluir um bloco que está na mesa deixa o painel vazio. No **+**, o escolhido **divide aquele painel ao meio**, pelo lado mais comprido, como nos gerenciadores de janela do Linux (i3, bspwm). O botão **Abrir ao lado**, no cabeçalho do cartão, faz o mesmo ao lado do painel em foco, assim como **Ctrl+clique** (Cmd+clique no macOS) no cartão, no **Expandir** ou na linha do painel Elementos; o clique comum troca só o painel em foco. Os painéis sempre cobrem a gaveta inteira, sem espaço vazio. **Arraste a faixa entre dois painéis** para redimensionar (pelo teclado: foque a faixa e use as setas, Shift para passo maior, Home para dividir ao meio; dois cliques também dividem ao meio); nenhum painel fica abaixo de 240×120 px. O menu **⋯** da barra da gaveta traz arranjos prontos (**colunas**, **linhas** e **grade**, em que a última linha estica os que sobram), fixar, recolher e **Tela cheia**, que faz o mosaico cobrir a janela inteira do app (Esc volta). Se algum painel ficaria estreito demais, eles **empilham** e a barra avisa; **Maximizar terminal** ou a tela cheia dão a largura. Clicar num painel, ou **Alt+Shift+setas** (o vizinho é o que está daquele lado), passa o foco: o texto digitado, os Prompts, as Skills e o ditado vão só para o painel em foco (contornado). **Zoom do painel** (no menu **⋯** do painel, ou **Alt+Shift+Z**) faz o painel em foco ocupar a gaveta inteira, e voltar restaura o mesmo arranjo. As teclas de foco e de zoom podem ser trocadas em **Configurações → Atalhos**: em **Foco entre painéis da gaveta** pressione a combinação com qualquer seta (ela vale para as quatro). **Fechar painel** tira só aquele painel e o espaço vai para o vizinho: o agente continua rodando e o cartão segue no canvas. Com 2 ou mais painéis, clicar fora não fecha a gaveta. No teto de 8, o próximo troca o painel sem foco usado há mais tempo. **Arraste o cabeçalho de um painel até a borda de outro** (esquerda, direita, em cima ou embaixo) para dividir aquele painel ao meio e pôr o arrastado naquele lado, como num gerenciador de janelas; enquanto você arrasta, a gaveta mostra a metade onde ele vai ficar. Soltar **encostado na borda da própria gaveta** dá ao painel uma coluna ou linha inteira, de fora a fora (vale também sobre ele mesmo, como descer o painel de baixo até a borda; só no cabeçalho dele, onde o arrasto começa, nada acontece). Se algum painel fosse ficar abaixo do mínimo, os outros cedem espaço em vez de empilhar. Soltar no meio do outro painel troca os dois de lugar (com os painéis empilhados, só a troca vale). Arrastar para fora da janela do app o abre em janela própria. O arranjo volta ao reabrir o app (fechar a gaveta o esquece).
+- **Encaixar a janela de outro programa (Windows):** com a mesa em **tela cheia**, o painel vazio oferece **Encaixar janela**, com a lista das janelas abertas que dá para redimensionar, por programa. A escolhida passa a ficar colada ao painel: acompanha o tamanho, o arranjo e o zoom, e continua sendo do programa dela. Um menu ou diálogo do Felixo, sair da tela cheia, minimizar o Felixo ou mandá-lo para a bandeja **minimizam** a janela, que volta sozinha. **Soltar janela** (ou fechar o painel, ou fechar o Felixo) devolve a janela ao lugar e tamanho de antes; se o programa for fechado, o painel volta vazio. De dentro da janela encaixada, **Ctrl+Alt+Shift+M** volta para o Felixo (dá para trocar em Configurações, nos atalhos). Programa aberto como administrador aparece na lista sem poder ser escolhido, porque o Windows não deixa um programa comum mexer nele; programa com tamanho mínimo maior que o painel passa da borda, e o cabeçalho avisa.
+- **Ver a janela de outro programa ao vivo (macOS e Linux):** onde o encaixe não existe, o painel vazio da mesa em **tela cheia** oferece **Mostrar janela ao vivo**. A imagem preenche o painel mantendo a proporção, sem som e **só para ver**; um clique nela traz a janela de verdade para a frente. No Wayland quem pergunta qual janela é o próprio sistema, a cada vez, e o Felixo não consegue trazê-la para a frente (use Alt+Tab). No X11 o clique precisa do `wmctrl` ou do `xdotool` instalado. No macOS é preciso liberar o Felixo em **Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela**. A captura começa só quando você pede e para ao fechar o painel, pôr um bloco nele, sair da tela cheia, dar zoom em outro painel, minimizar o Felixo ou clicar em **Parar imagem ao vivo**; nada é gravado.
 - **Terminal em outra janela ou em picture-in-picture:** no menu **⋯** do cabeçalho de cada terminal, **Abrir em outra janela** leva o terminal vivo para uma janela própria, e **Picture-in-picture** para uma janelinha sempre no topo, no canto da tela, que continua visível mesmo com o app na bandeja (no Linux com Wayland o sistema não deixa o app mantê-la no topo, e o painel explica como resolver). O agente não reinicia. O painel mostra o aviso com **Trazer de volta**; fechar a janela pelo X também devolve o terminal. A janela continua aberta quando você fecha a gaveta, clica no canvas, dá zoom em outro painel ou troca o agente do painel: ela só fecha pelo X, por **Trazer de volta**/**Voltar ao canvas** ou quando o bloco é apagado. Se a gaveta estiver fechada, o terminal que volta fica no cartão; abra o agente para vê-lo de novo. Se o agente reiniciar com a janela aberta, o terminal novo aparece nela.
-- **Janelas destacadas:** painéis de ferramenta, **Elementos**, **Mini Map**, nota, arquivo, **Página Web** e terminal podem ir para uma janela própria, boa para um segundo monitor. Use o botão de janela no cabeçalho (no terminal, o do cartão ou o menu **⋯** da gaveta), **Abrir em janela** no clique direito do bloco, ou **Ctrl/⌘+Shift+O** com o foco no elemento. Nada reinicia nem fecha: o elemento muda de lugar com o mesmo estado, e outra ferramenta pode abrir no canvas ao mesmo tempo. A barra da janela tem **Voltar ao canvas** e **Manter por cima** (indisponível no Wayland, com a explicação). **Ctrl/⌘+W** volta ao canvas; no terminal o Ctrl+W continua sendo do shell e a volta é **Ctrl+Shift+W** ou **⌘+W**. Fechar pelo X também devolve o elemento, sem perguntar sobre terminais nem encerrar processo. No Windows dá para devolver **arrastando**: ao mover uma janela destacada aparece um alvo no alto, ao centro, do app; solte com o mouse em cima dele (a janela fica translúcida e o título avisa). Mover a janela por cima do app, fora do alvo, não encaixa nada. As janelas ficam na tela com o app minimizado ou na bandeja, e são reabertas onde estavam na próxima abertura. A **Página Web recarrega** ao mudar de janela (o app pergunta antes). Se um agente da pasta de um terminal destacado fizer uma pergunta, a janela avisa; a resposta é na janela principal. No Wayland o app não escolhe a posição: uma regra de janela do seu ambiente, pelo título, resolve.
+- **Janelas destacadas:** painéis de ferramenta, **Elementos**, **Mini Map**, nota, arquivo, **Página Web** e terminal podem ir para uma janela própria, boa para um segundo monitor. Use o botão de janela no cabeçalho (no terminal, o do cartão ou o menu **⋯** da gaveta), **Abrir em janela** no clique direito do bloco, ou **Ctrl/⌘+Shift+O** com o foco no elemento. Nada reinicia nem fecha: o elemento muda de lugar com o mesmo estado, e outra ferramenta pode abrir no canvas ao mesmo tempo. A barra da janela tem **Voltar ao canvas** e **Manter por cima** (indisponível no Wayland, com a explicação). **Ctrl/⌘+W** volta ao canvas; no terminal o Ctrl+W continua sendo do shell e a volta é **Ctrl+Shift+W** ou **⌘+W**. Fechar pelo X também devolve o elemento, sem perguntar sobre terminais nem encerrar processo. No Windows dá para devolver **arrastando**: ao mover uma janela destacada aparece um alvo no alto, ao centro, do app; solte com o mouse em cima dele (a janela fica translúcida e o título avisa). Mover a janela por cima do app, fora do alvo, não encaixa nada. As janelas ficam na tela com o app minimizado ou na bandeja, e são reabertas onde estavam na próxima abertura. A **Página Web recarrega** ao mudar de janela (o app pergunta antes): voltar e avançar, a rolagem e os campos preenchidos voltam, e o login guardado em cookie continua. Senha digitada, texto em editor da própria página e o que ela guarda só na memória (vídeo em andamento, por exemplo) se perdem. Se um agente da pasta de um terminal destacado fizer uma pergunta, a janela avisa; a resposta é na janela principal. No Wayland o app não escolhe a posição: uma regra de janela do seu ambiente, pelo título, resolve.
 - **Mesma mensagem para vários agentes (Enviar em massa):** no painel Elementos, o botão de mensagens liga o modo em massa. Escreva o texto no campo "Mesma mensagem para os selecionados", marque a caixa de cada agente (ou **selecionar pasta** no cabeçalho da pasta, ou **Selecionar todos**) e envie. A mensagem vai com Enter, um agente por vez, e cada linha mostra **enviando**, **entregue** ou **falhou**; se algum falhar, o texto continua no campo e só os que falharam ficam marcados para reenviar. Agente **aguardando aprovação** nunca é marcado por pasta ou por "todos" (a mensagem viraria resposta à pergunta dele); só recebe se você marcar a caixa dele. Com mais de 5 destinatários o app pede confirmação com a lista e o provedor de cada um: um comando de barra como `/compact` pode não existir em todas as CLIs. O envio por linha (uma mensagem diferente por agente) continua ao lado e também mantém o rascunho se a entrega falhar.
 - **Clicar no painel Elementos, com ou sem centralizar:** o botão de alvo **Centralizar ao clicar**, no cabeçalho da lista, escolhe o que o clique faz (e o **Shift+↑/↓**). Desligado, que é o padrão, ele só seleciona o bloco, e a posição e o zoom do canvas ficam como você organizou. Ligado, ele também leva a vista até o bloco, no centro da área livre. Nos dois casos, um terminal abre a gaveta. A troca vale no clique seguinte e fica salva. A busca (**Ctrl+K**, **⌘K** no macOS) sempre leva a vista até o bloco.
 - **Pular entre agentes pelo teclado:** **Alt+1** a **Alt+9** abrem o agente de número #N (o número aparece no cartão e no painel Elementos), de qualquer lugar, inclusive com o foco dentro de outro terminal; sem agente com aquele número, nada acontece. **Alt+N** abre o próximo agente que precisa de você: primeiro os que falharam, depois os que esperam uma resposta ou permissão, depois os que terminaram, o mais antigo antes; sem ninguém esperando, aparece "Ninguém esperando você". **Alt+Q** mostra por 2 segundos o número grande sobre cada cartão visível; digite o número (dois dígitos a partir de 10 agentes) para abrir, ou **Esc** para dispensar. No macOS use **Option** no lugar de Alt. Essas três teclas, e as dos painéis da gaveta, podem ser trocadas em **Configurações → Atalhos** (ou no ícone **Atalhos** do trilho), e a troca vale na hora: em **Abrir o agente #N** pressione a combinação com qualquer número de 1 a 9 (ela vale para os nove), e **Restaurar padrão** volta à de fábrica. Fora de campos de texto e do terminal, **?** abre a lista de todos os atalhos com as teclas do seu sistema (a mesma lista está em **Ajuda → Atalhos do teclado**), inclusive os de janela e zoom e, no fim, o ditado, a pergunta rápida e os que você definiu. As teclas de fábrica não usam o `Alt+Shift` da gaveta nem o `Alt+↑/↓` do Claude Code.
@@ -3246,10 +3262,10 @@ contorno e explica para que ele serve.
   por dentro; os botões e o controle destacado ficam sempre visíveis.
 - Recarregar a janela no meio do tutorial retoma no mesmo passo, sem puxar o foco.
   Ir ao chat e voltar também. Fechar o app e abrir de novo não reabre nada: o
-  tutorial aparece como "Interrompido" na Ajuda.
+  tutorial aparece como "Interrompido" na Ajuda, no passo em que você parou.
 - Quem já usava o app antes desta versão não recebe o tutorial automático; ele fica
   disponível na Ajuda. No lugar dele aparece uma vez um aviso pequeno ao lado da
-  Ajuda ("Novidade: Ajuda"), com **Ver** e **Agora não**. O aviso não tira o foco de
+  barra lateral, na altura da Ajuda ("Novidade: Ajuda"), com **Ver** e **Agora não**. O aviso não tira o foco de
   onde você está digitando e não some sozinho: fica até você responder, abrir a
   Ajuda ou apertar `Esc` com o foco nele.
 
@@ -3481,8 +3497,8 @@ Se estiver reportando um problema, inclua a versão do app, sistema operacional,
     nova pode mudar o texto; nesse caso o app não anota a falha, a mensagem da
     CLI continua visível no terminal, e o próximo **Reiniciar terminal** tenta a mesma
     conversa de novo;
-  - o Gemini não é retomado pelo ID: um bloco do Gemini com conversa registrada
-    sempre pede a escolha (ver a tabela de limites em
+  - o Gemini CLI anterior à 0.57 não é retomado pelo ID: o bloco com conversa
+    registrada pede a escolha (ver a tabela de limites em
     [Retomar conversas de agentes](#retomar-conversas-de-agentes));
   - o app só registra uma conversa quando consegue identificá-la sem dúvida. Duas
     conversas abertas ao mesmo tempo na mesma pasta ficam sem registro, e o bloco

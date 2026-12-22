@@ -8,20 +8,24 @@
 //!
 //! - `cofre`: as regras (áreas, validação, índice de nomes, códigos de erro), sem napi.
 //! - `backend`: o chaveiro real.
+//! - `envio`: a requisição do ditado, com a chave lida do cofre sem passar pelo JS (R5).
 //! - `binding`: a cola com o Node-API.
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 mod backend;
 mod cofre;
+// Só a cola do napi usa o envio: no `cargo test` fica como código sem chamador.
+#[cfg_attr(test, allow(dead_code))]
+mod envio;
 
 pub use cofre::{Codigo, ErroCofre};
 
 /// Contrato entre o addon e `electron/core/native-loader.cjs` (`ABI_ESPERADA`).
 /// Sobe quando a API exposta ao JS muda de forma incompatível; o loader recusa o
 /// addon com versão diferente e o app segue pela reserva em JS.
-/// 1 = só `abiVersion` (R1). 2 = API do cofre (R2).
-pub const ABI_VERSION: u32 = 2;
+/// 1 = só `abiVersion` (R1). 2 = API do cofre (R2). 3 = envio do ditado (R5).
+pub const ABI_VERSION: u32 = 3;
 
 /// Borda do addon: um `panic` vira `Err(mensagem)` em vez de derrubar o processo
 /// principal. Toda função exposta ao JS passa por aqui.
@@ -56,7 +60,7 @@ mod tests {
 
     #[test]
     fn abi_version_e_a_esperada_pelo_loader() {
-        assert_eq!(ABI_VERSION, 2);
+        assert_eq!(ABI_VERSION, 3);
     }
 
     #[test]

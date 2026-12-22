@@ -55,7 +55,7 @@ function ExcalidrawDrawingNodeComponent({ id, data, selected }: NodeProps) {
   const { t } = useI18n()
   const nodeData = (data ?? {}) as ExcalidrawDrawingNodeDataWithHandler
   const onDataChange = nodeData.onDataChange
-  const initialScene = useMemo(() => parseScene(nodeData.scene), [nodeData.scene])
+  const savedScene = useMemo(() => parseScene(nodeData.scene), [nodeData.scene])
   const saveTimer = useRef<number | undefined>(undefined)
   const { deleteElements } = useReactFlow()
 
@@ -149,7 +149,7 @@ function ExcalidrawDrawingNodeComponent({ id, data, selected }: NodeProps) {
                   </div>
                 }
               >
-                <Canvas initialScene={initialScene} onSceneChange={handleSceneChange} />
+                <Canvas scene={savedScene} onSceneChange={handleSceneChange} />
               </Suspense>
             )
           }}

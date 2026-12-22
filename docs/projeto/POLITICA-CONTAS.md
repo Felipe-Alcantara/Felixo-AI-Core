@@ -309,6 +309,9 @@ No macOS a CLI sobe pelo shell de login, que relê o `.zprofile`/`.zshrc` depois
 dessa limpeza. Numa conta com perfil, a linha do shell tira de novo as variáveis
 da tabela acima (`unset`; no fish, `env -u`), no terminal, na tela do `/status`
 e na sessão na nuvem, para uma chave exportada ali não voltar a ser quem paga.
+A pasta da conta (e a chave, na conta por chave) também volta ao valor do perfil:
+um `CODEX_HOME` ou `CLAUDE_CONFIG_DIR` exportado ali não troca a conta do
+terminal.
 
 ## Orquestrador do chat
 

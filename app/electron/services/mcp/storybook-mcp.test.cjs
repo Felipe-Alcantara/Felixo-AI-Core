@@ -59,6 +59,19 @@ test('a porta que o Storybook anunciou no terminal vale mais que a do script', a
   })
 })
 
+// Trecho gravado de um terminal com o Storybook 11.1.0: ele anuncia 127.0.0.1, não localhost.
+const AVISO_DO_11 = [
+  '\x1b[90m│\x1b[39m \x1b[38;2;255;71;133m│\x1b[39m   Storybook ready!                                                           \x1b[38;2;255;71;133m│\x1b[39m',
+  '\x1b[90m│\x1b[39m \x1b[38;2;255;71;133m│\x1b[39m                                                                              \x1b[38;2;255;71;133m│\x1b[39m',
+  '\x1b[90m│\x1b[39m \x1b[38;2;255;71;133m│\x1b[39m   - Local:                http://127.0.0.1:6007/                             \x1b[38;2;255;71;133m│\x1b[39m',
+].join('\r\n')
+
+test('lê a porta do aviso do Storybook 11, que usa 127.0.0.1', async () => {
+  await comProjeto({}, ({ projeto }) => {
+    assert.equal(detectarStorybook(projeto, { saidas: () => [AVISO_DO_11] }).porta, 6007)
+  })
+})
+
 test('porta fora da faixa não vira endereço: um package.json alheio não aponta o agente para outro serviço local', async () => {
   await comProjeto({ script: 'storybook dev -p 8000' }, ({ projeto }) => {
     assert.equal(detectarStorybook(projeto, { saidas: () => ['Storybook\nLocal: http://localhost:8000/'] }).porta, 6006)

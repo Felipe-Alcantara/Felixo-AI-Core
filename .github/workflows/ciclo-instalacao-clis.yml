@@ -46,6 +46,12 @@ name: Ciclo de instalação das CLIs
 # script) vem do checkout. O NSIS só é instalado aqui porque o runner é jogado fora: numa
 # máquina de uso pessoal ele viraria a instalação do Felixo (registro, atalhos e
 # auto-update).
+#
+# ORIGEM "upgrade": dois instaladores reais em sequência. Instala o Release anterior, roda
+# as rodadas 1 e 2 dentro dele sobre o userData de verdade do runner, instala o último
+# Release por cima (mesma pasta) e roda as rodadas 3 e 4 dentro do app novo: ele não pode
+# reinstalar o que o antigo instalou. Com o input `controle`, o binário é apagado entre os
+# dois e a run PRECISA ficar vermelha com "regressao".
 on:
   workflow_dispatch:
     inputs:
@@ -60,7 +66,7 @@ on:
         type: boolean
         default: false
       versao:
-        description: 'Tag do Release cujo instalador será instalado no job "instalado" (vazio = o último Release)'
+        description: 'Tag do Release cujo instalador será instalado nos jobs "instalado" e "upgrade" (vazio = o último Release)'
         required: false
         type: string
         default: ''
@@ -142,6 +148,9 @@ jobs:
           - cli: claude
             origem: instalado
             os: windows-latest
+          - cli: claude
+            origem: upgrade
+            os: windows-latest
     defaults:
       run:
         working-directory: app
@@ -169,7 +178,7 @@ jobs:
       # O instalador do Release, instalado de verdade neste runner descartável. PowerShell e não
       # bash: o Git Bash trata `/S` e `/D=...` como caminhos e os reescreve.
       - name: Instalar o app pelo NSIS do Release
-        if: matrix.origem == 'instalado'
+        if: matrix.origem != 'fonte'
         id: instalador
         shell: pwsh
         timeout-minutes: 10
@@ -179,11 +188,28 @@ jobs:
         run: |
           $tag = if ($env:VERSAO) { $env:VERSAO } else { gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName }
           if (-not $tag) { throw 'Não consegui descobrir a tag do Release.' }
-          $baixados = Join-Path $env:RUNNER_TEMP 'felixo-instalador'
-          New-Item -ItemType Directory -Force $baixados | Out-Null
-          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern '*win-x64.exe' --dir $baixados
-          $instalador = Get-ChildItem $baixados -Filter '*.exe' | Select-Object -First 1
-          if (-not $instalador) { throw "O Release $tag não tem instalador win-x64." }
+          function Get-Instalador($deQual) {
+            $baixados = Join-Path $env:RUNNER_TEMP "felixo-instalador-$deQual"
+            New-Item -ItemType Directory -Force $baixados | Out-Null
+            gh release download $deQual --repo $env:GITHUB_REPOSITORY --pattern '*win-x64.exe' --dir $baixados
+            $achado = Get-ChildItem $baixados -Filter '*.exe' | Select-Object -First 1
+            if (-not $achado) { throw "O Release $deQual não tem instalador win-x64." }
+            $achado
+          }
+          # No upgrade instala primeiro o Release de usuário anterior que tenha instalador (quem
+          # não tem é pulado); o da tag vai por cima depois do ciclo.
+          if ($env:ORIGEM -eq 'upgrade') {
+            $releases = @((gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=50" | ConvertFrom-Json) |
+              Where-Object { -not $_.draft -and ($_.assets.name -like '*win-x64.exe') })
+            $alvo = $releases | Where-Object { $_.tag_name -eq $tag } | Select-Object -First 1
+            if (-not $alvo) { throw "O Release $tag não tem instalador win-x64 (ou não está entre os 50 mais novos)." }
+            $anterior = $releases | Where-Object { -not $_.prerelease -and [datetime]$_.created_at -lt [datetime]$alvo.created_at } | Select-Object -First 1
+            if (-not $anterior) { throw "Não há, antes do $tag, outro Release com instalador win-x64 para atualizar a partir dele." }
+            "novo=$((Get-Instalador $tag).FullName)" >> $env:GITHUB_OUTPUT
+            "Upgrade: $($anterior.tag_name) -> $tag" | Write-Host
+            $tag = $anterior.tag_name
+          }
+          $instalador = Get-Instalador $tag
           $destino = Join-Path $env:RUNNER_TEMP 'felixo-instalado'
           # /D= tem de ser o último argumento e sem aspas; o caminho não tem espaço.
           $processo = Start-Process -FilePath $instalador.FullName -ArgumentList '/S', "/D=$destino" -Wait -PassThru
@@ -207,11 +233,15 @@ jobs:
           SAIDA="$RUNNER_TEMP/ciclo-$CLI-$ORIGEM"
           mkdir -p "$SAIDA"
           args=(--cli "$CLI" --report "$SAIDA/relatorio.json" --summary "$SAIDA/resumo.md")
-          if [ "$CONTROLE" = "true" ]; then args+=(--control-regressao); fi
-          # No app instalado o ciclo roda DENTRO do executável instalado; o controle do npm só existe aí.
-          if [ "$ORIGEM" = "instalado" ]; then
-            args+=(--packaged "$EXE_INSTALADO")
-            if [ "$CONTROLE_NPM" = "true" ]; then args+=(--control-npm); fi
+          # No app instalado o ciclo roda DENTRO do executável instalado.
+          if [ "$ORIGEM" != "fonte" ]; then args+=(--packaged "$EXE_INSTALADO"); fi
+          if [ "$ORIGEM" = "instalado" ] && [ "$CONTROLE_NPM" = "true" ]; then args+=(--control-npm); fi
+          # No upgrade este passo é só o "antes", no userData de verdade (o que o NSIS novo não
+          # pode apagar); o controle de regressão é do "depois".
+          if [ "$ORIGEM" = "upgrade" ]; then
+            args+=(--fase antes --user-data "$APPDATA/felixo-ai-core" --estado "$SAIDA/antes.json")
+          elif [ "$CONTROLE" = "true" ]; then
+            args+=(--control-regressao)
           fi
           # Controle de infra: só o passo do ciclo enxerga um registry que recusa a conexão
           # (o `npm ci` acima já rodou com o registry normal). Prova, num runner de verdade,
@@ -240,6 +270,38 @@ jobs:
           echo "tentativas=$tentativa" >> "$GITHUB_OUTPUT"
           exit "$codigo"
 
+      - name: Instalar o Release novo por cima (upgrade de verdade)
+        if: matrix.origem == 'upgrade'
+        shell: pwsh
+        timeout-minutes: 10
+        env:
+          NOVO: ${{ steps.instalador.outputs.novo }}
+        run: |
+          $destino = Join-Path $env:RUNNER_TEMP 'felixo-instalado'
+          $processo = Start-Process -FilePath $env:NOVO -ArgumentList '/S', "/D=$destino" -Wait -PassThru
+          if ($processo.ExitCode -ne 0) { throw "O instalador novo saiu com código $($processo.ExitCode)." }
+
+      # Sem repetição em infra: a rodada 4 apaga o binário, e repetir a fase faria a rodada 3
+      # reinstalar e acusar uma regressão que não existe. Rode a workflow de novo.
+      - name: Rodar o ciclo depois do upgrade
+        id: depois
+        if: matrix.origem == 'upgrade'
+        shell: bash
+        timeout-minutes: 10
+        env:
+          CONTROLE: ${{ inputs.controle }}
+          EXE_INSTALADO: ${{ steps.instalador.outputs.exe }}
+        run: |
+          SAIDA="$RUNNER_TEMP/ciclo-$CLI-$ORIGEM"
+          args=(--cli "$CLI" --report "$SAIDA/relatorio.json" --summary "$SAIDA/resumo.md" --packaged "$EXE_INSTALADO")
+          args+=(--fase depois --user-data "$APPDATA/felixo-ai-core" --estado "$SAIDA/antes.json")
+          if [ "$CONTROLE" = "true" ]; then args+=(--control-regressao); fi
+
+          codigo=0
+          node scripts/cli-auto-install-real-repro.cjs "${args[@]}" 2>&1 | tee -a "$SAIDA/log.txt" || codigo=${PIPESTATUS[0]}
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+          exit "$codigo"
+
       # O defeito que o runner esconde: o `windows-latest` tem Node, e o Codex só quebra sem ele. O passo
       # instala as CLIs pelo app já instalado acima, abre o Codex num PTY real e repete sem o atalho
       # nativo, que PRECISA falhar (controle negativo em toda execução).
@@ -264,9 +326,13 @@ jobs:
         if: always()
         shell: bash
         env:
-          CODIGO: ${{ steps.ciclo.outputs.codigo }}
+          CODIGO_DO_CICLO: ${{ steps.ciclo.outputs.codigo }}
+          CODIGO_DEPOIS: ${{ steps.depois.outputs.codigo }}
           TENTATIVAS: ${{ steps.ciclo.outputs.tentativas }}
         run: |
+          # No upgrade, com o "antes" certo, o veredito é o do "depois" (vazio se ele nem rodou).
+          CODIGO="$CODIGO_DO_CICLO"
+          if [ "$ORIGEM" = "upgrade" ] && [ "$CODIGO" = "0" ]; then CODIGO="$CODIGO_DEPOIS"; fi
           # Sem vírgula no title=: o GitHub separa as propriedades do ::error por vírgula e corta o título.
           case "$CODIGO" in
             0) echo "Ciclo correto para $CLI em $TENTATIVAS tentativa(s)." ;;

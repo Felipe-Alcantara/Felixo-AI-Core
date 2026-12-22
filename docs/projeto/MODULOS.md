@@ -134,7 +134,7 @@ Módulo que monta uma peça que já existe (piloto A, seção 5):
 
 O exemplo é um módulo local, por isso não tem `publisher` nem `signature`. O arquivo publicado do piloto A, com os dois presets, é `docs/modulos/anotacoes-para-tarefas.fxmodule`.
 
-Sistemas, conferidos em 22/12/2026: a CLI `notion-tasks` é externa ao repositório (pacote `notion-automacoes`, Python 3.10 ou mais novo, instalado pelo pipx). A suíte dela passa em Windows, Linux e macOS na CI do `Felixo-Notion-MCP` (commit `d26b8098`). O módulo em si não foi instalado em Linux nem em macOS.
+Sistemas, conferidos em 22/12/2026: a CLI `notion-tasks` é externa ao repositório (pacote `notion-automacoes`, Python 3.10 ou mais novo, instalado pelo pipx). A suíte dela passa em Windows, Linux e macOS na CI do `Felixo-Notion-MCP` (commit `d26b8098`). O arquivo foi importado e instalado pela tela no app publicado, em perfil limpo, nos três sistemas (22/12/2026, máquinas do GitHub).
 
 ### Regras de validação [CÓDIGO]
 
@@ -164,7 +164,7 @@ Ids usados em `areas`. As três primeiras áreas são Programação, Produtivida
 | Área (id) | Já existe (código) | Falta | Bloqueio | Ordem |
 | --- | --- | --- | --- | --- |
 | Programação (`programacao`) | presets Revisor de PR, Depurador e Par de programação no VS Code; time de 4 papéis; 12 prompts de código; 11 skills de desenvolvimento | empacotar; não exige código novo | nenhum | 1 (prova do contrato) |
-| Produtividade (`produtividade`) | preset Tasks do Notion; 2 skills de Notion; 3 prompts de Notion; painéis de Notion no canvas; módulo do piloto A | conferir o piloto A com uma conta real | a CLI `notion-tasks` é externa e vai como requisito | 2 (prova fora de código) |
+| Produtividade (`produtividade`) | preset Tasks do Notion; 2 skills de Notion; 3 prompts de Notion; painéis de Notion no canvas; módulo do piloto A | nada no piloto A (conferido em 22/12/2026, ficha A) | a CLI `notion-tasks` é externa e vai como requisito | 2 (prova fora de código) |
 | Criativo (`criativo`) | geração de imagem pelo Openia e OpenRouter; botão no canvas; Página Web; preset Assistente 3D e Blender pelo catálogo de MCPs | módulo do piloto B (preset e texto de estilo inicial); conferir com uma conta com saldo; edição e variações | custo por imagem; saldo mínimo na conta | 3 |
 | Social media (`social`) | nada no código; escrita no canvas e Página Web | integração com redes (Zernio, planejada) e calendário | termos de cada rede; contas da pessoa; publicar sem confirmação | depois |
 | Configuração de sistemas (`sistemas`) | terminal comum ("Nenhum (shell)") | `terminal.run_allowlisted` (planejado) e receitas com desfazer | sem allowlist, o módulo daria terminal livre | depois da allowlist |
@@ -183,7 +183,7 @@ Os pilotos A e B estão empacotados. C é só ficha.
 - Skills: `builtin-notion-anotacoes-para-tarefas`, `builtin-notion-operacoes`, `builtin-destilar-anotacoes` no Escritor; `builtin-notion-operacoes`, `builtin-memoria-viva-ia-md` no Tasks do Notion.
 - Requisitos e custo: CLI `notion-tasks` e conexão Notion do app; o custo é a cota da CLI.
 - Pronto: `docs/modulos/anotacoes-para-tarefas.fxmodule` (baixar e usar Importar na tela de presets). Nenhum preset novo: o arquivo copia os dois nativos, e por isso os instalados ganham "(cópia)" no nome. Um teste (`agent-module.test.ts`) acusa se um nativo mudar e o arquivo ficar para trás.
-- Falta conferir: com uma conta do Notion real, o agente lê o schema antes de escrever e relata o que mudou.
+- Conferido em 22/12/2026, na v0.1.702 com conta real, database de teste e Claude Haiku: a cópia instalada de "Escritor de tasks" rodou `notion-tasks --json schema` antes de gravar, criou as 2 tarefas com `importar-tarefas` e relatou título, id e etapa. Nessa versão o agente perguntou antes de começar; a entrega do primeiro pedido foi corrigida depois (`context-file-delivery.ts`). O "Tasks do Notion" (Codex) só foi aberto sem conta.
 - Critério de aceite: num perfil limpo, instalar o arquivo, abrir o preset e colar anotações. O agente confere o database antes de escrever, como manda `default-notion-safe-ops`.
 
 **B. Imagem para redes sociais, área `criativo`**

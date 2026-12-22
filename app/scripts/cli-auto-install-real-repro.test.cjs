@@ -19,6 +19,7 @@ const {
   buildPackagedChildEnv,
   isolateEnvironmentForThisProcessOnly,
   launchPackaged,
+  lerFaseAnterior,
   main,
   parseArgs,
   planPackagedLaunch,
@@ -171,6 +172,9 @@ describe('parseArgs', () => {
       controlRegression: false,
       packaged: null,
       controlNpm: false,
+      fase: null,
+      userData: null,
+      estado: null,
       help: false,
     })
   })
@@ -185,8 +189,19 @@ describe('parseArgs', () => {
       controlRegression: true,
       packaged: null,
       controlNpm: false,
+      fase: null,
+      userData: null,
+      estado: null,
       help: false,
     })
+  })
+
+  it('o upgrade real pede a fase, o userData que sobrevive e o estado, os três juntos', () => {
+    const args = parseArgs(['--fase', 'depois', '--user-data', 'perfil', '--estado', 'antes.json'])
+    assert.deepEqual([args.fase, args.userData, args.estado], ['depois', 'perfil', 'antes.json'])
+    assert.throws(() => parseArgs(['--fase', 'meio', '--user-data', 'p', '--estado', 'e']), /"antes" ou "depois"/)
+    assert.throws(() => parseArgs(['--user-data', 'p']), /"antes" ou "depois"/)
+    assert.throws(() => parseArgs(['--fase', 'antes', '--user-data', 'p']), /precisa de --user-data e --estado/)
   })
 
   it('lê o app instalado e o controle do caminho do npm', () => {
@@ -509,6 +524,83 @@ describe('runCycle: o ciclo de produção contra um instalador falso que grava a
     assert.equal(avaliacao.veredito, VEREDITOS.INFRA)
     assert.equal(avaliacao.problemas[0].rodada, 4)
     assert.deepEqual(ciclo.rodadas.slice(0, 3).map((item) => item.estado), ['done', 'idle', 'idle'])
+  })
+
+  /** As duas execuções do upgrade real sobre o mesmo userData, com versões diferentes do app. */
+  async function rodarUpgrade({ controlRegression = false, entreAsFases = () => {} } = {}) {
+    const ambiente = criarAmbiente()
+    const instalador = instaladorFalso(ambiente.layout)
+    const registry = registryFalso()
+    const fase = (nome, versaoDoApp) =>
+      runCycle({
+        cliId: CLI,
+        userData: ambiente.userData,
+        fase: nome,
+        versaoDoApp,
+        controlRegression: nome === 'depois' && controlRegression,
+        installPackage: instalador.installPackage,
+        resolveLatestPackage: registry.resolveLatestPackage,
+        detect: detectorFalso(ambiente.layout),
+      })
+    try {
+      const antes = await fase('antes', '0.1.1')
+      entreAsFases(ambiente.layout)
+      const depois = await fase('depois', '0.1.2')
+      return { antes, depois, ciclo: { ...depois, rodadas: [...antes.rodadas, ...depois.rodadas] } }
+    } finally {
+      ambiente.limpar()
+    }
+  }
+
+  it('upgrade real: o app novo, sobre o mesmo userData, não reinstala o que o antigo instalou', async () => {
+    const { antes, depois, ciclo } = await rodarUpgrade()
+
+    assert.equal(evaluateCycle(antes).veredito, VEREDITOS.OK, 'a fase "antes" sozinha já pode ser julgada')
+    assert.deepEqual(
+      depois.rodadas.map((item) => [item.chave, item.appVersion, item.instalacoes.length]),
+      [
+        ['upgrade-binario-intacto', '0.1.2', 0],
+        ['upgrade-binario-apagado', '0.1.2', 1],
+      ],
+    )
+    const avaliacao = evaluateCycle(ciclo)
+    assert.equal(avaliacao.veredito, VEREDITOS.OK, JSON.stringify(avaliacao.problemas))
+    const resumo = formatSummary(
+      buildReport({
+        ciclo,
+        avaliacao,
+        controlRegression: false,
+        duracaoTotalMs: 1,
+        empacotado: { executavel: 'Felixo AI Core.exe', versaoDoApp: '0.1.2', versaoAnterior: '0.1.1', npmRelativo: 'resources' },
+      }),
+    )
+    assert.match(resumo, /rodadas 1 e 2 no app 0\.1\.1, o instalador do 0\.1\.2 por cima/)
+  })
+
+  for (const [caso, opcoes] of [
+    ['o controle apaga o binário entre as duas fases', { controlRegression: true }],
+    ['o instalador novo levou as CLIs junto', { entreAsFases: (layout) => fs.rmSync(layout.root, { recursive: true, force: true }) }],
+  ]) {
+    it(`upgrade real: ${caso} e a rodada 3 acusa a regressão`, async () => {
+      const avaliacao = evaluateCycle((await rodarUpgrade(opcoes)).ciclo)
+
+      assert.equal(avaliacao.veredito, VEREDITOS.REGRESSAO)
+      assert.equal(avaliacao.problemas[0].rodada, 3)
+    })
+  }
+
+  it('upgrade real: a fase "depois" só aceita o estado da mesma CLI e de outra versão do app', () => {
+    const ambiente = criarAmbiente()
+    const arquivo = path.join(ambiente.userData, 'antes.json')
+    try {
+      assert.throws(() => lerFaseAnterior(arquivo, { cli: CLI, versaoDoApp: '0.1.2' }), /ENOENT/)
+      fs.writeFileSync(arquivo, JSON.stringify({ cli: CLI, versaoDoApp: '0.1.1', rodadas: [] }))
+      assert.equal(lerFaseAnterior(arquivo, { cli: CLI, versaoDoApp: '0.1.2' }).versaoDoApp, '0.1.1')
+      assert.throws(() => lerFaseAnterior(arquivo, { cli: CLI, versaoDoApp: '0.1.1' }), /não substituiu o antigo/)
+      assert.throws(() => lerFaseAnterior(arquivo, { cli: 'claude', versaoDoApp: '0.1.2' }), /é da CLI "gemini"/)
+    } finally {
+      ambiente.limpar()
+    }
   })
 
   it('não vaza para o resto do processo: o catálogo volta inteiro e o módulo não fica filtrado no cache', async () => {

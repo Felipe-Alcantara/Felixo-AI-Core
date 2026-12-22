@@ -73,7 +73,7 @@ export function describeConfirmation(params: {
     case 'update':
       return {
         title: translate('plugins.atualizar.titulo', { alvo: target }),
-        body: `${translate('plugins.atualizar.corpo', { onde: where })}${from}`,
+        body: `${translate('plugins.atualizar.corpo', { onde: where })}${providerId === 'gemini' ? translate('plugins.atualizar.gemini') : ''}${from}`,
         confirmLabel: translate('conta.atualizar'),
       }
     case 'enable':

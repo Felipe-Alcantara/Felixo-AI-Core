@@ -189,6 +189,7 @@ export const overlaySurfaces: InventoryElement[] = [
       { file: SMOKE_TUTORIAL, check: 'sa1' },
       { file: SMOKE_TUTORIAL, check: 'sa2' },
       { file: SMOKE_TUTORIAL, check: 'sb2' },
+      { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarCardDoTutorialComAvisoDeLink' },
     ],
     gaps: [
       {
@@ -196,14 +197,9 @@ export const overlaySurfaces: InventoryElement[] = [
         risk: 'baixo',
         task: '3e891f95-497e-8148-b00e-f27e78767664',
       },
-      {
-        what: 'O card do tutorial aberto junto do aviso "link não abriu" nunca foi medido no app (o aviso é [data-felixo-tour-avoid], e o card desvia dele).',
-        risk: 'baixo',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
-      },
     ],
     overlap:
-      'fixed, z 55, min(22rem, 100vw − 24px), ancorado ao lado do alvo a 10 px dele e a 12 px da borda; em viewport compacto vira folha de largura cheia. Fica inert sob diálogos (60). Coberto pelo menu e pelo aviso de link (70) e pelo menu Ajuda (1000).',
+      'fixed, z 55, min(22rem, 100vw − 24px), ancorado ao lado do alvo a 10 px dele e a 12 px da borda; em viewport compacto vira folha de largura cheia. Fica inert sob diálogos (60). Desvia dos avisos de baixo, inclusive o de link (z 70), e confere a cada 500 ms se um nasceu, mudou ou saiu. Coberto pelo menu de link (70) e pelo menu Ajuda (1000).',
   },
   {
     id: 'onboarding-aviso-novidade',
@@ -782,6 +778,7 @@ export const overlaySurfaces: InventoryElement[] = [
       { file: 'src/features/shared/ipc/ipc-failures.test.ts' },
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarAvisosFlutuantesJuntos' },
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarSugestaoDoModoPerformance' },
+      { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarElementosSobOAvisoDeHardware' },
       { file: 'src/features/shared/performance/performance-suggestion.test.ts' },
       { file: 'src/features/shared/graphics/gpu-status-store.test.ts' },
       { file: 'electron/core/hardware-profile.test.cjs' },
@@ -791,18 +788,13 @@ export const overlaySurfaces: InventoryElement[] = [
     ],
     gaps: [
       {
-        what: 'O aviso da placa de vídeo nunca foi visto rodando: depende de uma volta automática de GPU real.',
-        risk: 'médio',
-        task: '3d591f95-497e-8192-b911-cdb759933401',
-      },
-      {
-        what: 'Medido: a sugestão do Modo Performance (na pilha única de avisos, z 50) convive com o card do tour (SB1) e, com o aviso de CLIs e o de link abertos juntos, nenhum cobre o outro nem a barra de status (checarAvisosFlutuantesJuntos). A dock (20) no centro de baixo segue sem medida, e a volta da placa de vídeo depende de estado de máquina.',
+        what: 'A volta automática de uma placa de vídeo real nunca foi vista: o aviso é medido no app com o estado forjado no processo principal (checarAvisosFlutuantesJuntos).',
         risk: 'baixo',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
+        task: '3d591f95-497e-8192-b911-cdb759933401',
       },
     ],
     overlap:
-      'Wrapper fixed inset-x-0 bottom-4 z 50 com pointer-events none; a caixa (w-[22rem], pointer-events auto) é [data-felixo-tour-avoid] e o card desvia dela (SB1 confere que os botões continuam clicáveis). Montado no App: vale no canvas e no chat.',
+      'Na pilha única de avisos (.felixo-notice-stack, no body), z 50; a caixa é [data-felixo-tour-avoid] e o card desvia dela. Não cobre os outros avisos, a barra de status nem o puck do Elementos; com o Elementos aberto fica sobre o fim da lista até a pessoa responder. Montado no App: vale no canvas e no chat.',
   },
   {
     id: 'system-design-aviso-login',

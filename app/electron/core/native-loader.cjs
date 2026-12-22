@@ -17,7 +17,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 /** Contrato com `ABI_VERSION` em `native/felixo-vault/src/lib.rs`. Sobe junto com ele. */
-const ABI_ESPERADA = 2
+const ABI_ESPERADA = 3
 
 const DIRETORIO_DO_ADDON = path.join(__dirname, '..', '..', 'native', 'felixo-vault')
 

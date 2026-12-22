@@ -1,6 +1,7 @@
 'use strict'
 
 const { readWindowBackground } = require('../core/window-background.cjs')
+const { mainWindowOptions } = require('../core/window-options.cjs')
 const { applyWindowState, registerWindowStatePersistence, resolveWindowState } = require('./window-state.cjs')
 const { describeDisplays, isScreenAuxId, placeOnDisplay, placementSupport, screenFullScreen } = require('./screens.cjs')
 const { appText } = require('../core/app-locale.cjs')
@@ -139,7 +140,8 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
   let principal = null
   function ajustarEstrangulamento() {
     const webContents = principal?.isDestroyed?.() ? null : principal?.webContents
-    webContents?.setBackgroundThrottling?.(windows.size === 0)
+    // Na automação a principal nasce sem estrangulamento e fica assim.
+    webContents?.setBackgroundThrottling?.(windows.size === 0 && mainWindowOptions.webPreferences.backgroundThrottling)
   }
 
   /**
@@ -183,7 +185,10 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     // Tela gravada em tela cheia nativa antes da regra acima volta maximizada.
     applyWindowState(child, semTelaCheiaNativa(id) && estado.isFullScreen ? { ...estado, isFullScreen: false, isMaximized: true } : estado)
     // A tela do canvas não é um elemento que se encaixa: ela é outra vista.
-    if (isScreenAuxId(id)) acompanharMonitorDaTela(child)
+    if (isScreenAuxId(id)) {
+      acompanharMonitorDaTela(child)
+      avisarAoMudar(child)
+    }
     else if (platformName === 'win32') acompanharEncaixe(child)
     if (isPipId(id)) {
       child.setAlwaysOnTop?.(true, nivelPorCima)
@@ -305,6 +310,8 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     screenApi?.on?.('display-removed', fecharTelasDoMonitor)
     screenApi?.on?.('display-removed', reconcileDisplays)
     screenApi?.on?.('display-metrics-changed', reconcileDisplays)
+    avisarAoMudar(mainWindow)
+    for (const evento of ['display-added', 'display-removed', 'display-metrics-changed']) screenApi?.on?.(evento, avisarLayout)
     // Minimizar ou mandar a principal para a bandeja não mexe nas auxiliares: elas
     // existem para seguir visíveis (decisão de 01/12/2026). Só destruí-la as fecha.
     // Recarregada ou travada, a principal perde o script que desenha as auxiliares:
@@ -317,8 +324,39 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
       screenApi?.removeListener?.('display-removed', fecharTelasDoMonitor)
       screenApi?.removeListener?.('display-removed', reconcileDisplays)
       screenApi?.removeListener?.('display-metrics-changed', reconcileDisplays)
+      for (const evento of ['display-added', 'display-removed', 'display-metrics-changed']) screenApi?.removeListener?.(evento, avisarLayout)
       closeAll()
     })
+  }
+
+  // Modo contínuo do canvas: onde estão as janelas dele e os monitores, em DIP.
+  let ambiente = {}
+  function layoutDasTelas() {
+    const janelas = {}
+    const anotar = (chave, win) => {
+      // Minimizada, a posição não diz nada (no Windows vai a -32000): o renderer guarda a última.
+      if (win && !win.isDestroyed?.() && !win.isMinimized?.() && win.getContentBounds) janelas[chave] = win.getContentBounds()
+    }
+    anotar('principal', principal)
+    for (const [id, child] of windows) if (isScreenAuxId(id)) anotar(id, child)
+    return {
+      available: placementSupport(ambiente.platformName ?? platformName, ambiente.env).placement,
+      windows: janelas,
+      monitors: displays().map((display) => ({
+        bounds: display.bounds,
+        scaleFactor: display.scaleFactor ?? 1,
+        // Só o Windows tem uma escala por monitor com o ponteiro medido em px físicos.
+        ...(platformName === 'win32' && screenApi?.dipToScreenRect ? { physical: screenApi.dipToScreenRect(null, display.bounds) } : {}),
+      })),
+    }
+  }
+
+  function avisarLayout() {
+    if (principal && !principal.isDestroyed?.()) principal.webContents.send?.('screens:layout-changed', layoutDasTelas())
+  }
+
+  const avisarAoMudar = (win) => {
+    for (const evento of ['move', 'resize', 'restore']) win.on?.(evento, avisarLayout)
   }
 
   const viva = (id) => {
@@ -334,6 +372,8 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
   /** Só a principal tem preload, então só ela chama estes canais. */
   function registerIpc(ipcMain, { platformName, env } = {}) {
     const suporte = onTopSupport(platformName, env)
+    ambiente = { platformName, env }
+    ipcMain.handle('screens:layout', () => layoutDasTelas())
     ipcMain.handle('aux-window:capabilities', () => suporte)
     ipcMain.handle('aux-window:set-on-top', (_event, id, onTop) => {
       const child = viva(id)

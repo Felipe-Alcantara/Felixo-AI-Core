@@ -173,6 +173,10 @@ test('redirecionamento para fora do app é negado e não abre nada', () => {
 
   assert.equal(outside.defaultPrevented, true)
   assert.equal(inside.defaultPrevented, false)
+  // O 302 de um embed é de um subframe: cancelá-lo deixava Figma, link.excalidraw.com e val.town em branco.
+  const embed = Object.assign(navigationEvent('https://www.figma.com/embed/interstitial'), { isMainFrame: false })
+  webContents.emit('will-redirect', embed, embed.url)
+  assert.equal(embed.defaultPrevented, false)
   assert.deepEqual(opened, [])
 })
 

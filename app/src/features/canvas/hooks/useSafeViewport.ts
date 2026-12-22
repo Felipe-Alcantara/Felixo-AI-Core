@@ -8,6 +8,7 @@ import {
   safeViewportOffset,
   viewportForSafeArea,
 } from '../services/canvas-interaction-geometry'
+import { fitContinuous } from '../services/canvas-continuous'
 import type { SurfaceOccupancy } from '../services/canvas-surfaces'
 
 /** O pedaço da instância do React Flow que o canvas usa para mover a câmera. */
@@ -198,7 +199,7 @@ export function useSafeViewport({ flowContainerRef, flowInstanceRef, occupancy, 
         flowInstance.getNodes && flowInstance.getNodesBounds
           ? flowInstance.getNodesBounds(flowInstance.getNodes() as never[])
           : undefined
-      if (bounds && setSafeViewportForBounds(bounds, duration)) {
+      if (bounds && (fitContinuous(bounds) || setSafeViewportForBounds(bounds, duration))) {
         return
       }
 
@@ -220,7 +221,7 @@ export function useSafeViewport({ flowContainerRef, flowInstanceRef, occupancy, 
         return
       }
 
-      if (setSafeViewportForBounds(bounds, duration)) {
+      if (fitContinuous(bounds) || setSafeViewportForBounds(bounds, duration)) {
         return
       }
 

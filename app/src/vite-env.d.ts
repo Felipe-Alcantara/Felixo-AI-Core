@@ -1274,8 +1274,21 @@ declare global {
         ) => Promise<CliInvokeResult & { deleted?: boolean }>
       }
       /** Aviso do sistema operacional (notificação, barra de tarefas, Dock) com o app fora de foco. */
+      /** Janelas de outros programas encaixadas na mesa (`services/window-dock/`). */
+      windowDock?: {
+        /** `picker`: quem escolhe a janela da imagem ao vivo é o seletor do sistema (Wayland). */
+        availability: () => Promise<{ available: boolean; reason?: string; picker?: boolean }>
+        list: () => Promise<{ ok: boolean; windows?: { id: string; title: string; app: string; unavailable?: string }[]; message?: string }>
+        liveSources: () => Promise<{ ok: boolean; windows?: { id: string; title: string }[]; message?: string }>
+        liveChoose: (id?: string) => Promise<void>
+        liveRaise: (id: string) => Promise<{ ok: boolean; message?: string }>
+        sync: (state: { windows: { id: string; rect: { x: number; y: number; width: number; height: number } | null }[]; shortcut: string }) => Promise<{ shortcutOk: boolean }>
+        onEvent: (
+          callback: (event: { type: 'closed'; id: string } | { type: 'size'; id: string; tooBig: boolean } | { type: 'failed'; id: string; message: string } | { type: 'host-hidden' }) => void,
+        ) => () => void
+      }
       desktopAttention?: {
-        notify: (payload: { title: string; body: string; nodeId?: string }) => Promise<{ shown: boolean }>
+        notify: (payload: { title: string; body: string; nodeId?: string; whileFocused?: boolean }) => Promise<{ shown: boolean }>
         setUnread: (count: number) => Promise<{ count: number }>
         onOpen: (callback: (payload: { nodeId: string }) => void) => () => void
       }
@@ -1346,6 +1359,10 @@ declare global {
       webviewPopups?: {
         onBlocked: (callback: (payload: { webContentsId: number; max: number }) => void) => () => void
       }
+      /** Página Web mudando de janela: guarda o histórico do guest antes de o `<webview>` sair. */
+      webviewHistory?: {
+        keep: (webContentsId: number) => boolean
+      }
       userscripts?: {
         list: () => Promise<CliInvokeResult & { scripts?: UserScript[] }>
         setActive: (params: { id: string; ativo: boolean }) => Promise<CliInvokeResult & { scripts?: UserScript[] }>
@@ -1393,6 +1410,9 @@ declare global {
           placement: boolean
           motivo: string
         }>
+        /** Modo contínuo: a área de desenho de cada janela do canvas e os monitores, em DIP. */
+        screenLayout?: () => Promise<import('./features/canvas/services/canvas-continuous').ScreenLayout>
+        onScreenLayout?: (callback: (layout: import('./features/canvas/services/canvas-continuous').ScreenLayout) => void) => () => void
         showMain: () => Promise<boolean>
       }
       /** Sessões do GitHub por conta; o token nunca chega ao renderer. */
@@ -1739,6 +1759,8 @@ declare global {
         saveClipboardImage: () => Promise<SaveAttachmentResult>
         saveTextFile: (params: {
           defaultPath: string
+          /** O diálogo começa na pasta Downloads; sem isto, o sistema escolhe a pasta. */
+          inDownloads?: boolean
           content: string
           filters?: Array<{ name: string; extensions: string[] }>
         }) => Promise<CliInvokeResult & { canceled?: boolean; filePath?: string }>

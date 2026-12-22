@@ -1617,6 +1617,27 @@ test(
   },
 )
 
+test(
+  'a consulta ao vivo do Claude tem prazo próprio: o /usage lê o histórico local antes de responder',
+  { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
+  async () => {
+    let prazo = null
+    const { service, limpar } = criarServicoComConsultaControlada({
+      queryLiveUsage: async ({ timeoutMs }) => {
+        prazo = timeoutMs
+        return { ok: false, message: 'sem consulta ao vivo no teste' }
+      },
+    })
+    try {
+      await service.refresh()
+      // Medido em 22/12/2026: até 59 s com 3,8 GB de histórico, e menos que os 90 s da rodada.
+      assert.equal(prazo, 75_000)
+    } finally {
+      limpar()
+    }
+  },
+)
+
 test('o login tem prazo mais curto que a consulta ao vivo; a Antigravity usa o da própria fonte', async () => {
   // Medido em 13/11/2026: `agy models` passou dos 30 s com o painel consultando
   // as outras CLIs ao mesmo tempo, e a amostra virou erro de tempo esgotado.

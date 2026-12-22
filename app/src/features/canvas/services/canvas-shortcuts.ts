@@ -25,7 +25,7 @@ export type ShortcutAction =
 
 type KeyEventLike = Pick<KeyboardEvent, 'code' | 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
 
-export type AgentShortcutId = 'jump' | 'next-pending' | 'show-numbers' | 'drawer-focus' | 'drawer-zoom'
+export type AgentShortcutId = 'jump' | 'next-pending' | 'show-numbers' | 'drawer-focus' | 'drawer-zoom' | 'mesa-voltar'
 export type AgentShortcuts = Record<AgentShortcutId, string>
 
 /**
@@ -38,6 +38,8 @@ export const DEFAULT_AGENT_SHORTCUTS: AgentShortcuts = {
   'show-numbers': 'Alt+Q',
   'drawer-focus': 'Alt+Shift+ArrowLeft',
   'drawer-zoom': 'Alt+Shift+Z',
+  // Global (vale dentro de outro programa): sem tecla Windows, que é do sistema.
+  'mesa-voltar': 'Mod+Alt+Shift+M',
 }
 
 /** O que vem do localStorage pode ser lixo: cada tecla que não presta volta ao padrão. */
@@ -57,6 +59,7 @@ export function readAgentShortcuts(raw: string | null): AgentShortcuts {
     'show-numbers': read('show-numbers'),
     'drawer-focus': /\+ArrowLeft$/.test(focus) ? focus : DEFAULT_AGENT_SHORTCUTS['drawer-focus'],
     'drawer-zoom': read('drawer-zoom'),
+    'mesa-voltar': read('mesa-voltar'),
   }
 }
 
@@ -208,6 +211,7 @@ export const CANVAS_SHORTCUTS: readonly ShortcutEntry[] = [
   { id: 'dock-step', keys: 'Shift+↑ / Shift+↓', get description() { return translate('blocos.atalhos.dock-step.descricao') }, get context() { return translate('blocos.atalhos.onde.2') } },
   { id: 'drawer-focus', keys: 'Alt+Shift+setas', get name() { return translate('blocos.atalhos.drawer-focus.nome') }, get description() { return translate('blocos.atalhos.drawer-focus.descricao') }, get context() { return translate('blocos.atalhos.onde.4') } },
   { id: 'drawer-zoom', keys: 'Alt+Shift+Z', get name() { return translate('blocos.atalhos.drawer-zoom.nome') }, get description() { return translate('blocos.atalhos.drawer-zoom.descricao') }, get context() { return translate('blocos.atalhos.onde.4') } },
+  { id: 'mesa-voltar', keys: 'Mod+Alt+Shift+M', get name() { return translate('blocos.atalhos.mesa-voltar.nome') }, get description() { return translate('blocos.atalhos.mesa-voltar.descricao') }, get context() { return translate('blocos.atalhos.onde.17') } },
   { id: 'dock-open', keys: 'Shift+Enter', get description() { return translate('blocos.atalhos.dock-open.descricao') }, get context() { return translate('blocos.atalhos.onde.5') } },
   { id: 'dock-reorder', keys: 'Alt+↑ / Alt+↓', combos: ['Alt+ArrowUp', 'Alt+ArrowDown'], get name() { return translate('blocos.atalhos.dock-reorder.nome') }, get description() { return translate('blocos.atalhos.dock-reorder.descricao') }, get context() { return translate('blocos.atalhos.onde.6') } },
   { id: 'search', keys: 'Mod+K', get name() { return translate('blocos.atalhos.search.nome') }, get description() { return translate('blocos.atalhos.search.descricao') }, get context() { return translate('blocos.atalhos.onde.2') } },

@@ -40,10 +40,11 @@ const { createHash } = require('node:crypto')
  */
 /**
  * Origens que os frames de embed do Excalidraw 0.18 de fato carregam, uma por
- * domínio da lista dele (14). `twitter.com` e `x.com` viram o frame de
- * platform.twitter.com; `reddit.com`, o de embed.reddit.com; os links
- * youtube.com/youtu.be viram www.youtube.com/embed, vimeo.com vira
- * player.vimeo.com e figma.com vira www.figma.com/embed.
+ * domínio da lista dele (14). `reddit.com` vira o frame de embed.reddit.com;
+ * os links youtube.com/youtu.be viram www.youtube.com/embed, vimeo.com vira
+ * player.vimeo.com e figma.com vira www.figma.com/embed. `twitter.com` e
+ * `x.com` não têm frame (cartão "abrir no navegador"). `www.val.town` é para
+ * onde o val.town redireciona.
  */
 const EXCALIDRAW_EMBED_FRAME_HOSTS = Object.freeze([
   'https://www.youtube.com',
@@ -51,11 +52,11 @@ const EXCALIDRAW_EMBED_FRAME_HOSTS = Object.freeze([
   'https://www.figma.com',
   'https://link.excalidraw.com',
   'https://gist.github.com',
-  'https://platform.twitter.com',
   'https://embed.reddit.com',
   'https://*.simplepdf.eu',
   'https://stackblitz.com',
   'https://val.town',
+  'https://www.val.town',
   'https://giphy.com',
 ])
 

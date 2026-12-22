@@ -9,6 +9,7 @@ const {
   app,
   autoUpdater,
   BrowserWindow,
+  desktopCapturer,
   dialog,
   Menu,
   ipcMain,
@@ -20,6 +21,7 @@ const {
   screen,
   session,
   shell,
+  systemPreferences,
   Tray,
 } = require('electron')
 const path = require('node:path')
@@ -112,6 +114,7 @@ const {
 const { registerFileExportIpcHandlers } = require('./services/file-export-ipc-handlers.cjs')
 const { registerQaLoggerIpcHandlers, logQaEvent, initQaDiskStore } = require('./services/qa-logger.cjs')
 const { MIGRATION_PAGE_URL, registerAppProtocol, registerAppScheme } = require('./core/app-protocol.cjs')
+const { registerEmbedFrameHeaders } = require('./services/embed-frame-headers.cjs')
 const { rendererBuildPath } = require('./core/paths.cjs')
 const { migrateFileOriginStorage } = require('./services/renderer-origin-migration.cjs')
 const { createQaLogDiskStore } = require('./services/qa-log-disk-store.cjs')
@@ -143,6 +146,7 @@ const {
 } = require('./services/agent-schedule-ipc-handlers.cjs')
 const { createApprovalWindowReminder } = require('./services/approval-window-reminder.cjs')
 const { registerDesktopAttentionIpcHandlers } = require('./services/desktop-attention.cjs')
+const { registerWindowDockIpcHandlers } = require('./services/window-dock/window-dock-ipc-handlers.cjs')
 const {
   registerModelsIpcHandlers,
 } = require('./services/models-ipc-handlers.cjs')
@@ -300,6 +304,7 @@ const {
   observeUnansweredPermissions,
   registerWebviewSitePermissionsIpcHandlers,
 } = require('./services/webview-site-permissions-ipc-handlers.cjs')
+const { registerWebviewHistoryIpcHandlers } = require('./services/webview-history.cjs')
 const { startPerformanceRecovery } = require('./services/performance-recovery.cjs')
 
 // O mais cedo possível — antes de qualquer `ipcMain.handle` de outro módulo
@@ -393,6 +398,8 @@ const copiaLigada = () => app.isPackaged && process.platform === 'win32' && !isR
 let cofreDaCopia = null
 let espelhoDoCofre = null
 const cofreDoSistema = () => (cofreDaCopia ??= createSecretVault({ userData: app.getPath('userData'), safeStorage }))
+// Com a cópia ligada, o ditado usa a chave dentro do Rust e o JS não a decifra (speech-settings-store.cjs).
+const addonDoDitado = () => (copiaLigada() ? obterCofreNativo().addon : null)
 function copiaNoCofre(area) {
   if (!copiaLigada()) return undefined
   return (antes, depois) => {
@@ -634,6 +641,9 @@ app.whenReady().then(async () => {
     resolveMedia: (id) => textFileHandlers?.resolveMedia(id) ?? null,
   })
 
+  // YouTube, Gist e Reddit recusam o frame partindo de app:// (ver o módulo).
+  registerEmbedFrameHeaders(session.defaultSession.webRequest)
+
   // Cofre em Rust (R1): só tenta o addon e registra uma vez qual caminho está em uso
   // (addon ou reserva em JS). Nada usa o addon ainda; o app sobe sem ele.
   obterCofreNativo()
@@ -806,7 +816,12 @@ app.whenReady().then(async () => {
   }
   // Decifra os arquivos de segredo antes das lojas e da janela: o terminal nasce de forma síncrona
   // e lê a chave da memória (core/encrypted-file.cjs).
-  await aquecerCofres({ userData: appPaths.userData, safeStorage })
+  // A do ditado fica de fora quando o Rust a usa: a loja dele decifra só se a cópia no cofre faltar.
+  await aquecerCofres({
+    userData: appPaths.userData,
+    safeStorage,
+    fora: addonDoDitado() ? ['config/speech-key.bin'] : [],
+  })
   // A loja vem antes do serviço de uso: é ela que diz quais contas têm login
   // próprio, e é da pasta de cada uma que a quota é lida. Os terminais vivos
   // entram por getter porque o gerenciador de PTY nasce depois.
@@ -1175,6 +1190,11 @@ app.whenReady().then(async () => {
     cliAccounts,
     // A cadeia nasce logo abaixo; o chat só a consulta quando a pessoa envia.
     getAccountChain: () => accountChain.service,
+    // Última versão lida, sem esperar; a releitura vencida corre por fora e vale no pedido seguinte.
+    getCliVersion: (provider) => {
+      void agentCliVersions.get(provider)
+      return agentCliVersions.peek(provider)
+    },
   })
   registerOfficialCliAccountIpcHandlers({
     getPtyManager: () => ptyHandlers?.manager ?? null,
@@ -1341,6 +1361,7 @@ app.whenReady().then(async () => {
     manager: new PtyProcessManager({
       spawnPty: devtoolsFakeCliPty?.createFakeCliPtyFactory(),
       claudeSessionLaunch: (context) => claudeStatusline.sessionLaunch({ ...context, gmailComEnvio: readGmailComEnvio(settingsRepository) }),
+      statuslineSessionsDir: claudeStatusline.sessionsDir,
       getCliVersion: (provider) => agentCliVersions.peek(provider),
       validateAccount: validatePtyAccount,
       buildAccountEnv: (accountId, providerId) =>
@@ -1525,6 +1546,18 @@ app.whenReady().then(async () => {
     Notification: require('electron').Notification,
     getMainWindow,
   })
+  // Janelas de outros programas encaixadas nos painéis da mesa.
+  registerWindowDockIpcHandlers({
+    ipcMain,
+    app,
+    screen,
+    globalShortcut: require('electron').globalShortcut,
+    getMainWindow,
+    session,
+    desktopCapturer,
+    systemPreferences,
+    getAllWindows: () => BrowserWindow.getAllWindows(),
+  })
   canvasFilesHandlers = registerCanvasFilesIpcHandlers(getMainWindow, appPaths)
   contextFilesHandlers = registerContextFilesIpcHandlers(appPaths, {
     logDelivery: (entry) => logQaEvent(entry),
@@ -1611,7 +1644,10 @@ app.whenReady().then(async () => {
   approvalWindowReminder.start()
   registerModelsIpcHandlers({ database: storageDatabase })
   registerAgentPresetsIpcHandlers({ database: storageDatabase })
-  registerSpeechIpcHandlers({ userData: appPaths.userData, dependencies: { mirror: copiaNoCofre('speech') } })
+  registerSpeechIpcHandlers({
+    userData: appPaths.userData,
+    dependencies: { mirror: copiaNoCofre('speech'), addon: addonDoDitado() },
+  })
   registerAgentModelsIpcHandlers(appPaths, {
     // Cada conta vê os próprios modelos: o mesmo ambiente com que o terminal dela abre.
     buildAccountEnv: (accountId, providerId) =>
@@ -1645,6 +1681,7 @@ app.whenReady().then(async () => {
     },
   })
   registerWebviewSitePermissionsIpcHandlers({ getBroker: () => webviewSitePermissions })
+  registerWebviewHistoryIpcHandlers(ipcMain)
   const webviewProfiles = registerWebviewProfilesIpcHandlers({
     database: storageDatabase,
     // As decisões de permissão do perfil saem junto com os logins dele.

@@ -8,7 +8,9 @@
  * nele, então um texto digitado só pode aparecer na saída do PTY em foco. Vale
  * com o foco por clique, por atalho, no painel recém-aberto e com zoom. Fechar
  * um painel não encerra o agente: nenhum `pty:exit`, e o que ele imprimiu fora
- * da gaveta está na tela quando volta.
+ * da gaveta está na tela quando volta. Por último, a vista é arrastada até o
+ * cartão sair dela: ele é desmontado com a gaveta aberta e, ao fechar, o foco
+ * volta ao botão dele.
  *
  * Antes da gaveta, os mesmos quatro agentes provam o envio em massa: a mesma
  * mensagem com dois marcados só pode chegar a esses dois.
@@ -227,14 +229,25 @@ function criarSessaoDaGaveta(deps) {
     const campo = page.getByRole('textbox', { name: 'Mesma mensagem para os selecionados' })
     await campo.fill(texto, { timeout: timeoutMs })
 
+    // Cada PTY passa a mostrar as escritas uma a uma: o texto e o Enter têm de chegar separados, nessa ordem.
+    const mostrarEscritas = async (estado) => {
+      for (const id of AGENTES) {
+        await page.evaluate((sessionId) => window.felixo.pty.write({ sessionId, data: '__felixo_smoke_escritas__\r' }), pty(id))
+        await esperar(passo, `as escritas de ${id} ficarem ${estado}`, async () => (await eco())[pty(id)]?.includes(`[Felixo] escritas ${estado}`), eco)
+      }
+      await page.waitForTimeout(300)
+    }
+    await mostrarEscritas('à vista')
+
     const antes = await eco()
+    const escritasDe = (saida) => [...saida.matchAll(/\[Felixo\] recebido: ("(?:[^"\\]|\\.)*")\r\n/g)].map(([, json]) => JSON.parse(json))
     const novo = async (id) => ((await eco())[pty(id)] ?? '').slice((antes[pty(id)] ?? '').length)
     const escritasAntes = await escritas()
     await page.getByRole('button', { name: `Enviar para ${marcados.length} selecionados` }).click({ timeout: timeoutMs })
     // O campo só esvazia quando todos os destinatários confirmam a entrega; o eco chega depois.
     await esperar(passo, 'a entrega a todos os marcados', async () => (await campo.inputValue()) === '', eco)
     for (const id of marcados) {
-      await esperar(passo, `o PTY de ${id} receber a mensagem`, async () => (await novo(id)).includes('context read'), eco)
+      await esperar(passo, `o PTY de ${id} receber a mensagem e o Enter`, async () => escritasDe(await novo(id)).includes('\r'), eco)
     }
     await page.waitForTimeout(500)
 
@@ -244,13 +257,20 @@ function criarSessaoDaGaveta(deps) {
         if (recebido !== '') falhar(passo, `o agente ${id}, não marcado, recebeu algo`, recebido)
         continue
       }
+      // Um texto grande chega fatiado ao PTY: os pedaços, juntos, são a escrita do texto. O Enter vem sozinho, uma vez, no fim.
+      const partes = escritasDe(recebido)
+      const referencia = partes.slice(0, -1).join('')
+      if (partes.at(-1) !== '\r' || referencia.includes('\r') || !referencia.includes('context read')) {
+        falhar(passo, `o agente ${id} devia receber o texto e, à parte, um só Enter`, partes)
+      }
       const arquivos = [...new Set(recebido.match(/felixo-context-[\w-]+\.txt/g))]
       if (arquivos.length !== 1) falhar(passo, `o agente ${id} devia receber uma mensagem`, recebido)
       const conteudo = fs.readFileSync(path.join(estadoDaSessao().userData, 'context-deliveries', arquivos[0]), 'utf8')
       if (!conteudo.includes(texto)) falhar(passo, `o agente ${id} recebeu outra mensagem`, conteudo)
     }
     const feitas = (await escritas()) - escritasAntes
-    if (feitas !== marcados.length) falhar(passo, `esperado um pty:write por marcado (${marcados.length})`, feitas)
+    if (feitas !== marcados.length * 2) falhar(passo, `esperadas duas escritas por marcado, o texto e o Enter (${marcados.length * 2})`, feitas)
+    await mostrarEscritas('escondidas')
     await modo.click({ timeout: timeoutMs })
     log('envio em massa: a mensagem chegou só aos dois marcados')
   }
@@ -323,12 +343,64 @@ function criarSessaoDaGaveta(deps) {
     log('4 painéis: grade 2×2, foco em cada um, zoom e fechar painel')
   }
 
+  /**
+   * Com a gaveta aberta a virtualização segue ligada: o cartão fora da vista é desmontado, o terminal
+   * dele continua na gaveta e, ao fechar, o foco volta ao botão do cartão.
+   */
+  async function cartaoForaDaVista() {
+    const passo = 'N8 cartão fora da vista com a gaveta aberta'
+    const cartao = page.locator(`.react-flow__node[data-id="${A}"]`)
+    // Espera a gaveta sair: um clique em outro cartão durante a animação de saída cancela o fechamento.
+    const fechar = async () => {
+      await page.locator(`${DRAWER} button[aria-label="Fechar terminal"]`).click({ timeout: timeoutMs })
+      await page.locator(DRAWER).waitFor({ state: 'detached', timeout: timeoutMs })
+    }
+    /** Arrasta a vista para a esquerda, pelo botão do meio no fundo do canvas, até o cartão ser desmontado. */
+    const afastar = () => esperar(passo, `o cartão ${A} ser desmontado fora da vista`, async () => {
+      if (await cartao.count() === 0) return true
+      const trecho = await page.evaluate(() => {
+        const area = document.querySelector('.react-flow').getBoundingClientRect()
+        const y = area.top + area.height * 0.75
+        const livres = []
+        for (let x = area.left + 8; x < area.right - 8; x += 24) {
+          if (document.elementFromPoint(x, y)?.matches('.react-flow__pane')) livres.push(x)
+        }
+        return { de: livres.at(-1), ate: livres[0], y }
+      })
+      if (trecho.de === undefined) return false
+      await page.mouse.move(trecho.de, trecho.y)
+      await page.mouse.down({ button: 'middle' })
+      await page.mouse.move(trecho.ate, trecho.y, { steps: 8 })
+      await page.mouse.up({ button: 'middle' })
+      return false
+    }, async () => ({ montados: await page.locator('.react-flow__node').count() }))
+
+    const restaurar = page.getByRole('button', { name: 'Restaurar largura' })
+    if (await restaurar.count()) await restaurar.click({ timeout: timeoutMs })
+    await fechar()
+    // Dois painéis: com um só, o mousedown do arrasto fecharia a gaveta.
+    await clicarNoBloco(passo, B)
+    await clicarNoBloco(passo, A, ['ControlOrMeta'])
+    await exigirMosaico(passo, [A, B])
+    await afastar()
+    await clicarEDigitar(passo, A, 'sem-cartao-a')
+    await fechar()
+    await esperar(passo, `o foco voltar ao botão do cartão ${A}`,
+      () => page.evaluate((id) => document.activeElement?.getAttribute('data-terminal-expand-trigger') === id, A),
+      () => page.evaluate(() => document.activeElement?.outerHTML.slice(0, 200)))
+    // Fora do cartão, a virtualização volta a valer.
+    await page.evaluate(() => document.activeElement.blur())
+    await afastar()
+    log('cartão fora da vista: desmontado com a gaveta aberta e foco de volta nele ao fechar')
+  }
+
   return {
     async executar() {
       await prepararCanvas('N0 preparar')
       await mesmaMensagem()
       await doisPaineis()
       await quatroPaineis()
+      await cartaoForaDaVista()
     },
   }
 }

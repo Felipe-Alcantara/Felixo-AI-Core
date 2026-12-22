@@ -319,6 +319,27 @@ test('cadência automática usa Codex app-server, Openia command e Claude slow-c
   )
 })
 
+test('consulta lenta do Claude espaça as seguintes: rápida a cada 5 min, demorada até 14 min', () => {
+  const minuto = 60_000
+  const medida = 10_000_000
+  const consultada = (liveDurationMs, minutos) => {
+    const conta = account({ id: 'claude', providerId: 'claude', ownLogin: true, status: 'current', measuredAt: medida })
+    conta.latestSample.metadata.liveDurationMs = liveDurationMs
+    return buildScheduledCandidates({
+      accounts: [conta],
+      providerById: new Map([['claude', { usageSource: { capability: 'available', scheduledRefresh: 'slow-command' } }]]),
+      sessions: [],
+      backoff: new Map(),
+      now: medida + minutos * minuto,
+      intervalMs: REFRESH_INTERVAL_MS,
+    }).accounts.length === 1
+  }
+
+  assert.deepEqual([consultada(1_200, 4), consultada(1_200, 5)], [false, true])
+  assert.deepEqual([consultada(30_000, 9), consultada(30_000, 10)], [false, true])
+  assert.deepEqual([consultada(59_000, 13), consultada(59_000, 14)], [false, true])
+})
+
 // A fonte vem da declaração real: é ela que põe o Claude na rodada.
 const providerClaude = { id: 'claude', usageSource: { capability: 'available', scheduledRefresh: getAgentUsageSource('claude').scheduledRefresh } }
 

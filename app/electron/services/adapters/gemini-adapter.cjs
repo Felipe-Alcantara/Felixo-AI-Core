@@ -6,6 +6,11 @@ const {
   parseOrchestrationEvent,
   parseOrchestrationEventFromText,
 } = require('./orchestration-events.cjs')
+const { compareCliVersions, coreVersion } = require('../cli-auto-install-plan.cjs')
+
+// Primeira versão em que o `-p --resume <uuid>` foi provado; a mesma linha está em
+// `AGENT_RESUME_RULES` (modo `headless`), e o teste confere as duas.
+const RESUME_SINCE = '0.57.0'
 
 function getSpawnArgs(prompt, context = {}) {
   return {
@@ -22,10 +27,20 @@ function getSpawnArgs(prompt, context = {}) {
   }
 }
 
-// O Gemini do chat nunca volta a uma conversa pelo ID: o `--resume <id>` do modo
-// `-p`/ACP não foi medido (só o terminal interativo, 0.57+). O histórico vai no pedido.
-function canResume() {
-  return false
+function getResumeArgs(prompt, context = {}) {
+  const { command, args } = getSpawnArgs(prompt, context)
+  return { command, args: ['--resume', context.providerSessionId, ...args] }
+}
+
+// Sem versão lida, ou abaixo da provada, o histórico vai no pedido.
+function canResume(context = {}) {
+  const order = compareCliVersions(coreVersion(context.cliVersion), RESUME_SINCE)
+  return Boolean(context.providerSessionId) && (order === 0 || order === 1)
+}
+
+// Medido: conversa apagada ou de outra pasta sai com 42, sem nada no stdout.
+function isResumeRefusal(code, stderr) {
+  return code === 42 && /Error resuming session:/.test(stderr)
 }
 
 function parseLine(line) {
@@ -228,7 +243,9 @@ module.exports = {
   canResume,
   classifyStderr,
   formatStderr,
+  getResumeArgs,
   getSpawnArgs,
+  isResumeRefusal,
   parseLine,
   shouldAbortOnStderr,
   shouldSuppressStderr,

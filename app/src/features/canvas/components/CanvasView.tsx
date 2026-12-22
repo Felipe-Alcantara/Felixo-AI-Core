@@ -37,10 +37,14 @@ import { CanvasScreensButton } from './CanvasScreensButton'
 import { CanvasScreens, type NodeMenuAt } from './CanvasScreens'
 import { atalhoDeMoverParaTela } from '../services/canvas-screens-shortcut'
 import { MAIN_VIEW_ID, nextWindowWithView, positionsCenteredOn, registerViewCenter, viewCenter, windowsWithView } from '../services/canvas-screens'
+import { syncContinuousFrom } from '../services/canvas-continuous'
+import { useContinuousCanvas } from '../hooks/useContinuousCanvas'
 import { useQuickQuestionSettings } from '../hooks/useQuickQuestionSettings'
 import { useAgentPresets } from '../hooks/useAgentPresets'
 import { useDictation } from '../hooks/useDictation'
 import { useDictationShortcut } from '../hooks/useDictationShortcut'
+import { useBeforeDelete } from '../hooks/useBeforeDelete'
+import { textosDoReactFlow } from '../services/react-flow-textos'
 import { useTerminalShortcuts } from '../hooks/useTerminalShortcuts'
 import { formatShortcut, matchesShortcut } from '../services/dictation'
 import { isCapturingShortcut } from '../services/canvas-shortcuts'
@@ -180,7 +184,7 @@ import {
 } from '../services/file-terminal-links'
 import { createCanvasConnectionIndex } from '../services/canvas-connection-index'
 import { releaseRemovedCanvasNodes } from '../services/canvas-node-removal'
-import { isTemporaryFile, judgeCanvasRemoval } from '../services/canvas-removal-guard'
+import { isTemporaryFile } from '../services/canvas-removal-guard'
 import { generatedMediaNode } from '../services/generated-media-node'
 import { CanvasProfilerBoundary } from '../services/canvas-performance-profiler.tsx'
 import { announceAgentCollaboration } from '../services/agent-collaboration-links'
@@ -596,6 +600,7 @@ function CanvasInner({
     event: unknown,
     viewport: { zoom: number },
   ) => {
+    syncContinuousFrom(MAIN_VIEW_ID)
     // `event` é null para movimento programático (nosso ajuste, botões de zoom, foco).
     autoFitStateRef.current = registerViewportMove(
       autoFitStateRef.current,
@@ -645,7 +650,7 @@ function CanvasInner({
   // Atalho de editor para a busca global do canvas. Captura antes do xterm:
   // o terminal pode parar eventos no próprio textarea, mas Ctrl/Cmd+K deve
   // abrir a busca independentemente de onde o foco esteja no workspace.
-  // Durante limpar/importar o overlay só bloqueia o ponteiro: o atalho também espera (ref, porque `isBusy` vem depois).
+  // Durante limpar/importar o overlay só bloqueia o ponteiro: os atalhos (este, Q e Delete) também esperam (ref, porque `isBusy` vem depois).
   const isBusyRef = useRef(false)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1125,7 +1130,7 @@ function CanvasInner({
         return
       }
 
-      if (!isCanvasFocused(event.target as HTMLElement | null)) {
+      if (isBusyRef.current || !isCanvasFocused(event.target as HTMLElement | null)) {
         return
       }
 
@@ -1948,6 +1953,7 @@ function CanvasInner({
       }),
     [],
   )
+  const continuousAutoPan = useContinuousCanvas(flowContainerRef, flowInstanceRef, getSafeCanvasScreenRect, detachedSurfaces)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isCapturingShortcut(event.target) || !atalhoDeMoverParaTela(event)) return
@@ -2081,20 +2087,7 @@ function CanvasInner({
     })
   }, [])
 
-  const handleBeforeDelete = useCallback(
-    async ({ nodes: doomed }: { nodes: Node[]; edges: Edge[] }) => {
-      const verdict = judgeCanvasRemoval(doomed, {
-        locked: canvasLocked,
-        isLiveTerminal: (nodeId) => {
-          const activity = store.getSnapshot(nodeId)?.activity
-          return activity !== undefined && activity !== 'exited' && activity !== 'error'
-        },
-      })
-      if (!verdict.allow) return false
-      return verdict.confirmMessage ? window.confirm(verdict.confirmMessage) : true
-    },
-    [canvasLocked, store],
-  )
+  const handleBeforeDelete = useBeforeDelete({ busyRef: isBusyRef, locked: canvasLocked, store })
 
   const onConnect = useCallback(
     (connection: Connection) => {
@@ -3300,6 +3293,7 @@ function CanvasInner({
         <ReactFlow
           key={canvasRevision}
           {...fluxoDaMesa}
+          ariaLabelConfig={textosDoReactFlow()}
           edges={edgesWithHandles}
           nodeTypes={nodeTypes}
           onInit={(instance) => {
@@ -3313,6 +3307,7 @@ function CanvasInner({
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
           onMove={handleCanvasMove}
+          {...continuousAutoPan}
           // O primeiro enquadramento acontece no efeito abaixo, depois que o
           // flow container e as superfícies publicaram suas medidas. Assim a
           // restauração não começa com um grupo escondido sob a topbar.
@@ -3395,6 +3390,7 @@ function CanvasInner({
             elementsSelectable: !canvasLocked,
             selectionOnDrag: canvasMode === 'select' && !canvasLocked,
             panOnDrag: canvasMode === 'select' ? [1, 2] : true,
+            ...continuousAutoPan,
           }}
         />
         </CanvasLockContext.Provider>

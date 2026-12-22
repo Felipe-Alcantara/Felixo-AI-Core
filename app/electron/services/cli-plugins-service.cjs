@@ -25,6 +25,12 @@ const { appText } = require('../core/app-locale.cjs')
  * <nome>`, com a fonte só em `dono/repo` (as duas CLIs leem como GitHub, mesmo
  * havendo pasta de mesmo nome) ou URL https; caminho local não entra. Ao
  * remover, o Claude desinstala os plugins do marketplace; o Codex não apaga.
+ *
+ * Gemini (medido com o 0.69, o 0.74.1 e o 0.76): a lista, inclusive em JSON, sai no
+ * stderr; ligar, atualizar e remover pedem o `name` (o `id` é um hash); e o `update` não tem
+ * `--consent`: pergunta no stdin quando a versão nova muda o que carrega e sai com código 0 mesmo
+ * sem atualizar. O comando roda na pasta pessoal da conta, com `GEMINI_CLI_TRUST_WORKSPACE` só no
+ * processo: sem ela, o `install --consent` grava essa pasta inteira como confiável.
  */
 
 const PROVIDERS = new Set(['claude', 'codex', 'gemini'])
@@ -120,36 +126,29 @@ function parsePluginList(stdout) {
 
 function normalizeGeminiEntry(raw) {
   if (!raw || typeof raw !== 'object') return null
-  const entry = normalizeEntry(
-    { ...raw, enabled: raw.enabled ?? raw.isActive ?? raw.active },
-    { installed: true },
-  )
-  return entry
+  return normalizeEntry({ ...raw, id: raw.name, enabled: raw.isActive }, { installed: true })
 }
 
 /**
- * Gemini: `-o json` existe a partir da 0.69; sem ele, o texto
- * ("✓ nome (1.2.3)" seguido de linhas "Source: ..."), lido de forma defensiva.
+ * Gemini: vale o vetor indentado que começa uma linha; em volta há avisos da CLI e do Node,
+ * alguns com `[`.
  */
-function parseGeminiList(stdout) {
-  const payload = parseJsonLoose(stdout)
-  if (Array.isArray(payload)) {
-    return { installed: payload.map(normalizeGeminiEntry).filter(Boolean), available: [] }
+function parseGeminiList(output) {
+  const json = /^\[\]|^\[\r?\n[\s\S]*?^\]/m.exec(String(output ?? ''))
+  const payload = json ? parseJson(json[0]) : undefined
+  if (!Array.isArray(payload)) return null
+  return { installed: payload.map(normalizeGeminiEntry).filter(Boolean), available: [] }
+}
+
+/** O `update` do Gemini sai com código 0 mesmo quando não atualiza: só o texto diz o que houve. */
+function geminiUpdateOutcome(output) {
+  const updated = /successfully updated: (\S+) → (\S+?)\.?\s*$/m.exec(output)
+  if (updated) return { ok: true, message: appText(`Extensão atualizada: ${updated[1]} → ${updated[2]}.`, `Extension updated: ${updated[1]} → ${updated[2]}.`) }
+  const failed = /^.*(?:Failed to check for updates|cannot be updated|Installation cancelled|Extension "[^"]*" not found).*$/m.exec(output)
+  if (!failed && /is already up to date\./.test(output)) {
+    return { ok: true, message: appText('A extensão já está na versão mais nova.', 'The extension is already on the newest version.') }
   }
-  const text = String(stdout ?? '')
-  if (/no extensions installed/i.test(text)) return { installed: [], available: [] }
-  const installed = []
-  for (const line of text.split(/\r?\n/)) {
-    const head = /^\s*\S?\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s+\(([^)]+)\)\s*$/.exec(line)
-    if (head) {
-      installed.push(normalizeEntry({ name: head[1], version: head[2] }, { installed: true }))
-      continue
-    }
-    const source = /^\s*Source:\s*(\S.*)$/i.exec(line)
-    const last = installed[installed.length - 1]
-    if (source && last) last.origin = cleanText(source[1], MAX_TEXT.origin)
-  }
-  return installed.length > 0 ? { installed, available: [] } : null
+  return { ok: false, message: cleanText(failed?.[0], MAX_TEXT.message) || appText('O Gemini não confirmou a atualização.', "Gemini didn't confirm the update.") }
 }
 
 function parseMarketplaces(stdout) {
@@ -212,7 +211,12 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
     if (!resolved?.ok) return { ok: false, message: resolved?.message ?? appText('Conta inválida.', 'Invalid account.') }
     const env = { ...resolved.env }
     for (const name of SECRET_ENV_NAMES) delete env[name]
-    return { ok: true, env, key: `${providerId}:${accountId ?? ''}` }
+    const key = `${providerId}:${accountId ?? ''}`
+    if (providerId !== 'gemini') return { ok: true, env, key }
+    env.GEMINI_CLI_TRUST_WORKSPACE = 'true'
+    // Fora da pasta pessoal da conta, "desligado" não aparece na lista.
+    const cwd = env.GEMINI_CLI_HOME || (process.platform === 'win32' ? env.USERPROFILE : env.HOME)
+    return { ok: true, env, key, cwd }
   }
 
   function run(providerId, env, args, options = {}) {
@@ -222,6 +226,8 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
       env,
       timeoutMs: options.timeoutMs ?? LIST_TIMEOUT_MS,
       ...(options.outputLimit ? { outputLimit: options.outputLimit } : {}),
+      ...(options.cwd ? { cwd: options.cwd } : {}),
+      ...(options.input ? { input: options.input } : {}),
     })
   }
 
@@ -235,11 +241,12 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
         ? ['extensions', 'list', '-o', 'json']
         : ['plugin', 'list', '--json', ...(wantsAvailable ? ['--available'] : [])]
 
-    const result = await run(providerId, ctx.env, listArgs, { outputLimit: LIST_OUTPUT_LIMIT })
+    const result = await run(providerId, ctx.env, listArgs, { outputLimit: LIST_OUTPUT_LIMIT, cwd: ctx.cwd })
     if (!result.ok) {
       return { ok: false, message: firstMessage(result, appText('A CLI não listou os plugins.', 'The CLI did not list the plugins.')) }
     }
-    const parsed = providerId === 'gemini' ? parseGeminiList(result.stdout) : parsePluginList(result.stdout)
+    const parsed =
+      providerId === 'gemini' ? parseGeminiList(`${result.stdout}\n${result.stderr}`) : parsePluginList(result.stdout)
     if (!parsed) {
       return { ok: false, message: appText('A CLI respondeu num formato que o app não reconhece.', 'The CLI answered in a format the app does not recognize.') }
     }
@@ -253,7 +260,7 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
     return { ok: true, capabilities: caps, ...parsed, marketplaces }
   }
 
-  async function mutate({ providerId, accountId, confirmed }, buildArgs) {
+  async function mutate({ providerId, accountId, confirmed }, buildArgs, { input, outcome } = {}) {
     // Sem confirmação explícita nada muda: é o que impede instalar sozinho.
     if (confirmed !== true) {
       return { ok: false, requiresConfirmation: true, message: appText('A alteração exige confirmação explícita.', 'The change requires explicit confirmation.') }
@@ -267,10 +274,14 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
     }
     busy.add(ctx.key)
     try {
-      const result = await run(providerId, ctx.env, args, { timeoutMs: MUTATE_TIMEOUT_MS })
+      const result = await run(providerId, ctx.env, args, { timeoutMs: MUTATE_TIMEOUT_MS, cwd: ctx.cwd, input })
+      if (outcome && result.ok) return outcome(`${result.stdout}\n${result.stderr}`)
       const json = parseJsonLoose(result.stdout)
       const failed = !result.ok || json?.outcome === 'error'
-      return { ok: !failed, message: firstMessage(result, failed ? appText('A CLI recusou a alteração.', 'The CLI refused the change.') : appText('Concluído.', 'Done.')) }
+      const message = failed
+        ? firstMessage(result, appText('A CLI recusou a alteração.', 'The CLI refused the change.'))
+        : cleanText(json?.message, MAX_TEXT.message) || appText('Concluído.', 'Done.')
+      return { ok: !failed, message }
     } finally {
       busy.delete(ctx.key)
     }
@@ -340,13 +351,18 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
       }),
 
     update: ({ pluginId, ...rest }) =>
-      mutate(rest, (caps) => {
-        if (!caps.update) return { message: appText('Esta CLI não atualiza plugins pelo app.', 'This CLI cannot update plugins from the app.') }
-        if (!isValidPluginId(rest.providerId, pluginId)) return invalidId
-        return rest.providerId === 'gemini'
-          ? ['extensions', 'update', pluginId]
-          : ['plugin', 'update', pluginId, '--scope', 'user', '--json']
-      }),
+      mutate(
+        rest,
+        (caps) => {
+          if (!caps.update) return { message: appText('Esta CLI não atualiza plugins pelo app.', 'This CLI cannot update plugins from the app.') }
+          if (!isValidPluginId(rest.providerId, pluginId)) return invalidId
+          return rest.providerId === 'gemini'
+            ? ['extensions', 'update', pluginId]
+            : ['plugin', 'update', pluginId, '--scope', 'user', '--json']
+        },
+        // A pessoa já confirmou na tela; é a resposta que o `--consent` dá na instalação.
+        rest.providerId === 'gemini' ? { input: 'y\n', outcome: geminiUpdateOutcome } : undefined,
+      ),
   }
 }
 

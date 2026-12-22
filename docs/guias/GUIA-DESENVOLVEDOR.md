@@ -487,17 +487,23 @@ a bancada com a lista dos válidos.
 
 ### E2E da retomada no app empacotado (Claude e Codex reais)
 
-Workflow `.github/workflows/retomada-e2e-empacotado.yml`, **só manual** (`workflow_dispatch`). Empacota com `electron-builder --dir --publish never` em Linux, macOS e Windows (sem instalador, sem release), instala o Claude Code e o Codex numa pasta isolada, semeia o canvas e dirige o binário com `felixo devtools launch --packaged` (`app/scripts/retomada-e2e-empacotado.cjs`). Confere: conversa ausente (faixa e `resumeFailure=expired` persistida), conversa no disco com uma vizinha mais nova (mesmo ID, sem falha, sem conversa nova), projeto movido e Gemini (faixas), conta removida (recusa escrita no bloco), os três com o ID inalterado, os dois cartões do Codex (abaixo) e o desfecho depois do reload. Capturas e `cartoes.json` saem como artefato `retomada-e2e-<so>`.
+Workflow `.github/workflows/retomada-e2e-empacotado.yml`, **só manual** (`workflow_dispatch`). Empacota com `electron-builder --dir --publish never` em Linux, macOS e Windows (sem instalador, sem release), instala o Claude Code e o Codex numa pasta isolada, semeia o canvas e dirige o binário com `felixo devtools launch --packaged` (`app/scripts/retomada-e2e-empacotado.cjs`). Confere: conversa ausente (faixa e `resumeFailure=expired` persistida), conversa no disco com uma vizinha mais nova (a CLI redesenha a conversa no terminal; mesmo ID, sem falha, sem conversa nova), projeto movido e Gemini (faixas), conta removida (recusa escrita no bloco), os três com o ID inalterado, os cartões do Codex (abaixo) e o desfecho depois do reload. Capturas e `cartoes.json` saem como artefato `retomada-e2e-<so>`.
 
-**Cartões do Codex** (sempre rodam, sem conta): conversa ausente (faixa no bloco e `resumeFailure=expired`) e conversa no disco (a CLI redesenha a conversa no terminal; mesmo ID, sem falha, sem conversa nova). Sem conta, o Codex mostra a tela de login antes de olhar o ID, então o script troca o `CODEX_HOME` do processo por uma pasta curta própria, com um `config.toml` de provedor de modelo local que não pede login e com `daemon_auto_start` e `plugins` desligados (ligados, o Codex deixa um processo rodando depois do teste e baixa os plugins). O script não envia mensagem, e o perfil real do Codex não é tocado. O que isso **não** prova: a retomada com uma conta real da OpenAI.
+**Cartões do Codex** (sempre rodam, sem conta): conversa ausente (faixa no bloco e `resumeFailure=expired`) e conversa no disco (a CLI redesenha a conversa no terminal; mesmo ID, sem falha, sem conversa nova). Sem conta, o Codex mostra a tela de login antes de olhar o ID, então o script troca o `CODEX_HOME` do processo por uma pasta curta própria, com um `config.toml` de provedor de modelo local que não pede login e com `daemon_auto_start` e `plugins` desligados (ligados, o Codex deixa um processo rodando depois do teste e baixa os plugins). O script não envia mensagem, e o perfil real do Codex não é tocado. Outro cartão usa uma **conta do Codex criada pelo próprio app**, com a pasta longa dela (é o caso em que o app acrescenta `--no-daemon`), e retoma a conversa gravada nessa pasta. O que isso **não** prova: o login e a retomada com uma conta real da OpenAI.
 
-**Sem o secret** o job roda assim mesmo, nos três SOs e sem credencial nenhuma: conversa ausente, projeto movido, conta removida, Gemini, os dois do Codex e reload. A conversa do Claude no disco não é executada e aparece em `naoExecutados` no `cartoes.json`, com o motivo. **Com o secret** ela também roda, na conta cujo token está nele; o script não envia prompt ao modelo, e o consumo desse run ainda não foi medido. Antes de guardar o artefato de um run com login, abra o `canvas.png` e confira que ele não mostra a identificação da conta.
+**Sem o secret** o job roda todos os desfechos, nos três SOs e sem conta nenhuma. Para a conversa do Claude no disco, o script troca as credenciais do processo por uma de mentira (`ANTHROPIC_AUTH_TOKEN`) apontada para um endereço local sem ninguém ouvindo: a CLI real lê o arquivo, redesenha a conversa no terminal e mantém o ID, porque nada é enviado ao modelo. O `cartoes.json` diz em `credencialClaude` qual credencial valeu. O que isso **não** prova: a retomada com um login de verdade do claude.ai. **Com o secret** o Claude roda na conta cujo token está nele; o script não envia prompt ao modelo, e o consumo desse run ainda não foi medido. Antes de guardar o artefato de um run com login, abra o `canvas.png` e confira que ele não mostra a identificação da conta.
 
 **Secret `CLAUDE_CODE_OAUTH_TOKEN` (passo humano, uma vez):**
 1. Num terminal com a conta de teste do Claude, rode `claude setup-token` e copie o token impresso (`sk-ant-oat...`).
 2. No GitHub: Settings > Secrets and variables > Actions > New repository secret. Nome `CLAUDE_CODE_OAUTH_TOKEN`, valor o token.
 
-**Decisão de 18/11/2026 (Felipe):** por ora **não há conta de teste nem secret**, para Claude, Codex ou Gemini. O E2E com o modelo real fica manual e fora do aceite automático; o que se prova sem credencial é a tela de login e os desfechos sem login. Nenhuma conta pessoal serve, nem em teste local. O Codex só ganha credencial depois de existir cenário Codex no script. Se um dia houver secret, o dono é o Felipe, que cria o environment `retomada-e2e` (revisor: Felipe; branch restrita a `main`) e cadastra o secret **nele**, não no nível do repositório, porque quem tem push poderia rodar uma branch que lê o valor; o job passa a declarar esse environment antes do primeiro uso.
+**Decisão de 18/11/2026 (Felipe):** por ora **não há conta de teste nem secret**, para Claude, Codex ou Gemini. O E2E com o modelo real fica manual e fora do aceite automático; o que se prova sem credencial é a tela de login e os desfechos sem login (inclusive, com a credencial de mentira, a conversa no disco). Nenhuma conta pessoal serve, nem em teste local. O Codex só ganha credencial depois de existir cenário Codex no script. Se um dia houver secret, o dono é o Felipe, que cria o environment `retomada-e2e` (revisor: Felipe; branch restrita a `main`) e cadastra o secret **nele**, não no nível do repositório, porque quem tem push poderia rodar uma branch que lê o valor; o job passa a declarar esse environment antes do primeiro uso.
+
+**Retomada com login de verdade (conferida à mão em 22/12/2026, v0.1.702, Windows, no PC
+do Felipe, que liberou nesse dia os testes nele):** no app
+publicado em perfil isolado, com o login do sistema e o modelo Haiku, fechar e reabrir retomou a
+mesma conversa, sem seletor nem falha, e o modelo lembrou a palavra pedida antes. O job continua
+sem conta; essa conferência não pede o secret.
 
 Escolheu-se o token OAuth (e não `ANTHROPIC_API_KEY`) porque o Claude Code o lê da variável sem terminal e sem passar pelo onboarding de chave, e porque é a conta que a retomada de verdade usa. O app só repassa essa variável a cartões sem conta própria (`cli-account-profiles.cjs` a remove dos cartões de conta), e o E2E usa cartões sem conta.
 
@@ -913,8 +919,15 @@ excepcional e recusa iniciar se o perfil aparentar já estar em uso. O CLI expõ
 `buttons`, `text`, `click`,
 `type`, `press`, `eval` e `main` em chamadas curtas; `screenshot` usa a captura
 nativa do Electron para funcionar também quando a janela oculta não pinta pelo
-GPU no Windows. Em CI Linux sem display, Xvfb continua sendo o fallback do
-ambiente. A skill `rodar-app`, que cada pessoa mantém na própria máquina (fora do repositório),
+GPU no Windows. A janela da automação também não é estrangulada
+(`backgroundThrottling: false`): aberta com `--visible` e depois escondida, ela
+segue desenhando e o `page.screenshot` de um script por CDP responde, em vez de
+esperar um quadro até estourar os 30 s. Minimizada é outra coisa: o Windows
+entrega um quadro a cada vários segundos e, se o viewport mudar, a captura ainda
+pode estourar. Antes de capturar, rode
+`felixo devtools main "mainWindow.showInactive()"`, que a traz de volta sem pegar
+o foco (o smoke faz isso sozinho). Em CI Linux
+sem display, Xvfb continua sendo o fallback do ambiente. A skill `rodar-app`, que cada pessoa mantém na própria máquina (fora do repositório),
 aponta para esse fluxo e preserva o driver legado somente para casos de teclado
 ou clipboard físico que CDP não representa.
 
@@ -1003,10 +1016,10 @@ reais de CLI com `__felixo_smoke_gravacao_<nome>__`).
 | F | `canvas-smoke-leitura.cjs` | Leitura do terminal e `felixo canvas ler` entre agentes |
 | G | `canvas-smoke-notion.cjs` | painel "Tarefas Notion" com handlers IPC falsos (sem rede e sem token): botão "Uma por repositório" (confirm, mensagem, repetição), chip "Sem <propriedade>" do editor de visualização e a aba criada com ele, concluídas só depois de editar a aba para "Todos os estados", troca do filtro pelo lápis, exclusão da aba (`confirm` recusado e aceito), seletor "Repositório das tarefas", e o botão ausente quando o Painel agrupa por uma ligação. Os dados ficam em `canvas-smoke-notion-fixture.cjs` |
 | K | `canvas-smoke-imagem.cjs` | popover "Gerar imagem" com o Openia roteirizado (`FELIXO_DEVTOOLS_FAKE_OPENIA=1`, só na instância de automação; sem OpenRouter e sem Openia real; a marca `[lento]`, `[saldo]` ou `[antigo]` na descrição escolhe o desfecho): Tentar de novo do catálogo, confirmação de custo (Voltar, Confirmar e gerar, "Não perguntar de novo", Voltar a perguntar), exatamente um bloco por geração, Cancelar sem bloco, alerta no gatilho com o popover fechado, falta de créditos e Atualizar o Openia. Em seguida, os oito controles de imagem do bloco Arquivo, num PNG da pasta de imagens geradas: zoom −, redefinir e +, Duplicar, Remover temporário (some do canvas e do disco, a duplicata fica) e, com `FELIXO_DEVTOOLS_SAVE_FILE` no lugar dos diálogos, Salvar cópia e Reparar referência; `FELIXO_DEVTOOLS_SHELL_OPEN=falha` prova Abrir no sistema pela mensagem de falha, sem abrir programa. Depois, imagem no bloco do Claude por chave: colar, soltar, resposta, miniaturas ao reabrir e `/resume`, com chave inventada e API falsa em 127.0.0.1 (endereço no `settings.json` da pasta da conta); pulado sem o Claude Code no PATH ou no Linux sem chaveiro. Por fim, o tema claro (`canvas-smoke-tema-claro.cjs`, roda sem CLI): o bloco do Claude por chave com todo tipo de item e o visualizador de imagem do chat, reprovando texto abaixo do contraste AA e superfície quase preta; a mesma medida roda na passagem de agente (A) e na troca de conta (C) |
-| L | `canvas-smoke-janelas.cjs` | janelas destacadas no app de verdade: o terminal vai para uma janela, recebe digitação e volta pelo X, pelo botão da gaveta, pelo botão da janela e com a gaveta fechada; com o `requestAnimationFrame` da principal preso (o mesmo efeito de minimizada) a janela continua desenhando; o menu de link abre na janela do terminal; a interface recarrega com o terminal e uma Página Web destacados e as duas reabrem com o conteúdo. Cada digitação exige o eco com o histórico inteiro, o que reprova um `pty:kill` |
+| L | `canvas-smoke-janelas.cjs` | janelas destacadas no app de verdade: o terminal vai para uma janela, recebe digitação e volta pelo X, pelo botão da gaveta, pelo botão da janela e com a gaveta fechada; com o `requestAnimationFrame` da principal preso (o mesmo efeito de minimizada) a janela continua desenhando; o menu de link abre na janela do terminal; a interface recarrega com o terminal e uma Página Web destacados e as duas reabrem com o conteúdo; por fim a Página Web vai para uma janela e volta com o histórico, a rolagem e o campo preenchido (o passo espera 6 s: página escondida grava o estado com 5 s de atraso). Cada digitação exige o eco com o histórico inteiro, o que reprova um `pty:kill` |
 | R | `canvas-smoke-recuperacao.cjs` | safe mode depois de o app ser encerrado por fora (`taskkill /F` no Windows, `SIGKILL` no Linux e no macOS), no perfil isolado da sessão: Modo Performance ligado, aviso e bloco preservado; fechar a janela normalmente não repete o aviso; o modo desligado em Configurações continua desligado na abertura seguinte. Falta de memória (OOM) real não é ensaiada |
 | M | `canvas-smoke-retomada.cjs` | retomada de um workflow depois de uma queda: seis agentes ligados em fluxo na CLI roteirizada, o app morto sem aviso no meio do trabalho e reaberto no mesmo perfil (`devtools launch --reuse-profile`); o aviso "Workflow interrompido" na ordem das ligações, **Retomar workflow** entregando o pedido 4 por vez, **Agora não** apagando os pontos sem enviar nada e a volta do chat sem aviso |
-| N | `canvas-smoke-gaveta.cjs` | envio em massa: a mesma mensagem com dois de quatro agentes marcados chega só aos dois, com um `pty:write` para cada um; depois a gaveta dividida com 2 e 4 painéis: foco, zoom e fechar painel |
+| N | `canvas-smoke-gaveta.cjs` | envio em massa: a mesma mensagem com dois de quatro agentes marcados chega só aos dois, com um `pty:write` para cada um; depois a gaveta dividida com 2 e 4 painéis: foco, zoom e fechar painel; por fim, o cartão arrastado para fora da vista é desmontado com a gaveta aberta e recebe o foco de volta ao fechar |
 | O | `canvas-smoke-conversas.cjs` | a lista de **Escolher outra conversa…** no cartão e na gaveta, nos dois temas, com histórico de mentira do Codex: grupos, confirmação de outra pasta, retomada pelo ID, legibilidade e foco do teclado |
 | P | `canvas-smoke-dialogos.cjs` | terminal e diálogos de agente sobre a CLI roteirizada: Histórico arquivado com mais de 512 KB até "Carregar mais" desabilitar e o foco de volta no xterm vivo (`__felixo_smoke_volume__`); passagem de responsabilidade até o bloco e o PTY novos; prévia da cadeia descartada ao fechar o Handoff, trocar de agente, "Remover da fila" e "Esvaziar fila", e "Iniciar" com item da cadeia; segundo horário da espera, com uma leitura falsa do Codex gravada na pasta isolada da conta; "Cancelar a continuação automática" com um só Esc no PTY (`__felixo_smoke_continua_sozinho__`); e a faixa "Tratar como limite?", cuja detecção entra pelo `devtools:main-eval` (`accountChainDetect`), porque nenhuma frase de CLI no terminal é ambígua |
 | Q | `canvas-smoke-contas.cjs` | troca de conta antecipada por limiar de uso, com a medição do rollout do Codex e da status line do Claude |
@@ -1495,7 +1508,11 @@ pela `origem` do cadastro (`CHROME_DEVTOOLS` em `mcp-registry.cjs`): no Codex,
 `startup_timeout_sec=20` e, no Windows, o repasse de `SystemRoot` e `PROGRAMFILES`
 (`mcp-injection.cjs`); no Gemini, o servidor não é registrado e a cópia do
 `settings.json` liga o `browser_agent` embutido com perfil temporário e sem
-estatísticas (`gemini-home.cjs`). A entrada nunca leva `--autoConnect`,
+estatísticas (`gemini-home.cjs`). A lista padrão de sites do Gemini
+(`github.com`, `*.google.com`, `localhost`) impediria a auditoria: a cópia leva
+`allowedDomains: []`, a menos que a pessoa tenha a dela, e uma regra de
+`policyPaths` nega `file:` (o que a lista barrava de tabela). O `policyPaths`
+troca a pasta de regras padrão, por isso ela entra junto. A entrada nunca leva `--autoConnect`,
 `--browserUrl` nem `--wsEndpoint`: o agente não entra no Chrome da pessoa nem no
 próprio app. A cada troca de versão, rode o contrato com o pacote baixado
 (`npm pack chrome-devtools-mcp@<versão>`) e o Chrome instalado:
@@ -1503,6 +1520,14 @@ próprio app. A cada troca de versão, rode o contrato com o pacote baixado
 ```bash
 FELIXO_CHROME_DEVTOOLS_MCP=<pasta>/package/out/Default/gen/src/bin/chrome-devtools-mcp.js \
   node --test electron/services/mcp/chrome-devtools-e2e.test.cjs
+```
+
+O do `browser_agent` roda o Gemini CLI de verdade contra um Google de mentira (sem
+conta) e vale a cada troca de versão do Gemini:
+
+```bash
+FELIXO_GEMINI_CLI=<pasta>/node_modules/@google/gemini-cli/bundle/gemini.js \
+  node --test electron/services/mcp/gemini-browser-e2e.test.cjs
 ```
 
 O `github-edicao` gravado no registro exclui mesclar e enviar arquivos, no servidor e na sessão. Só ao abrir o

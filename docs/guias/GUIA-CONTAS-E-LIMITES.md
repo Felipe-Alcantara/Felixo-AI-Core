@@ -111,7 +111,8 @@ em andamento e começa outra.
 - **Sozinha**, com a tela visível: a cada 30 segundos no modo Normal e a cada 5
   minutos no Modo Performance, começando pelas contas em uso e pelas medições mais
   antigas. O Codex é lido pelo app-server, o Openia pelo `statusline` e o Claude
-  por `claude -p /usage`, que não gasta crédito. Cada conta do Claude é consultada no
+  por `claude -p /usage`, que não gasta crédito (ele resume o histórico local antes de responder: com
+  muito histórico pode levar perto de um minuto). Cada conta do Claude é consultada no
   máximo a cada 5 minutos, mesmo depois de uma falha. Em ociosidade de 5 minutos ou
   na bateria a frequência e a concorrência caem, e com a janela oculta ou o sistema
   suspenso ela para.
@@ -465,7 +466,9 @@ vale só para aquela conta. A lista vem da própria CLI (o app não guarda cópi
   instala rodando um comando do marketplace: a CLI recusa e a mensagem dela
   aparece na tela (instale esse pelo terminal, lendo o comando).
 - O Codex só instala e remove (a CLI dele não liga, desliga nem atualiza). O
-  Gemini não tem catálogo: a extensão entra por endereço `https` do repositório.
+  Gemini não tem catálogo: a extensão entra por endereço `https` do repositório,
+  e confirmar **Atualizar** também aceita o que a versão nova passar a carregar
+  (contexto, servidores MCP, hooks).
 - Na aba **Marketplaces** (Claude e Codex) você adiciona um marketplace por
   `dono/repositório` do GitHub ou endereço `https` (pasta local não entra) e
   remove os que não quer, sempre com confirmação e só na conta escolhida. Ao

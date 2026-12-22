@@ -15,6 +15,10 @@ const MAX_BACKOFF_MS = 15 * 60_000
 const AUTH_RETRY_MS = 15 * 60_000
 // Piso entre duas consultas de uma fonte `slow-command`, tenha a anterior funcionado ou não.
 const SLOW_REFRESH_INTERVAL_MS = 5 * 60_000
+// O Claude relê o histórico inteiro a cada consulta (3,1 GB e 59 s num PC com 1.437 conversas): quanto mais ela demora,
+// mais espaçada fica. O teto fica antes dos 15 minutos em que o número passa a aparecer como antigo.
+const SLOW_REFRESH_MAX_MS = 14 * 60_000
+const SLOW_REFRESH_DURATION_FACTOR = 20
 const SCHEDULED_REFRESH_TYPES = new Set(['app-server', 'command', 'slow-command'])
 
 /**
@@ -479,7 +483,7 @@ function buildScheduledCandidates({
       continue
     }
 
-    const minimumMs = scheduledRefresh === 'slow-command' ? SLOW_REFRESH_INTERVAL_MS : 0
+    const minimumMs = scheduledRefresh === 'slow-command' ? slowRefreshInterval(account.latestSample) : 0
     const accountIntervalMs = Math.max(intervalMs, minimumMs)
 
     if (getNextAttemptAt(account, backoff, accountIntervalMs, minimumMs) > now) {
@@ -548,6 +552,11 @@ function sessionMatchesAccount(session, account) {
 /** Uma conta real pode ter mais de um login (agent-usage-accounts.cjs). */
 function hasLogin(account, loginId) {
   return account.logins.some((login) => login.id === loginId)
+}
+
+function slowRefreshInterval(sample) {
+  const durationMs = Number(sample?.metadata?.liveDurationMs) || 0
+  return Math.min(SLOW_REFRESH_MAX_MS, Math.max(SLOW_REFRESH_INTERVAL_MS, durationMs * SLOW_REFRESH_DURATION_FACTOR))
 }
 
 function getNextAttemptAt(account, backoff, intervalMs, minimumMs) {

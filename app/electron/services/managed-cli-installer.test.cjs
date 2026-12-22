@@ -15,6 +15,7 @@ const {
   installManagedPackage,
   readInstalledPackageVersion,
   resolveLatestManagedPackage,
+  runCommand,
   verifyManagedPackageIntegrity,
 } = require('./managed-cli-installer.cjs')
 
@@ -454,6 +455,78 @@ const CANAIS_CODEX = {
   'alpha-linux-arm64': '0.163.0-alpha.11-linux-arm64',
   'release-0.162.0-alpha.17.2-alpha-darwin-arm64': '0.162.0-alpha.17.2-darwin-arm64',
 }
+
+// O que o instalador, o uv e os logins leem de volta: mensagens, saída misturada e linhas ao vivo.
+describe('runCommand com processo de verdade', () => {
+  async function roda(codigo, extra = {}) {
+    const linhas = []
+    const result = await runCommand({
+      command: process.execPath,
+      args: ['-e', codigo],
+      env: process.env,
+      cwd: os.tmpdir(),
+      spawn: require('cross-spawn'),
+      platformName: process.platform,
+      timeoutMs: 60_000,
+      onLog: (texto) => linhas.push(texto),
+      successMessage: 'Instalado.',
+      failureMessage: 'Não instalou.',
+      ...extra,
+    })
+    return { result, log: linhas.join('') }
+  }
+  const PARADO = "process.stdout.write('subindo\\n'); setInterval(() => {}, 1000)"
+
+  it('mistura stdout e stderr na ordem em que chegam, no log ao vivo e no resultado', async () => {
+    const { result, log } = await roda(
+      "process.stdout.write('um\\n'); setTimeout(() => { process.stderr.write('aviso\\n'); setTimeout(() => process.stdout.write('dois\\n'), 200) }, 200)",
+    )
+    assert.equal(log, 'um\naviso\ndois\n')
+    assert.deepEqual(result, { ok: true, message: 'Instalado.', output: 'um\naviso\ndois', stdout: 'um\ndois', stderr: 'aviso' })
+  })
+
+  it('código diferente de zero vai para a mensagem', async () => {
+    const { result } = await roda("process.stderr.write('deu ruim\\n'); process.exitCode = 3")
+    assert.deepEqual(result, { ok: false, message: 'Não instalou. (codigo 3)', output: 'deu ruim', stdout: '', stderr: 'deu ruim' })
+  })
+
+  it('guarda o fim da saída, com o limite pedido por quem chama', async () => {
+    const longo = "process.stdout.write('x'.repeat(20000))"
+    assert.equal((await roda(longo)).result.output.length, 12000)
+    assert.equal((await roda(longo, { outputLimit: 30000 })).result.stdout.length, 20000)
+  })
+
+  it('prazo e cancelamento devolvem o que já tinha saído', async () => {
+    const parcial = { ok: false, output: 'subindo', stdout: 'subindo', stderr: '' }
+    assert.deepEqual((await roda(PARADO, { timeoutMs: 5000 })).result, {
+      ...parcial,
+      timedOut: true,
+      message: 'Não instalou. A instalacao passou do tempo limite.',
+    })
+
+    const controller = new AbortController()
+    const cancelado = await roda(PARADO, { signal: controller.signal, onLog: () => controller.abort() })
+    assert.deepEqual(cancelado.result, { ...parcial, cancelled: true, message: 'Não instalou. A instalacao foi cancelada.' })
+
+    const antes = await roda(PARADO, { signal: controller.signal, spawn: () => assert.fail('não deveria nascer') })
+    assert.deepEqual(antes.result, { ok: false, cancelled: true, message: 'Não instalou. A instalacao foi cancelada.', output: '' })
+  })
+
+  it('executável que não existe volta com o errorCode', async () => {
+    const { result } = await roda('', { command: path.join(os.tmpdir(), 'nao-existe', 'npm') })
+    assert.equal(result.ok, false)
+    assert.equal(result.errorCode, 'ENOENT')
+    assert.match(result.message, /^Não instalou\. spawn .*ENOENT$/)
+  })
+
+  it('acento partido entre dois pedaços chega inteiro', async () => {
+    const { result, log } = await roda(
+      'process.stdout.write(Buffer.from([0xc3])); setTimeout(() => process.stdout.write(Buffer.from([0xa3])), 200)',
+    )
+    assert.equal(log, 'ã')
+    assert.equal(result.stdout, 'ã')
+  })
+})
 
 describe('chooseNewestPublishedVersion', () => {
   it('pega o pré-lançamento mais novo do Claude (next)', () => {

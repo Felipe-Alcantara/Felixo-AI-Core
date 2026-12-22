@@ -3,10 +3,10 @@
 # Só manual (`workflow_dispatch`). Não publica nada: empacota com
 # `electron-builder --dir --publish never` (sem instalador, sem release, sem GH_TOKEN).
 #
-# Sem o secret CLAUDE_CODE_OAUTH_TOKEN roda só os desfechos que não pedem login, sem credencial nenhuma; a
-# conversa no disco fica como não executada no `cartoes.json`. Com o secret, ela também roda, na conta dele.
+# Todos os desfechos rodam sem conta nenhuma: o Codex usa um CODEX_HOME próprio com provedor local e, sem o
+# secret CLAUDE_CODE_OAUTH_TOKEN, o Claude usa uma credencial de mentira apontada para um endereço local.
+# Com o secret, o Claude roda na conta dele. O `cartoes.json` diz qual dos dois valeu (`credencialClaude`).
 # O script não envia prompt ao modelo; o consumo de um run com login ainda não foi medido.
-# Os cartões do Codex rodam sempre: o teste usa um CODEX_HOME próprio com provedor local, que não pede conta.
 #
 # Decisão de 18/11/2026: por ora não há conta de teste nem secret. Se um dia houver,
 # o secret vai num environment `retomada-e2e` (revisor: Felipe, branch main), não no nível do repositório, e o
@@ -17,8 +17,7 @@
 #   2. GitHub > Settings > Secrets and variables > Actions > New repository secret:
 #      nome CLAUDE_CODE_OAUTH_TOKEN, valor o token.
 #
-# O Claude Code valida o ID de `--resume` antes do login (medido no Windows), então o desfecho
-# "conversa ausente" não precisa de conta; só "conversa no disco" abre a sessão autenticada.
+# O que só o secret prova: a retomada com um login de verdade do claude.ai.
 name: Retomada E2E empacotado
 
 on:
@@ -102,7 +101,7 @@ jobs:
           EXE: ${{ steps.exe.outputs.exe }}
         run: |
           if [[ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]]; then
-            echo "::notice title=Sem login::Secret CLAUDE_CODE_OAUTH_TOKEN ausente: a conversa no disco não é executada."
+            echo "::notice title=Sem login::Secret CLAUDE_CODE_OAUTH_TOKEN ausente: o Claude usa credencial de mentira, sem conta."
           fi
           run=(node scripts/retomada-e2e-empacotado.cjs --exe "$EXE" --config-dir "$CLAUDE_CONFIG_DIR" --out "$RUNNER_TEMP/retomada-e2e")
           if [[ "$RUNNER_OS" == "Linux" ]]; then

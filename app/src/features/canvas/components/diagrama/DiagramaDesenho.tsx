@@ -5,6 +5,7 @@ import { AppWindow, Cloud, Cog, Database, Maximize, UserRound, ZoomIn, ZoomOut, 
 import type { Ponto } from '../../diagrama/layout'
 import { TIPOS, type Diagrama, type Tipo } from '../../diagrama/modelo'
 import type { Desenho } from '../../diagrama/resposta'
+import { useSuperficie } from '../../../shared/janelas/superficie-contexto'
 
 const VISUAL: Record<Tipo, { nome: Parameters<typeof translate>[0]; Icone: LucideIcon; cor: string }> = {
   pessoa: { nome: 'blocos.diagrama.tipo.pessoa', Icone: UserRound, cor: 'nota' },
@@ -22,6 +23,10 @@ const fundoDoNivel = (nivel: number) => `color-mix(in srgb, var(--f-core-white) 
 
 const ZOOM_MAXIMO = 6
 const PASSO_DE_ZOOM = 1.5
+/** Menor escala em que o nome da caixa (14px) se lê sem ampliar: 11px. */
+const ESCALA_LEGIVEL = 0.8
+/** Respiro em volta do desenho (`m-3` dos dois lados), em px. */
+const RESPIRO = 24
 
 /** Caminho do ELK com os cantos arredondados. */
 function arredondar(pontos: Ponto[]) {
@@ -59,29 +64,55 @@ const resumo = (d: Diagrama) => `${contar(d.nos.length, 'caixa')} · ${contar(d.
 
 /**
  * O diagrama em SVG próprio, e não em um React Flow dentro do React Flow do canvas: os dois disputariam
- * arrasto, zoom e rolagem. O `viewBox` faz o desenho caber no bloco sem medir nada em JavaScript.
+ * arrasto, zoom e rolagem. O `viewBox` faz o desenho caber no bloco; a medida em JavaScript só diz se, cabendo
+ * inteiro, a letra ainda se lê. Quando não, ele nasce maior que o bloco, a partir do começo do fluxo.
  */
-export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
+export function DiagramaDesenho({ desenho, selecionado = false }: { desenho: Desenho; selecionado?: boolean }) {
   const { t } = useI18n()
   const { diagrama, posicoes } = desenho
   const { largura, altura } = posicoes
   const ponta = useId()
-  const [zoom, setZoom] = useState(1)
+  /** `null` até a pessoa mexer no zoom: até lá vale o que deixa a letra legível. */
+  const [escolhido, setEscolhido] = useState<number | null>(null)
+  /** Escala com que o desenho inteiro cabe na área; zero antes de medir. */
+  const [escalaInteiro, setEscalaInteiro] = useState(0)
+  const zoom = escolhido ?? (escalaInteiro > 0 ? Math.max(1, ESCALA_LEGIVEL / escalaInteiro) : 1)
+  const janelaPropria = useSuperficie()?.destacada ?? false
+  // Inteiro no bloco, a roda e o arrasto são do canvas. Maior que ele, são do desenho, mas só depois de a pessoa
+  // escolher o bloco ou o zoom: quem só passa por cima continua movendo o canvas.
+  const rola = zoom > 1 && (selecionado || escolhido !== null || janelaPropria)
   const [foco, setFoco] = useState<string | null>(null)
   const rolagem = useRef<HTMLDivElement>(null)
   /** O ponto do desenho que estava no meio da área, em fração: o zoom o mantém no lugar. */
-  const centro = useRef({ x: 0.5, y: 0.5 })
+  const centro = useRef(diagrama.direcao === 'baixo' ? { x: 0.5, y: 0 } : { x: 0, y: 0.5 })
+  const lembrarCentro = (el: HTMLElement) => {
+    centro.current = {
+      x: (el.scrollLeft + el.clientWidth / 2) / el.scrollWidth,
+      y: (el.scrollTop + el.clientHeight / 2) / el.scrollHeight,
+    }
+  }
 
   const mudarZoom = (novo: number) => {
-    const el = rolagem.current
-    if (el && zoom > 1) {
-      centro.current = {
-        x: (el.scrollLeft + el.clientWidth / 2) / el.scrollWidth,
-        y: (el.scrollTop + el.clientHeight / 2) / el.scrollHeight,
-      }
-    } else centro.current = { x: 0.5, y: 0.5 }
-    setZoom(Math.min(ZOOM_MAXIMO, Math.max(1, novo)))
+    if (rolagem.current && zoom > 1) lembrarCentro(rolagem.current)
+    else centro.current = { x: 0.5, y: 0.5 }
+    setEscolhido(Math.min(ZOOM_MAXIMO, Math.max(1, novo)))
   }
+  useLayoutEffect(() => {
+    const el = rolagem.current
+    if (!el) return undefined
+    let medido = false
+    const medir = () => {
+      if (!el.clientWidth || !el.clientHeight) return
+      if (medido && el.scrollWidth > el.clientWidth + 1) lembrarCentro(el)
+      medido = true
+      setEscalaInteiro(Math.min((el.clientWidth - RESPIRO) / largura, (el.clientHeight - RESPIRO) / altura, 1.1))
+    }
+    medir()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [altura, largura])
   useLayoutEffect(() => {
     const el = rolagem.current
     if (!el) return
@@ -106,13 +137,12 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
       <div
         ref={rolagem}
         data-diagrama-area
-        // Inteiro no bloco, a roda e o arrasto são do canvas; ampliado, são do desenho.
         style={{ containerType: 'size', backgroundImage: 'radial-gradient(var(--f-canvas-dot) 1.2px, transparent 1.2px)', backgroundSize: '22px 22px' }}
         className={`grid min-h-0 flex-1 [place-content:safe_center] ${
-          zoom > 1 ? 'nodrag nowheel nopan cursor-grab overflow-auto active:cursor-grabbing' : 'overflow-hidden'
+          rola ? 'nodrag nowheel nopan cursor-grab overflow-auto active:cursor-grabbing' : zoom > 1 ? 'overflow-auto' : 'overflow-hidden'
         }`}
         onPointerMove={(event) => {
-          if (zoom === 1 || event.buttons !== 1) return
+          if (!rola || event.buttons !== 1) return
           const el = event.currentTarget
           // O canvas inteiro pode estar ampliado: o ponteiro anda em pixels da tela.
           const escala = el.getBoundingClientRect().width / el.offsetWidth || 1
@@ -127,7 +157,7 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
           // geometricPrecision: sem isso o texto reduzido perde o espaço entre as letras.
           className="m-3 block select-none [text-rendering:geometricPrecision]"
           style={{
-            width: `calc(${zoom} * min(100cqw - 24px, (100cqh - 24px) * ${largura / altura}, ${largura * 1.1}px))`,
+            width: `calc(${zoom} * min(100cqw - ${RESPIRO}px, (100cqh - ${RESPIRO}px) * ${largura / altura}, ${largura * 1.1}px))`,
             aspectRatio: `${largura} / ${altura}`,
           }}
         >

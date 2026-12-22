@@ -61,7 +61,8 @@ import {
  * - Abrir, pular e concluir são otimistas: a tela muda na hora e a escrita
  *   segue em segundo plano, numa fila (uma escrita pendente nunca trava
  *   Próximo nem Pular).
- * - Próximo, Voltar e a retomada nunca escrevem: o passo vive na sessão.
+ * - A retomada nunca escreve. Próximo e Voltar guardam o passo na sessão (para o
+ *   reload) e no estado, em segundo plano (para a Ajuda depois de reiniciar).
  * - Sem ponte, com leitura falha ou estado de versão mais nova, tudo segue em
  *   memória e nada é gravado.
  *
@@ -200,6 +201,8 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
   let focusBeforeOpen: unknown = null
   let instance = 0
   let announceSeq = 0
+  /** Quantas vezes a pessoa dispensou o aviso, mesmo antes de ele aparecer (abrir a Ajuda). */
+  let noticeDismissals = 0
 
   let loadPromise: Promise<void> | null = null
   let writeQueue: Promise<unknown> = Promise.resolve()
@@ -439,10 +442,19 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
     return showTour(record.tourId, 'retomada', 'manter', record.stepIndex, record.trigger)
   }
 
+  /** Pulado ou concluído depois da última abertura: foi outra janela, a sessão desta está velha. */
+  function closedElsewhere(tourId: string): boolean {
+    const record = current.state?.tours[tourId]
+    if (!record) return false
+    const shown = Date.parse(record.lastShownAt ?? '') || 0
+    return [record.completedAt, record.dismissedAt].some((closed) => closed !== null && Date.parse(closed) > shown)
+  }
+
   async function evaluateOpening(): Promise<void> {
     if (snapshot.fase === 'desativado') return
     const record = parseSessionRecord(safeGet(deps.session(), SESSION_STORAGE_KEY), catalog)
-    if (record && snapshot.fase !== 'tour' && resume(record)) {
+    if (record && closedElsewhere(record.tourId)) clearSession()
+    else if (record && snapshot.fase !== 'tour' && resume(record)) {
       update({ decisao: 'retomada' })
       return
     }
@@ -524,12 +536,14 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
   async function claimNovelty(featureId: string): Promise<void> {
     const feature = catalog.features.find((item) => item.id === featureId)
     if (!feature) return
+    const dismissalsBefore = noticeDismissals
     const outcome = await commit({ tipo: 'ANUNCIAR', featureId })
     observation = {
       ...observation,
       pendentes: observation.pendentes.filter((id) => !current.state?.knownFeatures.includes(id)),
     }
-    if (outcome === 'aplicado' && snapshot.fase === 'ocioso') {
+    // Quem abriu a Ajuda enquanto o anúncio gravava já o dispensou: a novidade fica só lá.
+    if (outcome === 'aplicado' && snapshot.fase === 'ocioso' && noticeDismissals === dismissalsBefore) {
       focusBeforeOpen = deps.getActiveElement()
       update({
         fase: 'aviso',
@@ -644,6 +658,7 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
     const next = { ...tour, stepIndex, ancora: null }
     saveSession(next, sessionTrigger)
     update({ tour: next })
+    void commit({ tipo: 'PASSO', tourId: next.tourId, stepId: next.passos[stepIndex]?.id ?? null })
   }
 
   function next() {
@@ -699,6 +714,7 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
 
   /** "Agora não", Esc no aviso ou abrir a Ajuda: a novidade fica "Novo" na Ajuda e não volta sozinha. */
   function dismissNotice() {
+    noticeDismissals++
     if (!snapshot.aviso) return
     update({ fase: 'ocioso', aviso: null })
     void evaluateNovelties()

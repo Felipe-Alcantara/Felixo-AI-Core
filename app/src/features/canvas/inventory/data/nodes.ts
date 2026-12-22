@@ -853,7 +853,7 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     layer: 'node',
     owner: `${COMPONENTS}/ExcalidrawDrawingNode.tsx`,
     states: {
-      normal: 'Excalidraw completo com a cena gravada; cada mudança agenda a gravação da cena 600 ms depois, e fechar o bloco, ir para o Chat, recarregar ou fechar o app antes disso entrega a cena pendente na hora.',
+      normal: 'Excalidraw completo com a cena gravada; cada mudança agenda a gravação da cena 600 ms depois, e fechar o bloco, ir para o Chat, recarregar ou fechar o app antes disso entrega a cena pendente na hora. Post do X, link.excalidraw.com/l/ e endereço antigo do val.town não se desenham dentro do app: o quadro vira um cartão com "Abrir no navegador".',
       loading: 'Suspense do módulo lazy (~47 MB descompactado): spinner "Carregando Excalidraw…".',
       empty: 'Cena sem elementos: grava scene vazio e reabre em branco (#ffffff).',
       error: 'data.scene inválido ou sem "elements" vira cena vazia sem aviso (parseScene devolve null). Falha do chunk ou erro de render do Excalidraw fica dentro do bloco (BlockErrorBoundary: "Não foi possível carregar o Excalidraw." e Tentar de novo); o resto do canvas segue.',
@@ -1736,7 +1736,7 @@ export const nodeSurfaces: InventoryElement[] = [
     states: {
       normal: 'Editor Excalidraw com a cena inicial; cada onChange entrega elements + viewBackgroundColor ao bloco.',
       empty: 'Cena inicial nula: elementos vazios e fundo #ffffff.',
-      denied: 'Link fora dos 14 domínios do Excalidraw (ou http) é recusado pelo validateEmbeddable (isExcalidrawEmbedLink); o link recusado mostra aviso em português (trocado no build por scripts/excalidraw-texts.cjs); o link aceito vira frame limitado pelo frame-src da CSP. X, Reddit e Gist montam em IsolatedEmbedFrame (sandbox sem allow-same-origin).',
+      denied: 'Link fora dos 14 domínios do Excalidraw (ou http) é recusado pelo validateEmbeddable (isExcalidrawEmbedLink); o link recusado mostra aviso em português (trocado no build por scripts/excalidraw-texts.cjs); o link aceito vira frame limitado pelo frame-src da CSP. Reddit e Gist montam em IsolatedEmbedFrame (sandbox sem allow-same-origin); post do X, link.excalidraw.com/l/ e endereço antigo do val.town viram cartão com "Abrir no navegador" (ficariam em branco).',
     },
     controls: [],
     persistence: ['nenhuma própria: o ExcalidrawDrawingNode grava data.scene'],
@@ -1746,17 +1746,13 @@ export const nodeSurfaces: InventoryElement[] = [
       { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarPopoverDoExcalidrawEmBlocoPequeno' },
       unit('scripts/renderer-csp.test.cjs'),
       unit('scripts/excalidraw-embeds.test.cjs'),
+      unit('electron/services/embed-frame-headers.test.cjs'),
       unit('src/features/canvas/components/ExcalidrawCanvas.test.tsx'),
       unit('src/features/canvas/services/excalidraw-embeds.test.ts'),
       unit('scripts/excalidraw-fonts.test.cjs'),
       unit('scripts/excalidraw-texts.test.cjs'),
     ],
     gaps: [
-      {
-        what: 'Os embeds do Excalidraw (14 domínios, decisão de 17/11) só foram validados por teste; falta ver cada host carregando no app, sem violação de frame-src.',
-        risk: 'médio',
-        task: '41b91f95-497e-8109-9ae0-e01470ee50d4',
-      },
       {
         what: 'O export embute a face inteira da fonte: o worker de subset quebra no build (document is not defined) e, na thread principal, a CSP recusa o WASM do subset (script-src eval, "Skipped glyph subsetting").',
         risk: 'baixo',
@@ -1771,20 +1767,20 @@ export const nodeSurfaces: InventoryElement[] = [
     layer: 'node',
     owner: `${COMPONENTS}/diagrama/DiagramaDesenho.tsx`,
     states: {
-      normal: 'Grupos, caixas, setas e rótulos num SVG que cabe inteiro no bloco; título e contagem em cima, zoom e legenda dos tipos embaixo. Com uma caixa clicada, as setas que não passam por ela ficam apagadas; clicar de novo desfaz.',
+      normal: 'Grupos, caixas, setas e rótulos num SVG. Cabe inteiro no bloco quando o nome das caixas fica com 11 px ou mais; senão, nasce ampliado até esse tamanho, a partir do começo do fluxo. Título e contagem em cima, zoom e legenda dos tipos embaixo. Com uma caixa clicada, as setas que não passam por ela ficam apagadas; clicar de novo desfaz.',
     },
     controls: [
       { locator: 'aria-pressed={foco === no.id}', kind: 'button', effect: 'Destaca as ligações da caixa (estado local).', failure: 'Sem falha própria.' },
-      { locator: "aria-label={t('blocos.diagrama.diminuirRotulo')}", kind: 'button', effect: 'Divide o zoom do desenho por 1,5, até o desenho inteiro.', failure: 'Sem falha própria.', disabledWhen: 'Desenho inteiro.' },
-      { locator: "aria-label={t('blocos.diagrama.aumentarRotulo')}", kind: 'button', effect: 'Multiplica o zoom por 1,5 (até 6×) mantendo o centro; ampliado, a roda e o arrasto andam no desenho, não no canvas.', failure: 'Sem falha própria.', disabledWhen: 'Zoom máximo.' },
+      { locator: "aria-label={t('blocos.diagrama.diminuirRotulo')}", kind: 'button', effect: 'Divide o zoom do desenho por 1,5, até o desenho inteiro. A partir daqui o zoom é o escolhido e não segue mais o tamanho do bloco.', failure: 'Sem falha própria.', disabledWhen: 'Desenho inteiro.' },
+      { locator: "aria-label={t('blocos.diagrama.aumentarRotulo')}", kind: 'button', effect: 'Multiplica o zoom por 1,5 (até 6×) mantendo o centro; a partir daqui a roda e o arrasto andam no desenho, não no canvas.', failure: 'Sem falha própria.', disabledWhen: 'Zoom máximo.' },
       { locator: "aria-label={t('blocos.diagrama.inteiro')}", kind: 'button', effect: 'Volta ao desenho inteiro no bloco.', failure: 'Sem falha própria.', disabledWhen: 'Desenho inteiro.' },
     ],
     persistence: ['nenhuma: zoom e destaque são locais'],
     ipc: [],
     dependsOn: ['posições do layout (diagrama/layout.ts, ELK)', 'FRAME_COLOR_SWATCHES (frame-colors)'],
-    tests: [unit(`${COMPONENTS}/DiagramNode.test.tsx`), unit('src/features/canvas/diagrama/layout.test.ts')],
+    tests: [unit(`${COMPONENTS}/diagrama/DiagramaDesenho.test.tsx`), unit(`${COMPONENTS}/DiagramNode.test.tsx`), unit('src/features/canvas/diagrama/layout.test.ts')],
     gaps: [],
-    overlap: 'Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; ampliado, vira nodrag nowheel nopan. Num bloco estreito a legenda esconde os itens que não cabem.',
+    overlap: 'Dentro do bloco Diagrama. Inteiro, a roda e o arrasto passam ao canvas; maior que o bloco, vira nodrag nowheel nopan com o bloco selecionado ou na mesa, com o zoom escolhido ou em janela própria. Num bloco estreito a legenda esconde os itens que não cabem.',
   },
   {
     id: 'diagrama-editor',

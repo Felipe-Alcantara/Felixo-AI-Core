@@ -6,15 +6,14 @@
  */
 import { useEffect, useLayoutEffect, type RefObject } from 'react'
 import { useUpdateNodeInternals } from '@xyflow/react'
-import { FLOATING_LAYER_ATTRIBUTE, FLOATING_LAYER_SELECTOR } from '../../shared/focus/floating-layer'
+import { FLOATING_LAYER_ATTRIBUTE } from '../../shared/focus/floating-layer'
 import { useSuperficie } from '../../shared/janelas/superficie-contexto'
 import { readFrameColor } from './frame-colors'
 import { NODE_DRAG_HANDLE_CLASS } from './NodeHeader'
 import { aoSairDaMesa, useLugarNaMesa } from './bloco-na-mesa'
 import { useI18n } from '../../i18n/useI18n'
+import { temCamadaPorCima } from './camadas-por-cima'
 
-/** O que precisa aparecer por cima de um bloco que está na camada do topo. */
-const CAMADAS = `[role=menu], [role=listbox], [role=dialog], [role=alertdialog], dialog[open], .felixo-notice-stack > *, ${FLOATING_LAYER_SELECTOR}`
 const CONFERIR_CAMADAS_MS = 150
 
 /** `moveBefore` leva junto o foco e a rolagem; `appendChild` é a reserva. */
@@ -22,26 +21,6 @@ function mover(pai: HTMLElement, filho: HTMLElement): void {
   const atomico = (pai as HTMLElement & { moveBefore?: (no: Node, antes: Node | null) => void }).moveBefore
   if (atomico && pai.isConnected && filho.isConnected) atomico.call(pai, filho, null)
   else pai.appendChild(filho)
-}
-
-/** Há menu, diálogo ou aviso desenhado sobre o painel? (A camada do topo os esconderia.) */
-function temCamadaPorCima(lugar: HTMLElement, conteudo: HTMLElement): boolean {
-  const documento = lugar.ownerDocument
-  if (!documento.elementsFromPoint) return false
-  const area = lugar.getBoundingClientRect()
-  return [...documento.querySelectorAll<HTMLElement>(CAMADAS)].some((camada) => {
-    if (conteudo.contains(camada) || camada.contains(lugar)) return false
-    const box = camada.getBoundingClientRect()
-    const left = Math.max(area.left, box.left)
-    const right = Math.min(area.right, box.right)
-    const top = Math.max(area.top, box.top)
-    const bottom = Math.min(area.bottom, box.bottom)
-    if (right <= left || bottom <= top) return false
-    const pilha = documento.elementsFromPoint((left + right) / 2, (top + bottom) / 2)
-    const daCamada = pilha.findIndex((elemento) => camada.contains(elemento))
-    const doLugar = pilha.findIndex((elemento) => lugar.contains(elemento))
-    return daCamada >= 0 && (doLugar < 0 || daCamada < doLugar)
-  })
 }
 
 function subirAoTopo(caixa: HTMLElement, lugar: HTMLElement, id: string): () => void {

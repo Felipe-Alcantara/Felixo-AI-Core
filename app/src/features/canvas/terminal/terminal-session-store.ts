@@ -12,7 +12,7 @@ import {
 import { openLinkChooser, type LinkChooserAnchor } from '../../shared/links/link-chooser-store'
 import { isKeyboardContextMenu } from '../../shared/links/link-chooser-menu'
 import { buildDroppedFileReference } from './terminal-dropped-files'
-import { splitTerminalSubmission, toSubmittedTerminalText } from './terminal-input'
+import { splitTerminalSubmission, toSubmittedTerminalText, writeWithSeparateEnter } from './terminal-input'
 import { decideCopyShortcut } from './terminal-copy-shortcut'
 import {
   buildForcedSelectionEventInit,
@@ -39,6 +39,7 @@ import {
   isImagePasteShortcut,
 } from './terminal-image-paste'
 import { isSubmissionPending } from './terminal-submission'
+import './terminal-textos'
 import { clearTerminalContainer, isElementNode, isInNarrowDrawer } from './terminal-container'
 import { kindFromSendInput, normalizeInsertionForDelivery } from './terminal-insertion'
 import { unreadContextPatch, watchContextReads } from './terminal-context-reads'
@@ -130,7 +131,7 @@ import { createFlowControl, type FlowControl } from './terminal-flow-control'
 import { createRollingText, type RollingText } from './rolling-text'
 import { loadClaudeTerminalScroll, shouldUseClassicScreen } from '../services/terminal-scroll-preference'
 import { copiarTexto } from '../../shared/ipc/copy-text'
-import { attachAgentScrollbar, marcarSemHistorico, scrollsOwnConversation, wheelInput, type AgentScrollbar } from './terminal-agent-scrollbar'
+import { attachAgentScrollbar, claudeConversationReader, marcarSemHistorico, scrollsOwnConversation, wheelInput, type AgentScrollbar } from './terminal-agent-scrollbar'
 import {
   TERMINAL_REPLAY_BUFFER_CHARS,
   describeTerminalScrollbackUsage,
@@ -1264,6 +1265,14 @@ export class TerminalSessionStore {
           void this.prepareInitialText(session).then(() => {
             if (session.disposed) return
 
+            // A CLI pode sair enquanto o contexto é gravado: o bloco continua encerrado e avisa,
+            // e o que foi gravado depois da liberação do fim sai da pasta viva.
+            if (session.snapshot.exitCode !== undefined) {
+              this.update(session, unreadContextPatch(session))
+              void window.felixo?.contextFiles?.release({ sessionId: session.ptySessionId })
+              return
+            }
+
             this.markWorking(session)
 
             // Nada de delay calculado para adivinhar quando a CLI está pronta:
@@ -1827,14 +1836,7 @@ export class TerminalSessionStore {
       },
       send,
       focus: () => terminal.focus(),
-      // Só a conversa do Claude o app lê: é dela que sai o ponto no meio.
-      readConversation:
-        providerIdentity(session.command).id === 'claude'
-          ? async () => {
-              const read = await window.felixo?.pty?.readConversation?.({ sessionId: session.ptySessionId })
-              return read?.ok ? (read.text ?? null) : null
-            }
-          : undefined,
+      readConversation: claudeConversationReader(session),
     })
     terminal.onWriteParsed(session.scrollbar.refresh)
   }
@@ -1868,7 +1870,8 @@ export class TerminalSessionStore {
     options: SendTextInput = {},
   ): Promise<SendTextResult> {
     const session = this.sessions.get(id)
-    if (!session || session.disposed || !text) {
+    // Só um Enter também não vai: sem texto, ele responderia o que a CLI estiver perguntando.
+    if (!session || session.disposed || !text.trim()) {
       return { delivered: false, reason: 'no-session' }
     }
 
@@ -1905,11 +1908,12 @@ export class TerminalSessionStore {
       // Sem tipo próprio: o da ponte (vite-env.d.ts) faz o typecheck recusar um campo que o main não manda.
       let ptyResult
       try {
-        ptyResult = await window.felixo?.pty?.write({
-          sessionId: session.ptySessionId,
-          data: delivered,
-          insertion: toPromptInsertionMetadata(insertion),
-        })
+        ptyResult = await writeWithSeparateEnter(delivered, INITIAL_TEXT_SUBMIT_DELAY_MS, () => session.disposed, async (data, last) =>
+          window.felixo?.pty?.write({
+            sessionId: session.ptySessionId,
+            data,
+            ...(last ? { insertion: toPromptInsertionMetadata(insertion) } : {}),
+          }))
       } catch (error) {
         undoInlineWarning()
         outcome = {
