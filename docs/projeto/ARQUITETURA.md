@@ -3574,6 +3574,19 @@ e no build do repositorio:
   `isVisible`) e ignorado; a lista so traz janelas de programas do Dock no Espaco atual ou minimizadas. Retangulos
   em pontos, sem escala (`screenRect`). Prova com janelas de verdade: `window-dock-darwin.integration.test.cjs`
   (`electron/__fixtures__/window-dock-lab-mac.cjs`).
+- **Encaixe no Linux** (`window-dock-linux.cjs` e `linux/`): o ajudante e o proprio binario do app como Node
+  (`linux/helper.cjs`, `ELECTRON_RUN_AS_NODE`). `core.cjs` faz o que e igual em todo lugar (guardar como estava,
+  por sobre o painel, conferir a cada 200 ms enquanto ha encaixada, ate 4 reaplicacoes e so com a janela parada,
+  devolver) e um driver por ambiente faz o resto: `x11.py` (EWMH com a libX11, por `python3`, fora do asar), sway
+  (`swaymsg`; minimizar e o scratchpad), Hyprland (`hyprctl`, sintaxe classica ou Lua; minimizar e
+  `special:felixo`), KDE (`kwin-script.js` carregado no KWin, que pergunta o proximo pedido por D-Bus) e GNOME
+  (extensao em `linux/gnome-extension/`). No Wayland o app nao sabe onde esta: a posicao vem do compositor, somada
+  ao deslocamento do conteudo (`getContentBounds` menos `getBounds`); no X11 o retangulo vai em pixels da tela.
+  A **extensao do GNOME** so e instalada ou removida apos um dialogo do processo principal, expoe um metodo no D-Bus
+  da sessao e so atende o executavel gravado na instalacao que seja (ou tenha sido aberto por) dono de uma janela;
+  quando quem chamou some, ela devolve as janelas. O atalho de voltar usa o portal `GlobalShortcutsPortal`, onde
+  o sistema tiver. `dbus.cjs` e o cliente D-Bus minimo (o Node nao traz um). Sem adaptador, o painel diz por que e
+  oferece a imagem ao vivo. Testes: `window-dock-linux.test.cjs` (arvore do sway gravada).
 - **Imagem ao vivo onde nao ha encaixe** (`window-live.cjs`, `useImagemAoVivo.ts`): quando `availability` responde
   `available: false`, o painel vazio (so em tela cheia) oferece a janela pela captura do Electron. A tela escolhe a
   janela (`window-dock:live-choose`) e chama `getDisplayMedia`; o `setDisplayMediaRequestHandler` da sessao padrao so

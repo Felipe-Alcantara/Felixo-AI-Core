@@ -49,6 +49,8 @@ function main({ input = process.stdin, output = process.stdout, env = process.en
   const session = detectSession(env)
   const driver = createDriver(session)
   const send = (value) => output.write(`${JSON.stringify(value)}\n`)
+  // O Felixo morto fecha o cano de saída: isso não pode derrubar o ajudante antes de ele devolver as janelas.
+  output.on?.('error', () => {})
   const dock = createLinuxDock({ driver, emit: send })
   readline
     .createInterface({ input })
