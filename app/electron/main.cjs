@@ -219,6 +219,7 @@ const { initAppPaths, resolveDevUserDataOverride } = require('./core/app-paths.c
 const { shouldQuitWhenAllWindowsClosed } = require('./core/app-lifecycle.cjs')
 const { isReleaseSmokeProcess } = require('./core/release-smoke-mode.cjs')
 const { createSecretVault } = require('./services/secret-vault.cjs')
+const { aquecerCofres } = require('./core/encrypted-file.cjs')
 const { createVaultMirror, resumoDoCofre } = require('./services/vault-mirror.cjs')
 const { claimSingleInstance, fileFromArgv } = require('./core/single-instance.cjs')
 const { OPENABLE_EXTENSIONS, isOpenableFile, readOpenedFile } = require('./core/opened-file.cjs')
@@ -353,7 +354,7 @@ function copiaNoCofre(area) {
       vault: cofreDoSistema(),
       log: (mensagem) => console.warn(`[felixo] ${mensagem}`),
     })
-    espelhoDoCofre.apply(area, antes, depois)
+    return espelhoDoCofre.apply(area, antes, depois)
   }
 }
 
@@ -731,6 +732,9 @@ app.whenReady().then(async () => {
       throw firstFailure
     }
   }
+  // Decifra os arquivos de segredo antes das lojas e da janela: o terminal nasce de forma síncrona
+  // e lê a chave da memória (core/encrypted-file.cjs).
+  await aquecerCofres({ userData: appPaths.userData, safeStorage })
   // A loja vem antes do serviço de uso: é ela que diz quais contas têm login
   // próprio, e é da pasta de cada uma que a quota é lida. Os terminais vivos
   // entram por getter porque o gerenciador de PTY nasce depois.

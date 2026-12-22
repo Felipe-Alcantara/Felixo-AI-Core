@@ -10,42 +10,49 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
-const { writeFileAtomically } = require('../../core/atomic-write.cjs')
+const { cifraDisponivel, createEncryptedFile } = require('../../core/encrypted-file.cjs')
 
 function createN8nKeyStore({ userData, safeStorage, fileSystem = fs }) {
   const arquivo = path.join(userData, 'addons', 'n8n', 'api-key.bin')
+  const cofre = createEncryptedFile({ safeStorage, fileSystem, filePath: arquivo })
+  const pronto = cofre.emFila(() => cofre.carregar()).catch(() => {})
 
-  function motivoSemCofre() {
+  async function motivoSemCofre() {
     const backend = safeStorage?.getSelectedStorageBackend?.()
     if (backend === 'basic' || backend === 'basic_text') {
       return 'O chaveiro do sistema está indisponível. Desbloqueie o chaveiro para guardar a chave com segurança.'
     }
-    if (!safeStorage?.isEncryptionAvailable?.()) return 'O sistema não oferece armazenamento cifrado para a chave.'
+    if (!(await cifraDisponivel(safeStorage))) return 'O sistema não oferece armazenamento cifrado para a chave.'
     return null
   }
 
   return {
+    pronto,
     ler(url) {
       try {
-        const dados = JSON.parse(safeStorage.decryptString(fileSystem.readFileSync(arquivo)))
+        const dados = JSON.parse(cofre.ler())
         return dados?.url === url && typeof dados.chave === 'string' ? dados.chave : null
       } catch {
         return null
       }
     },
     salvar(url, chave) {
-      const motivo = motivoSemCofre()
-      if (motivo) return { ok: false, message: motivo }
-      fileSystem.mkdirSync(path.dirname(arquivo), { recursive: true })
-      writeFileAtomically(fileSystem, arquivo, safeStorage.encryptString(JSON.stringify({ url, chave })), { mode: 0o600 })
-      return { ok: true }
+      return cofre.emFila(async () => {
+        const motivo = await motivoSemCofre()
+        if (motivo) return { ok: false, message: motivo }
+        fileSystem.mkdirSync(path.dirname(arquivo), { recursive: true })
+        await cofre.gravar(JSON.stringify({ url, chave }), { mode: 0o600 })
+        return { ok: true }
+      })
     },
     apagar() {
-      try {
-        fileSystem.unlinkSync(arquivo)
-      } catch (error) {
-        if (error?.code !== 'ENOENT') throw error
-      }
+      return cofre.emFila(() => {
+        try {
+          fileSystem.unlinkSync(arquivo)
+        } catch (error) {
+          if (error?.code !== 'ENOENT') throw error
+        }
+      })
     },
   }
 }

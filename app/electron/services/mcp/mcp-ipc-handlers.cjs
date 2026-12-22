@@ -17,14 +17,14 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
     })
 
   responder('mcp:list', 'Não foi possível carregar os MCPs.', () => ({ servers: registry.list(), nasClis: cliSync?.status() ?? null }))
-  responder('mcp:save', 'Não foi possível salvar o MCP.', (params) => ({
-    server: registry.save(params?.server, params?.secrets),
+  responder('mcp:save', 'Não foi possível salvar o MCP.', async (params) => ({
+    server: await registry.save(params?.server, params?.secrets),
   }))
-  responder('mcp:remove', 'Não foi possível remover o MCP.', (id) => ({ removed: registry.remove(id) }))
+  responder('mcp:remove', 'Não foi possível remover o MCP.', async (id) => ({ removed: await registry.remove(id) }))
 
   if (importer) {
     responder('mcp:import-scan', 'Não foi possível ler as configurações das CLIs.', () => importer.scan())
-    responder('mcp:import', 'Não foi possível trazer este MCP.', (chave) => ({ server: importer.importar(String(chave ?? '')) }))
+    responder('mcp:import', 'Não foi possível trazer este MCP.', async (chave) => ({ server: await importer.importar(String(chave ?? '')) }))
   }
   if (codexLogin) {
     responder('mcp:codex-login', 'Não foi possível fazer o login.', (params, event) =>
@@ -54,13 +54,13 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
   }))
   responder('mcp-catalog:finish', 'Não foi possível concluir a instalação.', async (params) => {
     const server = await catalog.concluir(params?.id, { segredos: await comAcesso(params), emTodoAgente: params?.emTodoAgente === true })
-    githubMcp?.sincronizar(params?.id)
+    await githubMcp?.sincronizar(params?.id)
     return { server }
   })
   responder('mcp-catalog:discard', 'Não foi possível cancelar.', (id) => catalog.descartar(id))
   responder('mcp-catalog:uninstall', 'Não foi possível desinstalar o MCP.', async (id) => {
     const resultado = await catalog.desinstalar(id)
-    githubMcp?.aoDesinstalar(id)
+    await githubMcp?.aoDesinstalar(id)
     return resultado
   })
   responder('mcp-catalog:search', 'Não foi possível buscar no registro oficial.', (params) =>

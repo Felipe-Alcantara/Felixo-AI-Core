@@ -11,18 +11,20 @@ const {
   normalizeBaseUrl,
   normalizeConfig,
 } = require('./speech-settings-store.cjs')
+const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 
 // "Cifra" de brinquedo, só para provar que o arquivo NÃO guarda a chave em texto puro.
-const safeStorage = {
+const cofreDeBrinquedo = {
   isEncryptionAvailable: () => true,
   encryptString: (text) => Buffer.from(`ENC:${Buffer.from(text).toString('base64')}`),
   decryptString: (buffer) => Buffer.from(buffer.toString().replace(/^ENC:/, ''), 'base64').toString(),
 }
+const safeStorage = assincrono(cofreDeBrinquedo)
 
-function comPasta(run) {
+async function comPasta(run) {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-speech-'))
   try {
-    return run(userData)
+    return await run(userData)
   } finally {
     fs.rmSync(userData, { recursive: true, force: true })
   }
@@ -38,10 +40,10 @@ test('só https (ou http em loopback) recebe a chave; o resto cai no padrão', (
   assert.throws(() => normalizeConfig({ baseUrl: 'http://api.exemplo.com' }), /Endereço da API recusado/)
 })
 
-test('endereço http de rede local (192.168.x.x) é recusado com mensagem, sem trocar pelo padrão nem gravar', () => {
+test('endereço http de rede local (192.168.x.x) é recusado com mensagem, sem trocar pelo padrão nem gravar', async () => {
   assert.throws(() => normalizeConfig({ baseUrl: 'http://192.168.0.5:8080/v1' }), /https .*localhost/)
   assert.throws(() => normalizeConfig({ baseUrl: '' }), /Endereço da API recusado/)
-  comPasta((userData) => {
+  await comPasta((userData) => {
     const store = createSpeechSettingsStore({ userData, safeStorage })
     assert.throws(() => store.saveConfig({ baseUrl: 'http://192.168.0.5:8080/v1', model: 'm', language: 'pt' }), /Endereço da API recusado/)
     assert.equal(fs.existsSync(path.join(userData, 'config', 'speech-config.json')), false)
@@ -61,19 +63,19 @@ test('normalizeConfig: idioma vazio = automático; inválido é recusado; modelo
   assert.equal(normalizeConfig(undefined).baseUrl, DEFAULT_CONFIG.baseUrl)
 })
 
-test('salvar com idioma vazio grava idioma vazio (automático)', () => {
-  comPasta((userData) => {
+test('salvar com idioma vazio grava idioma vazio (automático)', async () => {
+  await comPasta((userData) => {
     const store = createSpeechSettingsStore({ userData, safeStorage })
     store.saveConfig({ baseUrl: 'https://api.groq.com/openai/v1', model: 'm', language: '' })
     assert.equal(store.readConfig().language, '')
   })
 })
 
-test('a chave é gravada cifrada, nunca em texto puro, e o renderer só vê "configurada"', () => {
-  comPasta((userData) => {
+test('a chave é gravada cifrada, nunca em texto puro, e o renderer só vê "configurada"', async () => {
+  await comPasta(async (userData) => {
     const store = createSpeechSettingsStore({ userData, safeStorage })
     assert.equal(store.getConfig().keyConfigured, false)
-    store.setKey('  sk-segredo-123  ')
+    await store.setKey('  sk-segredo-123  ')
     assert.equal(store.getConfig().keyConfigured, true)
     assert.equal('key' in store.getConfig(), false)
     assert.equal(store.readKeyForRequest(), 'sk-segredo-123')
@@ -84,28 +86,28 @@ test('a chave é gravada cifrada, nunca em texto puro, e o renderer só vê "con
   })
 })
 
-test('sem cifra disponível a chave NÃO é gravada, e o erro explica o porquê', () => {
-  comPasta((userData) => {
-    const semCifra = { ...safeStorage, isEncryptionAvailable: () => false }
+test('sem cifra disponível a chave NÃO é gravada, e o erro explica o porquê', async () => {
+  await comPasta(async (userData) => {
+    const semCifra = assincrono({ ...cofreDeBrinquedo, isEncryptionAvailable: () => false })
     const store = createSpeechSettingsStore({ userData, safeStorage: semCifra })
-    assert.throws(() => store.setKey('sk-x'), /armazenamento cifrado/)
+    await assert.rejects(() => store.setKey('sk-x'), /armazenamento cifrado/)
     assert.equal(fs.existsSync(path.join(userData, 'config', 'speech-key.bin')), false)
     assert.equal(store.getConfig().keyConfigured, false)
   })
 })
 
-test('chave vazia é recusada; apagar a chave a remove', () => {
-  comPasta((userData) => {
+test('chave vazia é recusada; apagar a chave a remove', async () => {
+  await comPasta(async (userData) => {
     const store = createSpeechSettingsStore({ userData, safeStorage })
-    assert.throws(() => store.setKey('   '), /Informe a chave/)
-    store.setKey('sk-x')
-    store.clearKey()
+    await assert.rejects(() => store.setKey('   '), /Informe a chave/)
+    await store.setKey('sk-x')
+    await store.clearKey()
     assert.equal(store.getConfig().keyConfigured, false)
   })
 })
 
-test('a config persiste e um arquivo corrompido volta ao padrão sem quebrar', () => {
-  comPasta((userData) => {
+test('a config persiste e um arquivo corrompido volta ao padrão sem quebrar', async () => {
+  await comPasta((userData) => {
     const store = createSpeechSettingsStore({ userData, safeStorage })
     store.saveConfig({ baseUrl: 'https://api.groq.com/openai/v1', model: 'whisper-large-v3-turbo', language: 'pt-BR' })
     assert.deepEqual(store.readConfig(), { baseUrl: 'https://api.groq.com/openai/v1', model: 'whisper-large-v3-turbo', language: 'pt' })
@@ -123,8 +125,8 @@ test('isLoopbackBaseUrl: só endereços desta máquina contam como servidor loca
   }
 })
 
-test('a config diz se a chave é exigida: nuvem sim, servidor local não', () => {
-  comPasta((userData) => {
+test('a config diz se a chave é exigida: nuvem sim, servidor local não', async () => {
+  await comPasta((userData) => {
     const store = createSpeechSettingsStore({ userData, safeStorage })
     assert.equal(store.getConfig().keyRequired, true)
     store.saveConfig({ baseUrl: 'http://127.0.0.1:8080/v1', model: 'base', language: 'pt' })
@@ -134,23 +136,23 @@ test('a config diz se a chave é exigida: nuvem sim, servidor local não', () =>
   })
 })
 
-test('a chave do ditado é copiada ao abrir, ao trocar e ao apagar; o arquivo continua sendo o lido', () => {
+test('a chave do ditado é copiada ao abrir, ao trocar e ao apagar; o arquivo continua sendo o lido', async () => {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-speech-copia-'))
-  const safeStorage = {
+  const safeStorage = assincrono({
     isEncryptionAvailable: () => true,
     encryptString: (value) => Buffer.from(value, 'utf8'),
     decryptString: (value) => value.toString('utf8'),
-  }
+  })
   const copias = []
   const mirror = (antes, depois) => copias.push([antes, depois])
   try {
     const store = createSpeechSettingsStore({ userData, safeStorage, mirror })
     assert.deepEqual(copias, [], 'sem chave não há o que copiar')
-    store.setKey('sk-um')
-    store.setKey('sk-dois')
+    await store.setKey('sk-um')
+    await store.setKey('sk-dois')
     assert.equal(store.readKeyForRequest(), 'sk-dois')
-    createSpeechSettingsStore({ userData, safeStorage, mirror })
-    store.clearKey()
+    await createSpeechSettingsStore({ userData, safeStorage, mirror }).pronto
+    await store.clearKey()
     assert.deepEqual(copias, [
       [{}, { apiKey: 'sk-um' }],
       [{ apiKey: 'sk-um' }, { apiKey: 'sk-dois' }],

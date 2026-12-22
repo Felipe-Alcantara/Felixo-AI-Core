@@ -1,6 +1,7 @@
 require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const { assincrono } = require('../__fixtures__/safe-storage.cjs')
 
 const Module = require('node:module')
 const originalLoad = Module._load
@@ -29,12 +30,12 @@ function setupHandlers() {
   const { createNotionService } = require('./notion-service.cjs')
   const handlers = new Map()
   const fakeIpc = { handle: (name, handler) => handlers.set(name, handler) }
-  const fakeSafeStorage = {
+  const fakeSafeStorage = assincrono({
     isEncryptionAvailable: () => true,
     getSelectedStorageBackend: () => 'os_crypt',
     encryptString: (value) => Buffer.from(value, 'utf8'),
     decryptString: (value) => Buffer.from(value).toString('utf8'),
-  }
+  })
 
   registerNotionIpcHandlers({
     appPaths: { userData: globalThis.__felixoTestUserData },

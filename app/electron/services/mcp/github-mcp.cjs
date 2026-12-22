@@ -94,14 +94,14 @@ function createGithubMcp({ registry, githubSessions, resolveGhPath, runGh = roda
     return { ...segredos, [TOKEN]: conta.token }
   }
 
-  function gravarEdicao() {
+  async function gravarEdicao() {
     const base = registry.resolve([GITHUB_MCP_ID]).find((server) => server.id === GITHUB_MCP_ID)
     if (!base) throw new Error('Conecte o GitHub antes de liberar a escrita.')
     const existente = registry.list().find((server) => server.id === GITHUB_MCP_EDICAO_ID)
     if (existente && existente.origem !== ORIGEM_EDICAO) {
       throw new Error(`Já existe um MCP "${GITHUB_MCP_EDICAO_ID}" cadastrado à mão. Remova ou renomeie em MCPs dos agentes antes.`)
     }
-    registry.save(
+    await registry.save(
       {
         ...base,
         id: GITHUB_MCP_EDICAO_ID,
@@ -117,23 +117,23 @@ function createGithubMcp({ registry, githubSessions, resolveGhPath, runGh = roda
   }
 
   /** Depois de concluir (ou reinstalar) o `github`: trava as ferramentas e refaz a edição, que aponta para a mesma pasta. */
-  function sincronizar(id) {
+  async function sincronizar(id) {
     if (id !== GITHUB_MCP_ID) return
     const atual = leitura()
     if (!atual) return
-    registry.save({ ...atual, ferramentasForaDaSessao: SEMPRE_FORA }, {})
-    if (doApp(GITHUB_MCP_EDICAO_ID)) gravarEdicao()
+    await registry.save({ ...atual, ferramentasForaDaSessao: SEMPRE_FORA }, {})
+    if (doApp(GITHUB_MCP_EDICAO_ID)) await gravarEdicao()
   }
 
-  function permitirEscrita(ligar) {
-    if (ligar) gravarEdicao()
-    else if (doApp(GITHUB_MCP_EDICAO_ID)) registry.remove(GITHUB_MCP_EDICAO_ID)
+  async function permitirEscrita(ligar) {
+    if (ligar) await gravarEdicao()
+    else if (doApp(GITHUB_MCP_EDICAO_ID)) await registry.remove(GITHUB_MCP_EDICAO_ID)
     return status()
   }
 
   /** O `github` foi desinstalado: a edição não tem mais programa para rodar. */
-  function aoDesinstalar(id) {
-    if (id === GITHUB_MCP_ID && doApp(GITHUB_MCP_EDICAO_ID)) registry.remove(GITHUB_MCP_EDICAO_ID)
+  async function aoDesinstalar(id) {
+    if (id === GITHUB_MCP_ID && doApp(GITHUB_MCP_EDICAO_ID)) await registry.remove(GITHUB_MCP_EDICAO_ID)
   }
 
   function status() {

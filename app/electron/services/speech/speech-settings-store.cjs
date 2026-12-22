@@ -3,6 +3,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { writeFileAtomically } = require('../../core/atomic-write.cjs')
+const { cifraDisponivel, createEncryptedFile } = require('../../core/encrypted-file.cjs')
 
 const CONFIG_FILE = 'speech-config.json'
 const SECRET_FILE = 'speech-key.bin'
@@ -85,6 +86,7 @@ function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs, mir
   const dir = path.join(userData, 'config')
   const configPath = path.join(dir, CONFIG_FILE)
   const secretPath = path.join(dir, SECRET_FILE)
+  const cofre = createEncryptedFile({ safeStorage, fileSystem, filePath: secretPath })
 
   function readConfig() {
     try {
@@ -103,17 +105,21 @@ function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs, mir
   }
 
   function readKey() {
-    if (!safeStorage?.isEncryptionAvailable?.()) return ''
+    if (!safeStorage) return ''
     try {
-      return safeStorage.decryptString(fileSystem.readFileSync(secretPath))
+      return cofre.ler()
     } catch {
       return ''
     }
   }
 
-  // Cópia no cofre do sistema (vault-mirror.cjs): na abertura leva a chave que já existe.
+  // Decifra a chave que já existe e, com a cópia ligada (vault-mirror.cjs), leva ao cofre do sistema.
   const comoMapa = (chave) => (chave ? { apiKey: chave } : {})
-  if (mirror && readKey()) mirror({}, comoMapa(readKey()))
+  const pronto = cofre.emFila(async () => {
+    if (!safeStorage) return
+    await cofre.carregar()
+    if (mirror && readKey()) await mirror({}, comoMapa(readKey()))
+  }).catch(() => {})
 
   return {
     getConfig() {
@@ -128,28 +134,34 @@ function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs, mir
       chmodPrivate(configPath)
       return config
     },
+    pronto,
     setKey(key) {
-      const value = typeof key === 'string' ? key.trim() : ''
-      if (!value || value.length > 4096) throw new Error('Informe a chave da API de transcrição.')
-      if (!safeStorage?.isEncryptionAvailable?.()) {
-        throw new Error(
-          'Este sistema não oferece armazenamento cifrado (no Linux, um keyring como o GNOME Keyring ou o KWallet). Por segurança a chave não é gravada sem cifra.',
-        )
-      }
-      const anterior = mirror ? readKey() : ''
-      writeFileAtomically(fileSystem, secretPath, safeStorage.encryptString(value), { mode: 0o600 })
-      chmodPrivate(secretPath)
-      mirror?.(comoMapa(anterior), comoMapa(value))
+      return cofre.emFila(async () => {
+        const value = typeof key === 'string' ? key.trim() : ''
+        if (!value || value.length > 4096) throw new Error('Informe a chave da API de transcrição.')
+        if (!(await cifraDisponivel(safeStorage))) {
+          throw new Error(
+            'Este sistema não oferece armazenamento cifrado (no Linux, um keyring como o GNOME Keyring ou o KWallet). Por segurança a chave não é gravada sem cifra.',
+          )
+        }
+        const anterior = mirror ? readKey() : ''
+        await cofre.gravar(value, { mode: 0o600 })
+        chmodPrivate(secretPath)
+        await mirror?.(comoMapa(anterior), comoMapa(value))
+      })
     },
     clearKey() {
-      const anterior = mirror ? readKey() : ''
-      try {
-        fileSystem.rmSync(secretPath, { force: true })
-      } catch {
-        // Nada a limpar.
-        return
-      }
-      mirror?.({ apiKey: anterior }, {})
+      // Na fila: um `setKey` ainda cifrando não pode regravar a chave depois de apagada.
+      return cofre.emFila(async () => {
+        const anterior = mirror ? readKey() : ''
+        try {
+          fileSystem.rmSync(secretPath, { force: true })
+        } catch {
+          // Nada a limpar.
+          return
+        }
+        await mirror?.({ apiKey: anterior }, {})
+      })
     },
     /** Só o processo principal chama isto, imediatamente antes da requisição. */
     readKeyForRequest: readKey,

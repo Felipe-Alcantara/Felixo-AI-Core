@@ -52,19 +52,19 @@ function registerSpeechIpcHandlers({ userData, dependencies = {} }) {
     }
   })
 
-  ipcMain.handle('speech:set-key', (_event, key) => {
+  ipcMain.handle('speech:set-key', async (_event, key) => {
     try {
-      store.setKey(key)
+      await store.setKey(key)
       return { ok: true }
     } catch (error) {
       return toErrorResult(error, 'Nao foi possivel guardar a chave.')
     }
   })
 
-  ipcMain.handle('speech:clear-key', () => {
+  ipcMain.handle('speech:clear-key', async () => {
     // Falha ao apagar o cofre vira { ok: false } com mensagem, em vez de rejeitar: a tela só dizia "Chave removida.".
     try {
-      store.clearKey()
+      await store.clearKey()
       return { ok: true }
     } catch {
       return { ok: false, message: 'Não foi possível remover a chave guardada.' }

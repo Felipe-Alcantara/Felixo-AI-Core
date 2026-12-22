@@ -386,7 +386,7 @@ test('removeConnection limpa o cache da conexão quando a remoção acontece de 
     clientFactory: () => ({}),
   })
 
-  const result = service.removeConnection('connection-1')
+  const result = await service.removeConnection('connection-1')
 
   assert.equal(result.removed, true)
   assert.deepEqual(clearedConnections, ['connection-1'])
@@ -402,7 +402,7 @@ test('removeConnection não toca o cache quando não havia nada pra remover', as
     clientFactory: () => ({}),
   })
 
-  const result = service.removeConnection('connection-inexistente')
+  const result = await service.removeConnection('connection-inexistente')
 
   assert.equal(result.removed, false)
   assert.deepEqual(clearedConnections, [])

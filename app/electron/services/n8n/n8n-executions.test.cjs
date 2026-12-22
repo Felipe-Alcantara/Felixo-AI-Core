@@ -10,6 +10,8 @@ const path = require('node:path')
 const { createN8nApiClient, resumirErro } = require('./n8n-api-client.cjs')
 const { createN8nKeyStore } = require('./n8n-key-store.cjs')
 const { createN8nExecutionsService, createN8nFailureWatch } = require('./n8n-executions-service.cjs')
+const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
+const { createN8nExecutionsService } = require('./n8n-executions-service.cjs')
 
 const URL_LOCAL = 'http://127.0.0.1:5678'
 
@@ -242,22 +244,22 @@ test('salvar chave testa no n8n antes e não guarda a recusada', async () => {
   assert.equal((await desligado.salvarChave('x')).ok, false)
 })
 
-test('cofre da chave: cifrado, amarrado à URL e recusado sem chaveiro', () => {
+test('cofre da chave: cifrado, amarrado à URL e recusado sem chaveiro', async () => {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'n8n-chave-'))
-  const safeStorage = {
+  const safeStorage = assincrono({
     isEncryptionAvailable: () => true,
     encryptString: (texto) => Buffer.from(texto, 'utf8').map((b) => b ^ 0x5a),
     decryptString: (buffer) => Buffer.from(buffer.map((b) => b ^ 0x5a)).toString('utf8'),
-  }
+  })
   const cofre = createN8nKeyStore({ userData, safeStorage })
 
-  assert.equal(cofre.salvar(URL_LOCAL, 'chave-secreta').ok, true)
+  assert.equal((await cofre.salvar(URL_LOCAL, 'chave-secreta')).ok, true)
   assert.equal(cofre.ler(URL_LOCAL), 'chave-secreta')
   assert.equal(cofre.ler('https://outro.exemplo.com'), null)
   assert.doesNotMatch(fs.readFileSync(path.join(userData, 'addons', 'n8n', 'api-key.bin'), 'utf8'), /chave-secreta/)
-  cofre.apagar()
+  await cofre.apagar()
   assert.equal(cofre.ler(URL_LOCAL), null)
 
   const semChaveiro = createN8nKeyStore({ userData, safeStorage: { ...safeStorage, getSelectedStorageBackend: () => 'basic_text' } })
-  assert.equal(semChaveiro.salvar(URL_LOCAL, 'x').ok, false)
+  assert.equal((await semChaveiro.salvar(URL_LOCAL, 'x')).ok, false)
 })

@@ -6,17 +6,18 @@ const os = require('node:os')
 const path = require('node:path')
 
 const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpImport, listPlaces } = require('./mcp-import.cjs')
 
-const safeStorage = {
+const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
   encryptString: (value) => Buffer.from(value, 'utf8').toString('base64'),
   decryptString: (value) => Buffer.from(Buffer.isBuffer(value) ? value.toString('utf8') : value, 'base64').toString('utf8'),
-}
+})
 
 const ZAP = 'http://127.0.0.1:8000/mcp'
 
-function fixture(run) {
+async function fixture(run) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-import-'))
   const home = path.join(base, 'pessoa')
   const conta = path.join(base, 'conta-codex')
@@ -44,7 +45,7 @@ function fixture(run) {
   const registry = createMcpRegistry({ userData: path.join(base, 'app'), safeStorage })
   const places = () => listPlaces({ home, accounts: [{ providerId: 'codex', label: 'Trabalho', profileDir: conta }] })
   try {
-    run({ base, home, registry, importer: createMcpImport({ registry, places }) })
+    await run({ base, home, registry, importer: createMcpImport({ registry, places }) })
   } finally {
     fs.rmSync(base, { recursive: true, force: true })
   }
@@ -52,8 +53,8 @@ function fixture(run) {
 
 const porNome = (resultado) => Object.fromEntries(resultado.candidatos.map((item) => [item.id, item]))
 
-test('procurar junta o mesmo servidor de vários lugares, só lendo e sem devolver segredo', () => {
-  fixture(({ base, importer }) => {
+test('procurar junta o mesmo servidor de vários lugares, só lendo e sem devolver segredo', async () => {
+  await fixture(({ base, importer }) => {
     const antes = fs.readFileSync(path.join(base, 'pessoa', '.claude.json'), 'utf8')
     const resultado = importer.scan()
     const achados = porNome(resultado)
@@ -70,12 +71,12 @@ test('procurar junta o mesmo servidor de vários lugares, só lendo e sem devolv
   })
 })
 
-test('trazer cadastra com a senha no cofre e não repete o que já está no cadastro', () => {
-  fixture(({ registry, importer }) => {
+test('trazer cadastra com a senha no cofre e não repete o que já está no cadastro', async () => {
+  await fixture(async ({ registry, importer }) => {
     const achados = porNome(importer.scan())
-    importer.importar(achados['obs-studio'].chave)
-    importer.importar(achados.remoto.chave)
-    importer.importar(achados.whatsapp.chave)
+    await importer.importar(achados['obs-studio'].chave)
+    await importer.importar(achados.remoto.chave)
+    await importer.importar(achados.whatsapp.chave)
     const [obs, remoto, zap] = registry.resolve(['obs-studio', 'remoto', 'whatsapp'])
     assert.deepEqual(obs.env, { OBS_HOST: 'localhost' })
     assert.deepEqual(obs.secretValues, { OBS_PASSWORD: 'SEGREDO-OBS' })
@@ -85,13 +86,13 @@ test('trazer cadastra com a senha no cofre e não repete o que já está no cada
     assert.deepEqual(remoto.secretValues, { Authorization: 'Bearer SEGREDO-CABECALHO' })
     assert.equal(zap.url, ZAP)
     assert.equal(porNome(importer.scan()).whatsapp.jaCadastrado, true)
-    assert.throws(() => importer.importar(achados.whatsapp.chave), /já está cadastrado/)
-    assert.throws(() => importer.importar(achados.antigo.chave), /SSE/)
-    assert.throws(() => importer.importar('nada'), /não foi encontrado/)
+    await assert.rejects(() => importer.importar(achados.whatsapp.chave), /já está cadastrado/)
+    await assert.rejects(() => importer.importar(achados.antigo.chave), /SSE/)
+    await assert.rejects(() => importer.importar('nada'), /não foi encontrado/)
   })
 })
 
-test('variável de ambiente com PASS, PWD, PAT, CREDS, AUTH ou PRIVATE no nome vai para o cofre; PATH e parentes ficam públicos', () => {
+test('variável de ambiente com PASS, PWD, PAT, CREDS, AUTH ou PRIVATE no nome vai para o cofre; PATH e parentes ficam públicos', async () => {
   const segredos = ['DB_PASS', 'PASSPHRASE', 'MYSQL_PWD', 'PWD', 'GITHUB_PAT', 'PAT', 'AWS_CREDS', 'API_AUTH', 'PRIVATE_KEY', 'PRIVATE_PEM', 'db_pass', 'github-pat']
   const publicas = ['PATH', 'PYTHONPATH', 'NODE_PATH', 'PATCH_LEVEL', 'BYPASS_CACHE', 'COMPASS_URL']
   const env = Object.fromEntries([...segredos, ...publicas].map((nome) => [nome, `VALOR-${nome}`]))
@@ -105,7 +106,7 @@ test('variável de ambiente com PASS, PWD, PAT, CREDS, AUTH ou PRIVATE no nome v
     const resultado = importer.scan()
     assert.deepEqual([...porNome(resultado).banco.segredos].sort(), [...segredos].sort())
     assert.equal(JSON.stringify(resultado).includes('VALOR-'), false)
-    importer.importar(porNome(resultado).banco.chave)
+    await importer.importar(porNome(resultado).banco.chave)
     const [banco] = registry.resolve(['banco'])
     assert.deepEqual(Object.keys(banco.env).sort(), [...publicas].sort())
     assert.deepEqual(Object.keys(banco.secretValues).sort(), [...segredos].sort())
@@ -114,9 +115,9 @@ test('variável de ambiente com PASS, PWD, PAT, CREDS, AUTH ou PRIVATE no nome v
   }
 })
 
-test('nome já usado por outro servidor no cadastro ganha sufixo', () => {
-  fixture(({ registry, importer }) => {
-    registry.save({ id: 'whatsapp', transporte: 'http', url: 'http://127.0.0.1:9/outro' })
+test('nome já usado por outro servidor no cadastro ganha sufixo', async () => {
+  await fixture(async ({ registry, importer }) => {
+    await registry.save({ id: 'whatsapp', transporte: 'http', url: 'http://127.0.0.1:9/outro' })
     const item = importer.scan().candidatos.find((candidato) => candidato.nome === 'whatsapp')
     assert.equal(item.id, 'whatsapp-2')
   })

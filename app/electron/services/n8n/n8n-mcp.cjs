@@ -131,10 +131,10 @@ function createN8nMcp({ registry, n8n, lerFerramentas = criarLeitorDeFerramentas
 
   const edicaoLiberavel = (status) => status.modo === 'remoto' || status.runnersExternos === true
 
-  function gravar(url, autorizacao, liberavel, fora) {
-    registry.save(definicao(N8N_MCP_ID, url, true, fora), { Authorization: autorizacao })
-    if (liberavel) registry.save(definicao(N8N_MCP_EDICAO_ID, url, false, []), { Authorization: autorizacao })
-    else if (doApp(N8N_MCP_EDICAO_ID)) registry.remove(N8N_MCP_EDICAO_ID)
+  async function gravar(url, autorizacao, liberavel, fora) {
+    await registry.save(definicao(N8N_MCP_ID, url, true, fora), { Authorization: autorizacao })
+    if (liberavel) await registry.save(definicao(N8N_MCP_EDICAO_ID, url, false, []), { Authorization: autorizacao })
+    else if (doApp(N8N_MCP_EDICAO_ID)) await registry.remove(N8N_MCP_EDICAO_ID)
   }
 
   async function status() {
@@ -163,7 +163,7 @@ function createN8nMcp({ registry, n8n, lerFerramentas = criarLeitorDeFerramentas
           : teste.message,
       }
     }
-    gravar(url, autorizacao, edicaoLiberavel(atual), bloqueadas(teste.tools ?? []))
+    await gravar(url, autorizacao, edicaoLiberavel(atual), bloqueadas(teste.tools ?? []))
     const salvo = 'Token salvo. Escolha "n8n" no agente ou no preset para ele receber as ferramentas.'
     // As skills ajudam, mas o MCP vale sem elas: falha no download só avisa.
     const instaladas = (await skills?.instalar().catch((error) => ({ ok: false, message: error.message }))) ?? { ok: true }
@@ -175,12 +175,12 @@ function createN8nMcp({ registry, n8n, lerFerramentas = criarLeitorDeFerramentas
     const atual = registry.resolve([N8N_MCP_ID]).find((server) => server.id === N8N_MCP_ID && server.origem === ORIGEM)
     const autorizacao = atual?.secretValues?.Authorization
     if (!autorizacao) return
-    gravar(atual.url, autorizacao, edicaoLiberavel(await n8n.status()), atual.ferramentasForaDaSessao?.length ? atual.ferramentasForaDaSessao : FERRAMENTAS_DE_EDICAO)
+    await gravar(atual.url, autorizacao, edicaoLiberavel(await n8n.status()), atual.ferramentasForaDaSessao?.length ? atual.ferramentasForaDaSessao : FERRAMENTAS_DE_EDICAO)
   }
 
   /** Tira os dois cadastros do app (e o token do cofre) e as skills; o de mesmo nome feito à mão fica. */
   async function remover() {
-    for (const id of [N8N_MCP_EDICAO_ID, N8N_MCP_ID]) if (doApp(id)) registry.remove(id)
+    for (const id of [N8N_MCP_EDICAO_ID, N8N_MCP_ID]) if (doApp(id)) await registry.remove(id)
     await skills?.remover().catch(() => {})
   }
 
