@@ -2181,6 +2181,20 @@ Por segurança, o app só abre arquivos que estejam dentro de um projeto registr
 - A saída inteira de cada terminal fica guardada em disco por 14 dias, como saiu (sem esconder senha ou token que uma ferramenta tenha impresso). A opção **Histórico arquivado** (no menu **⋯** do cabeçalho do terminal) abre essa saída por cima do terminal, que segue rodando por baixo; **Carregar mais** traz o trecho anterior, até o começo, e **Voltar ao terminal** fecha. Cada processo novo do bloco começa com a linha "── [Felixo] novo processo em … ──". O que passou de 14 dias sem escrita, de 64 MB por terminal ou de 1 GB no total sai do disco, o mais antigo primeiro. Para apagar tudo na hora, use **Limpar** com a caixa **Apagar também o histórico salvo dos terminais** marcada.
 - Quando um comando despeja saída mais rápido do que o terminal consegue desenhar, o app segura o processo até o terminal alcançar, sem perder nada. Se mesmo assim parte da saída não entrar na tela, o aviso amarelo diz quantos caracteres ficaram de fora; eles estão no Histórico arquivado.
 
+### Isolar um agente numa worktree
+
+Vários agentes no mesmo repositório editam os mesmos arquivos. Com **Isolar numa worktree**, cada um ganha uma pasta própria, numa branch própria, e só o que você juntar chega à branch de origem.
+
+- **Abrir:** na seta ao lado de **Agente**, escolha um projeto que seja um repositório git e marque **Isolar numa worktree**. Dê um apelido (opcional) e escolha a base: o **HEAD atual** ou a **branch padrão**. O app cria a branch `felixo/<apelido>` na pasta `<repositório>.wt/<apelido>`, ao lado do repositório, e abre o agente dentro dela. Se o apelido já existe, ganha um número.
+- **O que vai junto:** só os arquivos ignorados pelo git que você listar num arquivo `.worktreeinclude` na raiz (mesmo formato do `.gitignore`, o mesmo que o Claude e o Codex usam). Cada `.env` copiado é mais um lugar onde o segredo fica. Dependências como `node_modules` e builds não vão: instale na worktree. Duas worktrees rodando o servidor de desenvolvimento disputam a mesma porta.
+- **No bloco:** a branch, quantas alterações faltam commitar e quantos commits estão à frente. O **Organizar** e o painel de terminais contam o agente no repositório de origem.
+- **Diferenças:** mostra o que a worktree mudou desde que saiu da base, com os arquivos novos.
+- **Juntar:** traz os commits para a branch de origem, só por avanço rápido. Se a origem andou, o app recusa e diz o comando (`git merge felixo/<apelido>`) para você resolver o conflito no terminal. O que está sem commit não entra.
+- **Descartar:** apaga a pasta e a branch. Com alteração por commitar ou commit que só existe ali, pede uma segunda confirmação; com o terminal aberto, oferece encerrá-lo antes. Fechar o bloco **não** apaga a worktree.
+- **Windows:** o app avisa quando o caminho passa de 200 caracteres e recusa a partir de 260, limite em que o terminal não abre.
+- Submódulos precisam de `git submodule update --init` na worktree (o app avisa).
+- A opção não aparece para o Openia, o agente na nuvem, o Claude por chave de API, nem vale para **Abrir como time** (os quatro precisam ver o mesmo trabalho). Passar a responsabilidade mantém o sucessor na mesma worktree.
+
 ### Agente na nuvem
 
 O bloco **Agente na nuvem** (uma das opções do menu **Agente**, na seção **Criar** da
@@ -2327,6 +2341,7 @@ casos, o título fica em **Detalhes do terminal → Retomada**.
 | **Sem conversa associada** | O bloco não guardou qual conversa estava aberta | A CLI mostra a lista (`/resume`) |
 | **Retomada pelo ID indisponível nesta versão do Gemini CLI** | O Gemini CLI instalado é anterior à 0.57, ou o app não conseguiu ler a versão. Sem a 0.57, o Gemini CLI só garante retomar a conversa mais recente ou pela posição na lista, e a posição muda quando surgem conversas novas; o app não adivinha. Atualize o Gemini CLI para voltar direto à conversa | Escolha antes de abrir |
 | **A conversa nasceu em outra pasta** | A conversa foi aberta numa pasta e o bloco está em outra. A lista da CLI filtra por pasta, então ela pode não aparecer ali | Escolha antes de abrir |
+| **A worktree deste agente foi removida** | A pasta da [worktree](#isolar-um-agente-numa-worktree) não existe mais, então não há onde abrir o agente | **Abrir no repositório principal**, em conversa nova |
 | **Bloco sem pasta de trabalho** | O bloco não tem pasta de trabalho definida, então não dá para confirmar que é a mesma conversa | Escolha antes de abrir |
 | **A conversa é de outra conta** | Retomar ali abriria o histórico de uma conta na cobrança de outra. Volte o bloco para a conta original para retomá-la | Escolha antes de abrir |
 | **A conversa é de outro agente** | A conversa foi aberta num agente (no Codex, por exemplo) e o bloco agora usa outro | Escolha antes de abrir |

@@ -1674,6 +1674,25 @@ arquivo escolhido no seletor (`authorizeImageNear`). Caminhos absolutos e esquem
 validação de execução em Electron deve ser registrada separadamente quando
 houver uma sessão gráfica disponível.
 
+### Agente isolado numa worktree
+
+O app cria a worktree e abre a CLI dentro dela; o `--worktree` das CLIs não é
+usado, porque cada uma guarda num lugar diferente e a descoberta da conversa
+procura pela pasta do bloco.
+
+- `electron/services/git-worktree-service.cjs` é o único que cria, junta e apaga.
+  Usa o `runGit` do `git-service.cjs`, cuja lista fechada só aceita branch
+  `felixo/…` e pasta dentro de `<repositório>.wt/`. O pedido da interface é
+  conferido de novo (pasta irmã do repositório, registrada em
+  `git worktree list`) antes de qualquer apagamento, e o descarte recusa pasta
+  com terminal vivo, mesmo com `force`.
+- O bloco guarda `data.worktree` (`repoRoot`, `path`, `branch`, `baseBranch`).
+  Ela vale só enquanto `cwd === worktree.path` (`services/worktree.ts`); é isso
+  que o agrupamento, o contexto inicial e a passagem de responsabilidade leem.
+- `worktreeRemoved` não é gravado: a faixa do cartão pergunta ao disco, e o bloco
+  restaurado só sobe depois da resposta. Pasta removida vira o motivo de
+  retomada `worktree-removed`.
+
 ### Links externos: uma política e um portão
 
 Todo link que pode sair do app passa pela mesma decisão, `classifyExternalUrl`.
