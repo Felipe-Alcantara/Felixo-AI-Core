@@ -164,6 +164,23 @@
       --forca-borda: 22%;
       --forca-selo: 9%;
       --f-ink-rgb: 20 20 22;
+      --f-ink-warm-rgb: 20 20 22;
+      --f-core-black-deep: #f5f5f4;
+      --f-core-black-surface: #fafaf9;
+      --f-core-graphite: #f1f1f0;
+      --f-core-structural: #e4e4e2;
+      --f-core-secondary: #57575a;
+      --f-core-muted: #666669;
+      --f-core-white-soft: #1b1b1d;
+      --f-core-white: #141416;
+      --f-core-active: #141416;
+      --control-bg-hover: #f6f6f5;
+      --control-border: #dcdcda;
+      --control-text: #1b1b1d;
+      --popover-border: #dcdcda;
+      --popover-shadow: 0 16px 50px rgba(20, 20, 22, 0.16);
+      --f-surface-canvas: #efefec;
+      --f-surface-control: #f1f1f0;
       --f-canvas-dot: #cfcfcb;
       --fundo-canvas: radial-gradient(58rem 40rem at 6% -10%, #ffffff, transparent 68%),
         radial-gradient(52rem 38rem at 100% 108%, rgb(20 20 22 / 0.07), transparent 70%), #efefec;
