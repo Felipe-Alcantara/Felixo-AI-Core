@@ -1,0 +1,20 @@
+{
+  "titulo": "Loja online",
+  "direcao": "baixo",
+  "grupos": [{ "id": "loja", "nome": "Loja" }],
+  "nos": [
+    { "id": "cliente", "nome": "Cliente", "tipo": "pessoa" },
+    { "id": "site", "nome": "Site", "tipo": "tela", "descricao": "Onde a pessoa escolhe e compra", "grupo": "loja" },
+    { "id": "api", "nome": "API", "tipo": "servico", "descricao": "Confere e registra o pedido", "grupo": "loja" },
+    { "id": "avisos", "nome": "Avisos", "tipo": "servico", "descricao": "Manda e-mail a cada etapa", "grupo": "loja" },
+    { "id": "banco", "nome": "Banco de dados", "tipo": "dados", "descricao": "Pedidos e produtos" },
+    { "id": "pagamento", "nome": "Pagamento", "tipo": "externo", "descricao": "Cobra o cartão" }
+  ],
+  "ligacoes": [
+    { "de": "cliente", "para": "site", "rotulo": "compra" },
+    { "de": "site", "para": "api", "rotulo": "envia o pedido" },
+    { "de": "api", "para": "pagamento", "rotulo": "cobra" },
+    { "de": "api", "para": "banco", "rotulo": "grava" },
+    { "de": "api", "para": "avisos", "rotulo": "pedido pago", "tracejada": true }
+  ]
+}
