@@ -657,7 +657,7 @@ describe('TerminalDrawer (controles)', () => {
       ])
       expect(grupos).toEqual([
         ['Janela', ['Abrir em outra janela', 'Picture-in-picture', 'Fixar terminal', 'Recolher terminal']],
-        ['Sessão', ['Copiar seleção ou tela', 'Histórico arquivado', 'Passar responsabilidade', 'Reiniciar terminal']],
+        ['Sessão', ['Buscar no terminal', 'Copiar seleção ou tela', 'Histórico arquivado', 'Passar responsabilidade', 'Reiniciar terminal']],
         ['Visualização', ['Tela cheia', 'Ver arquivo renderizado']],
       ])
     })
