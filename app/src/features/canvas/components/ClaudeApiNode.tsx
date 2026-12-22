@@ -34,7 +34,7 @@ const ItemView = memo(function ItemView({ item }: { item: ClaudeApiItem }) {
   if (item.role === 'user') {
     if (item.context) {
       return (
-        <details className="rounded border border-(--f-core-border) px-2 py-1 text-[11px] text-(--f-core-secondary)">
+        <details className="rounded border border-(--f-node-border) px-2 py-1 text-[11px] text-(--f-core-secondary)">
           <summary className="cursor-pointer">Contexto do canvas entregue ao Claude</summary>
           <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap">{item.text}</pre>
         </details>
@@ -42,7 +42,7 @@ const ItemView = memo(function ItemView({ item }: { item: ClaudeApiItem }) {
     }
     const count = item.images?.length ?? item.imageCount ?? 0
     return (
-      <div className="ml-8 self-end rounded-lg bg-(--f-core-surface-2,rgba(127,127,127,0.15)) px-3 py-2 whitespace-pre-wrap">
+      <div className="ml-8 self-end rounded-lg bg-(--f-chat-bubble) px-3 py-2 whitespace-pre-wrap">
         {item.images && (
           <div className={`flex flex-wrap justify-end gap-1 ${item.text ? 'mb-1.5' : ''}`}>
             {item.images.map((src, index) => (
@@ -75,7 +75,7 @@ const ItemView = memo(function ItemView({ item }: { item: ClaudeApiItem }) {
   if (item.role === 'tool') {
     const tone = item.denied ? 'text-(--f-core-secondary) line-through' : item.isError ? 'text-theme-error' : ''
     return (
-      <details className="rounded border border-(--f-core-border) px-2 py-1 text-[11px]">
+      <details className="rounded border border-(--f-node-border) px-2 py-1 text-[11px]">
         <summary className={`flex cursor-pointer items-center gap-1 ${tone}`}>
           <Wrench size={11} aria-hidden />
           <span className="font-medium">{item.name}</span>
@@ -160,7 +160,7 @@ const Composer = memo(function Composer({
 
   return (
     <div
-      className="nodrag nowheel nopan flex flex-col gap-1.5 border-t border-(--f-core-border) p-2"
+      className="nodrag nowheel nopan flex flex-col gap-1.5 border-t border-(--f-node-border) p-2"
       onDragOver={(event) => {
         if (!Array.from(event.dataTransfer.types).includes('Files')) return
         event.preventDefault()
@@ -183,12 +183,12 @@ const Composer = memo(function Composer({
                 src={attachment.thumb}
                 alt={`Imagem ${index + 1}: ${attachment.name} (${attachment.width}×${attachment.height})`}
                 title={`${attachment.name} · ${attachment.width}×${attachment.height}`}
-                className="h-12 w-12 rounded-sm border border-(--f-core-border) object-cover"
+                className="h-12 w-12 rounded-sm border border-(--f-node-border) object-cover"
                 draggable={false}
               />
               <button
                 type="button"
-                className="felixo-btn-icon absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-(--f-core-black-deep) text-(--f-core-white-soft) ring-1 ring-(--f-core-border)"
+                className="felixo-btn-icon absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-(--f-core-black-deep) text-(--f-core-white-soft) ring-1 ring-(--f-node-border)"
                 aria-label={`Remover imagem ${index + 1}`}
                 onClick={() => {
                   setAttachments((current) => current.filter((item) => item.id !== attachment.id))
@@ -411,7 +411,7 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
       />
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-(--f-core-border) px-3 py-1 text-[10px] text-(--f-core-secondary)">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-(--f-node-border) px-3 py-1 text-[10px] text-(--f-core-secondary)">
         <span title="Conta">{nodeData.apiAccountLabel ?? 'Conta por chave de API'}</span>
         {projectName && <span title={nodeData.apiCwd}>· {projectName}</span>}
         {nodeData.apiModel && <span>· {nodeData.apiModel}</span>}
@@ -446,7 +446,7 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
           </p>
         )}
         {nodeData.apiInitialText && !nodeData.apiContextSent && (
-          <details className="rounded border border-(--f-core-border) px-2 py-1 text-[11px] text-(--f-core-secondary)">
+          <details className="rounded border border-(--f-node-border) px-2 py-1 text-[11px] text-(--f-core-secondary)">
             <summary className="cursor-pointer">Contexto do canvas entregue ao Claude (instrução de sistema)</summary>
             <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap">{nodeData.apiInitialText}</pre>
           </details>
