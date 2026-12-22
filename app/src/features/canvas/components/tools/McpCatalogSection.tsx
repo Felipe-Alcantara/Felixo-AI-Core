@@ -401,12 +401,12 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               Atenção: o agente também recebe {felixo.ferramentasForaDaSessao?.join(', ')}, que revela um segredo.
             </p>
           )}
-          <p className="mt-1 text-xs text-(--color-warning)">
+          <p className="mt-1 text-xs text-zinc-400">
             {felixo.autorizacao.tipo === 'conta-github'
               ? 'O acesso fica no cofre do app e só chega ao agente pelo ambiente do terminal: não é gravado nos arquivos das CLIs nem aparece na linha de comando.'
               : bloqueadas.length > 0
                 ? 'Este MCP só chega aos agentes abertos pelo app: nada é gravado nos arquivos das CLIs.'
-                : 'A senha ou chave fica no cofre do app. Ela só vai, em texto, para os arquivos das CLIs se você marcar “Também gravar nas CLIs do sistema”.'}
+              : 'Senha ou chave fica no cofre do app e chega ao agente pelo ambiente do terminal. Só se você marcar “Também gravar nas CLIs do sistema”, em Meus MCPs, ela vai em texto para a configuração das CLIs.'}
           </p>
           {felixo.avancado && (
             <p className="mt-2 text-xs text-(--color-warning)">Item avançado: pede conhecimento técnico.</p>

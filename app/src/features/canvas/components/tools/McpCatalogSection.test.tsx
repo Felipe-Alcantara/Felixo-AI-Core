@@ -60,7 +60,7 @@ describe('catálogo de MCPs (tela)', () => {
 
     await clicar('Ver e instalar OBS Studio')
     const tela = screen.getByRole('group', { name: 'Instalação de OBS Studio' }).textContent ?? ''
-    for (const trecho of ['De onde vem', 'xDarkzx', 'Riscos', 'transmissão ao vivo', 'agem fora', 'modo yolo', 'OBS Studio 28', 'get_stream_service_settings, que revela um segredo', 'só vai, em texto, para os arquivos das CLIs se você marcar']) {
+    for (const trecho of ['De onde vem', 'xDarkzx', 'Riscos', 'transmissão ao vivo', 'agem fora', 'modo yolo', 'OBS Studio 28', 'get_stream_service_settings, que revela um segredo', 'Senha ou chave fica no cofre do app']) {
       expect(tela).toContain(trecho)
     }
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Instalar' }).disabled).toBe(true)
@@ -414,7 +414,7 @@ describe('catálogo de MCPs (tela)', () => {
     for (const trecho of ['Feito pelo dono do serviço', 'Por padrão o agente só lê', 'nunca chegam ao agente', 'não é gravado nos arquivos das CLIs']) {
       expect(antes).toContain(trecho)
     }
-    expect(antes).not.toContain('com a senha em texto')
+    expect(antes).not.toContain('vai em texto para a configuração')
 
     fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
     await clicar('Instalar')
