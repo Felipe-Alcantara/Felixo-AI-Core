@@ -2809,6 +2809,13 @@ renderer e apaga o sinal; o store põe o aviso no `contextWarning` do bloco e o
 tira quando todos os artefatos que falharam forem lidos. É melhor esforço: se o
 agente não puder gravar no `userData` (sandbox), o erro fica só na conversa dele.
 
+**Sessão encerrada sem leitura.** O store guarda os artefatos gravados para a
+sessão e tira cada um quando chega o sinal de leitura. Se um terminal de agente
+sai com sobra, o bloco avisa que não há registro de leitura (um sinal que chega
+depois do fim tira o aviso). O texto fala em registro porque o agente que leu mas
+não pôde gravar o sinal cai no mesmo aviso. As duas regras ficam em
+`terminal-context-reads.ts`.
+
 ### Identidade das inserções de prompt
 
 O renderer usa `PromptInsertion` como envelope de rastreabilidade ao inserir

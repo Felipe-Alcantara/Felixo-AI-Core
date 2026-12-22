@@ -683,6 +683,30 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     expect(warning()).toBeUndefined()
   })
 
+  it.each([
+    { caso: 'o agente não leu o contexto', comando: 'claude', lido: false, avisa: true },
+    { caso: 'o agente já tinha lido', comando: 'claude', lido: true, avisa: false },
+    { caso: 'o terminal não é de agente', comando: 'bash', lido: false, avisa: false },
+  ])('fim da sessão quando $caso: aviso no bloco = $avisa', async ({ comando, lido, avisa }) => {
+    harness = createHarness('', comando)
+    await vi.advanceTimersByTimeAsync(0)
+    await harness.store.sendText(SESSION_ID, 'Revise o PR', { kind: 'catalog-prompt' })
+    const [nome] = harness.contextFileNames
+    harness.feed('pronto\r\n')
+    if (lido) harness.emitContextRead(nome, false)
+
+    harness.emitExit({ exitCode: 0 })
+    await vi.advanceTimersByTimeAsync(100)
+
+    const aviso = () => harness?.store.getSnapshot(SESSION_ID)?.contextWarning
+    expect(harness.store.getSnapshot(SESSION_ID)?.activity).toBe('exited')
+    expect(aviso()?.includes('não há registro de que o agente leu') ?? false).toBe(avisa)
+
+    // O sinal da leitura pode chegar depois do fim do processo: o aviso sai.
+    harness.emitContextRead(nome, false)
+    expect(aviso()).toBeUndefined()
+  })
+
   it('não aplica o recorte de handoff a um prompt de catálogo no fallback', async () => {
     harness = createHarness('', 'codex', false)
     harness.feed(BOOT_ESCAPES)
