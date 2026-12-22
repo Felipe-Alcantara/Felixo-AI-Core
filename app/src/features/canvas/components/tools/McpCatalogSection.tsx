@@ -410,7 +410,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
     setChaveNotion(chave)
     setHealth(null)
     setStep('configurar')
-  }, [setHealth])
+  }, [setHealth, setStep])
 
   async function pickFolder() {
     const result = await call(() => window.felixo?.mcpCatalog?.pickFolder(felixo.id), 'Não foi possível escolher a pasta.')
