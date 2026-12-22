@@ -62,7 +62,7 @@ function createMcpClaudeStatus({ registry, contas, resolveAccountEnv, pasta, run
       profileEnv: { ...resolvida.env, ...ambiente, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' },
     })
     for (const server of servidores) {
-      if (porOutroCaminho(server, resolvida.env, fileSystem)) {
+      if (porOutroCaminho(server, env, fileSystem)) {
         base.servidores[server.id] = { estado: 'desconhecido', motivo: 'Chega pelo conector ou plugin do Claude desta conta: confira no /mcp.' }
         continue
       }
