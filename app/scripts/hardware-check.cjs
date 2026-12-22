@@ -75,6 +75,7 @@ const os = require('node:os')
 const path = require('node:path')
 const net = require('node:net')
 const { execFileSync, spawn } = require('node:child_process')
+const { waitForCdp } = require('../electron/cli/felixo-devtools.cjs')
 
 const ALL_SCENARIOS = [
   'auto',
@@ -167,20 +168,6 @@ function freePort() {
   })
 }
 
-async function waitForCdp(port, timeoutMs) {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/json/version`)
-      if (response.ok) return
-    } catch {
-      // Ainda subindo (ou relançando).
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250))
-  }
-  throw new Error(`O CDP não abriu em ${timeoutMs} ms.`)
-}
-
 /**
  * Processos do app com este perfil, pelo ambiente. Cobre o relançamento: o
  * processo novo nasce do relauncher do Electron, fora do grupo do primeiro.
@@ -240,7 +227,7 @@ async function launchApp(options, profile, { env = {}, args = [] } = {}) {
     detached: process.platform !== 'win32',
     stdio: 'ignore',
   })
-  await waitForCdp(port, options.timeoutMs)
+  await waitForCdp(port, { timeoutMs: options.timeoutMs })
   return { child, port, profile }
 }
 

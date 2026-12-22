@@ -43,6 +43,7 @@ const net = require('node:net')
 const { spawn, execFileSync } = require('node:child_process')
 const { performance } = require('node:perf_hooks')
 const { removeTreeSync } = require('./build-output.cjs')
+const { waitForCdp } = require('../electron/cli/felixo-devtools.cjs')
 
 const DEFAULT_ROUNDS = 3
 const MAX_ROUNDS = 10
@@ -386,21 +387,6 @@ function freePort() {
   })
 }
 
-async function waitForCdp(port, timeoutMs) {
-  const deadline = Date.now() + timeoutMs
-  let lastError = null
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/json/version`)
-      if (response.ok) return
-    } catch (error) {
-      lastError = error
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250))
-  }
-  throw new Error(`O CDP não abriu em ${timeoutMs} ms${lastError ? ` (${lastError.message})` : ''}.`)
-}
-
 function electronBinary(appDir) {
   // O pacote `electron` exporta o caminho do binário quando importado pelo Node.
   return require(require.resolve('electron', { paths: [appDir] }))
@@ -436,7 +422,7 @@ async function launchApp(options) {
   let exited = null
   child.once('exit', (code, signal) => { exited = { code, signal } })
   try {
-    await waitForCdp(port, options.launchTimeoutMs)
+    await waitForCdp(port, { timeoutMs: options.launchTimeoutMs })
   } catch (error) {
     stopApp({ child, userData })
     if (exited) error.message += ` O Electron encerrou antes (código ${exited.code}, sinal ${exited.signal}).`
