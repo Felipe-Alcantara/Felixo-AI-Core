@@ -269,8 +269,14 @@ test('config v1 com fonte própria continua própria e sem reset', (t) => {
 })
 
 for (const [versao, rawConfig] of [
-  ['v2', { schemaVersion: 2, enabled: true, sourceMode: 'custom', customSource: { repoUrl: DOKTOR_URL, branch: 'main' } }],
-  ['v3', { schemaVersion: 3, enabled: true, sourceMode: 'custom', customSources: [{ repoUrl: DOKTOR_URL, branch: 'main' }] }],
+  ['v2', {
+    schemaVersion: 2,
+    enabled: true,
+    sourceMode: 'custom',
+    customSource: { repoUrl: DOKTOR_URL, branch: 'main' },
+    delivered: { repoUrl: DOKTOR_URL, branch: 'main', sha: LEGACY_SHA, syncedAt: '2026-10-01T13:00:00.000Z' },
+  }],
+  ['v3',{ schemaVersion: 3, enabled: true, sourceMode: 'custom', customSources: [{ repoUrl: DOKTOR_URL, branch: 'main' }] }],
 ]) {
   test(`fonte escolhida (${versao}) continua escolhida, não volta ao Felixo e reabrir o app não regrava`, (t) => {
     const { readSetting, database, paths } = setupHandlers(t, { rawConfig })
@@ -285,6 +291,8 @@ for (const [versao, rawConfig] of [
       assert.equal(config.guides[0].origin, 'custom')
       assert.equal(config.guides[0].repoUrl, DOKTOR_URL)
       assert.notEqual(config.guides[0].label, 'Felixo System Design')
+      // "Seus guias" mostra esta data: a sincronização da instalação antiga não pode se perder.
+      if (rawConfig.delivered) assert.equal(config.guides[0].syncedAt, rawConfig.delivered.syncedAt)
       assert.equal(readSetting(SYSTEM_DESIGN_CONFIG_KEY).sourceMode, 'custom')
       assert.equal(readSetting(SYSTEM_DESIGN_CONFIG_KEY).customSources[0].repoUrl, DOKTOR_URL)
     }
