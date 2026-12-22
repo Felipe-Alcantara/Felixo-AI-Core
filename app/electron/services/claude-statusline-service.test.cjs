@@ -375,7 +375,7 @@ test('sessionLaunch com a ponte do VS Code grava o deny num arquivo que a limpez
   try {
     const launch = service.sessionLaunch({ denyRules: ['Read(**/.env)'] })
     assert.match(path.basename(launch.settingsPath), /^session-settings-risco-[0-9a-f]{12}\.json$/)
-    assert.deepEqual(JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8')).permissions, { deny: ['Read(**/.env)'] })
+    assert.deepEqual(JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8')).permissions, { ...comGoogle(), deny: [...(googlePermissions(false).deny ?? []), 'Read(**/.env)'] })
   } finally {
     fs.rmSync(env.root, { recursive: true, force: true })
   }
