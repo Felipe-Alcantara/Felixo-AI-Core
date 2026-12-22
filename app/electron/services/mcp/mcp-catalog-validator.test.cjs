@@ -24,7 +24,7 @@ function comDefeito(estragar) {
 }
 
 test('toda entrada que acompanha o app passa no validador', () => {
-  assert.deepEqual(arquivos.sort(), ['fetch.json', 'github.json', 'google-flow.json', 'obs.json', 'zernio.json'])
+  assert.deepEqual(arquivos.sort(), ['fetch.json', 'filesystem.json', 'github.json', 'google-flow.json', 'obs.json', 'zernio.json'])
   for (const nome of arquivos) {
     assert.deepEqual(validarEntrada(ler(nome), { id: nome.slice(0, -'.json'.length), pasta: PASTA }), [], nome)
   }

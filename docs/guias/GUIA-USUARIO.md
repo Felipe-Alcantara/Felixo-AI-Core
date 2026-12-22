@@ -964,6 +964,13 @@ ambiente do terminal; não é gravado nos arquivos das CLIs.
   trazer instruções escondidas para o agente.
 - O preset **Revisor de PR** já recebe o GitHub só leitura.
 
+#### Filesystem: função do app
+
+O catálogo mostra o **Filesystem** para levar quem procura por ele às
+[Pastas do agente](#pastas-do-agente): o app já faz isso, sem servidor para
+instalar. A busca no registro oficial também aponta o servidor oficial para essa
+entrada.
+
 #### Fetch (ler páginas): não oferecido
 
 O catálogo mostra o **Fetch** só para explicar por que ele não entra: o seu agente
