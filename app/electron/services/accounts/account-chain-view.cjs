@@ -312,7 +312,11 @@ function createAccountChainView({ repository, describeAccount, listLiveSessions 
 
   /** Linha do registro de trocas (`AccountSwitchHistoryEntry`). */
   function historyEntry(event) {
-    const hasDestination = event.kind !== 'notice' && event.state !== 'no_candidate'
+    // Recusa de permissão ou de teto de custo entra como `provider_switch` sem destino.
+    const hasDestination =
+      event.kind !== 'notice' &&
+      event.state !== 'no_candidate' &&
+      !(event.kind === 'provider_switch' && !event.toProviderId)
     return {
       id: event.id,
       kind: event.kind,

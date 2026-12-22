@@ -617,6 +617,8 @@ declare global {
         respondProviderSwitch: (params: {
           decisionId: string
           accept: boolean
+          /** Motivo de uma recusa (até 300 caracteres). */
+          reason?: string
         }) => Promise<ProviderSwitchRespondResult>
         getTerminalLogs: () => Promise<TerminalLogsResult>
         clearTerminalLogs: (params?: {

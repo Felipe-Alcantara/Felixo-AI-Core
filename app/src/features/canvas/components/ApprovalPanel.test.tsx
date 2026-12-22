@@ -76,3 +76,43 @@ describe('ApprovalPanel: terminal parado em permissão e aviso do agendador', ()
     expect(screen.getByRole('button', { name: /1 aprovação pendente/ })).toBeTruthy()
   })
 })
+
+describe('ApprovalPanel: motivo da recusa', () => {
+  afterEach(() => {
+    cleanup()
+    delete (window as unknown as { felixo?: unknown }).felixo
+  })
+
+  it('o que foi escrito no campo Motivo vai junto com a recusa', async () => {
+    const request = {
+      decisionId: 'd1',
+      kind: 'permission',
+      agentId: 'conversa',
+      fromCliType: 'codex-app-server',
+      toCliType: 'codex-app-server',
+      rule: 'cli-permission',
+      reason: 'Rodar comando',
+      requestedAt: '2026-11-18T14:00:00.000Z',
+      expiresAt: '2026-11-18T14:10:00.000Z',
+    }
+    const respondProviderSwitch = vi.fn(async () => ({ ok: true }))
+    ;(window as unknown as { felixo: unknown }).felixo = {
+      cli: { listProviderSwitches: async () => ({ ok: true, requests: [request] }), respondProviderSwitch },
+    }
+    render(
+      <TerminalSessionContext.Provider
+        value={{ subscribeAll: () => () => {}, getSnapshots: () => ({}) } as unknown as TerminalSessionStoreApi}
+      >
+        <ApprovalPanel />
+      </TerminalSessionContext.Provider>,
+    )
+    await abrir()
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Motivo/ }), { target: { value: 'não mexa no build' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Negar' }))
+    })
+
+    expect(respondProviderSwitch).toHaveBeenCalledWith({ decisionId: 'd1', accept: false, reason: 'não mexa no build' })
+  })
+})

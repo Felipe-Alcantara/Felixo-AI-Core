@@ -1198,6 +1198,28 @@ test('recusa no spawn inicial falha o job e reinvoca o orquestrador', async () =
   )
 })
 
+test('recusa com motivo: o orquestrador recebe o motivo mascarado e o registro o guarda', async () => {
+  const { runner, calls } = createSwitchHarness({
+    validateSpawnAgent: () =>
+      choice(CODEX_MODEL, 'last-resort', { fallbackFromCliType: 'claude' }),
+  })
+  await runner.handleOrchestrationEvent(createSpawnEvent(), createContext())
+  await runner.handleOrchestrationEvent(
+    { type: 'awaiting_agents', agentIds: ['reviewer-1'] },
+    createContext({ runId: 'run-1' }),
+  )
+
+  await runner.resolveProviderSwitch({
+    decisionId: 'decision-1',
+    accept: false,
+    reason: 'fique no Claude; token=abcdef123456',
+  })
+
+  assert.match(calls.invoke[0].prompt, /Motivo da recusa, escrito pela pessoa: fique no Claude/)
+  assert.doesNotMatch(calls.invoke[0].prompt, /abcdef123456/)
+  assert.match(calls.records[0].refusalReason, /^fique no Claude/)
+})
+
 test('meio da tarefa: pergunta, conta a tentativa só no aceite e a recusa segue com o erro original', async () => {
   const { runner, calls } = createSwitchHarness({
     validateSpawnAgent: ({ event }) =>
@@ -1714,6 +1736,19 @@ test('teto de custo: "Parar" falha os que esperavam e os próximos falham sem pe
   assert.equal(depois.ok, false)
   assert.equal(runner.listProviderSwitches().length, 0)
   assert.equal(calls.spawn.length, 1)
+})
+
+test('teto de custo: "Parar" com motivo vai ao orquestrador e ao registro', async () => {
+  const { runner, calls } = createCostHarness()
+  await runner.handleOrchestrationEvent(createSpawnEvent({ agentId: 'a1' }), costContext())
+  runner.recordRunCost({ runId: 'run-1', cost: 1 })
+  await runner.handleOrchestrationEvent(createSpawnEvent({ agentId: 'a2' }), costContext({ runId: 'run-1' }))
+
+  await runner.resolveProviderSwitch({ decisionId: 'decision-1', accept: false, reason: 'já basta' })
+
+  const job = runner.getRun('run-1').agentJobs.find((item) => item.agentId === 'a2')
+  assert.match(job.error, /teto de custo[\s\S]*Motivo da recusa, escrito pela pessoa: já basta/)
+  assert.deepEqual(calls.records.map((record) => [record.kind, record.refusalReason]), [['cost', 'já basta']])
 })
 
 test('sem teto configurado, o gasto não segura nenhum sub-agente', async () => {

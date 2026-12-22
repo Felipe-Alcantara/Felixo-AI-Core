@@ -50,6 +50,7 @@ const {
   startExpiredRunsSweeper,
 } = require('./orchestration/expired-runs-sweeper.cjs')
 const {
+  REFUSAL_REASON_MAX_CHARS,
   buildProviderSwitchEventRecord,
 } = require('./orchestration/provider-switch-record.cjs')
 const {
@@ -140,12 +141,16 @@ function createSpawnPermissionContext({ role, settings, cliType, registry }) {
   }
 }
 
+// O registro de decisões só existe depois que os handlers recebem o banco.
+let recordPermissionRefusal = () => {}
+
 const persistentSessions = createPersistentCliSessionManager({
   cliManager,
   stoppedSessions,
   sendTerminalEvents,
   sendCliEvent,
   recordModelAvailabilityEvent,
+  recordPermissionRefusal: (decision) => recordPermissionRefusal(decision),
 })
 
 function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
@@ -205,6 +210,7 @@ function registerCliIpcHandlers(getMainWindow, dependencies = {}) {
   })
 
   const recordSwitchDecision = createProviderSwitchRecorder(dependencies.database)
+  recordPermissionRefusal = recordSwitchDecision
   const orchestrationRunner = createOrchestrationRunner({
     recordSwitchDecision,
     pickChainAccount: async ({ cliType, exclude }) => {
@@ -1396,8 +1402,14 @@ function createProviderSwitchListResponse(orchestrationRunner, sessions = persis
  */
 async function respondToProviderSwitch(orchestrationRunner, params, sessions = persistentSessions) {
   const decisionId = typeof params?.decisionId === 'string' ? params.decisionId : ''
+  const reason = params?.reason ?? ''
 
-  if (!DECISION_ID_PATTERN.test(decisionId) || typeof params?.accept !== 'boolean') {
+  if (
+    !DECISION_ID_PATTERN.test(decisionId) ||
+    typeof params?.accept !== 'boolean' ||
+    typeof reason !== 'string' ||
+    reason.length > REFUSAL_REASON_MAX_CHARS
+  ) {
     return {
       ok: false,
       code: 'INVALID_PARAMS',
@@ -1405,15 +1417,19 @@ async function respondToProviderSwitch(orchestrationRunner, params, sessions = p
     }
   }
 
+  // O motivo só vale numa recusa.
+  const refusal = !params.accept && reason.trim() ? { reason: reason.trim() } : {}
+
   // Pedido de permissão de uma CLI: quem responde é a sessão persistente dela.
   if (sessions.hasPermissionRequest(decisionId)) {
-    return sessions.respondPermission({ decisionId, allow: params.accept })
+    return sessions.respondPermission({ decisionId, allow: params.accept, ...refusal })
   }
 
   const result = {
     ...(await orchestrationRunner.resolveProviderSwitch({
       decisionId,
       accept: params.accept,
+      ...refusal,
     })),
   }
   // O run inteiro não atravessa o IPC: o renderer só precisa do desfecho.

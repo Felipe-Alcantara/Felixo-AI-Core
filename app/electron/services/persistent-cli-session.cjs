@@ -55,6 +55,7 @@ function createPersistentCliSessionManager({
   sendTerminalEvents,
   sendCliEvent,
   recordModelAvailabilityEvent,
+  recordPermissionRefusal = () => {},
   now = () => Date.now(),
   createDecisionId = () => randomUUID(),
 }) {
@@ -130,6 +131,8 @@ function createPersistentCliSessionManager({
         firstVisibleOutputTimer: null,
         toolLoopProgress: createToolLoopProgressState(),
         stderrOutput: '',
+        // Recusas com motivo dadas neste turno (ver `respondPermission`).
+        refusals: [],
         orchestrationContext,
         orchestrationBridge,
       }
@@ -496,6 +499,13 @@ function createPersistentCliSessionManager({
       clearPersistentRunTimer(activeRun)
     }
 
+    // Turno fechado com recusa explicada: o motivo abre o turno seguinte do mesmo pedido,
+    // e o `done` só chega à tela quando o agente responder a ele.
+    if (cliEvent.type === 'done' && activeRun.refusals.length > 0) {
+      sendRefusalReasons(persistentSession, activeRun)
+      return
+    }
+
     if (cliEvent.type === 'done') {
       activeRun.didComplete = true
       clearPersistentRunTimer(activeRun)
@@ -569,6 +579,38 @@ function createPersistentCliSessionManager({
       persistentSession.activeRun = null
       closePersistentSession(threadId)
     }
+  }
+
+  function sendRefusalReasons(persistentSession, activeRun) {
+    const { targetWebContents, threadId, threadSession } = persistentSession
+    activeRun.prompt = activeRun.refusals
+      .splice(0)
+      .map(({ title, reason }) => `A pessoa recusou este pedido: ${title}\nMotivo da recusa: ${reason}`)
+      .join('\n\n')
+    sendTerminalEvents(targetWebContents, threadId, [
+      {
+        source: 'system',
+        kind: 'lifecycle',
+        severity: 'info',
+        title: 'Motivo da recusa enviado ao agente',
+      },
+    ])
+    // Separa a resposta já dada da que responde ao motivo, pelo mesmo caminho do texto da CLI
+    // (o de um sub-agente não vai à tela).
+    const separator = { type: 'text', text: '\n\n' }
+    const orchestrated = activeRun.orchestrationBridge?.handleCliEvent({
+      cliEvent: separator,
+      streamSessionId: activeRun.streamSessionId,
+      threadId,
+      context: activeRun.orchestrationContext,
+    })
+    if (!orchestrated?.handled) {
+      sendCliEvent(targetWebContents, { ...separator, sessionId: activeRun.streamSessionId, threadId })
+    }
+    writeNextPersistentInput(persistentSession, activeRun, {
+      providerSessionId: threadSession.providerSessionId,
+      persistentPhase: 'initial',
+    })
   }
 
   function writeNextPersistentInput(persistentSession, activeRun, contextOverrides = {}) {
@@ -990,8 +1032,12 @@ function createPersistentCliSessionManager({
     return [...pendingPermissions.values()].map(toPublicPermission)
   }
 
-  /** Resposta da pessoa (ou do prazo): escreve o "sim" ou o "não" no stdin da CLI. Idempotente. */
-  function respondPermission({ decisionId, allow, outcome = null }) {
+  /**
+   * Resposta da pessoa (ou do prazo): escreve o "sim" ou o "não" no stdin da CLI. Idempotente.
+   * Nem o Codex app-server nem o ACP levam texto na recusa: o `reason` fica guardado no turno e
+   * segue como a próxima mensagem quando ele fechar.
+   */
+  function respondPermission({ decisionId, allow, outcome = null, reason = '' }) {
     const decision = pendingPermissions.get(decisionId)
     if (!decision) {
       return { ok: false, code: 'DECISION_NOT_PENDING', message: 'Esse pedido já foi respondido ou expirou.' }
@@ -999,7 +1045,21 @@ function createPersistentCliSessionManager({
     pendingPermissions.delete(decisionId)
     const finalOutcome = outcome ?? (allow ? 'accepted' : 'refused')
     const answered = cliManager.write(decision.threadId, allow ? decision.approveInput : decision.denyInput)
-    const message =
+    const refusalReason = allow ? '' : reason
+    const activeRun = persistentCliSessions.get(decision.threadId)?.activeRun
+    const willSendReason = Boolean(refusalReason && answered && activeRun && !activeRun.didComplete)
+    if (willSendReason) {
+      activeRun.refusals.push({ title: decision.reason, reason: refusalReason })
+    }
+    if (refusalReason) {
+      recordPermissionRefusal({
+        ...toPublicPermission(decision),
+        state: 'refused',
+        refusalReason,
+        decidedAt: new Date(now()).toISOString(),
+      })
+    }
+    let message =
       finalOutcome === 'expired'
         ? allow
           ? 'Aplicada por falta de resposta: a opção recomendada (permitir).'
@@ -1009,6 +1069,11 @@ function createPersistentCliSessionManager({
         : allow
           ? 'Permissão dada.'
           : 'Permissão negada.'
+    if (refusalReason) {
+      message += willSendReason
+        ? ' O motivo vai ao agente assim que ele terminar esta resposta.'
+        : ' O motivo ficou no registro, mas a CLI já não pôde recebê-lo.'
+    }
     if (finalOutcome === 'expired') {
       logQaEvent({
         level: 'info',

@@ -983,7 +983,7 @@ class OrchestrationRunner {
    * prazo não espera a varredura: vence ali mesmo como recusa ("sem resposta
    * em 10 minutos conta como recusa").
    */
-  async resolveProviderSwitch({ decisionId, accept } = {}) {
+  async resolveProviderSwitch({ decisionId, accept, reason } = {}) {
     const decision = this.pendingProviderSwitches.get(decisionId)
 
     if (!decision) {
@@ -1027,6 +1027,7 @@ class OrchestrationRunner {
           ? await this.acceptProviderSwitch(decision, run)
           : await this.refuseProviderSwitch(decision, {
               outcome: PROVIDER_SWITCH_OUTCOMES.refused,
+              refusalReason: reason,
             })
 
       return { ok: true, decisionId, ...result }
@@ -1188,8 +1189,10 @@ class OrchestrationRunner {
    * inicial falha com o motivo; o meio da tarefa segue com o erro original.
    * O orquestrador recebe o resultado quando o turno fecha.
    */
-  async refuseProviderSwitch(decision, { outcome, note }) {
-    this.closeProviderSwitch(decision, { outcome, note })
+  async refuseProviderSwitch(decision, { outcome, note, refusalReason }) {
+    this.closeProviderSwitch(decision, { outcome, note, refusalReason })
+    // O erro do job é o que volta ao orquestrador: é por ele que o motivo chega ao agente.
+    const jobError = appendRefusalReason(describeRefusedSwitchError(decision, outcome), refusalReason)
 
     if (decision.kind === 'cost') {
       this.getRunCost(decision.runId).refused = true
@@ -1198,7 +1201,7 @@ class OrchestrationRunner {
         finished = await this.finishAgentJob({
           runId: decision.runId,
           agentId: spawn.event.agentId,
-          error: describeRefusedSwitchError(decision, outcome),
+          error: jobError,
         })
       }
       return { outcome, run: finished?.run ?? this.store.get(decision.runId) }
@@ -1207,7 +1210,7 @@ class OrchestrationRunner {
     const finished = await this.finishAgentJob({
       runId: decision.runId,
       agentId: decision.agentId,
-      error: describeRefusedSwitchError(decision, outcome),
+      error: jobError,
     })
 
     return { outcome, run: finished.run }
@@ -1303,11 +1306,12 @@ class OrchestrationRunner {
    * terminal. `superseded` não vai ao registro: a pergunta nova que a
    * substitui é que terá a resposta.
    */
-  closeProviderSwitch(decision, { outcome, note = null }) {
+  closeProviderSwitch(decision, { outcome, note = null, refusalReason }) {
     const view = toPublicProviderSwitch(decision)
     const decidedAt = new Date(getTimeMs(this.now())).toISOString()
 
-    if (outcome !== PROVIDER_SWITCH_OUTCOMES.superseded && decision.kind !== 'cost') {
+    // Teto de custo não é troca: só vai ao registro quando a pessoa deu um motivo.
+    if (outcome !== PROVIDER_SWITCH_OUTCOMES.superseded && (decision.kind !== 'cost' || refusalReason)) {
       try {
         this.recordSwitchDecision({
           ...view,
@@ -1315,6 +1319,7 @@ class OrchestrationRunner {
           state: outcome === PROVIDER_SWITCH_OUTCOMES.accepted ? 'accepted' : 'refused',
           note,
           decidedAt,
+          ...(refusalReason ? { refusalReason } : {}),
         })
       } catch {
         // O registro é auditoria: uma falha ao gravar não pode travar a
@@ -1912,6 +1917,11 @@ function describeRefusedSwitchError(decision, outcome) {
   return outcome === PROVIDER_SWITCH_OUTCOMES.refused
     ? originalError || `${why}.`
     : `${originalError}\n\n(${why}; ${nothing}.)`.trim()
+}
+
+function appendRefusalReason(message, refusalReason) {
+  if (!refusalReason) return message
+  return `${message}\n\nMotivo da recusa, escrito pela pessoa: ${redactSecrets(refusalReason)}`
 }
 
 function getResponseSessionId(run, context = {}) {

@@ -375,7 +375,16 @@ renderer envia o prompt fixo ao terminal com Enter, mas antes confere que o
 terminal pode receber (`scheduleBlocker`), porque o `confirm` consome o aviso e um
 terminal esperando permissao leria o texto como resposta.
 
-Limites: sem motivo de recusa; permissao de Codex e Gemini (lida pela tela, que nao
+Motivo da recusa (so itens `decision`, campo opcional de ate 300 caracteres em
+`cli:provider-switch:respond`): nem a resposta de aprovacao do Codex app-server (`decision`)
+nem a do ACP (`outcome`) levam texto, entao `persistent-cli-session` guarda o motivo no turno e,
+no `done`, escreve-o como o turno seguinte do mesmo pedido (a tela so recebe o `done` depois
+dele). Recusa do orquestrador leva o motivo no erro do job que volta a ele. O registro e
+`account_switch_events` (`provider-switch-record.cjs`): recusa de permissao ou de teto de custo
+entra como `provider_switch` sem destino, e o historico a chama de "pedido no chat". O teto de
+300 vem do CHECK de 400 da coluna `reason`.
+
+Limites: permissao de Codex e Gemini (lida pela tela, que nao
 separa permissao de outra pergunta) fica so no selo e na notificacao. O prazo de
 10 min continua sendo o de cada fonte (`persistent-cli-session.cjs`).
 ### Agente em horário marcado (AgentScheduleNotice)

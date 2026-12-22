@@ -9,6 +9,7 @@ const {
   buildProviderSwitchEventRecord,
   getProviderIdForCliType,
 } = require('./provider-switch-record.cjs')
+const { createAccountChainView } = require('../accounts/account-chain-view.cjs')
 const { createStorageDatabase } = require('../storage/sqlite-database.cjs')
 const { createAccountChainRepository } = require('../storage/account-chain-repository.cjs')
 
@@ -92,8 +93,40 @@ test('a linha montada é aceita pelo repositório da migração 017', () => {
 
     const again = repository.insertSwitchEvent(buildProviderSwitchEventRecord(decision()))
     assert.equal(again.inserted, false, 'a mesma decisão nunca vira duas linhas')
+
+    // Recusa de permissão: sem destino no banco e no histórico.
+    const refusal = repository.insertSwitchEvent(
+      buildProviderSwitchEventRecord(
+        decision({ decisionId: '7f1b1c1e-6a8e-4f4e-9a36-0f9d6f0c2b11', kind: 'permission', state: 'refused', runId: '' }),
+      ),
+    )
+    const view = createAccountChainView({ repository, describeAccount: () => null })
+    assert.equal(view.historyEntry(refusal.event).to, null)
+    assert.equal(view.historyEntry(stored).to.providerId, 'codex')
   } finally {
     database.close()
     fs.rmSync(databaseDir, { recursive: true, force: true })
   }
+})
+
+test('recusa de permissão com motivo: linha sem destino, motivo inteiro, mascarado e antes do pedido', () => {
+  const record = buildProviderSwitchEventRecord(
+    decision({
+      kind: 'permission',
+      state: 'refused',
+      runId: '',
+      agentId: 'conversa',
+      fromCliType: 'codex-app-server',
+      toCliType: 'codex-app-server',
+      reason: 'O Codex quer rodar um comando',
+      refusalReason: `${'a'.repeat(270)} token=abcdef123456`,
+    }),
+  )
+
+  assert.equal(record.lineageId, null)
+  assert.equal(record.fromProviderId, 'codex')
+  assert.equal(record.toProviderId, null)
+  assert.equal(record.toLabel, null)
+  assert.match(record.reason, /^Permissão recusada pela pessoa\. Motivo da recusa: a{270} token=\[oculto\] Pedido: O Codex/)
+  assert.doesNotMatch(record.reason, /abcdef123456/)
 })

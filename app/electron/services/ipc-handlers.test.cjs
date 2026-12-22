@@ -711,3 +711,33 @@ test('turno automático do orquestrador só coordena; o turno da pessoa segue co
     assert.equal(comum.mcpServers.length, 1)
   }
 })
+
+test('cli:provider-switch:respond: motivo só numa recusa, texto de até 300 caracteres', async () => {
+  const decisionId = '1a2b3c4d-1111-4222-8333-444455556666'
+  const runnerCalls = []
+  const runner = { resolveProviderSwitch: async (params) => (runnerCalls.push(params), { ok: true }) }
+  const respostas = []
+  const sessions = {
+    hasPermissionRequest: (id) => id === decisionId,
+    respondPermission: (params) => (respostas.push(params), { ok: true }),
+  }
+  const respond = (params) => respondToProviderSwitch(runner, { decisionId, accept: false, ...params }, sessions)
+
+  for (const reason of [1, { texto: 'x' }, 'x'.repeat(301)]) {
+    assert.equal((await respond({ reason })).code, 'INVALID_PARAMS')
+  }
+  assert.equal(respostas.length, 0)
+
+  await respond({ reason: '  muito arriscado  ' })
+  await respond({ reason: '   ' })
+  await respond({ accept: true, reason: 'ignorado no sim' })
+  assert.deepEqual(respostas, [
+    { decisionId, allow: false, reason: 'muito arriscado' },
+    { decisionId, allow: false },
+    { decisionId, allow: true },
+  ])
+
+  const outra = '9a2b3c4d-1111-4222-8333-444455556666'
+  await respond({ decisionId: outra, reason: 'use outro' })
+  assert.deepEqual(runnerCalls, [{ decisionId: outra, accept: false, reason: 'use outro' }])
+})

@@ -426,7 +426,8 @@ export function toHistoryRow(
     whenRelative: formatAgo(at, nowMs),
     route: to ? `${from} → ${to}` : from,
     reason: entry.reason.trim() || failureClassLabel(entry.failureClass),
-    kindLabel: switchKindLabel(entry.kind),
+    // Sem destino, a "troca de provedor" é uma recusa de permissão ou de teto de custo.
+    kindLabel: entry.kind === 'provider_switch' && !entry.to ? 'pedido no chat' : switchKindLabel(entry.kind),
     stateLabel: switchStateLabel(entry.state),
     nodeId:
       nodeIdFromPtySessionId(entry.targetSessionId) ?? nodeIdFromPtySessionId(entry.sourceSessionId),

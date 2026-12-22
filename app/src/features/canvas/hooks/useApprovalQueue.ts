@@ -162,7 +162,7 @@ export function useApprovalQueue({
 
   const { dismiss } = switches
   const act = useCallback(
-    async (item: ApprovalItem, actionId: string) => {
+    async (item: ApprovalItem, actionId: string, reason?: string) => {
       const result = await runApprovalAction(item, actionId, {
         ...transport,
         showTerminal: (nodeId) => onOpenTerminal?.(nodeId),
@@ -175,7 +175,7 @@ export function useApprovalQueue({
           if (!sent) reportActionFailure(`agendamento:${nodeId}`, 'O texto agendado não chegou ao terminal do agente.')
           return sent
         },
-      }).catch((): ApprovalActionResult => ({
+      }, reason).catch((): ApprovalActionResult => ({
         ok: false,
         message: 'Não foi possível responder.',
       }))

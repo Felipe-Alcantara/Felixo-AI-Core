@@ -18,11 +18,13 @@ export type ApprovalPanelViewProps = {
   busyKey: string | null
   error: { key: string; message: string } | null
   onToggle: () => void
-  onAct: (item: ApprovalItem, actionId: string) => void
+  onAct: (item: ApprovalItem, actionId: string, reason?: string) => void
 }
 
 /** Parte visual do painel (sem IPC): a lista do que espera a pessoa e os botões de cada pedido. */
 export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct }: ApprovalPanelViewProps) {
+  // Por pedido: recolher a lista ou outro pedido chegar não apaga o que foi escrito.
+  const [reasons, setReasons] = useState<Record<string, string>>({})
   if (items.length === 0) return null
 
   return (
@@ -63,6 +65,22 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
                     {line}
                   </p>
                 ))}
+                {item.source === 'decision' && (
+                  <label className="flex flex-col gap-1 text-[11px]">
+                    <span className="opacity-70">Motivo, se recusar (opcional; o agente recebe)</span>
+                    <input
+                      type="text"
+                      // Mesmo teto de `REFUSAL_REASON_MAX_CHARS` no processo principal.
+                      maxLength={300}
+                      value={reasons[item.key] ?? ''}
+                      onChange={(event) => {
+                        const { value } = event.target
+                        setReasons((current) => ({ ...current, [item.key]: value }))
+                      }}
+                      className="felixo-field w-full px-2 py-1 text-xs outline-hidden"
+                    />
+                  </label>
+                )}
                 <div className="flex flex-wrap gap-2">
                   {item.actions.map((action) => (
                     // `aria-disabled`, não `disabled`: o botão focado que some do foco manda o Delete ao canvas.
@@ -71,7 +89,7 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
                       type="button"
                       title={action.hint}
                       aria-disabled={busyKey !== null}
-                      onClick={() => onAct(item, action.id)}
+                      onClick={() => onAct(item, action.id, reasons[item.key])}
                       className={`felixo-btn rounded-sm border px-3 py-1.5 text-left text-xs aria-disabled:opacity-50 ${TONE_CLASS[action.tone]}`}
                     >
                       {action.label}
@@ -134,12 +152,12 @@ export function ApprovalPanel({
   }), [])
 
   const onAct = useCallback(
-    async (item: ApprovalItem, actionId: string) => {
+    async (item: ApprovalItem, actionId: string, reason?: string) => {
       if (busyKey !== null) return
       setBusyKey(item.key)
       setError(null)
       try {
-        const result = await act(item, actionId)
+        const result = await act(item, actionId, reason)
         if (!result.ok) setError({ key: item.key, message: result.message ?? 'Não foi possível responder.' })
         // Quem vai responder no terminal não precisa da lista por cima dele.
         else if (item.source === 'terminal') setOpen(false)
@@ -157,7 +175,7 @@ export function ApprovalPanel({
       busyKey={busyKey}
       error={error}
       onToggle={() => setOpen((current) => !current)}
-      onAct={(item, actionId) => void onAct(item, actionId)}
+      onAct={(item, actionId, reason) => void onAct(item, actionId, reason)}
     />
   )
 }

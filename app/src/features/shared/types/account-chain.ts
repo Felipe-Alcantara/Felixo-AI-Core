@@ -471,7 +471,7 @@ export type AccountSwitchHistoryEntry = {
   kind: AccountSwitchKind
   state: AccountSwitchState
   from: AccountSwitchEndpoint
-  /** Nulo em `notice` e `no_candidate`. */
+  /** Nulo em `notice`, `no_candidate` e recusa de permissão ou de teto de custo. */
   to: {
     accountId: string | null
     providerId: AccountChainProviderId | null

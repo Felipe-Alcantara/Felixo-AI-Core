@@ -399,6 +399,13 @@ describe('toHistoryRow', () => {
     expect(row.nodeId).toBe('bloco-2')
   })
 
+  it('recusa de permissão ou de teto de custo não é "troca de provedor"', () => {
+    const row = toHistoryRow({ ...entry, kind: 'provider_switch', state: 'refused', to: null }, NOW, SP)
+    expect(row.kindLabel).toBe('pedido no chat')
+    expect(row.route).toBe('Pessoal (Codex)')
+    expect(toHistoryRow({ ...entry, kind: 'provider_switch' }, NOW, SP).kindLabel).toBe('troca de provedor no chat')
+  })
+
   it('"Ir para o bloco" tem nome acessível próprio por linha, começando pelo texto visível', () => {
     // Antes todos os botões do registro se chamavam só "Ir para o bloco".
     const primeira = toHistoryRow(entry, NOW, SP)

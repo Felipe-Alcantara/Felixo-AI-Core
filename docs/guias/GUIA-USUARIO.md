@@ -366,8 +366,9 @@ pergunta: **Tratar como limite?**
 
 **Registro de trocas.** A aba **Trocas** do painel **Limites e uso** lista as
 últimas 50 trocas, avisos e decisões, com data e hora, origem → destino, motivo e
-estado, e o botão **Ir para o bloco**. O registro nunca guarda o histórico do
-terminal, chaves ou caminhos de perfil.
+estado, e o botão **Ir para o bloco**. Uma recusa de permissão ou de teto de custo
+feita com motivo aparece como **pedido no chat**, sem destino. O registro nunca guarda
+o histórico do terminal, chaves ou caminhos de perfil.
 
 **Resumo do dia por pessoa.** A aba **Resumo** do mesmo painel mostra, para o dia
 escolhido (hoje por padrão), o que cada pessoa fez com os agentes: sessões,
@@ -605,8 +606,14 @@ troca de provedor ou de conta, ou uma pergunta com opções), aparece embaixo do
 pílula **N aprovações pendentes**. Clique para ver todos juntos, do mais antigo ao mais novo,
 e responda ali mesmo; o pedido some da lista quando o agente recebe a resposta. Às **12h e
 às 18h** (fuso do computador), se houver pedido esperando, o painel abre sozinho para lembrar.
-Com o app fechado a janela passa em branco: ao abrir, a fila continua lá. O painel ainda
-não leva o motivo da recusa.
+Com o app fechado a janela passa em branco: ao abrir, a fila continua lá.
+
+Nos pedidos de permissão, teto de custo e troca de provedor ou de conta há o campo **Motivo, se
+recusar** (opcional, até 300 caracteres). O que você escreve vai ao agente: numa permissão, como a
+próxima mensagem, assim que ele terminar a resposta em andamento; nos demais, junto do resultado
+que volta ao orquestrador. O motivo também fica no registro (**Limites e uso → Trocas**), com
+senhas e tokens mascarados. Recusar pelo card do chat, ou recusar outros tipos de pedido
+(script, GitHub, agentes, pergunta), não leva motivo.
 
 No mesmo painel entram a **Permissão pedida no terminal** e o **aviso do agendador**. A
 primeira aparece quando o Claude Code (2.1.295 ou mais novo) anuncia que parou num pedido de

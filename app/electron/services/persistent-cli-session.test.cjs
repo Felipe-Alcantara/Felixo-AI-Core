@@ -165,7 +165,7 @@ test('o processo persistente só é reaproveitado na mesma conta; trocar de cont
 
 // ── Ações sensíveis e custo por resposta (16/11/2026) ───────────────────────
 
-function permissionHarness(t) {
+function permissionHarness(t, options = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const { EventEmitter } = require('node:events')
   const { PassThrough } = require('node:stream')
@@ -204,11 +204,12 @@ function permissionHarness(t) {
     recordModelAvailabilityEvent: () => null,
     now: () => clock,
     createDecisionId: () => `00000000-0000-4000-8000-00000000000${++ids}`,
+    ...options,
   })
   // A CLI de mentira devolve o evento que a linha descreve (JSON).
   const adapter = {
     getPersistentSpawnArgs: () => ({ command: 'cli-falsa', args: [] }),
-    createPersistentInput: () => ({ input: 'prompt\n', didStartSession: true, didSendPrompt: true }),
+    createPersistentInput: (prompt) => ({ input: `prompt:${prompt}\n`, didStartSession: true, didSendPrompt: true }),
     parseLine: (line) => JSON.parse(line),
   }
   const send = (confirmSensitiveActions) =>
@@ -351,4 +352,49 @@ test('Claude que só anuncia a sessão depois da primeira mensagem recebe o prom
   t.mock.timers.tick(5000)
   assert.equal(JSON.parse(escritas.filter(Boolean)[0]).message.content[0].text, 'Oi')
   assert.equal(escritas.filter(Boolean).length, 1)
+})
+
+test('recusa com motivo: vai ao registro e abre o turno seguinte com o motivo, sem encerrar a resposta antes', async (t) => {
+  const registro = []
+  const h = permissionHarness(t, { recordPermissionRefusal: (decision) => registro.push(decision) })
+  h.send(true)
+  await h.emit(h.permission)
+  const [card] = h.manager.listPermissionRequests()
+
+  h.manager.respondPermission({ decisionId: card.decisionId, allow: false, reason: 'não apague o build' })
+
+  assert.equal(h.writes.at(-1), 'NEGA\n', 'a recusa segue no formato de sempre')
+  assert.match(h.events.at(-1).message, /O motivo vai ao agente/)
+  assert.equal(registro.length, 1)
+  assert.equal(registro[0].refusalReason, 'não apague o build')
+  assert.equal(registro[0].state, 'refused')
+  assert.equal(registro[0].denyInput, undefined, 'a resposta crua não vai ao registro')
+
+  await h.emit({ type: 'done' })
+  assert.equal(
+    h.writes.at(-1),
+    'prompt:A pessoa recusou este pedido: O Codex quer rodar um comando\nMotivo da recusa: não apague o build\n',
+  )
+  assert.equal(h.events.some((event) => event.type === 'done'), false, 'a resposta ainda não acabou')
+  assert.equal(h.send(true).ok, false, 'a conversa segue ocupada')
+
+  await h.emit({ type: 'done' })
+  assert.equal(h.events.filter((event) => event.type === 'done').length, 1)
+  assert.equal(h.writes.filter((input) => input.includes('Motivo da recusa')).length, 1, 'o motivo vai uma vez só')
+})
+
+test('recusa sem motivo não grava nem manda nada a mais', async (t) => {
+  const registro = []
+  const h = permissionHarness(t, { recordPermissionRefusal: (decision) => registro.push(decision) })
+  h.send(true)
+  await h.emit(h.permission)
+  const [card] = h.manager.listPermissionRequests()
+  h.manager.respondPermission({ decisionId: card.decisionId, allow: false })
+  const escritas = h.writes.length
+
+  await h.emit({ type: 'done' })
+
+  assert.equal(h.writes.length, escritas)
+  assert.equal(h.events.filter((event) => event.type === 'done').length, 1)
+  assert.deepEqual(registro, [])
 })

@@ -288,7 +288,7 @@ export function buildApprovalQueue(input: {
 }
 
 export type ApprovalTransport = {
-  respondDecision: (params: { decisionId: string; accept: boolean }) => Promise<ProviderSwitchRespondResult>
+  respondDecision: (params: { decisionId: string; accept: boolean; reason?: string }) => Promise<ProviderSwitchRespondResult>
   answerQuestion: (params: { id: string; indice: number | null }) => Promise<{ ok: boolean; message?: string }>
   decideScript: (params: { id: string; aceitar: boolean }) => Promise<{ ok: boolean; message?: string }>
   decideGithub: (params: { id: string; decisao: 'aprovar' | 'liberar' | 'recusar' }) => Promise<{ ok: boolean; message?: string }>
@@ -322,13 +322,21 @@ export async function runApprovalAction(
   item: ApprovalItem,
   actionId: string,
   transport: ApprovalTransport,
+  /** Motivo escrito pela pessoa; só vai numa recusa de `decision`. */
+  reason = '',
 ): Promise<ApprovalActionResult> {
   if (!item.actions.some((action) => action.id === actionId)) {
     return { ok: false, message: 'Essa ação não existe para este pedido.' }
   }
 
   if (item.source === 'decision') {
-    const result = await transport.respondDecision({ decisionId: item.requestId, accept: actionId === 'accept' })
+    const accept = actionId === 'accept'
+    const refusalReason = accept ? '' : reason.trim()
+    const result = await transport.respondDecision({
+      decisionId: item.requestId,
+      accept,
+      ...(refusalReason ? { reason: refusalReason } : {}),
+    })
     if (result.ok) return { ok: true }
     // O main já não tem o pedido: só resta tirá-lo da fila.
     const stale = result.code === 'DECISION_NOT_PENDING' || result.code === 'RUN_FINISHED'

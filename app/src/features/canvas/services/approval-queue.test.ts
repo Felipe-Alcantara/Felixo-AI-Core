@@ -174,6 +174,12 @@ describe('fila de aprovações pendentes', () => {
     const t = transport()
     const [permissao] = buildApprovalQueue({ decisions: [decision({})] })
 
+    await runApprovalAction(permissao, 'refuse', t, '  arriscado demais  ')
+    expect(t.respondDecision).toHaveBeenLastCalledWith({ decisionId: 'd1', accept: false, reason: 'arriscado demais' })
+    await runApprovalAction(permissao, 'accept', t, 'não vale no sim')
+    expect(t.respondDecision).toHaveBeenLastCalledWith({ decisionId: 'd1', accept: true })
+    vi.mocked(t.respondDecision).mockClear()
+
     expect((await runApprovalAction(permissao, 'option:9', t)).ok).toBe(false)
     expect(t.respondDecision).not.toHaveBeenCalled()
 
