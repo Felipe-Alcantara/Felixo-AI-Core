@@ -2,20 +2,24 @@
 
 /**
  * @module pty-host-server
- * Serviço que é dono dos PTYs num processo separado do app, para que matar o
- * processo principal não mate os agentes. É fino de propósito: guarda o
- * processo e a cauda da saída; contas, descoberta de conversa e fila de escrita
- * continuam no app, que é o cliente (`pty-host-client.cjs`).
+ * Serviço que é dono dos PTYs num processo separado do app, para que matar ou
+ * atualizar o processo principal não mate os agentes. É fino de propósito:
+ * guarda o processo, a cauda da saída e o `meta` que o app usa para
+ * reconhecê-lo; contas, descoberta de conversa e fila de escrita continuam no
+ * app, que é o cliente (`pty-host-client.cjs`). Ligado ao app por
+ * `pty-host-keeper.cjs`.
  *
- * Sai sozinho quando não há processo vivo nem cliente conectado.
+ * Sai sozinho sem processo vivo e sem cliente. Com processo vivo e sem cliente,
+ * espera `ORPHAN_MS` por um app e então encerra tudo.
  *
- * Ainda não é usado pelo app: falta ligar o `PtyProcessManager` e o reanexo do
- * canvas (ver `docs/projeto/ARQUITETURA.md`).
+ * Roda de uma cópia fora da pasta de instalação (`pty-host-runtime.cjs`): o que
+ * este arquivo passar a importar precisa entrar em `SERVER_FILES` de lá.
  *
- * Uso: `node pty-host-server.cjs <endereço> <arquivo-do-token>`.
+ * Uso: `node pty-host-server.cjs [--launch] <endereço> <arquivo-do-token> [prazo-em-ms]`.
  */
 
 const crypto = require('node:crypto')
+const { spawn } = require('node:child_process')
 const fs = require('node:fs')
 const net = require('node:net')
 const os = require('node:os')
@@ -25,29 +29,50 @@ const wire = require('./pty-host-wire.cjs')
 
 const REPLAY_CHARS = 200_000
 const IDLE_MS = 10_000
+// Agente sem tela gasta cota sem ninguém ver. Meia hora cobre atualizar, reinstalar e reabrir depois de travar.
+const ORPHAN_MS = 30 * 60_000
 const AUTH_MS = 5_000
 /** Cliente que parou de ler não pode fazer o serviço (e os agentes) estourarem a memória. */
 const MAX_PENDING_BYTES = 64 * 1024 * 1024
 
 /**
- * @param {{ spawnPty: Function, token: string, idleMs?: number, onIdle?: () => void, platformName?: string }} options
+ * @param {{ spawnPty: Function, token: string, idleMs?: number, orphanMs?: number, onIdle?: () => void, platformName?: string, version?: number, minVersion?: number, runtime?: string }} options
  */
-function createPtyHost({ spawnPty, token, idleMs = IDLE_MS, onIdle = () => {}, platformName = process.platform }) {
+function createPtyHost({
+  spawnPty,
+  token,
+  idleMs = IDLE_MS,
+  orphanMs = ORPHAN_MS,
+  onIdle = () => {},
+  platformName = process.platform,
+  version = wire.PROTOCOL_VERSION,
+  minVersion = wire.MIN_CLIENT_VERSION,
+  runtime,
+}) {
   const sessions = new Map()
   const sockets = new Set()
   const clients = new Set()
   const server = net.createServer(accept)
   let idleTimer = null
   let closed = false
+  // Desde quando não há app conectado: o fim de um agente no meio não renova o prazo.
+  let aloneSince = null
 
   function checkIdle() {
     clearTimeout(idleTimer)
     idleTimer = null
-    if (closed || clients.size > 0 || [...sessions.values()].some((session) => !session.exit)) return
-    idleTimer = setTimeout(() => {
-      close()
-      onIdle()
-    }, idleMs)
+    if (closed || clients.size > 0) {
+      aloneSince = null
+      return
+    }
+    aloneSince ??= Date.now()
+    const alive = [...sessions.values()].some((session) => !session.exit)
+    idleTimer = setTimeout(stop, alive ? Math.max(0, aloneSince + orphanMs - Date.now()) : idleMs)
+  }
+
+  function stop() {
+    close()
+    onIdle()
   }
 
   function accept(socket) {
@@ -61,7 +86,8 @@ function createPtyHost({ spawnPty, token, idleMs = IDLE_MS, onIdle = () => {}, p
       sockets.delete(socket)
       if (!clients.delete(socket)) return
       for (const session of sessions.values()) {
-        session.clients.delete(socket)
+        // Daqui em diante ninguém vê a saída: quem reanexar precisa saber quanto perdeu.
+        if (session.clients.delete(socket) && session.clients.size === 0) session.missedFrom ??= session.chars
         release(session, socket)
       }
       checkIdle()
@@ -86,11 +112,11 @@ function createPtyHost({ spawnPty, token, idleMs = IDLE_MS, onIdle = () => {}, p
         clearTimeout(deadline)
         clients.add(socket)
         checkIdle()
-        wire.send(socket, { t: 'ready', proof: wire.proof(token, 'server', String(message.nonce)) })
+        wire.send(socket, { t: 'ready', proof: wire.proof(token, 'server', String(message.nonce)), pid: process.pid, runtime })
       },
       () => (authenticated ? wire.MAX_MESSAGE_CHARS : wire.MAX_UNAUTHENTICATED_CHARS),
     )
-    wire.send(socket, { t: 'challenge', v: wire.PROTOCOL_VERSION, nonce })
+    wire.send(socket, { t: 'challenge', v: version, min: minVersion, nonce })
   }
 
   function broadcast(session, message) {
@@ -118,14 +144,24 @@ function createPtyHost({ spawnPty, token, idleMs = IDLE_MS, onIdle = () => {}, p
     attempt(() => (platformName === 'win32' ? session.pty.kill() : session.pty.kill(signal)))
   }
 
+  function openPty(file, args, options) {
+    try {
+      return spawnPty(file, args, options)
+    } catch (error) {
+      // A conpty.dll que não carrega: o app não recebe o erro daqui, então a volta à ConPTY do Windows é feita aqui.
+      if (!options?.useConptyDll) throw error
+      return spawnPty(file, args, { ...options, useConptyDll: false })
+    }
+  }
+
   function spawnSession(socket, { id, file, args, options, meta }) {
     if (typeof id !== 'string' || !id || sessions.has(id)) return
     let pty
     try {
-      pty = spawnPty(file, args, options)
+      pty = openPty(file, args, options)
     } catch (error) {
       wire.send(socket, { t: 'data', id, data: `\r\n${error.message}\r\n` })
-      wire.send(socket, { t: 'exit', id, exitCode: 1 })
+      wire.send(socket, { t: 'exit', id, exitCode: 1, spawnError: true })
       return
     }
     const session = {
@@ -134,6 +170,8 @@ function createPtyHost({ spawnPty, token, idleMs = IDLE_MS, onIdle = () => {}, p
       rows: options?.rows,
       meta: meta ?? null,
       tail: createReplayBuffer(REPLAY_CHARS),
+      chars: 0,
+      missedFrom: null,
       clients: new Set([socket]),
       pausedBy: new Set(),
       exit: null,
@@ -142,6 +180,7 @@ function createPtyHost({ spawnPty, token, idleMs = IDLE_MS, onIdle = () => {}, p
     pty.onData((data) => {
       const text = String(data)
       session.tail.append(text)
+      session.chars += text.length
       broadcast(session, { t: 'data', id, data: text })
     })
     pty.onExit(({ exitCode, signal }) => {
@@ -156,8 +195,8 @@ function createPtyHost({ spawnPty, token, idleMs = IDLE_MS, onIdle = () => {}, p
     wire.send(socket, { t: 'spawned', id, pid: pty.pid })
   }
 
-  function describe(id, { pty, cols, rows, meta, exit }) {
-    return { id, pid: pty.pid, cols, rows, meta, exited: Boolean(exit) }
+  function describe(id, { pty, cols, rows, meta, exit, chars }) {
+    return { id, pid: pty.pid, cols, rows, meta, chars, exited: Boolean(exit) }
   }
 
   function handle(socket, message) {
@@ -166,12 +205,16 @@ function createPtyHost({ spawnPty, token, idleMs = IDLE_MS, onIdle = () => {}, p
     if (t === 'list') {
       return wire.send(socket, { t: 'reply', rid, sessions: [...sessions].map((entry) => describe(...entry)) })
     }
+    // O "Sair" do app: nada fica rodando.
+    if (t === 'shutdown') return stop()
     const session = sessions.get(id)
     if (t === 'attach') {
       if (!session) return wire.send(socket, { t: 'reply', rid, session: null })
       session.clients.add(socket)
       // Resposta antes de qualquer dado novo: a cauda e o fluxo não se sobrepõem.
-      wire.send(socket, { t: 'reply', rid, session: { ...describe(id, session), tail: session.tail.toString() } })
+      const missed = session.missedFrom === null ? 0 : session.chars - session.missedFrom
+      session.missedFrom = null
+      wire.send(socket, { t: 'reply', rid, session: { ...describe(id, session), tail: session.tail.toString(), missed } })
       if (session.exit) {
         wire.send(socket, { t: 'exit', id, ...session.exit })
         sessions.delete(id)
@@ -179,7 +222,9 @@ function createPtyHost({ spawnPty, token, idleMs = IDLE_MS, onIdle = () => {}, p
       return
     }
     if (!session) return
-    if (t === 'kill') {
+    if (t === 'meta') {
+      session.meta = message.meta ?? null
+    } else if (t === 'kill') {
       if (session.exit) sessions.delete(id)
       else killPty(session, message.signal)
     } else if (session.exit) {
@@ -202,7 +247,8 @@ function createPtyHost({ spawnPty, token, idleMs = IDLE_MS, onIdle = () => {}, p
 
   async function listen(address) {
     if (!address.startsWith('\\\\.\\pipe\\')) {
-      ensurePrivateDir(path.dirname(address))
+      fs.mkdirSync(path.dirname(address), { recursive: true, mode: 0o700 })
+      wire.assertPrivateDir(path.dirname(address))
       // Socket que sobrou de um serviço morto: ninguém atende, pode sair.
       if (!(await answers(address))) attempt(() => fs.unlinkSync(address))
     }
@@ -232,15 +278,6 @@ function createPtyHost({ spawnPty, token, idleMs = IDLE_MS, onIdle = () => {}, p
   return { listen, close }
 }
 
-/** O diretório do socket só pode ser nosso: em /tmp outro usuário poderia criá-lo antes. */
-function ensurePrivateDir(dir) {
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
-  const stat = fs.lstatSync(dir)
-  if (!stat.isDirectory() || stat.uid !== process.getuid() || (stat.mode & 0o077) !== 0) {
-    throw new Error('A pasta do serviço de terminais não é privada deste usuário.')
-  }
-}
-
 function answers(address) {
   return new Promise((resolve) => {
     const socket = net.connect(address)
@@ -252,7 +289,19 @@ function answers(address) {
   })
 }
 
-async function main([address, tokenFile]) {
+async function main(argv) {
+  // O app sobe por um intermediário que sai na hora: sem pai vivo, encerrar a
+  // árvore de processos do app (`taskkill /T`) não alcança o serviço.
+  if (argv[0] === '--launch') {
+    spawn(process.execPath, [__filename, ...argv.slice(1)], {
+      detached: true,
+      stdio: ['ignore', 'inherit', 'inherit'],
+      windowsHide: true,
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    }).unref()
+    return
+  }
+  const [address, tokenFile, orphanMs] = argv
   // Sem isto, um shell aberto pelo serviço herdaria o modo Node do Electron.
   delete process.env.ELECTRON_RUN_AS_NODE
   // Como no processo principal do app, um erro solto não derruba os agentes.
@@ -264,6 +313,8 @@ async function main([address, tokenFile]) {
   const host = createPtyHost({
     spawnPty: createNodePtySpawn(require('node-pty'), { platformName: process.platform }),
     token: wire.readOrCreateToken(tokenFile),
+    ...(Number(orphanMs) > 0 ? { orphanMs: Number(orphanMs) } : {}),
+    runtime: path.dirname(__dirname),
     onIdle: () => process.exit(0),
   })
   await host.listen(address)

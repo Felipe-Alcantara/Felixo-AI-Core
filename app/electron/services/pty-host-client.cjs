@@ -4,10 +4,12 @@
  * @module pty-host-client
  * Lado do app do pty-host. `spawnPty` devolve na hora um objeto com a mesma
  * forma do `IPty` do node-pty (`onData`, `onExit`, `write`, `resize`, `kill`,
- * `pause`, `resume`, `pid`), que é a costura do `PtyProcessManager`. `list` e
- * `attach` recuperam, depois de reabrir o app, o que continuou rodando.
+ * `pause`, `resume`, `pid`), que é a costura do `PtyProcessManager`, mais
+ * `setMeta`. `list` e `attach` recuperam, depois de reabrir o app, o que
+ * continuou rodando.
  *
- * `close()` só desconecta: os processos seguem no serviço.
+ * `close()` só desconecta: os processos seguem no serviço. `shutdown()` encerra
+ * o serviço e os processos.
  */
 
 const crypto = require('node:crypto')
@@ -19,16 +21,21 @@ const { createNodeEnv } = require('../core/node-runtime.cjs')
 const wire = require('./pty-host-wire.cjs')
 
 const CONNECT_TIMEOUT_MS = 10_000
+const SHUTDOWN_TIMEOUT_MS = 3_000
 const RETRY_MS = 100
 
-/** Sobe o serviço solto do app, para que o fim do app não o leve junto. */
-function launchPtyHost({ address, tokenFile, execPath = process.execPath }) {
-  const child = spawn(execPath, [path.join(__dirname, 'pty-host-server.cjs'), address, tokenFile], {
+/**
+ * Sobe o serviço solto do app, para que o fim do app não o leve junto. `logFd`
+ * recebe só os erros dele.
+ */
+function launchPtyHost({ address, tokenFile, execPath = process.execPath, script = path.join(__dirname, 'pty-host-server.cjs'), orphanMs, env = process.env, logFd = null }) {
+  const output = logFd ?? 'ignore'
+  const child = spawn(execPath, [script, '--launch', address, tokenFile, String(orphanMs ?? '')], {
     detached: true,
-    stdio: 'ignore',
+    stdio: ['ignore', output, output],
     windowsHide: true,
     cwd: os.homedir(),
-    env: createNodeEnv(),
+    env: createNodeEnv(env),
   })
   // A falha aparece como o prazo de conexão estourando.
   child.on('error', () => {})
@@ -54,9 +61,12 @@ async function connectPtyHost({ address, token, launch, timeoutMs = CONNECT_TIME
 
 function openSocket(address, token, timeoutMs) {
   return new Promise((resolve, reject) => {
+    // Um socket numa pasta que outra pessoa criou não é o nosso serviço.
+    if (!address.startsWith('\\\\.\\pipe\\')) wire.assertPrivateDir(path.dirname(address))
     const socket = net.connect(address)
     const nonce = crypto.randomBytes(16).toString('hex')
     let listener = null
+    let challenge = null
     const fail = (error) => {
       clearTimeout(timer)
       socket.destroy()
@@ -68,9 +78,7 @@ function openSocket(address, token, timeoutMs) {
     wire.readMessages(socket, (message) => {
       if (listener) return listener(message)
       if (message.t === 'challenge') {
-        if (message.v !== wire.PROTOCOL_VERSION) {
-          return fail(Object.assign(new Error('O serviço de terminais é de outra versão.'), { code: 'PTY_HOST_VERSION' }))
-        }
+        challenge = message
         wire.send(socket, { t: 'hello', nonce, proof: wire.proof(token, 'client', String(message.nonce)) })
         return
       }
@@ -79,14 +87,18 @@ function openSocket(address, token, timeoutMs) {
         return fail(new Error('O serviço de terminais não provou quem é.'))
       }
       clearTimeout(timer)
-      resolve({ socket, listen: (handler) => (listener = handler) })
+      // Só quem provou o token é comparado: a versão vale para decidir o que mandar, não quem é.
+      const compatible = (challenge?.min ?? challenge?.v) <= wire.PROTOCOL_VERSION && challenge?.v >= wire.MIN_SERVER_VERSION
+      const server = { version: challenge?.v, compatible, pid: message.pid, runtime: message.runtime }
+      resolve({ socket, server, listen: (handler) => (listener = handler) })
     })
   })
 }
 
-function createClient({ socket, listen }) {
+function createClient({ socket, listen, server }) {
   const proxies = new Map()
   const replies = new Map()
+  const closeListeners = []
   let closing = false
   let sequence = 0
 
@@ -102,7 +114,7 @@ function createClient({ socket, listen }) {
     else if (message.t === 'data') proxy.data(message.data)
     else if (message.t === 'exit') {
       proxies.delete(message.id)
-      proxy.exit({ exitCode: message.exitCode, signal: message.signal })
+      proxy.exit({ exitCode: message.exitCode, signal: message.signal, ...(message.spawnError ? { spawnError: true } : {}) })
     }
   })
 
@@ -113,6 +125,7 @@ function createClient({ socket, listen }) {
     proxies.clear()
     for (const reply of replies.values()) reply.reject(new Error('O serviço de terminais caiu.'))
     replies.clear()
+    for (const listener of closeListeners) listener()
   })
 
   function createProxy(id) {
@@ -138,6 +151,7 @@ function createClient({ socket, listen }) {
       kill: (signal) => post({ t: 'kill', signal }),
       pause: () => post({ t: 'pause' }),
       resume: () => post({ t: 'resume' }),
+      setMeta: (meta) => post({ t: 'meta', meta }),
     }
     const proxy = {
       handle,
@@ -160,7 +174,17 @@ function createClient({ socket, listen }) {
     })
   }
 
+  function close() {
+    closing = true
+    // `end` sozinho não basta no named pipe: o serviço só vê o fim com o handle fechado.
+    socket.end(() => socket.destroy())
+  }
+
   return {
+    /** Versão do serviço, se este app se entende com ele, o PID e a pasta de onde ele roda. */
+    server,
+    /** Chamado quando a conexão cai sem o app ter pedido: os processos se foram com o serviço. */
+    onClose: (listener) => closeListeners.push(listener),
     /** `meta` é o que o app precisa para reconhecer o processo no reanexo. */
     spawnPty(file, args, { meta, ...options } = {}) {
       const proxy = createProxy(crypto.randomUUID())
@@ -183,13 +207,25 @@ function createClient({ socket, listen }) {
         proxies.delete(id)
         return null
       }
-      return Object.assign(proxy.handle, { pid: session.pid, cols: session.cols, rows: session.rows, meta: session.meta, tail: session.tail })
+      const { pid, cols, rows, meta, tail, chars, missed } = session
+      return Object.assign(proxy.handle, { pid, cols, rows, meta, tail, chars, missed })
     },
-    close() {
+    /** Encerra o serviço e tudo que roda nele; resolve quando a conexão fecha. */
+    shutdown() {
+      if (socket.destroyed) return Promise.resolve()
       closing = true
-      // `end` sozinho não basta no named pipe: o serviço só vê o fim com o handle fechado.
-      socket.end(() => socket.destroy())
+      return new Promise((resolve) => {
+        const timer = setTimeout(done, SHUTDOWN_TIMEOUT_MS)
+        function done() {
+          clearTimeout(timer)
+          socket.destroy()
+          resolve()
+        }
+        socket.once('close', done)
+        wire.send(socket, { t: 'shutdown' })
+      })
     },
+    close,
   }
 }
 

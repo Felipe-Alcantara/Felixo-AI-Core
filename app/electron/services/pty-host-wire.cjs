@@ -13,8 +13,15 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-/** Só muda quando um app novo deixa de conseguir falar com um serviço antigo. */
+/**
+ * Sobe quando as mensagens mudam. O aperto de mão (`challenge`, `hello`,
+ * `ready`) e o `shutdown` não mudam nunca: com eles um app de qualquer versão
+ * ainda consegue reconhecer um serviço velho e, se a pessoa quiser, encerrá-lo.
+ */
 const PROTOCOL_VERSION = 1
+/** Versão mais antiga, de cada lado, com que este código ainda se entende. */
+const MIN_CLIENT_VERSION = 1
+const MIN_SERVER_VERSION = 1
 const MAX_MESSAGE_CHARS = 16 * 1024 * 1024
 const MAX_UNAUTHENTICATED_CHARS = 1024
 
@@ -35,9 +42,27 @@ function readOrCreateToken(tokenFile) {
   } catch (error) {
     if (error.code !== 'EEXIST') throw error
   }
+  return readToken(tokenFile)
+}
+
+/** O token que já existe; um arquivo aberto a outras pessoas volta a ser só do dono. */
+function readToken(tokenFile) {
+  if (process.platform !== 'win32') {
+    const stat = fs.lstatSync(tokenFile)
+    if (!stat.isFile() || stat.uid !== process.getuid()) throw new Error('O token do serviço de terminais não é deste usuário.')
+    if (stat.mode & 0o077) fs.chmodSync(tokenFile, 0o600)
+  }
   const token = fs.readFileSync(tokenFile, 'utf8').trim()
   if (!/^[0-9a-f]{64}$/.test(token)) throw new Error('Token do serviço de terminais inválido.')
   return token
+}
+
+/** A pasta do socket só pode ser nossa: em /tmp outro usuário poderia criá-la antes. */
+function assertPrivateDir(dir) {
+  const stat = fs.lstatSync(dir)
+  if (!stat.isDirectory() || stat.uid !== process.getuid() || (stat.mode & 0o077) !== 0) {
+    throw Object.assign(new Error('A pasta do serviço de terminais não é privada deste usuário.'), { code: 'PTY_HOST_UNSAFE' })
+  }
 }
 
 /** Prova de posse do token: ele nunca atravessa o canal, nem para um pipe falso. */
@@ -96,11 +121,15 @@ function readMessages(socket, onMessage, limit = () => MAX_MESSAGE_CHARS) {
 module.exports = {
   MAX_MESSAGE_CHARS,
   MAX_UNAUTHENTICATED_CHARS,
+  MIN_CLIENT_VERSION,
+  MIN_SERVER_VERSION,
   PROTOCOL_VERSION,
+  assertPrivateDir,
   hostAddress,
   proof,
   readMessages,
   readOrCreateToken,
+  readToken,
   sameProof,
   send,
 }
