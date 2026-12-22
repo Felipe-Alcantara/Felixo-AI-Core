@@ -3002,10 +3002,13 @@ usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland 
 - **Menu do bloco**: o clique direito numa tela guarda o ponto do clique no estado dela e desenha ali o `NodeColorMenu` que a
   principal monta (`renderNodeMenu`, com `from` = a tela, para o "Mover para a próxima tela"). Foco e roda do menu são os da janela
   onde ele está (`documentoDe`/`janelaDe`).
+- **Tela cheia por tela** (`aux-window:full-screen`, `screenFullScreen`): macOS `setSimpleFullScreen` (a nativa cria um Space, então
+  as telas do canvas nascem com `fullscreenable: false` no macOS), Linux `setFullScreen`, Windows maximizar e restaurar (por isso
+  `placeOnDisplay` deixa no Windows um retângulo de 80% por trás do maximizado).
 - **Partes vivas**: o `<webview>` não pode estar em duas janelas, então a Página Web aparece nas telas extras como uma moldura
   (`webpage-espelho`). O card do terminal é só estado e aparece nas duas; o xterm vivo continua sob a regra de dono único.
 - **Não feito (tasks abertas)**: o modo contínuo (vistas deslocadas pela posição real e pelo `scaleFactor` dos monitores, com
-  "Enquadrar todos" pela união das telas), tela cheia por tela,
+  "Enquadrar todos" pela união das telas),
   a tabela da medição de uma e duas vistas (a bancada já mede com `--screens`; falta rodar e registrar o número e a
   decisão) e a validação com dois monitores reais.
 

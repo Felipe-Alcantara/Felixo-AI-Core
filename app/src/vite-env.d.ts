@@ -1318,6 +1318,8 @@ declare global {
         focus: (id: string) => Promise<boolean>
         /** Põe a tela do canvas maximizada na área útil do monitor; false no Wayland ou sem monitor. */
         place: (id: string, displayId: number) => Promise<boolean>
+        /** Tela cheia só da tela do canvas `id` (no Windows, maximizar); sem `valor`, só lê. Devolve o estado. */
+        fullScreen: (id: string, valor?: boolean) => Promise<boolean>
         /** Monitores (nome, orientação, escala) e se o app consegue escolher o monitor da janela. */
         listScreens: () => Promise<{
           displays: Array<{

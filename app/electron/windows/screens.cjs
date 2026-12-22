@@ -49,9 +49,32 @@ function placeOnDisplay(child, display, { platformName, env } = {}) {
   if (!placementSupport(platformName, env).placement) return false
   if (child.isFullScreen?.()) child.setFullScreen(false)
   if (child.isMaximized?.()) child.unmaximize?.()
-  child.setBounds({ ...display.workArea })
+  // No Windows, sair da tela cheia é restaurar: o retângulo de trás precisa ser menor que o monitor.
+  const { x, y, width, height } = display.workArea
+  child.setBounds(platformName === 'win32'
+    ? { x: x + Math.round(width * 0.1), y: y + Math.round(height * 0.1), width: Math.round(width * 0.8), height: Math.round(height * 0.8) }
+    : { x, y, width, height })
   child.maximize()
   return true
 }
 
-module.exports = { SCREEN_AUX_PREFIX, describeDisplays, isScreenAuxId, orientationOf, placeOnDisplay, placementSupport }
+/**
+ * "Tela cheia" de UMA tela do canvas, sem esvaziar as outras. macOS: a simples (a
+ * nativa cria um Space e apaga os outros monitores). Linux: a do sistema (no
+ * Wayland, o compositor decide o monitor). Windows: maximizada, sem modo
+ * exclusivo. Sem `valor`, só lê.
+ * @returns {boolean} se a tela está, ou vai ficar, cheia
+ */
+function screenFullScreen(child, platformName, valor) {
+  const mac = platformName === 'darwin'
+  const linux = platformName === 'linux'
+  if (typeof valor !== 'boolean') return mac ? child.isSimpleFullScreen() : linux ? child.isFullScreen() : child.isMaximized()
+  if (mac) child.setSimpleFullScreen(valor)
+  else if (linux) child.setFullScreen(valor)
+  else if (valor) child.maximize()
+  else child.unmaximize()
+  // No Linux a troca é assíncrona: ler agora devolveria o estado antigo.
+  return valor
+}
+
+module.exports = { SCREEN_AUX_PREFIX, describeDisplays, isScreenAuxId, orientationOf, placeOnDisplay, placementSupport, screenFullScreen }

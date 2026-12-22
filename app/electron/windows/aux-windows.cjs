@@ -2,7 +2,7 @@
 
 const { readWindowBackground } = require('../core/window-background.cjs')
 const { applyWindowState, registerWindowStatePersistence, resolveWindowState } = require('./window-state.cjs')
-const { describeDisplays, isScreenAuxId, placeOnDisplay, placementSupport } = require('./screens.cjs')
+const { describeDisplays, isScreenAuxId, placeOnDisplay, placementSupport, screenFullScreen } = require('./screens.cjs')
 
 /**
  * Janelas auxiliares, no modelo do VS Code: a principal chama
@@ -64,7 +64,7 @@ function parseAuxFrameName(frameName) {
  * leva preload próprio (a auxiliar só hospeda DOM que a principal escreve), e o
  * `webviewTag` fica porque o bloco "Página Web" pode ser movido para lá.
  */
-function auxWindowOptions(bounds, { show = true, backgroundColor = '#09090b', pip = false } = {}) {
+function auxWindowOptions(bounds, { show = true, backgroundColor = '#09090b', pip = false, semTelaCheiaNativa = false } = {}) {
   return {
     ...bounds,
     minWidth: pip ? 280 : 360,
@@ -72,7 +72,8 @@ function auxWindowOptions(bounds, { show = true, backgroundColor = '#09090b', pi
     show,
     backgroundColor,
     title: 'Felixo AI Core',
-    ...(pip ? { alwaysOnTop: true, fullscreenable: false } : {}),
+    ...(pip ? { alwaysOnTop: true } : {}),
+    ...(pip || semTelaCheiaNativa ? { fullscreenable: false } : {}),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -99,6 +100,8 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
   const reserved = new Set()
 
   const displays = () => screenApi?.getAllDisplays?.() ?? []
+  // No macOS a tela cheia nativa (botão verde, menu Visualizar) cria um Space e pode apagar os outros monitores.
+  const semTelaCheiaNativa = (id) => platformName === 'darwin' && isScreenAuxId(id)
 
   function readSavedState(id) {
     try {
@@ -142,6 +145,7 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
         show,
         backgroundColor: readWindowBackground(settingsRepository),
         pip: isPipId(id),
+        semTelaCheiaNativa: semTelaCheiaNativa(id),
       }),
     }
   }
@@ -160,7 +164,9 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     child.webContents?.setBackgroundThrottling?.(false)
     // A destacada não leva o menu do app: a barra dela mora no conteúdo.
     child.removeMenu?.()
-    applyWindowState(child, stateFor(id))
+    const estado = stateFor(id)
+    // Tela gravada em tela cheia nativa antes da regra acima volta maximizada.
+    applyWindowState(child, semTelaCheiaNativa(id) && estado.isFullScreen ? { ...estado, isFullScreen: false, isMaximized: true } : estado)
     if (isScreenAuxId(id)) acompanharMonitorDaTela(child)
     if (isPipId(id)) {
       child.setAlwaysOnTop?.(true, nivelPorCima)
@@ -293,6 +299,10 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
       const posicionada = placeOnDisplay(child, alvo, { platformName, env })
       if (posicionada) monitorDaTela.set(child, alvo.id)
       return posicionada
+    })
+    ipcMain.handle('aux-window:full-screen', (_event, id, valor) => {
+      const child = viva(id)
+      return Boolean(child && isScreenAuxId(id) && screenFullScreen(child, platformName, valor))
     })
     ipcMain.handle('aux-window:show-main', () => {
       if (!principal || principal.isDestroyed?.()) return false
