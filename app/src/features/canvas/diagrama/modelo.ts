@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 export const TIPOS = ['pessoa', 'tela', 'servico', 'dados', 'externo'] as const
 export type Tipo = (typeof TIPOS)[number]
 
@@ -68,24 +69,24 @@ export function montar(lido: Lido): Leitura {
   const erros: Erro[] = []
   const erro = (linha: number, mensagem: string) => erros.push({ linha, mensagem })
 
-  if (!lido.nos.length) return falha([{ linha: 1, mensagem: 'O diagrama está vazio. Escreva pelo menos uma caixa.' }])
+  if (!lido.nos.length) return falha([{ linha: 1, mensagem: translate('blocos.diagrama.vazio') }])
 
   const direcao = semAcento(lido.direcao?.valor ?? 'direita')
   if (direcao !== 'direita' && direcao !== 'baixo')
-    erro(lido.direcao!.linha, `Direção "${lido.direcao!.valor}" não existe. Use "direita" ou "baixo".`)
+    erro(lido.direcao!.linha, translate('blocos.diagrama.direcao', { valor: lido.direcao!.valor }))
 
   const linhaDoId = new Map<string, number>()
   for (const item of [...lido.grupos, ...lido.nos].sort((a, b) => a.linha - b.linha)) {
     if (!/^[\p{L}\p{N}_-]+$/u.test(item.id))
-      erro(item.linha, `O id "${item.id}" não serve. Use só letras, números, "-" e "_", sem espaço.`)
+      erro(item.linha, translate('blocos.diagrama.idInvalido', { id: item.id }))
     const antes = linhaDoId.get(item.id)
-    if (antes) erro(item.linha, `O id "${item.id}" já foi usado na linha ${antes}. Dê outro id a um dos dois.`)
+    if (antes) erro(item.linha, translate('blocos.diagrama.idRepetido', { id: item.id, linha: antes }))
     else linhaDoId.set(item.id, item.linha)
   }
 
   for (const no of lido.nos)
     if (!TIPOS.includes(semAcento(no.tipo) as Tipo))
-      erro(no.linha, `Tipo "${no.tipo}" não existe. Use um destes: ${TIPOS.join(', ')}.`)
+      erro(no.linha, translate('blocos.diagrama.tipo', { tipo: no.tipo, tipos: TIPOS.join(', ') }))
 
   const grupos = new Map(lido.grupos.map((g) => [g.id, g]))
   const pais = new Map([...lido.nos, ...lido.grupos].map((item) => [item.id, item.grupo]))
@@ -99,16 +100,16 @@ export function montar(lido: Lido): Leitura {
   }
   for (const item of [...lido.nos, ...lido.grupos])
     if (item.grupo !== undefined && !grupos.has(item.grupo))
-      erro(item.linha, `"${item.id}" está no grupo "${item.grupo}", que não existe. Crie esse grupo ou corrija o id.`)
+      erro(item.linha, translate('blocos.diagrama.grupoInexistente', { id: item.id, grupo: item.grupo! }))
   for (const g of lido.grupos)
-    if (estaDentro(g.id, g.id)) erro(g.linha, `O grupo "${g.id}" está dentro dele mesmo. Corrija o grupo de fora.`)
+    if (estaDentro(g.id, g.id)) erro(g.linha, translate('blocos.diagrama.grupoEmSi', { id: g.id }))
 
   for (const l of lido.ligacoes) {
     const faltando = [l.de, l.para].filter((id) => !linhaDoId.has(id))
     for (const id of new Set(faltando))
-      erro(l.linha, `A ligação usa "${id}", que não existe. Ids escritos: ${[...linhaDoId.keys()].slice(0, 12).join(', ')}.`)
+      erro(l.linha, translate('blocos.diagrama.ligacaoInexistente', { id, ids: [...linhaDoId.keys()].slice(0, 12).join(', ') }))
     if (!faltando.length && (estaDentro(l.de, l.para) || estaDentro(l.para, l.de)))
-      erro(l.linha, `"${l.de}" e "${l.para}" estão um dentro do outro. Ligue duas caixas separadas.`)
+      erro(l.linha, translate('blocos.diagrama.umDentroDoOutro', { de: l.de, para: l.para }))
   }
   if (erros.length) return falha(erros)
 

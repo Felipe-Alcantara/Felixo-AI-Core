@@ -1,4 +1,5 @@
 // Só tipos e a mensagem: os leitores e o ELK ficam no worker, fora do pacote principal.
+import { DEFAULT_LOCALE, getLocale, translate } from '../../i18n/i18n-store'
 import { falha, type Resposta } from './resposta'
 
 export const LIMITE_DE_LETRAS = 200_000
@@ -18,14 +19,14 @@ let fila: Promise<unknown> = Promise.resolve()
 export function desenhar(texto: string, arquivo: string | undefined, sinal: AbortSignal): Promise<Resposta | null> {
   if (texto.length > LIMITE_DE_LETRAS)
     return Promise.resolve(
-      falha(`Texto grande demais: ${texto.length.toLocaleString('pt-BR')} letras. O limite é ${LIMITE_DE_LETRAS.toLocaleString('pt-BR')}.`),
+      falha(translate('blocos.diagrama.grandeDemais', { n: texto.length.toLocaleString(getLocale()), limite: LIMITE_DE_LETRAS.toLocaleString(getLocale()) })),
     )
   const vez = fila.then(() => (sinal.aborted ? null : executar(texto, arquivo)))
   fila = vez
   return vez
 }
 
-const semWorker = (): Resposta => ({ ...falha('Não consegui desenhar agora. Mude o texto para tentar de novo.'), desenho: null, passageira: true })
+const semWorker = (): Resposta => ({ ...falha(translate('blocos.diagrama.naoDesenhou')), desenho: null, passageira: true })
 
 function executar(texto: string, arquivo?: string): Promise<Resposta> {
   clearTimeout(descanso)
@@ -38,14 +39,15 @@ function executar(texto: string, arquivo?: string): Promise<Resposta> {
       resolver(resposta)
     }
     const prazo = setTimeout(
-      () => terminar(falha('Este desenho demorou demais para ser posicionado. Divida em dois ou tire ligações.'), true),
+      () => terminar(falha(translate('blocos.diagrama.demorou')), true),
       PRAZO_MS,
     )
     try {
       atual = worker ??= new Worker(new URL('./diagrama.worker.ts', import.meta.url), { type: 'module' })
       atual.onmessage = ({ data }: MessageEvent<Resposta>) => terminar(data, false)
       atual.onerror = () => terminar(semWorker(), true)
-      atual.postMessage({ texto, arquivo })
+      // O worker tem o próprio módulo de idioma: sem isto os erros sairiam sempre em pt-BR.
+      atual.postMessage({ texto, arquivo, ...(getLocale() !== DEFAULT_LOCALE && { idioma: getLocale() }) })
     } catch {
       terminar(semWorker(), true)
     }

@@ -1,15 +1,17 @@
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { AppWindow, Cloud, Cog, Database, Maximize, UserRound, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
 import type { Ponto } from '../../diagrama/layout'
 import { TIPOS, type Diagrama, type Tipo } from '../../diagrama/modelo'
 import type { Desenho } from '../../diagrama/resposta'
 
-const VISUAL: Record<Tipo, { nome: string; Icone: LucideIcon; cor: string }> = {
-  pessoa: { nome: 'Pessoa', Icone: UserRound, cor: 'nota' },
-  tela: { nome: 'Tela', Icone: AppWindow, cor: 'arquivo' },
-  servico: { nome: 'Serviço', Icone: Cog, cor: 'agente' },
-  dados: { nome: 'Dados', Icone: Database, cor: 'pagina' },
-  externo: { nome: 'Externo', Icone: Cloud, cor: 'desenho' },
+const VISUAL: Record<Tipo, { nome: Parameters<typeof translate>[0]; Icone: LucideIcon; cor: string }> = {
+  pessoa: { nome: 'blocos.diagrama.tipo.pessoa', Icone: UserRound, cor: 'nota' },
+  tela: { nome: 'blocos.diagrama.tipo.tela', Icone: AppWindow, cor: 'arquivo' },
+  servico: { nome: 'blocos.diagrama.tipo.servico', Icone: Cog, cor: 'agente' },
+  dados: { nome: 'blocos.diagrama.tipo.dados', Icone: Database, cor: 'pagina' },
+  externo: { nome: 'blocos.diagrama.tipo.externo', Icone: Cloud, cor: 'desenho' },
 }
 
 /** As mesmas cores de tipo do canvas (`--tipo-*`, index.css), que já trocam com o tema. */
@@ -52,14 +54,15 @@ function posicoesNoDesenho({ diagrama, posicoes }: Desenho) {
   }
 }
 
-const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
-const resumo = (d: Diagrama) => `${contar(d.nos.length, 'caixa', 'caixas')} · ${contar(d.ligacoes.length, 'ligação', 'ligações')}`
+const contar = (n: number, chave: 'caixa' | 'ligacao') => translate(`blocos.diagrama.${chave}.${n === 1 ? 'um' : 'varios'}`, { n })
+const resumo = (d: Diagrama) => `${contar(d.nos.length, 'caixa')} · ${contar(d.ligacoes.length, 'ligacao')}`
 
 /**
  * O diagrama em SVG próprio, e não em um React Flow dentro do React Flow do canvas: os dois disputariam
  * arrasto, zoom e rolagem. O `viewBox` faz o desenho caber no bloco sem medir nada em JavaScript.
  */
 export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
+  const { t } = useI18n()
   const { diagrama, posicoes } = desenho
   const { largura, altura } = posicoes
   const ponta = useId()
@@ -88,14 +91,14 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
 
   const onde = posicoesNoDesenho(desenho)
   const grupos = diagrama.grupos.map((g) => ({ ...g, ...onde(g.id) })).sort((a, b) => a.nivel - b.nivel)
-  const usados = TIPOS.filter((t) => diagrama.nos.some((n) => n.tipo === t))
+  const usados = TIPOS.filter((tipo) => diagrama.nos.some((n) => n.tipo === tipo))
   const botao = 'felixo-btn-icon rounded-sm p-1 text-(--f-core-secondary) hover:bg-white/10 hover:text-(--f-core-white) disabled:opacity-40'
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-(--f-surface-panel)">
       <div className="flex items-baseline gap-2 px-3 pt-2 pb-1">
         <h3 className="min-w-0 truncate font-(family-name:--f-core-font-display) text-lg classico:text-base classico:[font-family:inherit] font-semibold text-(--f-core-white)" title={diagrama.titulo}>
-          {diagrama.titulo || 'Sem título'}
+          {diagrama.titulo || t('blocos.diagrama.semTitulo')}
         </h3>
         <span className="shrink-0 text-[11px] text-(--f-core-secondary)">{resumo(diagrama)}</span>
       </div>
@@ -120,7 +123,7 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
         <svg
           viewBox={`0 0 ${largura} ${altura}`}
           role="group"
-          aria-label={`Desenho: ${diagrama.titulo || 'sem título'}, ${resumo(diagrama)}`}
+          aria-label={t('blocos.diagrama.desenhoRotulo', { titulo: diagrama.titulo || t('blocos.diagrama.semTituloMin'), resumo: resumo(diagrama) })}
           // geometricPrecision: sem isso o texto reduzido perde o espaço entre as letras.
           className="m-3 block select-none [text-rendering:geometricPrecision]"
           style={{
@@ -164,7 +167,7 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
                 <button
                   type="button"
                   title={[no.nome, no.descricao].filter(Boolean).join('\n')}
-                  aria-label={`${nome}: ${[no.nome, no.descricao].filter(Boolean).join('. ')}`}
+                  aria-label={`${t(nome)}: ${[no.nome, no.descricao].filter(Boolean).join('. ')}`}
                   aria-pressed={foco === no.id}
                   onClick={() => setFoco(foco === no.id ? null : no.id)}
                   style={corDo(no.tipo)}
@@ -228,13 +231,13 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
 
       <div className="nodrag flex items-center justify-between gap-3 px-2 pb-1.5">
         <span className="flex shrink-0 items-center gap-0.5">
-          <button type="button" className={botao} onClick={() => mudarZoom(zoom / PASSO_DE_ZOOM)} disabled={zoom === 1} aria-label="Diminuir o desenho" title="Diminuir">
+          <button type="button" className={botao} onClick={() => mudarZoom(zoom / PASSO_DE_ZOOM)} disabled={zoom === 1} aria-label={t('blocos.diagrama.diminuirRotulo')} title={t('blocos.diagrama.diminuir')}>
             <ZoomOut size={13} />
           </button>
-          <button type="button" className={botao} onClick={() => mudarZoom(zoom * PASSO_DE_ZOOM)} disabled={zoom >= ZOOM_MAXIMO} aria-label="Aumentar o desenho" title="Aumentar (depois, arraste para andar)">
+          <button type="button" className={botao} onClick={() => mudarZoom(zoom * PASSO_DE_ZOOM)} disabled={zoom >= ZOOM_MAXIMO} aria-label={t('blocos.diagrama.aumentarRotulo')} title={t('blocos.diagrama.aumentar')}>
             <ZoomIn size={13} />
           </button>
-          <button type="button" className={botao} onClick={() => mudarZoom(1)} disabled={zoom === 1} aria-label="Mostrar o desenho inteiro" title="Mostrar o desenho inteiro">
+          <button type="button" className={botao} onClick={() => mudarZoom(1)} disabled={zoom === 1} aria-label={t('blocos.diagrama.inteiro')} title={t('blocos.diagrama.inteiro')}>
             <Maximize size={13} />
           </button>
         </span>
@@ -243,7 +246,7 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
             const { nome, Icone } = VISUAL[tipo]
             return (
               <li key={tipo} style={corDo(tipo)} className="flex shrink-0 items-center gap-1">
-                <Icone size={12} className="text-(--cor)" aria-hidden /> {nome}
+                <Icone size={12} className="text-(--cor)" aria-hidden /> {t(nome)}
               </li>
             )
           })}

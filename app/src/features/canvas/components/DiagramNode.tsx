@@ -1,3 +1,5 @@
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { memo, useEffect, useRef, useState } from 'react'
 import { Handle, NodeResizer, Position, useReactFlow, type NodeProps } from '@xyflow/react'
 import { Bot, Code2, Copy, FolderOpen, Link2, Loader2, Network, TriangleAlert, Unlink } from 'lucide-react'
@@ -23,12 +25,13 @@ type DiagramNodeDataWithHandlers = DiagramNodeData & {
   onSendToAgent?: (agentId: string, text: string) => Promise<boolean>
 }
 
-const EXEMPLO = `titulo Meu diagrama
+// A sintaxe (titulo, pessoa, servico) é do formato; só os nomes seguem o idioma.
+const exemplo = () => `titulo ${translate('blocos.diagrama.exemplo.titulo')}
 
-pessoa voce "Você"
-servico sistema "Sistema" "O que ele faz"
+pessoa voce "${translate('blocos.diagrama.exemplo.voce')}"
+servico sistema "${translate('blocos.diagrama.exemplo.sistema')}" "${translate('blocos.diagrama.exemplo.faz')}"
 
-voce -> sistema : usa
+voce -> sistema : ${translate('blocos.diagrama.exemplo.usa')}
 `
 
 const AVISO_MS = 12_000
@@ -41,6 +44,7 @@ const AVISO_MS = 12_000
  * que aparece se o arquivo sumir, e é ela que viaja na exportação do canvas.
  */
 function DiagramNodeComponent({ id, data, selected }: NodeProps) {
+  const { t } = useI18n()
   const nodeData = (data ?? {}) as DiagramNodeDataWithHandlers
   const { text = '', filePath, fileName, fileLabel, label, agents = [], onDataChange, onSendToAgent } = nodeData
   const { deleteElements } = useReactFlow()
@@ -88,7 +92,7 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
   }
 
   const ligarArquivo = async () => {
-    const escolhido = await resultadoDeIpc(() => window.felixo?.textFiles?.pick(), 'Não foi possível abrir o arquivo.')
+    const escolhido = await resultadoDeIpc(() => window.felixo?.textFiles?.pick(), t('blocos.view.falhaArquivo'))
     if (!escolhido.ok) return setAviso({ texto: escolhido.message, falhou: true })
     const { canceled, path, name } = escolhido.value
     if (canceled || !path) return
@@ -102,10 +106,10 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
     if (ligado && documento.absolutePath) return documento.absolutePath
     // Um arquivo por bloco: soltar e pedir de novo reaproveita o mesmo.
     const name = `diagrama-${id.replace(/[^\w-]/g, '')}.md`
-    const criado = await resultadoDeIpc(() => window.felixo?.canvasFiles?.write({ name, content: texto }), 'Não foi possível criar o arquivo do diagrama.')
+    const criado = await resultadoDeIpc(() => window.felixo?.canvasFiles?.write({ name, content: texto }), t('blocos.diagrama.falhaCriar'))
     if (!criado.ok) throw new Error(criado.message)
-    const achado = await resultadoDeIpc(() => window.felixo?.canvasFiles?.resolve({ name }), 'Não foi possível achar o arquivo do diagrama.')
-    if (!achado.ok || !achado.value.path) throw new Error(achado.ok ? 'Não foi possível achar o arquivo do diagrama.' : achado.message)
+    const achado = await resultadoDeIpc(() => window.felixo?.canvasFiles?.resolve({ name }), t('blocos.diagrama.falhaAchar'))
+    if (!achado.ok || !achado.value.path) throw new Error(achado.ok ? t('blocos.diagrama.falhaAchar') : achado.message)
     onDataChange?.(id, { fileName: name })
     return achado.value.path
   }
@@ -120,7 +124,7 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
         const copia = await copiarTexto(pedido)
         setAviso(
           copia.ok
-            ? { texto: 'Pedido copiado. Cole no agente aberto na pasta do projeto que você quer desenhar.', falhou: false }
+            ? { texto: t('blocos.diagrama.pedidoCopiado'), falhou: false }
             : { texto: copia.message, falhou: true },
         )
         return
@@ -128,11 +132,11 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
       const chegou = await onSendToAgent?.(agente.id, pedido)
       setAviso(
         chegou
-          ? { texto: `Pedido enviado para ${agente.label}. O desenho aparece aqui quando ele gravar.`, falhou: false }
-          : { texto: 'O pedido não chegou ao terminal do agente.', falhou: true },
+          ? { texto: t('blocos.diagrama.pedidoEnviado', { nome: agente.label }), falhou: false }
+          : { texto: t('blocos.diagrama.pedidoFalhou'), falhou: true },
       )
     } catch (error) {
-      setAviso({ texto: error instanceof Error ? error.message : 'Não foi possível montar o pedido.', falhou: true })
+      setAviso({ texto: error instanceof Error ? error.message : t('blocos.diagrama.falhaPedido'), falhou: true })
     }
   }
 
@@ -145,11 +149,11 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
     <div className="felixo-canvas-card felixo-canvas-card-drawing flex h-full w-full flex-col overflow-hidden rounded-lg border border-white/10 bg-(--f-core-graphite) text-zinc-200 shadow-xl">
       <NodeResizer isVisible={selected} minWidth={NODE_MIN_SIZE.diagram.width} minHeight={NODE_MIN_SIZE.diagram.height} />
       <Handle type="target" position={Position.Left} />
-      <BlocoDestacavel id={id} titulo={label || 'Diagrama'}>
+      <BlocoDestacavel id={id} titulo={label || t('blocos.diagrama.diagrama')}>
         <NodeHeader
           icon={<Network size={13} />}
           editableValue={label ?? ''}
-          placeholder="Diagrama"
+          placeholder={t('blocos.diagrama.diagrama')}
           onTitleChange={(novo) => onDataChange?.(id, { label: novo })}
           className="bg-white/4 text-(--f-core-white)"
           onRemove={() => void deleteElements({ nodes: [{ id }] })}
@@ -159,8 +163,8 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
             className={botaoDoCabecalho}
             onClick={() => setEditando((aberto) => !aberto)}
             aria-pressed={editando}
-            aria-label="Texto do diagrama"
-            title={editando ? 'Fechar o texto' : 'Abrir o texto'}
+            aria-label={t('blocos.diagrama.textoRotulo')}
+            title={editando ? t('blocos.diagrama.fecharTexto') : t('blocos.diagrama.abrirTexto')}
           >
             <Code2 size={13} />
           </button>
@@ -168,8 +172,8 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
             type="button"
             className={botaoDoCabecalho}
             onClick={() => void ligarArquivo()}
-            aria-label="Ligar a um arquivo"
-            title="Ligar a um arquivo .dsl, .ascii ou .json do projeto"
+            aria-label={t('blocos.diagrama.ligar')}
+            title={t('blocos.diagrama.ligarDica')}
           >
             <FolderOpen size={13} />
           </button>
@@ -180,8 +184,8 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
             onPointerDown={(event) => event.stopPropagation()}
             onClick={() => setMenuAberto((aberto) => !aberto)}
             aria-expanded={menuAberto}
-            aria-label="Pedir a um agente"
-            title="Pedir o desenho a um agente"
+            aria-label={t('blocos.diagrama.pedirAgente')}
+            title={t('blocos.diagrama.pedirDica')}
           >
             <Bot size={13} />
           </button>
@@ -191,16 +195,16 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
           <div className="nodrag flex items-center gap-1.5 border-b border-white/10 bg-white/4 px-2 py-1 text-[11px] text-(--f-core-secondary)">
             <Link2 size={11} className="shrink-0" aria-hidden />
             <span className="min-w-0 flex-1 truncate" title={documento.absolutePath}>
-              {filePath ? `Acompanha ${fileLabel || filePath}` : 'Acompanha o arquivo em que o agente grava'}
+              {filePath ? t('blocos.diagrama.acompanha', { arquivo: fileLabel || filePath! }) : t('blocos.diagrama.acompanhaAgente')}
             </span>
-            <button type="button" className="felixo-btn-icon rounded-sm p-0.5 hover:bg-white/10 hover:text-(--f-core-white)" onClick={soltarArquivo} aria-label="Soltar do arquivo" title="Soltar do arquivo (o texto fica no bloco)">
+            <button type="button" className="felixo-btn-icon rounded-sm p-0.5 hover:bg-white/10 hover:text-(--f-core-white)" onClick={soltarArquivo} aria-label={t('blocos.diagrama.soltar')} title={t('blocos.diagrama.soltarDica')}>
               <Unlink size={11} />
             </button>
           </div>
         )}
         {(documento.error || documento.saveError) && (
           <p role="alert" className="nodrag border-b border-[color-mix(in_srgb,var(--color-error)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-error)_14%,transparent)] px-2 py-1 text-[11px] text-theme-error">
-            {documento.saveError || `${documento.error} Este é o último texto lido; escolha o arquivo de novo ou solte.`}
+            {documento.saveError || t('blocos.diagrama.ultimoLido', { erro: documento.error! })}
           </p>
         )}
         {aviso && (
@@ -214,11 +218,11 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
             <div
               ref={menu}
               role="group"
-              aria-label="Pedir o desenho"
+              aria-label={t('blocos.diagrama.pedirDesenho')}
               className="nodrag nowheel nopan absolute top-1.5 right-1.5 z-10 max-h-[calc(100%-12px)] w-60 overflow-auto rounded-md border border-white/10 bg-(--f-surface-floating) py-1 text-xs shadow-xl"
             >
               <p className="px-2.5 py-1 text-[11px] text-(--f-core-secondary)">
-                {agents.length > 0 ? 'Quem lê o projeto e escreve o desenho?' : 'Nenhum agente aberto no canvas.'}
+                {agents.length > 0 ? t('blocos.diagrama.quemDesenha') : t('blocos.diagrama.semAgente')}
               </p>
               {agents.map((agente) => (
                 <button key={agente.id} type="button" className="felixo-btn-flat flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-(--f-core-white) hover:bg-white/10" onClick={() => void pedir(agente)}>
@@ -228,7 +232,7 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
               ))}
               <button type="button" className="felixo-btn-flat flex w-full items-center gap-2 border-t border-white/10 px-2.5 py-1.5 text-left text-(--f-core-white) hover:bg-white/10" onClick={() => void pedir()}>
                 <Copy size={12} className="shrink-0 opacity-60" aria-hidden />
-                Copiar o pedido
+                {t('blocos.diagrama.copiar')}
               </button>
             </div>
           )}
@@ -243,7 +247,7 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
                 >
                   <TriangleAlert size={12} className="shrink-0" aria-hidden />
                   <span className="min-w-0 truncate">
-                    {errosDoTexto[0].linha > 0 ? `Erro na linha ${errosDoTexto[0].linha}. ` : ''}Este é o último desenho certo.
+                    {errosDoTexto[0].linha > 0 ? `${t('blocos.diagrama.erroLinha', { n: errosDoTexto[0].linha })}. ` : ''}{t('blocos.diagrama.ultimoCerto')}
                   </span>
                 </button>
               )}
@@ -251,24 +255,24 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 overflow-auto bg-(--f-surface-panel) p-4 text-center">
                   <Network size={26} className="shrink-0 text-(--f-core-secondary)" aria-hidden />
                   <p className="max-w-80 text-xs text-(--f-core-secondary)">
-                    Um agente lê o projeto e escreve um texto curto. Aqui o texto vira o desenho da arquitetura.
+                    {t('blocos.diagrama.explica')}
                   </p>
                   <div className="nodrag flex flex-wrap justify-center gap-1.5">
                     <button type="button" className={botao} onPointerDown={(event) => event.stopPropagation()} onClick={() => setMenuAberto(true)}>
-                      <Bot size={13} aria-hidden /> Pedir a um agente
+                      <Bot size={13} aria-hidden /> {t('blocos.diagrama.pedirAgente')}
                     </button>
                     <button type="button" className={botao} onClick={() => void ligarArquivo()}>
-                      <FolderOpen size={13} aria-hidden /> Abrir arquivo
+                      <FolderOpen size={13} aria-hidden /> {t('blocos.diagrama.abrirArquivo')}
                     </button>
                     <button
                       type="button"
                       className={botao}
                       onClick={() => {
-                        escrever(EXEMPLO)
+                        escrever(exemplo())
                         setEditando(true)
                       }}
                     >
-                      <Code2 size={13} aria-hidden /> Escrever
+                      <Code2 size={13} aria-hidden /> {t('blocos.diagrama.escrever')}
                     </button>
                   </div>
                 </div>
@@ -276,17 +280,17 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
                 <DiagramaDesenho desenho={desenho} />
               ) : textoDesenhado === null ? (
                 <p role="status" className="flex flex-1 items-center justify-center gap-2 bg-(--f-surface-panel) text-xs text-(--f-core-secondary)">
-                  <Loader2 size={14} className="animate-spin" aria-hidden /> Desenhando…
+                  <Loader2 size={14} className="animate-spin" aria-hidden /> {t('blocos.diagrama.desenhando')}
                 </p>
               ) : (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 overflow-auto bg-(--f-surface-panel) p-4 text-center text-xs">
                   <p className="max-w-96 text-theme-error">
-                    {errosDoTexto[0]?.linha > 0 && <strong>Linha {errosDoTexto[0].linha}. </strong>}
+                    {errosDoTexto[0]?.linha > 0 && <strong>{t('blocos.diagrama.linha', { n: errosDoTexto[0].linha })}. </strong>}
                     {errosDoTexto[0]?.mensagem}
                   </p>
                   {!editando && (
                     <button type="button" className={`nodrag ${botao}`} onClick={() => setEditando(true)}>
-                      <Code2 size={13} aria-hidden /> Abrir o texto
+                      <Code2 size={13} aria-hidden /> {t('blocos.diagrama.abrirTexto')}
                     </button>
                   )}
                 </div>

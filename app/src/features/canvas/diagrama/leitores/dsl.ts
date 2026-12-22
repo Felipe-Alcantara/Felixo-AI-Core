@@ -1,3 +1,4 @@
+import { translate } from '../../../i18n/i18n-store'
 import { TIPOS, montar, novoLido, semAcento, type Leitura, type Tipo } from '../modelo'
 
 const ID = String.raw`[\p{L}\p{N}_-]+?`
@@ -24,7 +25,7 @@ export function lerDsl(fonte: string): Leitura {
       return
     }
     if (texto === '}') {
-      if (!abertos.pop()) erro('Este "}" não fecha nenhum grupo. Apague esta linha.')
+      if (!abertos.pop()) erro(translate('blocos.diagrama.dsl.fecha'))
       return
     }
 
@@ -35,21 +36,21 @@ export function lerDsl(fonte: string): Leitura {
     else if (comando === 'direcao') lido.direcao = { valor: resto, linha }
     else if (comando === 'grupo') {
       const achado = texto.match(GRUPO)
-      if (!achado) return erro('Grupo incompleto. Escreva assim: grupo id "Nome" {   e feche com } em outra linha.')
+      if (!achado) return erro(translate('blocos.diagrama.dsl.grupo') + ' grupo id "Nome" {   ' + translate('blocos.diagrama.dsl.grupoFim'))
       const [, id, nome] = achado
       lido.grupos.push({ id, nome: nome || id, grupo, linha })
       abertos.push({ id, linha })
     } else if (TIPOS.includes(comando as Tipo)) {
       const achado = texto.match(CAIXA)
-      if (!achado) return erro(`Caixa incompleta. Escreva assim: ${comando} id "Nome" "Descrição", com aspas nos textos.`)
+      if (!achado) return erro(translate('blocos.diagrama.dsl.caixa') + ` ${comando} id "Nome" "Descrição", ` + translate('blocos.diagrama.dsl.caixaFim'))
       const [, tipo, id, nome, descricao] = achado
       lido.nos.push({ id, nome: nome || id, tipo, descricao, grupo, linha })
     } else if (/[-=.]+>|<[-=.]+/.test(texto))
-      erro('Ligação mal escrita. Use: origem -> destino : rótulo   (ou ..> para tracejada), uma por linha.')
-    else erro(`Não entendi "${palavra}". A linha começa com titulo, direcao, grupo, ${TIPOS.join(', ')} ou é uma ligação a -> b.`)
+      erro(translate('blocos.diagrama.dsl.ligacao'))
+    else erro(translate('blocos.diagrama.dsl.naoEntendi', { palavra, tipos: TIPOS.join(', ') }))
   })
 
   for (const { id, linha } of abertos)
-    lido.erros.push({ linha, mensagem: `O grupo "${id}" abriu aqui e não fechou. Coloque } depois da última caixa dele.` })
+    lido.erros.push({ linha, mensagem: translate('blocos.diagrama.dsl.aberto', { id }) })
   return montar(lido)
 }

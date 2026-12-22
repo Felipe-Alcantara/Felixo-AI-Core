@@ -1,19 +1,20 @@
+import { translate } from '../../../i18n/i18n-store'
 import { parseTree, type Node, type ParseError } from 'jsonc-parser'
 import { montar, novoLido, type Leitura } from '../modelo'
 
 // Códigos de ParseErrorCode do jsonc-parser (const enum, que não atravessa módulos isolados).
-const SINTAXE: Record<number, string> = {
-  1: 'Há um símbolo que não é JSON aqui. Textos precisam de aspas duplas.',
-  2: 'Número mal escrito.',
-  3: 'Faltou o nome do campo, entre aspas duplas. Confira se não sobrou uma vírgula antes.',
-  4: 'Faltou um valor aqui. Confira se não sobrou uma vírgula antes.',
-  5: 'Faltou ":" entre o campo e o valor.',
-  6: 'Faltou uma vírgula entre os itens.',
-  7: 'Faltou fechar um "}".',
-  8: 'Faltou fechar um "]".',
-  9: 'Há texto sobrando depois do fim do JSON.',
-  10: 'JSON não aceita comentários. Apague esta parte.',
-  12: 'Faltou fechar as aspas deste texto.',
+const SINTAXE: Record<number, Parameters<typeof translate>[0]> = {
+  1: 'blocos.diagrama.json.1',
+  2: 'blocos.diagrama.json.2',
+  3: 'blocos.diagrama.json.3',
+  4: 'blocos.diagrama.json.4',
+  5: 'blocos.diagrama.json.5',
+  6: 'blocos.diagrama.json.6',
+  7: 'blocos.diagrama.json.7',
+  8: 'blocos.diagrama.json.8',
+  9: 'blocos.diagrama.json.9',
+  10: 'blocos.diagrama.json.10',
+  12: 'blocos.diagrama.json.12',
 }
 
 const CAMPOS = {
@@ -33,11 +34,11 @@ export function lerJson(fonte: string): Leitura {
   const raiz = parseTree(fonte, falhas, { disallowComments: true, allowTrailingComma: false })
   if (falhas.length) {
     // Uma vírgula fora do lugar gera vários avisos seguidos: o primeiro é o que ajuda.
-    erro(falhas[0].offset, SINTAXE[falhas[0].error] ?? 'JSON mal escrito aqui.')
+    erro(falhas[0].offset, translate(SINTAXE[falhas[0].error] ?? 'blocos.diagrama.json.outro'))
     return montar(lido)
   }
   if (raiz?.type !== 'object') {
-    erro(0, 'O arquivo precisa ser um objeto: { "titulo": "...", "nos": [...], "ligacoes": [...] }.')
+    erro(0, translate('blocos.diagrama.json.objeto'))
     return montar(lido)
   }
 
@@ -45,27 +46,27 @@ export function lerJson(fonte: string): Leitura {
     const achados: Record<string, Node> = {}
     for (const { children: [chave, valor] = [] } of objeto.children ?? []) {
       if (aceitos.includes(chave.value)) achados[chave.value] = valor
-      else erro(chave.offset, `O campo "${chave.value}" não existe aqui. Use: ${aceitos.join(', ')}.`)
+      else erro(chave.offset, translate('blocos.diagrama.json.campo', { campo: chave.value, aceitos: aceitos.join(', ') }))
     }
     return achados
   }
   const texto = (no: Node | undefined, campo: string): string | undefined => {
     if (!no) return undefined
-    if (no.type !== 'string') erro(no.offset, `"${campo}" precisa ser um texto entre aspas.`)
+    if (no.type !== 'string') erro(no.offset, translate('blocos.diagrama.json.texto', { campo }))
     return String(no.value)
   }
   const lista = (nome: keyof typeof OBRIGATORIOS) => {
     const no = topo[nome]
-    if (no && no.type !== 'array') erro(no.offset, `"${nome}" precisa ser uma lista: [ ... ].`)
+    if (no && no.type !== 'array') erro(no.offset, translate('blocos.diagrama.json.lista', { nome }))
     return (no?.type === 'array' ? (no.children ?? []) : []).flatMap((item) => {
       if (item.type !== 'object') {
-        erro(item.offset, `Cada item de "${nome}" precisa ser um objeto { ... }.`)
+        erro(item.offset, translate('blocos.diagrama.json.item', { nome }).concat(' { ... }.'))
         return []
       }
       const c = campos(item, CAMPOS[nome])
       const faltam = OBRIGATORIOS[nome].filter((campo) => !c[campo])
       if (faltam.length) {
-        erro(item.offset, `Faltou ${faltam.map((f) => `"${f}"`).join(' e ')} neste item de "${nome}".`)
+        erro(item.offset, translate('blocos.diagrama.json.faltou', { campos: faltam.map((f) => `"${f}"`).join(translate('blocos.diagrama.json.e')), nome }))
         return []
       }
       return [{ c, linha: linhaDe(item.offset) }]
@@ -91,7 +92,7 @@ export function lerJson(fonte: string): Leitura {
     })
   }
   for (const { c, linha } of lista('ligacoes')) {
-    if (c.tracejada && c.tracejada.type !== 'boolean') erro(c.tracejada.offset, '"tracejada" é true ou false, sem aspas.')
+    if (c.tracejada && c.tracejada.type !== 'boolean') erro(c.tracejada.offset, translate('blocos.diagrama.json.tracejada'))
     lido.ligacoes.push({
       de: texto(c.de, 'de')!,
       para: texto(c.para, 'para')!,
