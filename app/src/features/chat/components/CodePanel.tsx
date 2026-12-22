@@ -236,14 +236,14 @@ export function CodePanel({
               options={projectOptions.map((project) => ({ value: project.path, label: project.name }))}
               onChange={setSelectedProjectPath}
               disabled={projectOptions.length === 0}
-              placeholder={projectOptions.length === 0 ? t('git.nenhumProjeto') : t('git.escolha')}
+              placeholder={projectOptions.length === 0 ? t('chat.git.nenhumProjeto') : t('git.escolha')}
               aria-label={t('git.projeto')}
               className="min-w-0 flex-1"
             />
 
             <button
               type="button"
-              title={t('git.atualizar')}
+              title={t('chat.git.atualizar')}
               onClick={() => refreshSummary(selectedProject?.path ?? '')}
               disabled={!selectedProject || isLoading}
               className="felixo-btn-icon flex h-10 w-10 items-center justify-center rounded-2xl border border-white/8 text-zinc-300 hover:bg-white/8 disabled:cursor-not-allowed disabled:text-zinc-700 disabled:hover:bg-transparent"
@@ -253,7 +253,7 @@ export function CodePanel({
                 aria-hidden="true"
                 className={isLoading ? 'animate-spin' : ''}
               />
-              <span className="sr-only">{t('git.atualizar')}</span>
+              <span className="sr-only">{t('chat.git.atualizar')}</span>
             </button>
           </div>
 

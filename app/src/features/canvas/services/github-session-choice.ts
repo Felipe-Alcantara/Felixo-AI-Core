@@ -35,14 +35,14 @@ export function describeGithubChoice(choice: string | undefined, snapshot: Githu
   if (isDefault && !sessionId) return { label: translate('github.loginSistema'), issue: null }
 
   const session = snapshot.sessions.find((item) => item.id === sessionId)
-  const quem = translate(isDefault ? 'github.contaPadrao' : 'github.contaEscolhida')
+  const quem = translate(isDefault ? 'githubEscolha.contaPadrao' : 'github.contaEscolhida')
   if (!session) {
     return { label: translate('github.contaRemovidaCurta'), issue: translate('github.naoExiste', { quem }) }
   }
   const login = session.login ?? session.id
   if (!session.loggedIn) {
     return {
-      label: translate('github.desconectada', { login }),
+      label: translate('githubEscolha.desconectada', { login }),
       issue: translate('github.saiu', { quem, login }),
     }
   }
@@ -67,7 +67,7 @@ export function buildGithubChoiceOptions(snapshot: GithubSessionsSnapshot, curre
     ...snapshot.sessions.map((session) => ({
       value: session.id,
       label: session.login ?? session.id,
-      description: session.loggedIn ? (session.name ?? translate('github.conta')) : translate('github.saiuCurto'),
+      description: session.loggedIn ? (session.name ?? translate('githubEscolha.conta')) : translate('github.saiuCurto'),
       disabled: !session.loggedIn,
     })),
     { value: GITHUB_SYSTEM_CHOICE, label: translate('github.loginSistema'), description: translate('github.usaLogin') },

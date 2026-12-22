@@ -29,7 +29,7 @@ type AgentUsagePanelProps = {
 type UsageTab = 'uso' | 'trocas' | 'custo' | 'precos' | 'resumo'
 
 const USAGE_TABS: ReadonlyArray<{ id: UsageTab; label: string }> = [
-  { id: 'uso', get label() { return translate('uso.agora') } },
+  { id: 'uso', get label() { return translate('painelUso.agora') } },
   { id: 'trocas', get label() { return translate('uso.trocas') } },
   { id: 'custo', get label() { return translate('uso.custo') } },
   { id: 'precos', get label() { return translate('uso.precos') } },

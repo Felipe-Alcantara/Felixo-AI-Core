@@ -160,7 +160,7 @@ export function ProjectsModal({
                   : 'border-transparent text-zinc-500 hover:text-zinc-300',
               ].join(' ')}
             >
-              {t === 'repo' ? translate('git.repositorio') : 'Workspace'}
+              {t === 'repo' ? translate('chat.git.repositorio') : 'Workspace'}
             </button>
           ))}
         </div>

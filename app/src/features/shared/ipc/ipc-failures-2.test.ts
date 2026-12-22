@@ -1,7 +1,8 @@
+import { codigoComTextos } from '../test-support/codigo-com-textos'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const source = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+const source = (path: string) => codigoComTextos(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'))
 const main = (path: string) => readFileSync(new URL(`../../../../electron/${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
 describe('falhas de IPC (parte 2): o que a pessoa vê quando o IPC falha', () => {

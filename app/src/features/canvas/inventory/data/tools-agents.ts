@@ -1572,7 +1572,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'sem falha própria; o erro da leitura aparece como mensagem',
       },
       {
-        locator: 'Por projeto',
+        locator: "label: 'custo.porProjeto'",
         kind: 'button',
         effect: 'Troca o agrupamento da tabela (aria-pressed), sem nova leitura',
         failure: 'sem falha própria',
@@ -2229,7 +2229,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Script que sumiu (removido pela CLI) devolve "Script não encontrado." no alerta.',
       },
       {
-        locator: "aria-label={`${aberto ? 'Ocultar' : 'Ver'} o código de ${script.nome}`}",
+        locator: "t(aberto ? 'scripts.ocultarDe' : 'scripts.verDe', { nome: script.nome })",
         kind: 'button',
         effect: 'Mostra ou esconde o código instalado, abaixo do item (um por vez).',
         failure: 'sem falha própria',
@@ -2609,7 +2609,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'label={ROTULO}',
+        locator: "label={t('gmail.permitir')}",
         kind: 'toggle',
         effect: 'Desligado (padrão): os terminais Claude abertos pelo app recebem as regras que tiram enviar, responder e encaminhar do conector Gmail. Ligado: essas ferramentas passam a perguntar antes. Rascunhar, rotular e apagar perguntam nos dois; sem tela, nada que escreva é entregue.',
         failure: 'role="alert"; a opção não muda.',
@@ -2644,7 +2644,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'label={ROTULO}',
+        locator: 'label={t(ROTULO)}',
         kind: 'toggle',
         effect: 'Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com apagar e criar repositório fora da sessão. Mesclar e enviar arquivos só existem atrás de uma confirmação no app, pedida a cada chamada (a mesma pergunta do felixo perguntar). O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset.',
         failure: 'role="alert"; o cadastro não muda.',

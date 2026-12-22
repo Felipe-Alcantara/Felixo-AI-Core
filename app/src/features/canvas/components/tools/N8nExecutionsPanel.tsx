@@ -23,11 +23,11 @@ const SITUACAO: Record<string, { chave: MessageKey; cor: string }> = {
 }
 
 const FORA: Record<string, MessageKey> = {
-  'sem-docker': 'n8n.semDocker',
+  'sem-docker': 'n8nExecucoes.semDocker',
   'docker-parado': 'n8n.dockerParado',
   'nao-instalado': 'n8n.naoInstalado',
   parado: 'n8n.desligado',
-  ligando: 'n8n.ligando',
+  ligando: 'n8nExecucoes.ligando',
   'com-erro': 'n8n.conteiner',
   'sem-resposta': 'n8n.semResposta',
 }
@@ -129,7 +129,7 @@ export function N8nExecutionsPanel({ workflowId, falhasVistasAte, onChange, onFa
     setAviso(null)
     setConfirmar(null)
     const r = await acao().catch(() => ({ ok: false, message: translate('n8n.falhaPrincipal') }))
-    setAviso(r.message ?? (r.ok ? null : translate('n8n.naoDeuCerto')))
+    setAviso(r.message ?? (r.ok ? null : translate('n8nExecucoes.naoDeuCerto')))
     setOcupado(false)
     setVersao((v) => v + 1)
   }
@@ -166,7 +166,7 @@ export function N8nExecutionsPanel({ workflowId, falhasVistasAte, onChange, onFa
           <p role="status" className="text-zinc-300">{t(FORA[estado] ?? 'n8n.indisponivel')}</p>
           {estado === 'parado' && (
             <button type="button" disabled={ocupado} onClick={() => void executar(() => n8n.start())} className={BOTAO}>
-              {t('n8n.ligar')}
+              {t('n8nExecucoes.ligar')}
             </button>
           )}
           <button type="button" disabled={ocupado} onClick={() => setVersao((v) => v + 1)} className={BOTAO}>
@@ -183,7 +183,7 @@ export function N8nExecutionsPanel({ workflowId, falhasVistasAte, onChange, onFa
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={() => void abrir()} className={BOTAO}>
-              {t('n8n.abrirEditor')}
+              {t('n8nExecucoes.abrirEditor')}
             </button>
             {configurar}
           </div>
@@ -206,7 +206,7 @@ export function N8nExecutionsPanel({ workflowId, falhasVistasAte, onChange, onFa
               />
             </div>
             <button type="button" onClick={() => setVersao((v) => v + 1)} className={BOTAO}>
-              {t('n8n.atualizar')}
+              {t('n8nExecucoes.atualizar')}
             </button>
             {quantasNovas > 0 && (
               <button type="button" onClick={() => onChange({ falhasVistasAte: dataDaFalha(novas) })} className={BOTAO}>

@@ -1315,7 +1315,7 @@ export const notionTasksTool: InventoryElement = {
       disabledWhen: 'Só aparece em tarefa com URL.',
     },
     {
-      locator: 'Mostrar mais {ROW_PAGE_SIZE}',
+      locator: "t('notion.linhas.mais', { total: ROW_PAGE_SIZE })",
       kind: 'button',
       effect: 'Monta mais 200 linhas no DOM (nextRowLimit); reinicia ao trocar de database.',
       failure: 'Sem falha própria.',

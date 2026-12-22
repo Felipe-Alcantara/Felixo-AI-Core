@@ -854,14 +854,14 @@ export const terminalSurfaces: InventoryElement[] = [
         disabledWhen: 'some com a fila vazia',
       },
       {
-        locator: 'Remover "${item.options.label}" da fila',
+        locator: "t('agentes.menu.removerFila'",
         kind: 'button',
         effect: 'Botão repetido em cada item: tira aquele item da fila; se for "Automática (cadeia)", a proposta dele é descartada no main (account-chain:discard-preview).',
         failure: 'Sem falha própria.',
         test: { file: SMOKE_CONTAS, check: 'criarSessaoDaCadeia' },
       },
       {
-        locator: "Iniciar {queue.length} {queue.length === 1 ? 'terminal' : 'terminais'}",
+        locator: "t(queue.length === 1 ? 'agentes.menu.iniciar.um' : 'agentes.menu.iniciar.varios'",
         kind: 'button',
         effect: 'startLaunchQueue: o clique confirma cada item "Automática (cadeia)" na conta mostrada (ticket novo, de 2 min, gerado na hora) e onAddMany com os que abriram: o canvas acha posições livres para todos (findFreeNodePositions) e cria os blocos de uma vez; com a fila vazia, fecha o flyout.',
         failure: 'Item da cadeia cuja conta deixou de ser apta (ou cuja proposta passou de 30 min) não abre noutra conta: fica na fila com "Não abriu: <motivo>" e a conta nova sugerida, e os outros abrem. Conta fixa removida ainda falha só no spawn do bloco.',

@@ -1478,8 +1478,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Adicionar à fila de terminais"` (button) | clique | queueCurrent: prepareForLaunch({ confirmChain: false }) e savePreferences, depois empilha buildOptions na fila local do menu e limpa o nome. Com "Automática (cadeia)", o item guarda a proposta da prévia (vale 30 min) sem confirmar, a fila mostra "Automática (cadeia): A cadeia vai usar: …" e uma prévia nova é pedida para o próximo item (a do item fica com ele, não é descartada). (desabilitado: launching ou accountSelectionIssue) | Configuração inválida não enfileira (erro nos campos). Com "Automática (cadeia)" ainda sem conta mostrada, não enfileira ("A cadeia ainda está escolhendo a conta."). | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `Abrir como time (4 agentes)` (button) | clique | openTeam: prepareForLaunch, buildOptions e savePreferences, depois onAddTeam(buildTeamLaunch) cria 4 terminais (Coordenador, Produtor 1, Produtor 2, Checador) com a CLI, o modelo, a pasta e a conta escolhidos e um contexto por papel, e liga por arestas gravadas o coordenador aos produtores e os produtores ao checador. Cria também o bloco de arquivo "Plano do time" (.md em canvas-files, com o esqueleto do plano) ligado aos quatro. O contexto de cada agente nomeia com quem está ligado e cita o caminho do plano; entra sem Enter, então nada roda sozinho. Se o plano não puder ser gravado, o time abre sem o bloco e a falha aparece na barra de status. Os contextos de Produtor e Checador ensinam o pareamento por felixo revisao (enviar, aprovar, recusar): o resultado fica retido até a aprovação; a recusa grava o motivo em recusas.md; 3 recusas seguidas do mesmo arquivo param o laço e chamam a pessoa. Fecha o flyout. (desabilitado: launching, accountSelectionIssue ou conta "Automática (cadeia)" (o ticket é de uso único)) | Configuração inválida mantém o flyout com o erro. Não aparece com agente na nuvem ou conta por chave de API. | `src/features/canvas/services/agent-team-template.test.ts` |
 | `aria-label="Esvaziar fila de terminais"` (button) | clique | Esvazia a fila de uma vez, sem confirmação; as propostas dos itens "Automática (cadeia)" são descartadas no main (account-chain:discard-preview). (desabilitado: some com a fila vazia) | Sem falha própria. | — |
-| `Remover "${item.options.label}" da fila` (button) | clique | Botão repetido em cada item: tira aquele item da fila; se for "Automática (cadeia)", a proposta dele é descartada no main (account-chain:discard-preview). | Sem falha própria. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
-| `Iniciar {queue.length} {queue.length === 1 ? 'terminal' : 'terminais'}` (button) | clique | startLaunchQueue: o clique confirma cada item "Automática (cadeia)" na conta mostrada (ticket novo, de 2 min, gerado na hora) e onAddMany com os que abriram: o canvas acha posições livres para todos (findFreeNodePositions) e cria os blocos de uma vez; com a fila vazia, fecha o flyout. (desabilitado: launching; some com a fila vazia) | Item da cadeia cuja conta deixou de ser apta (ou cuja proposta passou de 30 min) não abre noutra conta: fica na fila com "Não abriu: <motivo>" e a conta nova sugerida, e os outros abrem. Conta fixa removida ainda falha só no spawn do bloco. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
+| `t('agentes.menu.removerFila'` (button) | clique | Botão repetido em cada item: tira aquele item da fila; se for "Automática (cadeia)", a proposta dele é descartada no main (account-chain:discard-preview). | Sem falha própria. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
+| `t(queue.length === 1 ? 'agentes.menu.iniciar.um' : 'agentes.menu.iniciar.varios'` (button) | clique | startLaunchQueue: o clique confirma cada item "Automática (cadeia)" na conta mostrada (ticket novo, de 2 min, gerado na hora) e onAddMany com os que abriram: o canvas acha posições livres para todos (findFreeNodePositions) e cria os blocos de uma vez; com a fila vazia, fecha o flyout. (desabilitado: launching; some com a fila vazia) | Item da cadeia cuja conta deixou de ser apta (ou cuja proposta passou de 30 min) não abre noutra conta: fica na fila com "Não abriu: <motivo>" e a conta nova sugerida, e os outros abrem. Conta fixa removida ainda falha só no spawn do bloco. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 
 ### Isolar numa worktree (menu Agente)
 
@@ -2411,7 +2411,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label={`Excluir ${task.title}`}` (button) | clique | Um por linha: pede confirm e manda a tarefa para a lixeira do Notion (notion:tasks:archive); tira a linha. (desabilitado: Enquanto a linha está ocupada.) | role="alert" "Não foi possível arquivar a tarefa."; cancelar o confirm não faz nada. | — |
 | `onClick={() => void loadTaskContent(task)}>Tentar novamente` (button) | clique | No detalhe com erro: refaz notion:tasks:content. (desabilitado: Só aparece com erro no conteúdo.) | Mantém o erro com a nova mensagem. | — |
 | `onClick={() => void copyTaskLink(task)}` (button) | clique | "Copiar link": copia a URL da página com navigator.clipboard e mostra "Link copiado" por 1,5 s. (desabilitado: Só aparece em tarefa com URL.) | role="alert" "Não foi possível copiar o link automaticamente. Copie manualmente: <url>". | — |
-| `Mostrar mais {ROW_PAGE_SIZE}` (button) | clique | Monta mais 200 linhas no DOM (nextRowLimit); reinicia ao trocar de database. (desabilitado: Só aparece com mais linhas que o limite montado.) | Sem falha própria. | — |
+| `t('notion.linhas.mais', { total: ROW_PAGE_SIZE })` (button) | clique | Monta mais 200 linhas no DOM (nextRowLimit); reinicia ao trocar de database. (desabilitado: Só aparece com mais linhas que o limite montado.) | Sem falha própria. | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -2965,7 +2965,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `dias` (button) | clique | Muda o período lido (aria-pressed) e relê as conversas | sem falha própria; o erro da leitura aparece como mensagem | — |
-| `Por projeto` (button) | clique | Troca o agrupamento da tabela (aria-pressed), sem nova leitura | sem falha própria | — |
+| `label: 'custo.porProjeto'` (button) | clique | Troca o agrupamento da tabela (aria-pressed), sem nova leitura | sem falha própria | — |
 | `Atualizar` (button) | clique | agent-usage:claude-cost-history com o período e redesenha a tabela (desabilitado: leitura em andamento) | Recusa ou exceção viram mensagem role=alert | — |
 
 ### Preços de modelos e assinaturas (aba Preços)
@@ -3301,7 +3301,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `label={`Ligar o script ${script.nome}`}` (toggle) | clique | userscripts:set-active: liga ou desliga o script; vale nas páginas que carregarem depois. | Script que sumiu (removido pela CLI) devolve "Script não encontrado." no alerta. | — |
-| `aria-label={`${aberto ? 'Ocultar' : 'Ver'} o código de ${script.nome}`}` (button) | clique | Mostra ou esconde o código instalado, abaixo do item (um por vez). | sem falha própria | — |
+| `t(aberto ? 'scripts.ocultarDe' : 'scripts.verDe', { nome: script.nome })` (button) | clique | Mostra ou esconde o código instalado, abaixo do item (um por vez). | sem falha própria | — |
 | `aria-label={`Remover o script ${script.nome}`}` (button) | clique | Depois do window.confirm, userscripts:remove apaga o script e os valores que ele guardou. | Script que já sumiu devolve "Script não encontrado." no alerta. | — |
 
 ### Catálogo de MCPs (Configurações)
@@ -3487,7 +3487,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `label={ROTULO}` (toggle) | clique | Desligado (padrão): os terminais Claude abertos pelo app recebem as regras que tiram enviar, responder e encaminhar do conector Gmail. Ligado: essas ferramentas passam a perguntar antes. Rascunhar, rotular e apagar perguntam nos dois; sem tela, nada que escreva é entregue. | role="alert"; a opção não muda. | — |
+| `label={t('gmail.permitir')}` (toggle) | clique | Desligado (padrão): os terminais Claude abertos pelo app recebem as regras que tiram enviar, responder e encaminhar do conector Gmail. Ligado: essas ferramentas passam a perguntar antes. Rascunhar, rotular e apagar perguntam nos dois; sem tela, nada que escreva é entregue. | role="alert"; a opção não muda. | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -3511,7 +3511,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `label={ROTULO}` (toggle) | clique | Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com apagar e criar repositório fora da sessão. Mesclar e enviar arquivos só existem atrás de uma confirmação no app, pedida a cada chamada (a mesma pergunta do felixo perguntar). O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset. | role="alert"; o cadastro não muda. | — |
+| `label={t(ROTULO)}` (toggle) | clique | Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com apagar e criar repositório fora da sessão. Mesclar e enviar arquivos só existem atrás de uma confirmação no app, pedida a cada chamada (a mesma pergunta do felixo perguntar). O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset. | role="alert"; o cadastro não muda. | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |

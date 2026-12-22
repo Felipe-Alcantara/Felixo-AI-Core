@@ -1,3 +1,5 @@
+import { PT_BR } from '../../i18n/messages.pt-BR'
+import { codigoComTextos } from '../test-support/codigo-com-textos'
 import { translate } from '../../i18n/i18n-store'
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,7 +13,7 @@ import { announceFileNodeToTerminalNode, requestRepoDiagnosis } from '../../canv
 import { dispensaDoAndamentoCaiu, tentarInstalarDeNovo } from '../../setup/cli-setup-actions'
 import { instalarAtualizacao, verificarAtualizacao } from '../../updates/update-actions'
 
-const source = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+const source = (path: string) => codigoComTextos(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'))
 
 describe('falha de ação sem lugar próprio na tela', () => {
   beforeEach(() => {
@@ -138,7 +140,8 @@ describe('painéis: o resultado do IPC decide o "Salvo", a lista e o erro', () =
     expect(insercao).toContain("(await copiarTexto(insertion.content)).ok ? 'copied' : 'failed'")
     expect(insercao + code).not.toMatch(/navigator\.clipboard\?\.writeText/)
     expect(code).toContain('ANNOUNCE_FAILURE_MESSAGE[status]')
-    expect(code).toContain('não consegui copiar')
+    expect(code).toMatch(/copiarTexto\(text\)\)\.ok \? 'blocos\.view\.semTerminalCopiado' : 'blocos\.view\.semTerminalFalhou'/)
+    expect(PT_BR['blocos.view.semTerminalFalhou']).toContain('não consegui copiar')
   })
 
   it('o LinkChooserHost e os botões de cópia do terminal não engolem a recusa do clipboard', () => {
