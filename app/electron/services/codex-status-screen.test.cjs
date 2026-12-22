@@ -286,6 +286,32 @@ test('fluxo completo: espera o campo, digita, repete enquanto os limites não ch
   await esperarAte(() => !fs.existsSync(pty.spawn.options.cwd), 'a pasta temporária é apagada quando o PTY sai')
 })
 
+test('temporário comprido: o terminal abre largo o bastante para o rodapé mostrar a pasta inteira', async () => {
+  // A CLI real não quebra o rodapé: corta a pasta com "…" na largura do terminal
+  // (gravado em codex-erro.json). Cortado o nome da pasta, nada era digitado.
+  const workDir = path.join(os.tmpdir(), 'pasta-comprida-'.repeat(12), 'felixo-codex-status-abc123')
+  const footer = `  GPT-6-Luna max · ${workDir}`
+  const pty = fakePty({
+    onSpawn: (fake) => {
+      const { cols } = fake.spawn.options
+      const shown = footer.length > cols ? `${footer.slice(0, cols - 1)}…` : footer
+      fake.emit(`› Ask Codex to do anything\r\n\r\n${shown}\r\n`)
+    },
+    onWrite: (data, fake) => {
+      if (data === '\r') {
+        fake.emit(STATUS_BOX(['│  5h limit: 80% left                   │']))
+      }
+    },
+  })
+  const fileSystem = { mkdtempSync: () => workDir, realpathSync: (dir) => dir, rmSync: () => {} }
+  const read = createCodexStatusScreenQuery({ spawnPty: pty.factory, platform: LINUX, fileSystem })
+
+  const result = await read({ ...FAST, timeoutMs: 3_000 })
+
+  assert.equal(result.ok, true, result.message)
+  assert.deepEqual(pty.writes, ['/status', '\r'])
+})
+
 /**
  * O `/status` do Codex 0.159+ não tem moldura (openai/codex 819cdb726, "Render
  * `/status` without borders"). Forma gravada ao vivo no 0.163.0-alpha.10.1 em
@@ -481,13 +507,13 @@ test('Codex 0.159+: campo de mensagem redesenhado no meio do /status: vale a tel
   // escrever os campos. No texto corrido o `›` fecha o quadro antes dos
   // campos e eles ficam sem cabeçalho; na tela, o quadro está inteiro.
   // Forma dos bytes gravados: cabeçalho, linhas apagadas até o fim da tela, o
-  // campo depois de 160 espaços (quebra para a linha de baixo), o rodapé e só
+  // campo depois de uma linha inteira de espaços (quebra para a de baixo), o rodapé e só
   // então o cursor volta à linha 13 para os campos.
   const cabecalho = ['  >_ OpenAI Codex (v0.163.0-alpha.10.1)\u001b[K', '\u001b[K', '  Visit https://chatgpt.com/settings/usage for up-to-date\u001b[K', '  information on rate limits and credits\u001b[K']
   const intercalado = (fake) => [
     `\u001b[9;1H${cabecalho.join('\r\n')}\r\n`,
     '\u001b[K\r\n'.repeat(12),
-    `${' '.repeat(160)}› Ask Codex to do anything\u001b[K\r\n\u001b[K\r\n  GPT-5.6-Luna max · ${fake.spawn.options.cwd}\u001b[K\r\n`,
+    `${' '.repeat(fake.spawn.options.cols)}› Ask Codex to do anything\u001b[K\r\n\u001b[K\r\n  GPT-5.6-Luna max · ${fake.spawn.options.cwd}\u001b[K\r\n`,
     '\u001b[K\r\n'.repeat(5),
     `\u001b[13;1H${PLAIN_FULL_FIELDS.map(([label, value]) => `\r\n${PLAIN_FIELD(label, value)}`).join('')}`,
     '\u001b[26;3H\u001b[?2026h\u001b[?2026l',
@@ -503,7 +529,7 @@ test('Codex 0.159+: campo de mensagem redesenhado no meio do /status: vale a tel
       }
     },
   })
-  assert.equal(parseCodexStatusScreen(`${composer({ spawn: { options: { cwd: '/tmp/x' } } })}${intercalado({ spawn: { options: { cwd: '/tmp/x' } } })}`), null, 'no texto corrido o quadro não aparece')
+  assert.equal(parseCodexStatusScreen(`${composer({ spawn: { options: { cwd: '/tmp/x' } } })}${intercalado({ spawn: { options: { cwd: '/tmp/x', cols: 160 } } })}`), null, 'no texto corrido o quadro não aparece')
   const read = createCodexStatusScreenQuery({ spawnPty: pty.factory, platform: LINUX })
 
   const result = await read({ ...FAST, env: {} })

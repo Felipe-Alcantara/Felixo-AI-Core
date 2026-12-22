@@ -654,11 +654,9 @@ direto (`node --test arquivo.test.cjs`) também fica isolado: cada `*.test.cjs` 
 em temporário começa com `require('…/test-support/pasta-do-teste.cjs')`, que troca
 `TEMP`/`TMP`/`TMPDIR` do processo por uma pasta própria e a apaga ao sair. Teste novo
 que cria pasta temporária deve começar com essa linha, e o `pasta-do-teste.test.cjs`
-reprova quem esquecer. O teste do `/status` do Codex
-(`electron/services/codex-status-screen.test.cjs`) falha quando o `TEMP` passa de
-cerca de 115 caracteres, então não aponte o `TEMP` do runner para um caminho comprido.
-Também não use caminho com espaço: os shims `.cmd` dos testes de instalação não rodam
-(o nome curto do Windows, com `~1` no lugar do nome da pasta do usuário, serve).
+reprova quem esquecer. Não aponte o `TEMP` do runner para um caminho com espaço: os
+shims `.cmd` dos testes de instalação não rodam (o nome curto do Windows, com `~1` no
+lugar do nome da pasta do usuário, serve).
 
 Smoke ou benchmark fora da suíte não troca o `TEMP`, para não mudar o ambiente do app que
 abre: cada pasta que ele cria passa por `apagarAoSair`

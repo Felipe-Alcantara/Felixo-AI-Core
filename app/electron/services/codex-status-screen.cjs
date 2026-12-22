@@ -68,6 +68,8 @@ const BOX_SETTLE_MS = 300
 const CLEANUP_FALLBACK_MS = 3_000
 const POLL_INTERVAL_MS = 100
 const DEFAULT_COLS = 160
+// Folga do rodapé além da pasta: recuo, modelo com esforço e o aviso à direita.
+const FOOTER_ROOM = 80
 const DEFAULT_ROWS = 60
 const MAX_OUTPUT_CHARS = 400_000
 const SCREEN_SCROLLBACK = 500
@@ -146,10 +148,14 @@ function createCodexStatusScreenQuery({
       }
 
       const queryEnv = createAccountCliEnv({ providerId: 'codex', profileEnv: accountEnv })
+      const sessionPaths = trustedPaths(workDir, fileSystem)
+      // A CLI corta o rodapé com "…" na largura do terminal: com o TEMP comprido
+      // o nome da pasta sumiria e o campo nunca seria reconhecido.
+      const cols = Math.max(DEFAULT_COLS, ...sessionPaths.map((dir) => dir.length + FOOTER_ROOM))
       const launchCommand = resolvePtyCommand('codex', true, queryEnv, platformAdapter, resolveCodexPath)
       const launch = createPtyLaunchSpec(
         launchCommand,
-        buildCodexStatusArgs(trustedPaths(workDir, fileSystem)),
+        buildCodexStatusArgs(sessionPaths),
         queryEnv,
         platformAdapter,
       )
@@ -157,7 +163,7 @@ function createCodexStatusScreenQuery({
       // temporária confirma que o campo visível é o desta sessão, e não uma
       // lista de opções de um diálogo.
       const dirMarker = path.basename(workDir)
-      const screen = createScreenModel(DEFAULT_COLS, DEFAULT_ROWS)
+      const screen = createScreenModel(cols, DEFAULT_ROWS)
 
       let ptyProcess
       let output = ''
@@ -380,7 +386,7 @@ function createCodexStatusScreenQuery({
         const factory = spawnPty ?? loadNodePtySpawn(platformAdapter.name)
         ptyProcess = factory(launch.command, launch.args, {
           name: 'xterm-256color',
-          cols: DEFAULT_COLS,
+          cols,
           rows: DEFAULT_ROWS,
           cwd: workDir,
           env: queryEnv,
