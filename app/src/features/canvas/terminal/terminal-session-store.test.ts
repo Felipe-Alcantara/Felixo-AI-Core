@@ -2023,6 +2023,20 @@ describe('TerminalSessionStore: resposta da CLI a uma retomada', () => {
     expect(onResumeFailure).toHaveBeenCalledWith('expired', CLAUDE_REFERENCE)
   })
 
+  it('depois da confiança na pasta, responder a ela não fecha a janela e a conversa ausente é reconhecida', async () => {
+    const onResumeFailure = vi.fn()
+    harness = resumeHarness(onResumeFailure)
+    await vi.advanceTimersByTimeAsync(0)
+
+    // Claude Code 2.1.355: a confiança vem antes de o ID ser conferido.
+    harness.feed(`${BOOT_ESCAPES}Trust this folder?${CRLF}${CRLF}❯ No, exit${CRLF}${ESC}[2CYes,${ESC}[1CI${ESC}[1Ctrust${ESC}[1Cthis${ESC}[1Cfolder${CRLF}`)
+    await harness.store.typeText(SESSION_ID, 'x')
+    harness.feed(NOT_FOUND)
+    await vi.advanceTimersByTimeAsync(50)
+
+    expect(onResumeFailure).toHaveBeenCalledWith('expired', CLAUDE_REFERENCE)
+  })
+
   it('para de ler quando a janela do boot acaba', async () => {
     const onResumeFailure = vi.fn()
     harness = resumeHarness(onResumeFailure)
