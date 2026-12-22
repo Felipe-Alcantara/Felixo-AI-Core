@@ -3370,7 +3370,9 @@ usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland 
   (`placementSupport`, falso no Wayland). `aux-window:place` põe a janela de tela (id `s-screen-…`) na `workArea` do monitor e maximiza
   (`placeOnDisplay`: `setBounds` antes de `maximize`). O gerenciador guarda em que monitor cada tela está (`getDisplayMatching`, e
   `moved`) e, em `display-removed`, **fecha as telas daquele monitor** em vez de empurrá-las para outro (a janela já teria sido
-  movida pelo sistema, então só o monitor lembrado diz quem fecha).
+  movida pelo sistema, então só o monitor lembrado diz quem fecha). No Wayland a janela não sabe onde está
+  (a posição vem 0,0): no sway com duas saídas (22/12/2026) a tela não fechou, e o compositor a levou
+  para o monitor que sobrou.
 - **Renderer** (`canvas/services/canvas-screens.ts`): funções puras testadas com listas de monitores fabricadas (`planScreenTargets`,
   `describeDisplay`, `rememberedScreenFor`, `positionsCenteredOn`, `viewCenterOf`) e o registro do centro de cada vista
   (`registerViewCenter`), que a principal e cada tela preenchem; mover blocos entre telas é `positionsCenteredOn(nós, ids, centro da
@@ -3387,10 +3389,17 @@ usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland 
 - **Tela cheia por tela** (`aux-window:full-screen`, `screenFullScreen`): macOS `setSimpleFullScreen` (a nativa cria um Space, então
   as telas do canvas nascem com `fullscreenable: false` no macOS), Linux `setFullScreen`, Windows maximizar e restaurar (por isso
   `placeOnDisplay` deixa no Windows um retângulo de 80% por trás do maximizado).
+- **Estado próprio dentro do bloco**: cada vista monta o bloco de novo, e o que ele guarda fora dos props precisa
+  acompanhar as outras. O editor Excalidraw só lê a cena na montagem, então funde a cena gravada por outra vista
+  (`reconcileElements`); ele também ouve o arrasto no `window` da principal, e o bloco repassa os eventos da janela
+  onde está. O observador do arquivo (`useFileNodeDocument`) é um por arquivo e só sai com a última vista.
 - **Partes vivas**: o `<webview>` não pode estar em duas janelas, então a Página Web aparece nas telas extras como uma moldura
   (`webpage-espelho`). O card do terminal é só estado e aparece nas duas; o xterm vivo continua sob a regra de dono único.
+- **Conferido em 22/12/2026** nas máquinas do GitHub, com monitor virtual vertical ao lado do horizontal: Windows (100% e
+  150%), macOS e sway (Wayland). Abrir, mover terminal (mesmo PID), fechar e reabrir, desligar e religar o monitor passaram
+  no app publicado. Ficaram de fora monitores físicos e o macOS com "Monitores têm Spaces separados" desligado.
 - **Não feito (tasks abertas)**: o modo contínuo (vistas deslocadas pela posição real e pelo `scaleFactor` dos monitores, com
-  "Enquadrar todos" pela união das telas) e a validação com dois monitores reais.
+  "Enquadrar todos" pela união das telas).
 
 ## Janelas auxiliares (multijanela, mesmo renderer)
 
