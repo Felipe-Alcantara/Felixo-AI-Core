@@ -332,7 +332,11 @@ function criarSessaoDaGaveta(deps) {
   async function cartaoForaDaVista() {
     const passo = 'N8 cartão fora da vista com a gaveta aberta'
     const cartao = page.locator(`.react-flow__node[data-id="${A}"]`)
-    const fechar = () => page.locator(`${DRAWER} button[aria-label="Fechar terminal"]`).click({ timeout: timeoutMs })
+    // Espera a gaveta sair: um clique em outro cartão durante a animação de saída cancela o fechamento.
+    const fechar = async () => {
+      await page.locator(`${DRAWER} button[aria-label="Fechar terminal"]`).click({ timeout: timeoutMs })
+      await page.locator(DRAWER).waitFor({ state: 'detached', timeout: timeoutMs })
+    }
     /** Arrasta a vista para a esquerda, pelo botão do meio no fundo do canvas, até o cartão ser desmontado. */
     const afastar = () => esperar(passo, `o cartão ${A} ser desmontado fora da vista`, async () => {
       if (await cartao.count() === 0) return true
