@@ -30,7 +30,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 165 (11 blocos, 19 ferramentas, 135 outras superfícies)
-- **Controles:** 655, dos quais 129 com teste específico
+- **Controles:** 658, dos quais 129 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 102 (alto 1, médio 56, baixo 45), em 67 tasks
 
@@ -899,14 +899,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `bloco-em-outra-janela` · **Dono:** `src/features/canvas/components/BlocoDestacavel.tsx`
 - **Persistência:** localStorage felixo.canvas.superficies-destacadas; processo principal: settings window.aux.<id>.state
-- **IPC:** `aux-window:focus`, `aux-window:set-on-top`, `aux-window:capabilities`, `aux-window:show-main`
+- **IPC:** `aux-window:focus`, `aux-window:set-on-top`, `aux-window:capabilities`, `aux-window:show-main`, `aux-window:dock-hint`
 - **Depende de:** `SuperficieDestacavel`, `superficies`, `multijanela`, `BarraDestacada`
 - **Sobreposição:** Ocupa o miolo do cartão; o cabeçalho vai junto para a janela, então o marcador também serve de alça de arrasto
-- **Testes:** `src/features/shared/janelas/superficies.test.tsx`, `electron/windows/aux-windows.test.cjs`
+- **Testes:** `src/features/shared/janelas/superficies.test.tsx`, `electron/windows/aux-windows.test.cjs`, `src/features/shared/janelas/AlvoDeEncaixe.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
-| normal | No cartão do bloco destacado: "Este bloco está em outra janela", "Ver a janela" e "Trazer de volta"; o conteúdo vivo está na janela própria, com a barra "Voltar ao canvas" e "Manter por cima" |
+| normal | No cartão do bloco destacado: "Este bloco está em outra janela", "Ver a janela" e "Trazer de volta"; o conteúdo vivo está na janela própria, com a barra "Voltar ao canvas" e "Manter por cima"; no Windows, arrastar a janela destacada mostra um alvo no alto da principal (AlvoDeEncaixe) e soltar ali devolve o conteúdo, como o X |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
@@ -3544,19 +3544,22 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Aparência (Configurações)
 
 - **ID:** `settings-aparencia` · **Dono:** `src/features/settings/topicos/Aparencia.tsx`
-- **Persistência:** localStorage felixo-ai-core.theme (fonte única: dark, light, high_contrast ou system); processo principal: settings do SQLite app.theme (espelho para o fundo da janela; não é lido como escolha, só recupera um localStorage vazio)
-- **IPC:** `settings:set-theme`, `settings:get-theme`
+- **Persistência:** localStorage felixo-ai-core.theme (fonte única: dark, light, high_contrast ou system); processo principal: settings do SQLite app.theme (espelho para o fundo da janela; não é lido como escolha, só recupera um localStorage vazio); processo principal: settings do SQLite window.zoomLevel (zoom da janela, reaplicado a cada carga; sem gravar, vale só até fechar o app)
+- **IPC:** `settings:set-theme`, `settings:get-theme`, `window-zoom:apply`
 - **Depende de:** `useAppTheme`, `ThemeProvider`, `FelixoSelect`, `THEME_OPTIONS`
 - **Sobreposição:** Tópico dentro do diálogo Configurações (z-60), sem camada própria; o menu do FelixoSelect abre em portal z-1000
-- **Testes:** `src/features/shared/theme/theme-storage.test.ts`, `src/features/shared/theme/ThemeProvider.test.tsx`, `src/features/settings/topicos/topicos.test.tsx`, `electron/core/window-background.test.cjs`
+- **Testes:** `src/features/shared/theme/theme-storage.test.ts`, `src/features/shared/theme/ThemeProvider.test.tsx`, `src/features/settings/topicos/topicos.test.tsx`, `electron/core/window-background.test.cjs`, `electron/services/window-zoom-shortcuts.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Um cartão por tema (Sistema, Escuro, Claro, Alto contraste), com miniatura e rádio, e o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora. Escolher um tema: useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura. Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado |
+| normal | Um cartão por tema (Sistema, Escuro, Claro, Alto contraste), com miniatura e rádio, e o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora. Escolher um tema: useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura. Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado. Zoom da interface: diminuir, porcentagem atual (role=status), aumentar e voltar a 100%, com o mesmo passo e os mesmos limites do atalho; o processo principal aplica e grava, e a porcentagem acompanha também o atalho e o menu Exibir |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `openSettings('desempenho', 'modo-performance')` (button) | clique | Leva ao Modo Performance, no tópico Desempenho. | sem falha própria | — |
+| `aria-label={t('aparencia.zoomDiminuir')}` (button) | clique | Diminui o zoom da janela em um passo e grava. | No limite de baixo (58%) o valor não muda | — |
+| `aria-label={t('aparencia.zoomAumentar')}` (button) | clique | Aumenta o zoom da janela em um passo e grava. | No limite de cima (173%) o valor não muda | — |
+| `onClick={() => apply('reset')}` (button) | clique | Volta o zoom a 100% e grava. | sem falha própria | — |
 
 ### Abrir preset de agente
 
