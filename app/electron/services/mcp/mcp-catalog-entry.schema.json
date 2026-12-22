@@ -585,6 +585,15 @@
             "pattern": "^[A-Za-z0-9_.-]{1,80}$"
           }
         },
+        "ferramentasComConfirmacao": {
+          "description": "Além das liberadas, o Claude recebe estas, cada uma só com o sim da pessoa, também no modo yolo. Codex e Gemini não as recebem: no acesso total não há como segurar a chamada.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,80}$"
+          }
+        },
         "confirmarSempre": {
           "description": "No Claude, toda ferramenta do MCP pede confirmação, em qualquer modo, e o bloco do agente conta as chamadas do Zapier.",
           "type": "boolean"

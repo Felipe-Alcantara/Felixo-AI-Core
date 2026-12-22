@@ -14,7 +14,7 @@ const path = require('node:path')
 
 const { validarEntrada } = require('./mcp-catalog-validator.cjs')
 const { detectarNavegador } = require('./mcp-installers.cjs')
-const { temPlugin, TAMBEM_PLUGIN } = require('./mcp-injection.cjs')
+const { temConector, temPlugin, TAMBEM_PLUGIN } = require('./mcp-injection.cjs')
 
 const ORIGEM = 'catalogo:'
 const AGENTES = ['claude', 'codex', 'gemini']
@@ -91,6 +91,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
         // A tela diz antes de instalar qual navegador será usado, ou que um será baixado.
         ...(entrada.felixo.navegador ? { navegador: navegador(entrada.felixo.navegador === 'chrome' ? 'chrome' : undefined) } : {}),
         ...(peloPlugin.length > 0 && { peloPlugin }),
+        ...(temConector('claude', id, { env }) && { peloClaudeAi: true }),
       }
     })
   }
@@ -399,6 +400,7 @@ function toServer(entrada, plano, launch, pastaDeDados) {
     agentesSemSuporte: felixo.agentes ? AGENTES.filter((id) => !felixo.agentes.some((agente) => agente.id === id)) : [],
     ...(felixo.prazoFerramentaSeg ? { prazoFerramentaSeg: felixo.prazoFerramentaSeg } : {}),
     ...(felixo.ferramentasLiberadas ? { ferramentasLiberadas: felixo.ferramentasLiberadas } : {}),
+    ...(felixo.ferramentasComConfirmacao ? { ferramentasComConfirmacao: felixo.ferramentasComConfirmacao } : {}),
     versao: entrada.version,
     saude: felixo.saude,
   }

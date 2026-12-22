@@ -70,6 +70,13 @@ function regrasCruzadas(entrada, { id, pasta }) {
     return erros
   }
 
+  // Sem a lista de liberadas não há trava onde pendurar a pergunta; repetida, o Codex a receberia sem perguntar.
+  const confirmadas = felixo.ferramentasComConfirmacao ?? []
+  if (confirmadas.length > 0 && !felixo.ferramentasLiberadas) erros.push('felixo.ferramentasComConfirmacao exige felixo.ferramentasLiberadas.')
+  if (confirmadas.some((tool) => felixo.ferramentasLiberadas?.includes(tool))) {
+    erros.push('felixo.ferramentasComConfirmacao não pode repetir felixo.ferramentasLiberadas.')
+  }
+
   // A pasta liberada vai nos argumentos do programa: só existe em quem roda aqui.
   if (felixo.pasta && felixo.transporte !== 'stdio') erros.push('felixo.pasta só vale para transporte "stdio".')
 

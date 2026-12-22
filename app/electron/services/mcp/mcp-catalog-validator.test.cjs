@@ -37,6 +37,12 @@ test('os padrões do contrato são os mesmos do registro que entrega o MCP', () 
   assert.equal(felixo.segredos.items.properties.nome.pattern, SECRET_NAME_PATTERN.source)
 })
 
+test('confirmação só vale com a lista de liberadas, e sem repetir nome dela', () => {
+  assert.match(comDefeito((_, felixo) => { felixo.schemaVersao = 2; felixo.ferramentasComConfirmacao = ['publicar'] }), /exige felixo\.ferramentasLiberadas/)
+  assert.match(comDefeito((_, felixo) => { felixo.schemaVersao = 2; felixo.ferramentasLiberadas = ['ler']; felixo.ferramentasComConfirmacao = ['ler'] }), /não pode repetir/)
+  assert.equal(comDefeito((_, felixo) => { felixo.schemaVersao = 2; felixo.ferramentasLiberadas = ['ler']; felixo.ferramentasComConfirmacao = ['publicar'] }), '')
+})
+
 test('recusa versão que não é fixa, em qualquer lugar onde ela aparece', () => {
   for (const versao of ['latest', 'LATEST', '^1.2.0', '~1.2', '>=1.0', '1.x', '*', '']) {
     assert.match(comDefeito((entrada) => (entrada.version = versao)), /\/version/, `version ${versao}`)

@@ -46,6 +46,8 @@ export type McpCatalogEntry = {
     ferramentasBloqueadas?: string[]
     /** Só estas chegam ao agente, nem no modo yolo outra. */
     ferramentasLiberadas?: string[]
+    /** Chegam só ao Claude, cada chamada com o sim da pessoa. */
+    ferramentasComConfirmacao?: string[]
     /** As que agem fora só entram em agente que pede confirmação: no yolo ficam de fora. */
     exigeConfirmacao?: boolean
     confirmarSempre?: boolean
@@ -80,6 +82,8 @@ export type McpCatalogItem = {
   navegador?: 'msedge' | 'chrome' | null
   /** CLIs do login do sistema que já recebem este servidor por plugin ou extensão. */
   peloPlugin?: string[]
+  /** A conta do Claude do sistema já ligou o conector do claude.ai para este servidor. */
+  peloClaudeAi?: boolean
 }
 
 /** Endereço e código do login por código; sem os dois, vale a mensagem como veio. */

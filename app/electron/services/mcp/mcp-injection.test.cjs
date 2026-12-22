@@ -514,6 +514,89 @@ test('só estas ferramentas: Claude com os hooks desligados fica sem o MCP e o t
 
 const TRAVADO = { id: 'n8n', transporte: 'http', url: 'http://127.0.0.1:5678/mcp-server/http', segredos: ['Authorization'], ferramentasForaDaSessao: ['publish_workflow', 'archive_workflow'] }
 
+const COM_SIM = {
+  id: 'vercel', origem: 'catalogo:vercel', transporte: 'http', url: 'https://mcp.exemplo.com/',
+  ferramentasLiberadas: ['list_projects'], ferramentasComConfirmacao: ['create_deployment'],
+}
+
+/** O que o hook da sessão responde para uma ferramenta: 'ask', 'deny' ou nada (passa). */
+function decisaoDoHook(userData, nomeDaFerramenta) {
+  const arquivo = path.join(userData, 'mcp', 'travas', 'vercel', 'hooks', 'hooks.json')
+  const regra = JSON.parse(fs.readFileSync(arquivo, 'utf8')).hooks.PreToolUse.find((item) => new RegExp(item.matcher).test(nomeDaFerramenta))
+  if (!regra) return 'passa'
+  const { command } = regra.hooks[0]
+  // Aspas simples no motivo quebrariam o echo do hook.
+  assert.match(command, /^echo '[^'\u0080-\uffff]+'$/)
+  return JSON.parse(command.slice(6, -1)).hookSpecificOutput.permissionDecision
+}
+
+test('ferramentas com confirmação: o Claude pergunta antes, Codex e Gemini não as recebem', async () => {
+  await fixture(async ({ registry, userData, build }) => {
+    const salvo = await registry.save(COM_SIM, {})
+    assert.equal(salvo.gravarNasClis, false)
+    // Editar pela tela genérica, que não conhece a lista, não a perde.
+    const { ferramentasLiberadas, ferramentasComConfirmacao, ...semListas } = salvo
+    assert.deepEqual((await registry.save(semListas, {})).ferramentasComConfirmacao, ferramentasComConfirmacao)
+
+    const conta = path.join(userData, 'conta')
+    const { args, aviso } = build({ ids: ['vercel'], providerId: 'claude', sessionId: 's1', env: { CLAUDE_CONFIG_DIR: conta } })
+    assert.equal(aviso, undefined)
+    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(args[1], 'utf8')).mcpServers), ['vercel'])
+    for (const servidor of ['vercel', 'claude_ai_Vercel', 'plugin_vercel_vercel']) {
+      assert.equal(decisaoDoHook(userData, `mcp__${servidor}__list_projects`), 'passa', servidor)
+      assert.equal(decisaoDoHook(userData, `mcp__${servidor}__create_deployment`), 'ask', servidor)
+      for (const nome of ['buy_domain', 'create_deployment_e_compra', 'nova_do_servico']) {
+        assert.equal(decisaoDoHook(userData, `mcp__${servidor}__${nome}`), 'deny', `${servidor} ${nome}`)
+      }
+    }
+    assert.equal(decisaoDoHook(userData, 'mcp__outro__buy_domain'), 'passa')
+
+    const codex = build({ ids: ['vercel'], providerId: 'codex', sessionId: 's2', env: { CODEX_HOME: conta } })
+    assert.ok(codex.args.includes('mcp_servers.vercel.enabled_tools=["list_projects"]'))
+    const casa = path.join(userData, 'gemini')
+    fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
+    fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
+    const gemini = build({ ids: ['vercel'], providerId: 'gemini', sessionId: 's3', env: { GEMINI_CLI_HOME: casa } })
+    const { mcpServers } = JSON.parse(fs.readFileSync(path.join(gemini.env.GEMINI_CLI_HOME, '.gemini', 'settings.json'), 'utf8'))
+    assert.deepEqual(mcpServers.vercel.includeTools, ['list_projects'])
+    gemini.dispose()
+  })
+})
+
+test('Vercel pelo conector do claude.ai ou pelo plugin: o Claude não ganha uma segunda, e a trava vale para a que ele já tem', async () => {
+  await fixture(async ({ registry, userData, build }) => {
+    await registry.save(COM_SIM, {})
+    const conta = path.join(userData, 'conta')
+    const env = { CLAUDE_CONFIG_DIR: conta }
+    fs.mkdirSync(conta, { recursive: true })
+    const semSegunda = (sessionId, caminho, extra = {}) => {
+      const { args, aviso, ignorados } = build({ ids: ['vercel'], providerId: 'claude', sessionId, env: { ...env, ...extra } })
+      assert.deepEqual(JSON.parse(fs.readFileSync(args[1], 'utf8')).mcpServers, {})
+      assert.ok(args.includes(`--plugin-dir=${path.join(userData, 'mcp', 'travas', 'vercel')}`))
+      assert.deepEqual(ignorados, [])
+      assert.match(aviso, caminho)
+    }
+
+    fs.writeFileSync(path.join(conta, '.claude.json'), JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Vercel'] }))
+    semSegunda('s1', /vercel: já chega ao Claude pelo conector do claude\.ai/)
+    // Conectores do claude.ai desligados por ambiente: aí o app liga o dele.
+    const ligado = build({ ids: ['vercel'], providerId: 'claude', sessionId: 's2', env: { ...env, ENABLE_CLAUDEAI_MCP_SERVERS: 'false' } })
+    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(ligado.args[1], 'utf8')).mcpServers), ['vercel'])
+
+    fs.writeFileSync(path.join(conta, '.claude.json'), '{}')
+    fs.writeFileSync(path.join(conta, 'settings.json'), JSON.stringify({ enabledPlugins: { 'vercel@claude-plugins-official': true } }))
+    semSegunda('s3', /pelo plugin/)
+
+    // Sem hooks não há trava: a cópia da própria pessoa segue lá, e o terminal diz que está sem ela.
+    fs.writeFileSync(path.join(conta, 'settings.json'), JSON.stringify({ disableAllHooks: true }))
+    fs.writeFileSync(path.join(conta, '.claude.json'), JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Vercel'] }))
+    const semTrava = build({ ids: ['vercel'], providerId: 'claude', sessionId: 's4', env })
+    assert.deepEqual(semTrava.args, [])
+    assert.match(semTrava.aviso, /sem as travas do app.*disableAllHooks/)
+    assert.doesNotMatch(semTrava.aviso, /Não entregue ao Claude/)
+  })
+})
+
 const PUBLICA = { id: 'youtube', transporte: 'stdio', comando: 'yutu', args: ['mcp'], segredos: ['YUTU_CACHE_TOKEN'], ferramentasQueAgemFora: ['video-insert', 'video-delete'], ferramentasForaDaSessao: ['video-reportAbuse'], exigeConfirmacao: true }
 
 test('exige confirmação: sem yolo o Claude pergunta a cada ação que age fora; no yolo elas saem da sessão das três CLIs', async () => {

@@ -172,6 +172,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     if (typeof input.confirmarSempre !== 'boolean' && anterior?.confirmarSempre) server.confirmarSempre = true
     if (input.prazoFerramentaSeg === undefined && anterior?.prazoFerramentaSeg) server.prazoFerramentaSeg = anterior.prazoFerramentaSeg
     if (!Array.isArray(input.ferramentasLiberadas)) server.ferramentasLiberadas = anterior?.ferramentasLiberadas ?? []
+    if (!Array.isArray(input.ferramentasComConfirmacao)) server.ferramentasComConfirmacao = anterior?.ferramentasComConfirmacao ?? []
     // MCP novo nasce fora das CLIs (o segredo ficaria em texto nos arquivos delas); sem dizer nada, vale o que já estava.
     server.gravarNasClis =
       typeof input.gravarNasClis === 'boolean'
@@ -277,6 +278,8 @@ function normalize(input) {
       : {}),
     // Preenchida, o agente só recebe estas: a que o servidor ganhar depois também fica de fora.
     ferramentasLiberadas: toolList(input.ferramentasLiberadas),
+    // Só o Claude as recebe, e perguntando antes de cada chamada.
+    ferramentasComConfirmacao: toolList(input.ferramentasComConfirmacao),
     versao: typeof input.versao === 'string' ? input.versao.trim().slice(0, 40) : '',
     // Entregue a todo terminal de agente que recebe MCP, inclusive de conta criada depois.
     emTodoAgente: input.emTodoAgente === true,

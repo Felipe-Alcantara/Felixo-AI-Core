@@ -105,6 +105,11 @@ export function McpCatalogSection() {
                           Já instalado pelo plugin no {item.peloPlugin.join(' e no ')}: ali o app não liga um segundo.
                         </p>
                       )}
+                      {item.peloClaudeAi && (
+                        <p className="text-xs text-zinc-400">
+                          Já conectado pelo claude.ai: o Claude usa essa conexão, com as travas do app, e o app não liga uma segunda.
+                        </p>
+                      )}
                       {updates
                         .filter((update) => update.id === felixo.id)
                         .map((update) => (
@@ -302,6 +307,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const uncurated = felixo.naoCurado === true
   const bloqueadas = felixo.ferramentasBloqueadas ?? []
   const liberadas = felixo.ferramentasLiberadas ?? []
+  const confirmadas = felixo.ferramentasComConfirmacao ?? []
   const agemFora = felixo.ferramentasQueAgemFora.filter((tool) => !bloqueadas.includes(tool))
   const pedemSim = felixo.confirmacao?.ferramentas ?? []
   const semSuporte = felixo.agentes
@@ -488,7 +494,9 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           {liberadas.length > 0 && (
             <details className="mt-2 text-xs text-zinc-300">
               <summary className="cursor-pointer">
-                Só consulta: o agente recebe {liberadas.length} ferramentas de leitura e nenhuma outra, nem a que o serviço criar depois.
+                {confirmadas.length > 0
+                  ? `O agente lê com ${liberadas.length} ferramentas. No Claude, mais ${confirmadas.length} que mudam algo ou mostram dado sensível, cada uma só com o seu sim; Codex e Gemini só consultam. Nenhuma outra chega, nem a que o serviço criar depois.`
+                  : `Só consulta: o agente recebe ${liberadas.length} ferramentas de leitura e nenhuma outra, nem a que o serviço criar depois.`}
               </summary>
               <p className="mt-1 break-words text-zinc-400">{liberadas.join(', ')}</p>
             </details>
@@ -500,6 +508,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               ? 'No modo yolo as ferramentas que agem fora ficam de fora do agente; sem yolo, a CLI pede a sua confirmação antes de cada uma.'
               : felixo.confirmacao
               ? `${pedemSim.length > 8 ? `${pedemSim.length} das ferramentas que agem fora` : pedemSim.join(', ')} ${pedemSim.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. ${felixo.ferramentasLivres ? `Só ${felixo.ferramentasLivres.length} ferramentas de consulta rodam sem perguntar; as que o app não conferiu não rodam.` : 'No modo yolo o agente usa as outras ferramentas sem perguntar.'}`
+              : confirmadas.length > 0
+              ? 'No modo yolo o agente lê sem perguntar; no Claude, o que muda algo continua pedindo o seu sim.'
               : `No modo yolo o agente usa ${liberadas.length > 0 ? 'essas' : bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}
           </p>
           {felixo.autorizacao.tipo === 'conta-github' && (

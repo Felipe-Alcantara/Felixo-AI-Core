@@ -14,7 +14,21 @@ const { detectarStorybook, servidorDoStorybook } = require('./storybook-mcp.cjs'
 const BARE_KEY = /^[A-Za-z0-9_-]+$/
 
 /** Entradas do catálogo que também chegam à CLI por plugin ou extensão com o mesmo nome. */
-const TAMBEM_PLUGIN = new Set(['context7'])
+const TAMBEM_PLUGIN = new Set(['context7', 'vercel'])
+
+/** Entradas do catálogo que a conta do claude.ai também entrega ao Claude, como conector. */
+const CONECTORES = { vercel: 'claude.ai Vercel' }
+
+/**
+ * A conta deste Claude já ligou o conector do claude.ai para o mesmo servidor?
+ *
+ * shortcut: o Claude só guarda que o conector já foi ligado; quem o desligou no claude.ai segue
+ * contando. Trocar quando a CLI expuser a lista ligada agora.
+ */
+function temConector(providerId, nome, { env = {}, cwd, fileSystem = fs } = {}) {
+  const conector = CONECTORES[nome]
+  return providerId === 'claude' && Boolean(conector) && conectorDoClaude(conector, env, cwd, fileSystem)
+}
 
 /**
  * A CLI com este ambiente já traz o servidor por plugin (Claude, Codex) ou extensão (Gemini)?
@@ -79,7 +93,8 @@ function hooksDesligados(env, cwd, fileSystem) {
 function claudeInjection(servers, file, travas = path.join(path.dirname(file), '..', 'travas')) {
   const mcpServers = {}
   const env = {}
-  for (const server of servers) {
+  // `soTrava`: o servidor já chega por plugin ou conector; a sessão leva só a trava.
+  for (const server of servers.filter((item) => !item.soTrava)) {
     const secrets = {}
     for (const [name, value] of Object.entries(server.secretValues)) {
       const variable = secretVariable(server, name)
@@ -107,26 +122,42 @@ function claudeInjection(servers, file, travas = path.join(path.dirname(file), '
 /**
  * O Claude não tem "só estas ferramentas" por servidor, e o `--disallowedTools` não alcança a que
  * o servidor criar depois. Um plugin só da sessão, com um hook PreToolUse, nega o resto, também no
- * acesso total. `permanente`: o mesmo plugin serve aos outros terminais abertos.
+ * acesso total, e pergunta antes das que pedem confirmação. `permanente`: o mesmo plugin serve aos
+ * outros terminais abertos.
  *
  * shortcut: trava as ferramentas do MCP, não o agente (com terminal ele alcança o login que a CLI
  * guardou) e um comando aberto com `--bare` não roda hooks. Barreira de verdade pede sandbox.
  */
 function travaClaude(server, pasta) {
   // No nome que o Claude monta, o ponto vira sublinhado; os demais caracteres aceitos não mudam.
-  const liberadas = server.ferramentasLiberadas.map((tool) => tool.replace(/\./g, '_'))
-  const negar = JSON.stringify({
-    hookSpecificOutput: {
-      hookEventName: 'PreToolUse',
-      permissionDecision: 'deny',
-      permissionDecisionReason: `O Felixo AI Core entrega o MCP ${server.id} só para consulta: esta ferramenta não foi liberada. Não tente por outro caminho; diga à pessoa como fazer no painel do serviço.`,
-    },
-    // Só ASCII: o `echo` do hook passa pelo Git Bash ou pelo PowerShell sem estragar acento.
-  }).replace(/[\u007f-\uffff]/g, (letra) => `\\u${letra.charCodeAt(0).toString(16).padStart(4, '0')}`)
-  const hooks = {
-    PreToolUse: [{ matcher: `^mcp__${server.id}__(?!(?:${liberadas.join('|')})$)`, hooks: [{ type: 'command', command: `echo '${negar}'` }] }],
+  const noNome = (tool) => tool.replace(/\./g, '_')
+  const liberadas = server.ferramentasLiberadas.map(noNome)
+  const confirmadas = (server.ferramentasComConfirmacao ?? []).map(noNome)
+  // O mesmo servidor por plugin ou conector do claude.ai tem outro nome, e a trava vale igual.
+  const nomes = [server.id]
+  if (server.origem === `catalogo:${server.id}`) {
+    if (TAMBEM_PLUGIN.has(server.id)) nomes.push(`plugin_${server.id}_${server.id}`)
+    if (CONECTORES[server.id]) nomes.push(CONECTORES[server.id].replace(/[^A-Za-z0-9_-]/g, '_'))
   }
-  const plugin = { name: `felixo-trava-${server.id}`, version: '1.0.0', description: `Deixa o MCP ${server.id} só para consulta.` }
+  const prefixo = `^mcp__(?:${nomes.join('|')})__`
+  const decidir = (permissionDecision, permissionDecisionReason) => {
+    // Só ASCII: o `echo` do hook passa pelo Git Bash ou pelo PowerShell sem estragar acento.
+    const saida = JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision, permissionDecisionReason } })
+      .replace(/[\u007f-\uffff]/g, (letra) => `\\u${letra.charCodeAt(0).toString(16).padStart(4, '0')}`)
+    return [{ type: 'command', command: `echo '${saida}'` }]
+  }
+  const negar = confirmadas.length > 0
+    ? `O Felixo AI Core não entrega esta ferramenta do MCP ${server.id}. Não tente por outro caminho; diga à pessoa como fazer no painel do serviço.`
+    : `O Felixo AI Core entrega o MCP ${server.id} só para consulta: esta ferramenta não foi liberada. Não tente por outro caminho; diga à pessoa como fazer no painel do serviço.`
+  const hooks = {
+    PreToolUse: [
+      { matcher: `${prefixo}(?!(?:${[...liberadas, ...confirmadas].join('|')})$)`, hooks: decidir('deny', negar) },
+      ...(confirmadas.length > 0
+        ? [{ matcher: `${prefixo}(?:${confirmadas.join('|')})$`, hooks: decidir('ask', `O Felixo AI Core pede o seu sim: esta ferramenta do MCP ${server.id} muda algo na sua conta ou mostra dado sensível.`) }]
+        : []),
+    ],
+  }
+  const plugin = { name: `felixo-trava-${server.id}`, version: '1.0.0', description: `Limita o que o agente faz pelo MCP ${server.id}.` }
   return [
     { path: path.join(pasta, '.claude-plugin', 'plugin.json'), content: JSON.stringify(plugin, null, 2), permanente: true },
     { path: path.join(pasta, 'hooks', 'hooks.json'), content: JSON.stringify({ hooks }, null, 2), permanente: true },
@@ -230,11 +261,18 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
       const gravados = owned(providerId, terminalEnv)
       pedidos = pedidos.filter((server) => !gravados.has(server.id))
     }
-    const peloPlugin = pedidos
-      .filter((server) => server.origem === `catalogo:${server.id}` && TAMBEM_PLUGIN.has(server.id))
-      .filter((server) => temPlugin(providerId, server.id, { env: terminalEnv, cwd, fileSystem }))
-      .map((server) => server.id)
-    pedidos = pedidos.filter((server) => !peloPlugin.includes(server.id))
+    // Já chega a esta CLI por outro caminho (plugin, extensão ou conector): o app não liga um segundo.
+    const porFora = new Map()
+    for (const server of pedidos.filter((item) => item.origem === `catalogo:${item.id}`)) {
+      if (temConector(providerId, server.id, { env: terminalEnv, cwd, fileSystem })) porFora.set(server.id, 'conector do claude.ai')
+      else if (TAMBEM_PLUGIN.has(server.id) && temPlugin(providerId, server.id, { env: terminalEnv, cwd, fileSystem })) porFora.set(server.id, 'plugin')
+    }
+    // No Claude, quem tem lista de ferramentas segue com a trava, que alcança a outra cópia.
+    const soTrava = (server) => providerId === 'claude' && porFora.has(server.id) && server.ferramentasLiberadas?.length > 0
+    const peloPlugin = pedidos.filter((server) => porFora.has(server.id) && !soTrava(server)).map((server) => server.id)
+    pedidos = pedidos
+      .filter((server) => !peloPlugin.includes(server.id))
+      .map((server) => (soTrava(server) ? { ...server, soTrava: porFora.get(server.id) } : server))
     // Só aqui, na sessão: o cadastro gravado segue sem as ferramentas que esperam confirmação.
     pedidos = pedidos.map((server) => comConfirmacao(server, { userData }))
     // Sem confirmação a CLI não pergunta nada, e o Codex ainda aceita sozinho a pergunta do próprio
@@ -252,9 +290,18 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     // Sem hook não há trava no Claude: melhor ficar sem o MCP do que entregá-lo inteiro.
     const limitados = providerId === 'claude' ? pedidos.filter((server) => server.ferramentasLiberadas?.length > 0).map((server) => server.id) : []
     const semTrava = limitados.length > 0 && hooksDesligados(terminalEnv, cwd, fileSystem) ? limitados : []
+    const porForaNoClaude = pedidos.filter((server) => server.soTrava)
     pedidos = pedidos.filter((server) => !semTrava.includes(server.id))
-    if (semTrava.length > 0) {
-      recusa.push(`Não entregue ao Claude: a configuração dele desliga os hooks (disableAllHooks), e sem eles não dá para deixar só para consulta: ${semTrava.join(', ')}.`)
+    const naoEntregues = semTrava.filter((id) => !porForaNoClaude.some((server) => server.id === id))
+    if (naoEntregues.length > 0) {
+      recusa.push(`Não entregue ao Claude: a configuração dele desliga os hooks (disableAllHooks), e sem eles não dá para deixar só para consulta: ${naoEntregues.join(', ')}.`)
+    }
+    for (const { id, soTrava: caminho } of porForaNoClaude) {
+      recusa.push(
+        semTrava.includes(id)
+          ? `${id}: o ${caminho} segue ligado sem as travas do app, porque a configuração do Claude desliga os hooks (disableAllHooks).`
+          : `${id}: já chega ao Claude pelo ${caminho}. O app não liga um segundo, e as travas dele valem para esse.`,
+      )
     }
     const semNada = { args: [], env: {}, ignorados: peloPlugin, dispose: () => {} }
     const comRecusa = (resultado) => {
@@ -416,4 +463,4 @@ function codexConfigNames(env, cwd, fileSystem) {
   return nomes
 }
 
-module.exports = { createMcpInjection, claudeInjection, codexConfigNames, codexInjection, temPlugin, TAMBEM_PLUGIN }
+module.exports = { createMcpInjection, claudeInjection, codexConfigNames, codexInjection, temConector, temPlugin, TAMBEM_PLUGIN }
