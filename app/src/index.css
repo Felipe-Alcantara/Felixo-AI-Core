@@ -2531,6 +2531,12 @@
   padding: 0.35rem;
 }
 
+/* O xterm mede a letra com o espaçamento herdado do `body` (negativo) e a desenha com outro: 92 colunas ocupavam
+   661 px numa tela de 644, e as últimas saíam cortadas junto da barra de rolagem. */
+.xterm {
+  letter-spacing: 0;
+}
+
 /* A barra do próprio xterm (shell, modo clássico) sumia assim que o mouse saía: com histórico para rolar, fica à
    vista. O `visibility` desfaz o utilitário `.invisible` do Tailwind, que casa com a classe do xterm. */
 .xterm .xterm-scrollable-element > .invisible.fade.vertical {
