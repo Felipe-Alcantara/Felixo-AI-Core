@@ -193,6 +193,7 @@ function findSystemNpmExecutable({ globalRoot, command, aliases = [], platformNa
  * @param {Function} [options.spawn]
  * @param {Record<string, string>} [options.env]
  * @param {string} [options.platformName]
+ * @param {AbortSignal} [options.signal] - Encerra o npm e os filhos dele.
  * @returns {Promise<{ ok: boolean, busy: boolean, message: string, output: string }>}
  */
 async function installSystemNpmPackage({
@@ -201,9 +202,11 @@ async function installSystemNpmPackage({
   spawn = crossSpawn,
   env = createSystemNpmEnv(),
   platformName = process.platform,
+  signal,
 }) {
   const result = await runCommand({
     command: 'npm',
+    signal,
     // `--ignore-scripts=false`: sem o `postinstall`, o Claude Code fica com o
     // placeholder no lugar do binário (ver `createNpmInstallArgs`).
     args: [

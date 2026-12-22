@@ -225,6 +225,20 @@ test('no pnpm e no Volta, a versão nova que não abre dá lugar à anterior', (
     }
   }))
 
+test('com o app fechando, o gerenciador não nasce, nem para ler ou devolver a versão', async () => {
+  for (const origin of ['native', 'brew', 'pnpm', 'volta']) {
+    const result = await updateExternalInstall({
+      install: { origin, path: 'claude', version: '2.1.0' },
+      npmPackage: PACKAGE,
+      to: '2.2.0',
+      signal: AbortSignal.abort(),
+      spawn: () => assert.fail('nenhum processo pode nascer depois do cancelamento'),
+    })
+
+    assert.equal(result.ok, false, origin)
+  }
+})
+
 test('gerenciador que terminou sem trocar a versão no disco é falha', () =>
   withDir(async (dir) => {
     const { fake, found } = await install(dir, { version: '2.1.0', tools: ['pnpm'], claudeDir: path.join(dir, 'pnpm') })
