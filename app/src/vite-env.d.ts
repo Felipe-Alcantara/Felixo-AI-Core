@@ -1395,6 +1395,12 @@ declare global {
           secrets?: Record<string, string>,
         ) => Promise<CliInvokeResult & { server?: import('./features/canvas/services/mcp-servers').McpServer }>
         remove: (id: string) => Promise<CliInvokeResult & { removed?: boolean }>
+        health: () => Promise<CliInvokeResult & { servidores?: import('./features/canvas/services/mcp-saude').McpSaude[] }>
+        checkHealth: (id: string) => Promise<CliInvokeResult & { servidores?: import('./features/canvas/services/mcp-saude').McpSaude[] }>
+        restartServer: (id: string) => Promise<CliInvokeResult & { servidores?: import('./features/canvas/services/mcp-saude').McpSaude[] }>
+        serverLog: (id: string) => Promise<CliInvokeResult & { log?: string }>
+        codexHealth: () => Promise<CliInvokeResult & { contas?: import('./features/canvas/services/mcp-saude').McpContaCodex[] }>
+        onHealthChanged: (callback: (servidores: import('./features/canvas/services/mcp-saude').McpSaude[]) => void) => () => void
       }
       /** Catálogo curado: `prepare` instala arquivos, `test` confere, `finish` cadastra; `discard` cancela. */
       mcpCatalog?: {

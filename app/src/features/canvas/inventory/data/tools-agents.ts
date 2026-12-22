@@ -2257,6 +2257,13 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'sem falha própria',
       },
       {
+        locator: 'Ver o estado em cada conta do Codex',
+        kind: 'button',
+        effect: 'mcp:health-codex abre o app-server de cada conta do Codex, uma por vez, e cada linha passa a dizer como o MCP está em cada uma (pronto, precisa de login, com falha).',
+        failure: 'role="alert" com a mensagem; a conta que não respondeu aparece como "sem resposta".',
+        disabledWhen: 'enquanto consulta; só aparece com algum MCP cadastrado',
+      },
+      {
         locator: 'aria-label="Como o agente fala com o MCP"',
         kind: 'select',
         effect: 'Alterna entre programa neste computador (comando, argumentos, variáveis) e endereço http (endereço, cabeçalhos).',
@@ -2288,7 +2295,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       },
     ],
     persistence: ['processo principal: userData/mcp/servers.json (definições) e userData/mcp/secrets.bin (safeStorage)'],
-    ipc: ['mcp:list', 'mcp:save', 'mcp:remove'],
+    ipc: ['mcp:list', 'mcp:save', 'mcp:remove', 'mcp:health-codex'],
     dependsOn: ['useMcpServers', 'mcp-servers', 'FelixoSelect', 'McpImportList', 'McpCodexLogin'],
     tests: [
       { file: 'src/features/canvas/components/tools/McpServersSection.test.tsx' },
@@ -2413,6 +2420,50 @@ export const agentToolSurfaces: InventoryElement[] = [
     tests: [
       { file: 'src/features/canvas/components/tools/McpServersSection.test.tsx' },
       { file: 'electron/services/mcp/mcp-codex-login.test.cjs' },
+    ],
+    gaps: [],
+    overlap: 'Dentro da linha de cada MCP, sem camada própria',
+  },
+  {
+    id: 'settings-saude-dos-mcps',
+    name: 'Saúde de cada MCP (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/McpServerSaude.tsx`,
+    states: {
+      normal: 'Em cada MCP do cadastro, "Estado: …" com o motivo: pronto, abrindo, com falha, precisa de login ou não testado. Endereço local é sondado a cada 10 s; o resto só no Testar. Depois da consulta ao Codex, a linha "No Codex: <conta>: <estado>".',
+      pending: 'Testar e Reiniciar ficam desabilitados até a resposta.',
+      error: 'role="alert" com a mensagem do processo principal.',
+    },
+    controls: [
+      {
+        locator: 'aria-label={`Testar o MCP ${server.nome}`}',
+        kind: 'button',
+        effect: 'mcp:health-check fala MCP com o servidor (e roda a leitura do catálogo, quando há) e atualiza o estado.',
+        failure: 'O estado passa a "com falha" com o motivo.',
+        disabledWhen: 'enquanto testa ou reinicia',
+      },
+      {
+        locator: 'aria-label={`Reiniciar o MCP ${server.nome}`}',
+        kind: 'button',
+        effect: 'mcp:health-restart encerra a árvore do processo que o app abriu e sobe outro, zerando a espera crescente.',
+        failure: 'role="alert"; se o programa não abre, o estado diz o motivo.',
+        disabledWhen: 'só aparece em MCP que o app mantém no ar',
+      },
+      {
+        locator: 'aria-label={`Log do MCP ${server.nome}`}',
+        kind: 'button',
+        effect: 'mcp:health-log mostra ou esconde as últimas 200 linhas do log do servidor, sem segredos.',
+        failure: '"Não foi possível ler o log."',
+        disabledWhen: 'só aparece em MCP que o app mantém no ar',
+      },
+    ],
+    persistence: ['processo principal: userData/logs/mcp/<id>.log, com uma cópia anterior a partir de 5 MB'],
+    ipc: ['mcp:health', 'mcp:health-check', 'mcp:health-restart', 'mcp:health-log', 'mcp:health-changed'],
+    dependsOn: ['useMcpSaude', 'mcp-saude'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/McpServersSection.test.tsx' },
+      { file: 'electron/services/mcp/saude.test.cjs' },
+      { file: 'electron/services/mcp/mcp-codex-status.test.cjs' },
     ],
     gaps: [],
     overlap: 'Dentro da linha de cada MCP, sem camada própria',

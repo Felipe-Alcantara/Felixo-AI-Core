@@ -1083,6 +1083,35 @@ No **Gemini** há três particularidades:
 
 Na conversa com o Gemini sem terminal, vão só os MCPs marcados para todo agente.
 
+#### O que fazer quando um MCP fica vermelho
+
+Cada linha de **Meus MCPs** diz o **Estado** do MCP e o motivo. No bloco do agente,
+o selo **MCP 3/4** conta quantos dos MCPs que ele recebe estão prontos; com `!`,
+algum falhou ou pede login, e o clique leva à linha.
+
+- MCP de **endereço local** (`127.0.0.1` ou `localhost`) é conferido sozinho, a cada
+  10 segundos. Os demais só quando você clica em **Testar**.
+- **O servidor não responde em …**: nada está escutando ali, mesmo que o programa
+  pareça aberto. Se o app mantém esse MCP, ele reinicia sozinho; há **Reiniciar** e
+  **Ver log** na linha. Senão, abra o programa de novo.
+- **O que ele precisa não está pronto**: o servidor responde, mas o que está atrás
+  dele não (por exemplo, a ponte do WhatsApp sem sessão).
+- **Precisa de login**: no Codex, **Entrar pelo Codex**; nos outros, o próprio agente
+  pede no navegador. **Ver o estado em cada conta do Codex** mostra quem já entrou.
+- Depois de resolver, abra o agente de novo se ele tiver aberto sem as ferramentas.
+
+##### Manter um servidor no ar pelo app
+
+Alguns servidores não podem ter uma cópia por agente. No cadastro por **Endereço**
+local, preencha **Comando para o app manter no ar**: o app abre um só processo para
+todos, reinicia quando o endereço para de responder, encerra ao fechar e guarda o
+log sem as senhas. Se o servidor já estiver no ar, o app não abre outro. Fechado o
+app, o servidor cai junto, inclusive para terminais abertos fora dele.
+
+O app não consegue obrigar um programa de terceiro a pedir senha nem a recusar
+páginas da web: use um servidor que escute só em `127.0.0.1` e, se ele aceitar,
+exija um token (em **Segredos**, como o cabeçalho `Authorization`).
+
 ### Workflows do n8n
 
 O [n8n](https://n8n.io) monta automações em fluxos visuais: gatilho de horário,

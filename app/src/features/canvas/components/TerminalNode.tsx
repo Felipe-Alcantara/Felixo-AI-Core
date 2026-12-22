@@ -32,6 +32,7 @@ import type { SessionActivity } from '../terminal/terminal-session-store'
 import { waitingLabel } from '../terminal/session-metadata'
 import type { ProgramBlockKind } from '../terminal/program-status'
 import { AgentUsageBadge } from './AgentUsageBadge'
+import { McpSaudeBadge } from './McpSaudeBadge'
 import { terminalScrollbackNotice } from '../terminal/terminal-scrollback'
 import { repositoryLabel } from '../services/repository-grouping'
 import type { TerminalNodeData } from '../types'
@@ -457,6 +458,7 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
             {modoDaJanela === 'pip' ? 'em PiP' : 'em janela'}
           </span>
         )}
+        <McpSaudeBadge command={nodeData.command} mcpIds={nodeData.mcpIds} accountId={nodeData.accountId} />
         <AgentUsageBadge nodeId={id} command={nodeData.command} accountId={nodeData.accountId} />
       </div>
 

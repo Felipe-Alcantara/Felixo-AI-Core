@@ -17,6 +17,8 @@ export type McpServer = {
   env?: Record<string, string>
   url?: string
   cabecalhos?: Record<string, string>
+  /** Conferência além do `initialize`, do catálogo ou do formulário. */
+  saude?: { tipo: 'ferramenta' | 'dependencia'; ferramenta?: string; url?: string; ajuda?: string }
   segredos: string[]
   segredosConfigurados: string[]
   execucao: string
@@ -86,6 +88,8 @@ export type McpForm = {
   url: string
   /** `Nome: valor` por linha. */
   cabecalhos: string
+  /** Endereço que também precisa responder para o MCP estar pronto. */
+  dependencia: string
   segredos: McpSecretRow[]
   emTodoAgente: boolean
   gravarNasClis: boolean
@@ -103,6 +107,7 @@ export function emptyMcpForm(): McpForm {
     env: '',
     url: '',
     cabecalhos: '',
+    dependencia: '',
     segredos: [],
     emTodoAgente: false,
     gravarNasClis: false,
@@ -123,6 +128,7 @@ export function formFromServer(server: McpServer): McpForm {
     env: linhas(server.env, '='),
     url: server.url ?? '',
     cabecalhos: linhas(server.cabecalhos, ': '),
+    dependencia: server.saude?.url ?? '',
     segredos: server.segredos.map((nome) => ({ nome, valor: '', guardado: server.segredosConfigurados.includes(nome) })),
     emTodoAgente: server.emTodoAgente,
     gravarNasClis: server.gravarNasClis,
@@ -165,6 +171,7 @@ export function readMcpForm(form: McpForm): McpFormResult {
           versao: form.original.versao,
           execucao: form.original.transporte === form.transporte ? form.original.execucao : undefined,
           ferramentasQueAgemFora: form.original.ferramentasQueAgemFora,
+          saude: form.original.saude,
         }
       : {}),
     id,
@@ -187,7 +194,26 @@ export function readMcpForm(form: McpForm): McpFormResult {
   }
   const cabecalhos = readPairs(form.cabecalhos, ':')
   if (!cabecalhos) return { ok: false, message: 'Escreva cada cabeçalho como Nome: valor, um por linha.' }
-  return { ok: true, secrets, server: { ...base, url: form.url.trim(), cabecalhos } }
+  const dependencia = form.dependencia.trim()
+  if (dependencia && !/^https?:\/\/\S+$/i.test(dependencia)) {
+    return { ok: false, message: 'O endereço que também precisa responder começa com http:// ou https://.' }
+  }
+  const server: McpServerInput = { ...base, url: form.url.trim(), cabecalhos }
+  // A dependência vem do campo; a ajuda escrita no catálogo só vale para o mesmo endereço.
+  const anterior = server.saude
+  if (dependencia) server.saude = { ...(anterior?.url === dependencia ? anterior : {}), tipo: 'dependencia', url: dependencia }
+  else if (anterior?.tipo === 'dependencia') delete server.saude
+  const comando = form.comando.trim()
+  if (!comando) {
+    if (server.execucao === 'compartilhado' && form.original?.comando) server.execucao = 'remoto'
+    return { ok: true, secrets, server }
+  }
+  if (!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/|$)/i.test(form.url.trim())) {
+    return { ok: false, message: 'O app só mantém no ar um MCP de endereço local (127.0.0.1 ou localhost).' }
+  }
+  const env = readPairs(form.env, '=')
+  if (!env) return { ok: false, message: 'Escreva cada variável como NOME=valor, uma por linha.' }
+  return { ok: true, secrets, server: { ...server, execucao: 'compartilhado', comando, args: lines(form.args), env } }
 }
 
 function lines(text: string): string[] {
