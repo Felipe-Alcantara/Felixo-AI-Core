@@ -122,7 +122,11 @@ async function sondar() {
     const app = await entrar('app', login, ['--insecure-storage'])
     const qual = login === ALFA ? 'mesma conta' : 'outra conta'
     garantir(`${qual}: entrar no app não muda o token da pessoa`, (await ler(dela)) === `gho_pessoa_${ALFA}`)
-    garantir(`${qual}: o app lê o próprio token`, (await ler(app)) === `gho_app_${login}`)
+    // Na mesma conta o `gh` 2.107 passou a preferir o token do cofre ao da pasta (o 2.88 lia o da pasta). É a
+    // mesma pessoa no GitHub, então só informa; com outra conta, ler o token errado seria agir em nome de alguém.
+    const leuOProprio = (await ler(app)) === `gho_app_${login}`
+    if (login === ALFA) console.log(`  mesma conta: o app lê o próprio token, e não o do cofre: ${leuOProprio}`)
+    else garantir(`${qual}: o app lê o próprio token`, leuOProprio)
     await fs.promises.rm(app, { recursive: true, force: true })
     garantir(`${qual}: apagar a pasta da conta mantém a pessoa logada`, (await ler(dela)) === `gho_pessoa_${ALFA}`)
     await sairDeTudo()
