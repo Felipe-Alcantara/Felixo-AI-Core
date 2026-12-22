@@ -1,15 +1,17 @@
 import type { TerminalResumeChooser } from './terminal-resume-banner'
 
 /**
- * Uma conversa da CLI como a lista a mostra: só ID, pasta e data. O ID é o que
- * a retomada usa e nunca aparece em texto; título e conteúdo nem saem do
- * processo principal (podem ter dado sensível).
+ * Uma conversa da CLI como a lista a mostra: ID, pasta, data e nome curto. O ID
+ * é o que a retomada usa e nunca aparece em texto; do conteúdo só o nome (até 60
+ * letras) sai do processo principal.
  */
 export type ListedAgentSession = {
   sessionId: string
   cwd: string
   /** Última modificação do histórico, em ms. */
   modifiedAt: number
+  /** Título da CLI ou começo da primeira mensagem; só aparece na tela, nunca é salvo. */
+  title?: string
 }
 
 export type AgentSessionList = {
@@ -32,7 +34,12 @@ function readSessions(value: unknown): ListedAgentSession[] {
       session.cwd.trim().length > 0 &&
       typeof session.modifiedAt === 'number' &&
       Number.isFinite(session.modifiedAt)
-      ? [{ sessionId: session.sessionId, cwd: session.cwd, modifiedAt: session.modifiedAt }]
+      ? [{
+          sessionId: session.sessionId,
+          cwd: session.cwd,
+          modifiedAt: session.modifiedAt,
+          ...(typeof session.title === 'string' && session.title ? { title: session.title } : {}),
+        }]
       : []
   })
 }
@@ -54,7 +61,7 @@ export async function loadAgentSessionList(lookup: TerminalResumeChooser): Promi
   }
 }
 
-/** "17/11 14:26 · Felixo-AI-Core": a pessoa reconhece pela data e pela pasta, nunca pelo ID. */
+/** "17/11 14:26 · Felixo-AI-Core · corrigir o botão": data, pasta e nome, nunca o ID. */
 export function describeListedSession(session: ListedAgentSession, showFolder: boolean): string {
   const when = new Date(session.modifiedAt).toLocaleString('pt-BR', {
     day: '2-digit',
@@ -62,7 +69,8 @@ export function describeListedSession(session: ListedAgentSession, showFolder: b
     hour: '2-digit',
     minute: '2-digit',
   })
-  if (!showFolder) return when
-  const name = session.cwd.split(/[\\/]/).filter(Boolean).at(-1) ?? session.cwd
-  return `${when} · ${name}`
+  const folder = showFolder
+    ? (session.cwd.split(/[\\/]/).filter(Boolean).at(-1) ?? session.cwd)
+    : undefined
+  return [when, folder, session.title].filter(Boolean).join(' · ')
 }

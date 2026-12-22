@@ -484,15 +484,18 @@ function writeJsonl(file, lines, mtime) {
   fs.utimesSync(file, new Date(mtime), new Date(mtime))
 }
 
+// Resposta do agente sem mensagem da pessoa: a conversa entra na lista, sem nome.
+const codexReply = (text = 'ok') => ({ type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] } })
+
 test('lista as conversas do Codex da pasta e das outras pastas da conta, só com metadados', () => {
   const item = fixture()
   try {
     const sessions = path.join(item.root, '.codex', 'sessions', '2026', '11', '17')
     const other = path.join(item.root, 'outra-pasta')
     const segredo = 'texto da conversa que a lista nunca devolve'
-    writeJsonl(path.join(sessions, 'rollout-a.jsonl'), [{ payload: { id: 'codex-aaaaaaaa', cwd: item.cwd } }, { content: segredo }], 3000)
-    writeJsonl(path.join(sessions, 'rollout-b.jsonl'), [{ payload: { id: 'codex-bbbbbbbb', cwd: other } }], 5000)
-    writeJsonl(path.join(sessions, 'rollout-c.jsonl'), [{ payload: { id: 'codex-cccccccc', cwd: item.cwd } }], 4000)
+    writeJsonl(path.join(sessions, 'rollout-a.jsonl'), [{ payload: { id: 'codex-aaaaaaaa', cwd: item.cwd } }, codexReply(segredo)], 3000)
+    writeJsonl(path.join(sessions, 'rollout-b.jsonl'), [{ payload: { id: 'codex-bbbbbbbb', cwd: other } }, codexReply()], 5000)
+    writeJsonl(path.join(sessions, 'rollout-c.jsonl'), [{ payload: { id: 'codex-cccccccc', cwd: item.cwd } }, codexReply()], 4000)
     writeJsonl(path.join(sessions, 'rollout-d.jsonl'), [{ payload: { id: 'curto', cwd: item.cwd } }], 6000)
 
     const result = listAgentSessions({ command: 'codex', cwd: item.cwd, homeDir: item.root })
@@ -515,7 +518,7 @@ test('a lista respeita o CODEX_HOME da conta e o teto por grupo', () => {
     for (let index = 0; index < 5; index += 1) {
       writeJsonl(
         path.join(profile, 'sessions', `rollout-${index}.jsonl`),
-        [{ payload: { id: `codex-perfil-${index}`, cwd: item.cwd } }],
+        [{ payload: { id: `codex-perfil-${index}`, cwd: item.cwd } }, codexReply()],
         1000 + index,
       )
     }
@@ -542,11 +545,11 @@ test('lista as conversas do Claude: pasta pelo nome codificado, outras pastas pe
     const projects = path.join(item.root, '.claude', 'projects')
     const encoded = (value) => value.split(path.sep).join('-').replace(/[^A-Za-z0-9_-]/g, '-')
     const other = path.join(item.root, 'outra-pasta')
-    writeJsonl(path.join(projects, encoded(item.cwd), 'a.jsonl'), [{ sessionId: 'claude-aaaaaaaa' }], 2000)
+    writeJsonl(path.join(projects, encoded(item.cwd), 'a.jsonl'), [{ sessionId: 'claude-aaaaaaaa' }, { type: 'assistant', message: { content: 'ok' } }], 2000)
     writeJsonl(path.join(projects, encoded(item.cwd), 'sub', 'agent-x.jsonl'), [{ isSidechain: true, sessionId: 'claude-aaaaaaaa' }], 9000)
     // Sem `cwd` nas primeiras linhas, a pasta de fora do bloco não se conhece: fica de fora.
     writeJsonl(path.join(projects, encoded(other), 'sem-cwd.jsonl'), [{ sessionId: 'claude-semcwd00' }], 4000)
-    writeJsonl(path.join(projects, encoded(other), 'c.jsonl'), [{ sessionId: 'claude-cccccccc' }, { cwd: other, message: 'segredo' }], 5000)
+    writeJsonl(path.join(projects, encoded(other), 'c.jsonl'), [{ sessionId: 'claude-cccccccc' }, { type: 'assistant', cwd: other, message: { content: 'segredo' } }], 5000)
 
     const result = listAgentSessions({ command: 'claude', cwd: item.cwd, homeDir: item.root })
 
@@ -567,8 +570,8 @@ test('lista as conversas do Gemini pelo .project_root, comparando a pasta como o
     fs.mkdirSync(path.join(tmp, 'p2'), { recursive: true })
     fs.writeFileSync(path.join(tmp, 'p1', '.project_root'), item.cwd)
     fs.writeFileSync(path.join(tmp, 'p2', '.project_root'), other)
-    writeJsonl(path.join(tmp, 'p1', 'chats', 'session-1.jsonl'), [{ sessionId: 'gemini-aaaaaaaa' }], 2000)
-    writeJsonl(path.join(tmp, 'p2', 'chats', 'session-2.jsonl'), [{ sessionId: 'gemini-bbbbbbbb' }], 3000)
+    writeJsonl(path.join(tmp, 'p1', 'chats', 'session-1.jsonl'), [{ sessionId: 'gemini-aaaaaaaa' }, { type: 'gemini', content: 'ok' }], 2000)
+    writeJsonl(path.join(tmp, 'p2', 'chats', 'session-2.jsonl'), [{ sessionId: 'gemini-bbbbbbbb' }, { type: 'gemini', content: 'ok' }], 3000)
 
     const result = listAgentSessions({ command: 'gemini', cwd: item.cwd, homeDir: item.root })
 
@@ -586,6 +589,116 @@ test('a lista sai vazia para agente desconhecido, sem pasta ou sem histórico', 
     assert.deepEqual(listAgentSessions({ command: 'openia', cwd: item.cwd, homeDir: item.root }), empty)
     assert.deepEqual(listAgentSessions({ command: 'codex', cwd: '', homeDir: item.root }), empty)
     assert.deepEqual(listAgentSessions({ command: 'codex', cwd: item.cwd, homeDir: item.root }), empty)
+  } finally {
+    item.dispose()
+  }
+})
+
+const claudeFolder = (item) => path.join(item.root, '.claude', 'projects', item.cwd.split(path.sep).join('-').replace(/[^A-Za-z0-9_-]/g, '-'))
+const claudeUser = (content, extra) => ({ type: 'user', message: { role: 'user', content }, ...extra })
+const claudeAnswer = { type: 'assistant', message: { model: 'claude-x', content: [{ type: 'text', text: 'resposta que não sai' }] } }
+// O que `claude -p /model` deixa no disco (formato conferido na 2.1.355).
+const claudeModelQuery = (sessionId) => [
+  { type: 'api-request-route', sessionId },
+  claudeUser('<local-command-caveat>comando local</local-command-caveat>', { isMeta: true }),
+  claudeUser('<command-name>/model</command-name>'),
+  { type: 'system', subtype: 'local_command', content: '<local-command-stdout>modelos</local-command-stdout>' },
+]
+const titles = (result) => result.folder.map((entry) => [entry.sessionId, entry.title])
+
+test('o nome da conversa do Claude é o título da CLI ou o começo da primeira mensagem, até 60 letras', () => {
+  const item = fixture()
+  try {
+    const write = (name, lines, mtime) =>
+      writeJsonl(path.join(claudeFolder(item), `${name}.jsonl`), [{ sessionId: `claude-${name}` }, ...lines], mtime)
+    write('dapessoa', [claudeUser('pedido'), { type: 'custom-title', customTitle: 'Nome que eu dei' }, { type: 'ai-title', aiTitle: 'Automático' }], 6000)
+    write('automatc', [claudeUser('pedido'), { type: 'ai-title', aiTitle: 'Velho' }, { type: 'ai-title', aiTitle: 'Corrigir o botão' }], 5000)
+    write('primeira', [
+      claudeUser('contexto injetado', { isMeta: true }),
+      claudeUser([{ type: 'tool_result', content: 'saída de ferramenta' }]),
+      claudeUser([{ type: 'text', text: '<ide_opened_file>x</ide_opened_file>' }, { type: 'text', text: `  arrumar\n\n  o menu ${'a'.repeat(80)}` }]),
+      claudeUser('segunda mensagem'),
+      claudeAnswer,
+    ], 4000)
+    // Anexo grande antes da primeira mensagem: a procura passa dos primeiros 64 KB.
+    write('anexogrd', [{ type: 'attachment', content: 'x'.repeat(200 * 1024) }, claudeUser('depois do anexo')], 3000)
+    write('soimagem', [claudeUser([{ type: 'image', source: {} }])], 2000)
+
+    const result = listAgentSessions({ command: 'claude', cwd: item.cwd, homeDir: item.root })
+
+    assert.deepEqual(titles(result), [
+      ['claude-dapessoa', 'Nome que eu dei'],
+      ['claude-automatc', 'Corrigir o botão'],
+      ['claude-primeira', `arrumar o menu ${'a'.repeat(44)}…`],
+      ['claude-anexogrd', 'depois do anexo'],
+      ['claude-soimagem', undefined],
+    ])
+    assert.equal(result.folder[2].title.length, 60)
+    assert.equal(JSON.stringify(result).includes('resposta que não sai'), false)
+    assert.equal(JSON.stringify(result).includes('segunda mensagem'), false)
+  } finally {
+    item.dispose()
+  }
+})
+
+test('conversa sem mensagem nem resposta fica de fora e não gasta o teto de leitura', () => {
+  const item = fixture()
+  try {
+    writeJsonl(path.join(claudeFolder(item), 'real.jsonl'), [{ sessionId: 'claude-de-verdade' }, claudeUser('oi'), claudeAnswer], 1000)
+    // Mais consultas de modelo, e mais novas, do que o teto de conversas abertas (400).
+    for (let index = 0; index < 401; index += 1) {
+      const sessionId = `claude-consulta-${index}`
+      writeJsonl(path.join(claudeFolder(item), `q${index}.jsonl`), claudeModelQuery(sessionId), 2000 + index)
+    }
+
+    const result = listAgentSessions({ command: 'claude', cwd: item.cwd, homeDir: item.root })
+
+    assert.deepEqual(titles(result), [['claude-de-verdade', 'oi']])
+  } finally {
+    item.dispose()
+  }
+})
+
+test('o nome da conversa do Codex vem do session_index ou da primeira mensagem, sem o contexto injetado', () => {
+  const item = fixture()
+  try {
+    const sessions = path.join(item.root, '.codex', 'sessions', '2026', '12', '22')
+    const meta = (id) => ({ type: 'session_meta', payload: { id, cwd: item.cwd } })
+    const user = (...texts) => ({ type: 'response_item', payload: { type: 'message', role: 'user', content: texts.map((text) => ({ type: 'input_text', text })) } })
+    const injected = user('# AGENTS.md instructions for /repo', '<environment_context>pasta</environment_context>')
+    writeJsonl(path.join(sessions, 'rollout-a.jsonl'), [meta('codex-com-nome'), injected, user('pedido')], 3000)
+    writeJsonl(path.join(sessions, 'rollout-b.jsonl'), [meta('codex-sem-nome'), injected, user('revisar o login')], 2000)
+    writeJsonl(path.join(sessions, 'rollout-c.jsonl'), [meta('codex-so-contexto'), injected], 4000)
+    writeJsonl(path.join(item.root, '.codex', 'session_index.jsonl'), [
+      { id: 'codex-com-nome', thread_name: 'nome antigo' },
+      { id: 'codex-com-nome', thread_name: 'Nome do Codex' },
+    ], 3000)
+
+    const result = listAgentSessions({ command: 'codex', cwd: item.cwd, homeDir: item.root })
+
+    assert.deepEqual(titles(result), [['codex-com-nome', 'Nome do Codex'], ['codex-sem-nome', 'revisar o login']])
+  } finally {
+    item.dispose()
+  }
+})
+
+test('o nome da conversa do Gemini vem do summary ou da primeira mensagem regravada em $set', () => {
+  const item = fixture()
+  try {
+    const project = path.join(item.root, '.gemini', 'tmp', 'p1')
+    fs.mkdirSync(project, { recursive: true })
+    fs.writeFileSync(path.join(project, '.project_root'), item.cwd)
+    const meta = (sessionId) => ({ sessionId, projectHash: 'h', kind: 'main' })
+    const context = { type: 'user', content: [{ text: '<session_context>pasta</session_context>' }] }
+    const history = (...extra) => ({ $set: { messages: [context, ...extra] } })
+    const chat = (name) => path.join(project, 'chats', `session-${name}.jsonl`)
+    writeJsonl(chat('a'), [meta('gemini-com-resumo'), history({ type: 'user', content: 'pedido' }), { $set: { summary: 'Resumo do Gemini' } }], 3000)
+    writeJsonl(chat('b'), [meta('gemini-sem-resumo'), history({ type: 'user', content: [{ text: 'listar os testes' }] })], 2000)
+    writeJsonl(chat('c'), [meta('gemini-so-contexto'), history()], 4000)
+
+    const result = listAgentSessions({ command: 'gemini', cwd: item.cwd, homeDir: item.root })
+
+    assert.deepEqual(titles(result), [['gemini-com-resumo', 'Resumo do Gemini'], ['gemini-sem-resumo', 'listar os testes']])
   } finally {
     item.dispose()
   }

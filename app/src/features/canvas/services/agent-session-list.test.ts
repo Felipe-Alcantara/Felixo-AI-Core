@@ -19,11 +19,17 @@ describe('lista de conversas do renderer', () => {
         { sessionId: 'codex-bbbbbbbb', cwd: '', modifiedAt: 10 },
         { sessionId: 'codex-cccccccc', cwd: '/repo', modifiedAt: Number.NaN },
         null,
+        { sessionId: 'codex-dddddddd', cwd: '/repo', modifiedAt: 10, title: 'arrumar o menu' },
+        { sessionId: 'codex-eeeeeeee', cwd: '/repo', modifiedAt: 10, title: 7 },
       ],
       account: 'lixo',
     }))
     expect(await loadAgentSessionList(lookup)).toEqual({
-      folder: [{ sessionId: 'codex-aaaaaaaa', cwd: '/repo', modifiedAt: 10 }],
+      folder: [
+        { sessionId: 'codex-aaaaaaaa', cwd: '/repo', modifiedAt: 10 },
+        { sessionId: 'codex-dddddddd', cwd: '/repo', modifiedAt: 10, title: 'arrumar o menu' },
+        { sessionId: 'codex-eeeeeeee', cwd: '/repo', modifiedAt: 10 },
+      ],
       account: [],
     })
   })
@@ -39,7 +45,7 @@ describe('lista de conversas do renderer', () => {
     expect(await loadAgentSessionList(lookup)).toBeNull()
   })
 
-  it('o texto da linha traz a data e, fora da pasta do bloco, o nome da pasta — nunca o ID', () => {
+  it('o texto da linha traz a data, a pasta fora do bloco e o nome da conversa — nunca o ID', () => {
     const session = {
       sessionId: 'codex-secreto-123',
       cwd: 'C:\\trabalho\\outro-projeto',
@@ -48,5 +54,7 @@ describe('lista de conversas do renderer', () => {
     expect(describeListedSession(session, true)).toMatch(/ · outro-projeto$/)
     expect(describeListedSession(session, false)).not.toContain('outro-projeto')
     expect(describeListedSession(session, true)).not.toContain('secreto')
+    expect(describeListedSession({ ...session, title: 'arrumar o menu' }, true)).toMatch(/ · outro-projeto · arrumar o menu$/)
+    expect(describeListedSession({ ...session, title: 'arrumar o menu' }, false)).toMatch(/\d · arrumar o menu$/)
   })
 })

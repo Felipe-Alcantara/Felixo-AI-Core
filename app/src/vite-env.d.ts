@@ -735,7 +735,7 @@ declare global {
         /**
          * Conversas da pasta do bloco (`folder`) e das outras pastas da mesma
          * conta (`account`), da mais recente para a mais antiga, só com ID,
-         * pasta e data (`modifiedAt`, ms). Nunca título nem texto da conversa.
+         * pasta, data (`modifiedAt`, ms) e nome curto (`title`, até 60 letras).
          */
         listSessions?: (params: {
           command?: string
@@ -743,8 +743,8 @@ declare global {
           accountId?: string
           providerId?: string
         }) => Promise<CliInvokeResult & {
-          folder?: Array<{ sessionId: string; cwd: string; modifiedAt: number }>
-          account?: Array<{ sessionId: string; cwd: string; modifiedAt: number }>
+          folder?: Array<{ sessionId: string; cwd: string; modifiedAt: number; title?: string }>
+          account?: Array<{ sessionId: string; cwd: string; modifiedAt: number; title?: string }>
         }>
         /**
          * Página do arquivo em disco da saída do PTY (14 dias), do fim para o

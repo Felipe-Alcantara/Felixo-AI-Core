@@ -1079,8 +1079,14 @@ reiniciar.
 `pty:list-sessions` → `PtyProcessManager.listAgentSessions` → `listAgentSessions`
 (`agent-session-discovery.cjs`), que usa os mesmos leitores e a mesma regra de
 pasta da descoberta e o ambiente da conta do bloco (`selectDiscoveryContext`), e
-devolve `{ folder, account }` só com ID, pasta e data de modificação (até 30 por
-grupo, 400 arquivos abertos no máximo); título e texto de conversa nunca são lidos.
+devolve `{ folder, account }` com ID, pasta, data de modificação e `title` (até 30
+por grupo, 400 conversas abertas no máximo). O `title` vem de
+`agent-session-title.cjs`, o único trecho da lista que lê o corpo do histórico:
+título da CLI (`custom-title`/`ai-title` do Claude, `thread_name` do Codex,
+`summary` do Gemini) ou a primeira mensagem da pessoa, até 60 letras, sem ir para
+log nem para o canvas salvo. Conversa sem mensagem nem resposta fica de fora (até
+2000 delas não gastam o teto de 400), e a consulta de modelos
+`claude -p /model` usa `--no-session-persistence` para não criar mais nenhuma.
 `folder` são as conversas da pasta do bloco, as únicas que a retomada exata aceita;
 `account` são as de outras pastas da mesma conta, e escolhê-las pede confirmação
 porque `chosenSessionPatch` muda o `cwd` do bloco para o da conversa. O patch

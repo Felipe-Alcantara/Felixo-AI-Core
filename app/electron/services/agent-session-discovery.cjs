@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { readCodexThreadNames, readSessionTitle } = require('./agent-session-title.cjs')
 
 // Mesma regra do renderer (`SESSION_ID_PATTERN` em agent-session.ts): um ID
 // fora dela nunca vira referência, venha do histórico ou dos argumentos.
@@ -18,6 +19,8 @@ const AMBIGUITY_WINDOW_MS = 250
 // Lista de conversas para escolher: quantas por grupo e quantos arquivos se abrem.
 const LIST_LIMIT = 30
 const LIST_MAX_READS = 400
+// Conversas vazias não gastam o teto acima, mas também têm um.
+const LIST_MAX_EMPTY = 2000
 
 /**
  * Variáveis do ambiente do terminal que mudam onde cada CLI grava o
@@ -134,14 +137,15 @@ function discoverAgentSession({
 }
 
 /**
- * Conversas que a conta deste terminal tem no disco, só com metadados (ID,
- * pasta e data de modificação): nunca título, pedido ou resposta. Reaproveita
- * os mesmos leitores e as mesmas regras de pasta da descoberta, e devolve duas
- * listas, da mais recente para a mais antiga: `folder` (a pasta do bloco, as
- * únicas que a retomada exata aceita) e `account` (as outras pastas da mesma
- * conta, que só valem se o bloco passar para a pasta da conversa).
+ * Conversas que a conta deste terminal tem no disco: ID, pasta, data de
+ * modificação e um nome curto (`agent-session-title.cjs`), nada mais do corpo.
+ * Conversa sem mensagem nem resposta fica de fora. Reaproveita os mesmos
+ * leitores e as mesmas regras de pasta da descoberta, e devolve duas listas, da
+ * mais recente para a mais antiga: `folder` (a pasta do bloco, as únicas que a
+ * retomada exata aceita) e `account` (as outras pastas da mesma conta, que só
+ * valem se o bloco passar para a pasta da conversa).
  *
- * @returns {{ folder: Array<{ sessionId: string, cwd: string, modifiedAt: number }>, account: Array<{ sessionId: string, cwd: string, modifiedAt: number }> }}
+ * @returns {Record<'folder' | 'account', Array<{ sessionId: string, cwd: string, modifiedAt: number, title?: string }>>}
  */
 function listAgentSessions({
   command,
@@ -165,19 +169,28 @@ function listAgentSessions({
   const sameFolder = (other) => command === 'gemini'
     ? normalizeGeminiProjectRoot(other, platform) === normalizeGeminiProjectRoot(cwd, platform)
     : other === cwd
+  const names = command === 'codex' ? readCodexThreadNames(env.CODEX_HOME || path.join(homeDir, '.codex')) : null
   const result = { folder: [], account: [] }
   const seen = new Set()
   let reads = 0
+  let emptyCount = 0
   for (const entry of entries) {
-    if ((result.folder.length >= limit && result.account.length >= limit) || reads >= LIST_MAX_READS) break
+    if (result.folder.length >= limit && result.account.length >= limit) break
+    if (reads >= LIST_MAX_READS || emptyCount >= LIST_MAX_EMPTY) break
     reads += 1
     const metadata = entry.parse(readHead(entry.file))
     const sessionCwd = metadata?.cwd || entry.cwd
     if (!metadata || !sessionCwd || !isSafeSessionId(metadata.sessionId) || seen.has(metadata.sessionId)) continue
     const target = sameFolder(sessionCwd) ? result.folder : result.account
     if (target.length >= limit) continue
+    const title = readSessionTitle({ provider: command, file: entry.file, name: names?.get(metadata.sessionId) })
+    if (title === null) {
+      reads -= 1
+      emptyCount += 1
+      continue
+    }
     seen.add(metadata.sessionId)
-    target.push({ sessionId: metadata.sessionId, cwd: sessionCwd, modifiedAt: entry.modifiedAt })
+    target.push({ sessionId: metadata.sessionId, cwd: sessionCwd, modifiedAt: entry.modifiedAt, ...(title ? { title } : {}) })
   }
   return result
 }

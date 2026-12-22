@@ -1481,7 +1481,7 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'terminal',
     owner: 'src/features/canvas/components/ResumeSessionPicker.tsx',
     states: {
-      normal: 'Aberta por "Escolher outra conversa…": grupo "Nesta pasta" (as conversas que a retomada exata aceita) e "Em outras pastas da conta" (a pasta aparece depois da data), até 8 por grupo, da mais recente para a mais antiga. Só data e pasta: nenhum ID, título ou texto de conversa.',
+      normal: 'Aberta por "Escolher outra conversa…": grupo "Nesta pasta" (as conversas que a retomada exata aceita) e "Em outras pastas da conta" (a pasta aparece depois da data), até 8 por grupo, da mais recente para a mais antiga. Cada linha tem data, pasta e um nome curto (título da CLI ou começo da primeira mensagem, até 60 letras; o nome inteiro sai no tooltip); nenhum ID. Conversa sem mensagem nem resposta não entra.',
       loading: '"Procurando conversas…" enquanto o processo principal lê o disco (pty:list-sessions).',
       empty: '"Nenhuma outra conversa encontrada nesta conta." (a conta é a do bloco: o perfil dela, ou o login do sistema).',
       error: '"Não foi possível listar as conversas agora." (sem ponte, conta inválida ou erro de leitura); as outras saídas da faixa seguem valendo.',
@@ -1520,11 +1520,6 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'electron/services/pty-ipc-handlers.test.cjs' },
     ],
     gaps: [
-      {
-        what: 'A lista não mostra título da conversa (só data e pasta), de propósito: o título pode ter dado sensível e a task pede nenhum conteúdo além de metadados. Duas conversas da mesma pasta no mesmo minuto não se distinguem.',
-        risk: 'baixo',
-        task: '3eb91f95-497e-81bb-a374-eb2e336c73c6',
-      },
       {
         what: 'Nenhum smoke abre a lista nem escolhe uma conversa (cartão ou gaveta); a conferência visual não foi feita.',
         risk: 'médio',

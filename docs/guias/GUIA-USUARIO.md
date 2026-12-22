@@ -1241,12 +1241,15 @@ lugar: o cartão do bloco mostra o motivo e você escolhe.
    ela é de uma conta própria ou do login do sistema) e o motivo, com os botões:
    - **Escolher outra conversa…**: abre, ali mesmo, a lista das conversas da pasta
      do bloco e das outras pastas da mesma conta, da mais recente para a mais
-     antiga, só com a data (e a pasta, no segundo grupo). O botão só aparece
+     antiga, cada uma com a data (e a pasta, no segundo grupo) e um nome curto:
+     o título que o agente deu à conversa ou, sem título, o começo da sua
+     primeira mensagem (até 60 letras; lembre disso ao gravar ou compartilhar a
+     tela). Conversas sem nenhuma mensagem nem resposta não aparecem. O botão só aparece
      para o agente que retoma pelo ID; no Gemini antigo ele some. Escolher uma conversa de outra pasta pede confirmação, porque o
      bloco passa a abrir nessa pasta. A conversa escolhida vira a do bloco, a
      anterior fica guardada em **Detalhes do terminal → Retomada**, e o agente
-     abre retomando a escolhida. A lista nunca mostra título nem texto da
-     conversa;
+     abre retomando a escolhida. O nome só aparece na tela: não é salvo no
+     canvas nem em registro;
    - **Escolher na lista (/resume)**: abre o agente e digita `/resume`, para você
      escolher a conversa na lista da CLI;
    - **Abrir conversa nova**: abre o agente numa conversa nova. O agente recebe,

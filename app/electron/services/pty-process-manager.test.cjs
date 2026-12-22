@@ -2377,7 +2377,8 @@ test('a lista de conversas lê a pasta de histórico da conta do bloco, não a d
     const gravar = (home, id) => {
       const file = path.join(home, 'sessions', `rollout-${id}.jsonl`)
       fs.mkdirSync(path.dirname(file), { recursive: true })
-      fs.writeFileSync(file, `${JSON.stringify({ payload: { id, cwd } })}\n`)
+      const pedido = { type: 'event_msg', payload: { type: 'user_message', message: 'oi' } }
+      fs.writeFileSync(file, `${JSON.stringify({ payload: { id, cwd } })}\n${JSON.stringify(pedido)}\n`)
     }
     const perfil = path.join(root, 'perfil-trabalho')
     gravar(perfil, 'codex-da-conta')

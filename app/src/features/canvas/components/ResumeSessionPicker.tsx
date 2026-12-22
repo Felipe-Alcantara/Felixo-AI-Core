@@ -19,9 +19,9 @@ type Props = {
 
 /**
  * Lista das conversas da pasta do bloco e das outras pastas da mesma conta,
- * para retomar uma delas sem sair do app. Só data e pasta: nenhum ID, título
- * ou texto de conversa aparece. Uma conversa de outra pasta muda a pasta do
- * bloco, então pede confirmação antes.
+ * para retomar uma delas sem sair do app. Cada linha tem data, pasta e um nome
+ * curto; o ID nunca aparece. Uma conversa de outra pasta muda a pasta do bloco,
+ * então pede confirmação antes.
  */
 export function ResumeSessionPicker({ lookup, compact = false, onChoose, onClose }: Props) {
   const [list, setList] = useState<AgentSessionList | null | undefined>(undefined)
@@ -58,7 +58,7 @@ export function ResumeSessionPicker({ lookup, compact = false, onChoose, onClose
               <button
                 type="button"
                 onClick={() => choose(session)}
-                title={showFolder ? session.cwd : undefined}
+                title={[session.title, showFolder ? session.cwd : undefined].filter(Boolean).join('\n') || undefined}
                 className="felixo-btn w-full truncate rounded-sm bg-black/25 px-1.5 py-0.5 text-left text-zinc-100 hover:bg-black/40"
               >
                 {describeListedSession(session, showFolder)}

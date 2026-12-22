@@ -211,8 +211,8 @@ class PtyProcessManager {
 
   /**
    * Conversas da conta do bloco para a faixa de retomada escolher outra (ver
-   * `listAgentSessions`): só metadados. O ambiente da conta é o mesmo do
-   * spawn, então a lista é a da pasta de histórico que a CLI vai usar.
+   * `listAgentSessions`): metadados e um nome curto. O ambiente da conta é o
+   * mesmo do spawn, então a lista é a da pasta de histórico que a CLI vai usar.
    *
    * @param {{ command?: string, cwd?: string, accountId?: string, providerId?: string }} options
    */
