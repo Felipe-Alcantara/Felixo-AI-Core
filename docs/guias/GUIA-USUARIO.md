@@ -604,6 +604,18 @@ Quando o gasto chega ao teto, nenhum sub-agente novo abre, e o chat pergunta **C
 - Sem resposta em 10 minutos, vale **Parar**. Gasto e troca de conta de cobrança nunca são aplicados sozinhos, mesmo que um deles seja o recomendado.
 - Com o teto em 0, não há teto.
 
+Nos agentes abertos em terminal (pedido de um coordenador ou **Lote de tasks**, mais abaixo) o
+teto vale assim:
+
+- Só o **Claude Code** informa custo, pela status line do terminal. Codex, Gemini e as outras CLIs
+  ficam **sem teto de custo**, e o pedido no painel de aprovações diz isso.
+- A soma é a dos agentes abertos por essas duas vias na janela de **Minutos de execução**, mais
+  os que seguem abertos. Em assinatura, o valor que o Claude informa é o equivalente na API, não
+  uma cobrança.
+- O app confere o teto ao **abrir mais**: agentes já abertos não são interrompidos. No teto, o
+  pedido do coordenador mostra o gasto e o botão vira **Abrir N agentes acima do teto**; o lote e
+  a fila não abrem nada e dizem o motivo (aumente o teto para continuar).
+
 **Ações sensíveis.** Com **Pedir confirmação em ações sensíveis** ligado, o Codex App Server roda na
 pasta de trabalho e pede aprovação para sair dela (rede, outra pasta, permissão extra), e o
 Gemini ACP pede permissão a cada ferramenta que muda algo. Cada pedido vira o card
@@ -652,8 +664,11 @@ aprovações como **Um coordenador pede N agentes**, com a lista das tasks; nada
 clicar em **Abrir N agentes**, o app cria um terminal por task, na pasta do coordenador, com a
 CLI, o modelo, o esforço e a conta do último lançamento do launcher **Agente** e com a task como
 contexto inicial. Valem os tetos do painel Orquestrador: o que passar de **Agentes por rodada**
-(ou de **Agentes no total**, somado nesta sessão do app) fica de fora, e o coordenador lê quais
-foram recusadas e por quê; em **Somente leitura** nada abre. Os terminais nascem juntos **dentro de
+(ou de **Agentes no total**) fica de fora, e o coordenador lê quais foram recusadas e por quê; em
+**Somente leitura** nada abre. Para esses terminais, uma **execução** é a janela de **Minutos de
+execução** (20 por padrão): **Agentes no total** conta todos os agentes que o app abriu por pedido
+ou por lote nos últimos N minutos, mesmo os já fechados, e a contagem continua depois de reiniciar
+o app. O **Teto de custo** também vale, para o Claude Code (ver acima). Os terminais nascem juntos **dentro de
 um grupo** do canvas ("Orquestração · N tasks"), com o rótulo **Orquestração 1/N · …** e a mesma
 moldura violeta.
 
@@ -670,8 +685,9 @@ com o pedido enviado** (isso gasta uso sem você pedir de novo), e a linha dela 
 vaga". A resposta fica guardada no lote e vale mesmo com o painel fechado. "Vaga" é o teto
 **Agentes por rodada** menos as tasks abertas que ainda não concluíram; a que **falhou** também
 segura a vaga, para uma CLI com problema não gastar a fila inteira (**Marcar concluída** a solta,
-e o mesmo vale para um terminal que você fechou). Quando o teto **Agentes no total** acaba, ou o
-orquestrador está em **Somente leitura**, o interruptor desliga sozinho e diz o motivo. Sem ligar,
+e o mesmo vale para um terminal que você fechou). Quando o teto **Agentes no total** ou o **Teto
+de custo** acaba, ou o orquestrador está em **Somente leitura**, o interruptor desliga sozinho e
+diz o motivo. Sem ligar,
 **Pedir as que esperam de novo** devolve títulos e contextos ao campo.
 
 Cada lote mostra o resumo ("3 de 4 concluídas · 1 esperando") e uma linha por task com o estado e

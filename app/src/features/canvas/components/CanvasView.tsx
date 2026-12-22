@@ -2615,7 +2615,7 @@ function CanvasInner({
       const groupId = `group-${newId()}`
       const terminals = options.map(
         (option, index): Node => ({
-          id: `terminal-${newId()}`,
+          id: tasks[index].nodeId ?? `terminal-${newId()}`,
           type: 'terminal',
           parentId: groupId,
           extent: 'parent',
@@ -2669,7 +2669,8 @@ function CanvasInner({
       if (!plan?.ok) return { ok: false, message: plan?.message ?? 'Não foi possível planejar a abertura dos agentes.' }
       const open = plan.abrir ?? 0
       if (open === 0) return { ok: false, message: plan.message ?? 'Nenhum agente pôde ser aberto.' }
-      await addOrchestrationGroup(tasks, open, cwd.trim() || undefined, plan.message)
+      const reserved = tasks.map((task, index) => ({ ...task, nodeId: plan.ids?.[index] }))
+      await addOrchestrationGroup(reserved, open, cwd.trim() || undefined, plan.message)
       const waiting = tasks.length - open
       return {
         ok: true,
@@ -2722,7 +2723,7 @@ function CanvasInner({
       const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
       const terminals = options.map(
         (option, order): Node => ({
-          id: `terminal-${newId()}`,
+          id: plan.ids?.[order] ?? `terminal-${newId()}`,
           type: 'terminal',
           parentId: groupId,
           extent: 'parent',

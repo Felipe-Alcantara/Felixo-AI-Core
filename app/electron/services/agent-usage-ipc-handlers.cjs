@@ -43,6 +43,8 @@ function registerAgentUsageIpcHandlers({
   createScheduler = createAgentUsageRefreshScheduler,
   getActiveSessions = () => [],
   onSessionReading = () => {},
+  /** Cada lote de leituras por terminal (o orquestrador soma o custo dos agentes que abriu). */
+  onSessionReadings = () => {},
   powerMonitor = null,
   onSchedulerMetrics = () => {},
   getClaudeRoots = () => [],
@@ -293,6 +295,7 @@ function registerAgentUsageIpcHandlers({
           console.error('[felixo] falha ao gravar o registro de sessões:', error instanceof Error ? error.message : error)
         }
       }
+      onSessionReadings(batch)
       const window = getMainWindow()
       if (!window || window.isDestroyed?.()) return
       window.webContents?.send('agent-usage:session-changed', batch)

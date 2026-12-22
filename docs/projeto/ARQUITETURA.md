@@ -408,13 +408,23 @@ em 18/11/2026: orquestrador de verdade no canvas, em rodadas). O coordenador reg
 `abrir-agentes` na mesma pasta de pedidos (`felixo canvas abrir-agentes`, ate 20 tasks, titulo e
 contexto limitados em `normalizarPedido`). `agent-launch-ipc-handlers.cjs` lista os pendentes
 (`canvas:list-agent-launches`, aviso `canvas:agent-launches`) e decide (`canvas:decide-agent-launch`
-`{ id, aceitar }`): as tasks que viram terminal sao relidas do pedido gravado e cortadas aqui por
-`planLaunch` com as configuracoes salvas (`maxAgentsPerTurn`, `maxTotalAgents` somado desde que o app
-abriu, e `mode: read_only` recusa tudo); o renderer so confirma e abre o que o main devolveu
+`{ id, aceitar, acimaDoTeto }`): as tasks que viram terminal sao relidas do pedido gravado e cortadas
+aqui por `planLaunch` com as configuracoes salvas (`maxAgentsPerTurn`, `maxTotalAgents` e
+`maxCostEstimate` somados na janela de `maxRuntimeMinutes`, e `mode: read_only` recusa tudo); o renderer so confirma e abre o que o main devolveu
 (`buildOrchestratedAgentOptions` + `addTerminalNodes`, com as preferencias do launcher Agente e a
 pasta do coordenador). O orquestrador nunca executa: so propoe, e a pessoa aceita. A skill
 `abrir-agentes-por-task` (catalogo builtin) ensina o coordenador a pedir, ler o desfecho com
-`ver-pedido` e repedir so as recusadas; ela precisa estar ligada no terminal dele. Rodada 3: o lote vira um GRUPO do canvas com os terminais como
+`ver-pedido` e repedir so as recusadas; ela precisa estar ligada no terminal dele.
+
+Total e custo por execucao: o main reserva o id de cada bloco (`nodeId` nas tasks devolvidas, `ids`
+no plano) e grava `{ id: 'canvas:<bloco>', em, usd, lido }` na chave `orchestrator.launches` da
+tabela `settings`, entao a contagem sobrevive a reiniciar. O custo chega da captura por terminal
+(`agent-usage-session-capture.cjs`, `onSessionReadings` em `main.cjs` para `registrarCustos`): so o
+Claude informa, pela status line; valor menor que o anterior e processo novo e soma inteiro. A soma
+de custo leva quem foi aberto na janela mais quem segue com leitura viva. No teto, o pedido do
+coordenador continua pendente e cada pedido listado leva `custo: { gastoUsd, tetoUsd }`: o painel
+mostra o gasto (ou "sem teto de custo" para CLI que nao informa) e so o botao "acima do teto" manda
+`acimaDoTeto`; lote e fila recebem `esgotado`. Nada interrompe agente ja aberto. Rodada 3: o lote vira um GRUPO do canvas com os terminais como
 filhos (`CanvasView.addOrchestrationGroup`: grupo antes dos filhos, posicoes relativas e
 `extent: 'parent'`, layout em `layoutOrchestrationGroup`) e o progresso mora no `data.orchestration`
 do grupo (`GroupOrchestration`, persistido pelo `persistNode` como qualquer dado do bloco, sem
@@ -429,11 +439,11 @@ trabalho o que vem depois de um pedido enviado (`SessionSnapshot.submitted`: a C
 tambem imprime e para). "Marcar concluida" e a saida manual, e o estado final fica gravado.
 Fila (opcional por lote, `autoOpen`): o mesmo hook espera `QUEUE_SETTLE_MS` depois de mudar a
 ocupacao e chama `openWaitingTasks`; vaga e `maxAgentsPerTurn` menos os terminais nao concluidos
-(falha segura a vaga), e o processo principal responde `esgotado` quando o total ou "Somente
-leitura" nao deixam mais, o que desliga a fila com o motivo. So o que a fila abre sai com o pedido
-enviado (`preset.firstRequest`). Limites conhecidos: o total e por sessao do app, nao por execucao;
-o teto de custo vale na execucao do chat e ainda nao mede o custo de terminais abertos por esta
-via; o lote nao vem do bloco Tarefas Notion; sem E2E no app empacotado.
+(falha segura a vaga), e o processo principal responde `esgotado` quando o total, o teto de custo
+ou "Somente leitura" nao deixam mais, o que desliga a fila com o motivo. So o que a fila abre sai
+com o pedido enviado (`preset.firstRequest`). Limites conhecidos: CLI que nao informa custo (Codex,
+Gemini) fica sem teto de custo; o lote nao vem do bloco Tarefas Notion; sem E2E no app
+empacotado.
 
 ## Perguntas com opcoes de um agente (felixo perguntar)
 

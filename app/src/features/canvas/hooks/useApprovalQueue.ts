@@ -13,7 +13,9 @@ import {
   type ApprovalTransport,
 } from '../services/approval-queue'
 import { AGENT_SCHEDULE_CHANGED, announceAgentScheduleChange, type AgentScheduleNotice } from '../services/agent-schedule'
+import { readAgentLaunchPreferences } from '../services/agent-launch-preferences'
 import { reportActionFailure } from '../services/canvas-persistence-status'
+import { orchestratedAgentReportsCost } from '../services/orchestrated-agents'
 import { toSubmittedTerminalText } from '../terminal/terminal-input'
 import { useSessionSnapshotsSelector, useTerminalSessions } from '../terminal/terminal-session-context'
 import type {
@@ -149,6 +151,7 @@ export function useApprovalQueue({
       decisions: switches.requests,
       questions,
       launches,
+      agentReportsCost: orchestratedAgentReportsCost(readAgentLaunchPreferences()),
       scripts,
       github: githubRequests,
       // Sessão sem bloco no canvas não tem para onde levar a pessoa.

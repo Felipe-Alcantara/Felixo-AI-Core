@@ -20,13 +20,13 @@ Module._load = originalLoad
 
 const TASKS = (quantidade) => Array.from({ length: quantidade }, (_, indice) => `Task ${indice + 1}\ncontexto ${indice + 1}`)
 
-function setup({ settings = { maxAgentsPerTurn: 3, maxTotalAgents: 10 }, agora } = {}) {
+function setup({ settings = { maxAgentsPerTurn: 3, maxTotalAgents: 10 }, agora, launchStore } = {}) {
   handlers.clear()
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-launch-'))
   const controller = registerAgentLaunchIpcHandlers({
     getMainWindow: () => undefined,
     appPaths: { agentRequests: path.join(root, 'agent-requests') },
-    dependencies: { loadSettings: async () => settings, ...(agora ? { agora } : {}) },
+    dependencies: { loadSettings: async () => settings, ...(agora ? { agora } : {}), ...(launchStore ? { launchStore } : {}) },
   })
   const pedir = (quantidade) => controller.pedidos.registrar(LAUNCH_ACTION, { tarefas: TASKS(quantidade) })
   const decidir = (params) => handlers.get('canvas:decide-agent-launch')(null, params)
@@ -240,5 +240,86 @@ test('fila do lote: só abre a vaga que sobrou na rodada e avisa quando o total 
     assert.match((await planejar({ count: 1, ocupadas: -1 })).message, /inválida/)
   } finally {
     cleanup()
+  }
+})
+
+/** O que a captura de consumo entrega: o custo acumulado que o Claude informou num terminal. */
+const leitura = (nodeId, usd) => ({ ptySessionId: `canvas:${nodeId}`, session: { costUsdEquivalent: usd } })
+const COM_TETO = { maxAgentsPerTurn: 3, maxTotalAgents: 10, maxRuntimeMinutes: 20, maxCostEstimate: 5 }
+
+function memoria() {
+  let guardado = null
+  return { load: () => guardado && JSON.parse(guardado), save: (lista) => (guardado = JSON.stringify(lista)) }
+}
+
+test('planLaunch: no teto de custo nada abre; sem teto o gasto não conta', () => {
+  const tasks = [{ titulo: 'a' }]
+  assert.equal(planLaunch(tasks, COM_TETO, 0, 0, 4.99).abrir, 1)
+  assert.equal(planLaunch(tasks, { ...COM_TETO, maxCostEstimate: 0 }, 0, 0, 999).abrir, 1)
+  const noTeto = planLaunch(tasks, COM_TETO, 0, 0, 5.3)
+  assert.equal(noTeto.abrir, 0)
+  assert.equal(noTeto.noTetoDeCusto, true)
+  assert.equal(noTeto.esgotado, true)
+  assert.equal(noTeto.recusadas[0].motivo, 'Teto de custo (US$ 5,00) atingido: os agentes abertos já informaram US$ 5,30.')
+})
+
+test('no teto de custo o pedido segue pendente e só abre quando a pessoa manda passar dele', async () => {
+  const { controller, pedir, decidir, cleanup } = setup({ settings: COM_TETO })
+  try {
+    const { abrir } = await decidir({ id: pedir(2).id, aceitar: true })
+    assert.match(abrir[0].nodeId, /^terminal-/)
+    assert.notEqual(abrir[0].nodeId, abrir[1].nodeId)
+    // Terminal que não veio por esta via não entra na soma.
+    controller.registrarCustos({ changed: [leitura(abrir[0].nodeId, 3), leitura(abrir[1].nodeId, 2.5), leitura('outro', 50)] })
+
+    const pedido = pedir(1)
+    const listado = await handlers.get('canvas:list-agent-launches')(null)
+    assert.deepEqual(listado.requests[0].custo, { gastoUsd: 5.5, tetoUsd: 5 })
+
+    const barrado = await decidir({ id: pedido.id, aceitar: true })
+    assert.deepEqual(barrado.abrir, [])
+    assert.match(barrado.message, /Teto de custo/)
+    assert.equal(controller.pedidos.ler(pedido.id).estado, 'pendente')
+
+    const fila = await handlers.get('canvas:plan-agent-launch')(null, { count: 1 })
+    assert.equal(fila.abrir, 0)
+    assert.equal(fila.esgotado, true)
+
+    assert.equal((await decidir({ id: pedido.id, aceitar: true, acimaDoTeto: true })).abrir.length, 1)
+  } finally {
+    cleanup()
+  }
+})
+
+test('o total e o custo valem na janela de "Minutos de execução", mesmo depois de reiniciar o app', async () => {
+  const launchStore = memoria()
+  let relogio = Date.now()
+  const opcoes = { settings: { ...COM_TETO, maxTotalAgents: 3 }, agora: () => relogio, launchStore }
+  const planejar = (count) => handlers.get('canvas:plan-agent-launch')(null, { count })
+  const gasto = async () => (await handlers.get('canvas:list-agent-launches')(null)).requests[0].custo.gastoUsd
+
+  const antes = setup(opcoes)
+  const { ids } = await planejar(3)
+  antes.controller.registrarCustos({ changed: [leitura(ids[0], 3), leitura(ids[1], 1)] })
+  // Menor que o anterior é o terminal reiniciado: soma, não desconta.
+  antes.controller.registrarCustos({ changed: [leitura(ids[0], 0.5)] })
+  antes.cleanup()
+
+  const depois = setup(opcoes)
+  try {
+    depois.pedir(1)
+    assert.match((await planejar(1)).message, /3 abertos nos últimos 20 min/)
+    assert.equal(await gasto(), 4.5)
+    // Um terminal volta a informar e segue vivo; o outro já foi fechado.
+    depois.controller.registrarCustos({ changed: [leitura(ids[0], 0.5)] })
+
+    relogio += 21 * 60_000
+    assert.equal(await gasto(), 3.5)
+    depois.controller.registrarCustos({ removed: [`canvas:${ids[0]}`] })
+    assert.equal(await gasto(), 0)
+    depois.pedir(1)
+    assert.equal((await planejar(3)).abrir, 3)
+  } finally {
+    depois.cleanup()
   }
 })

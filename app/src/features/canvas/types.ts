@@ -641,7 +641,12 @@ export type CanvasGithubRequest = {
 }
 
 /** Uma task que um coordenador pede para abrir como agente. */
-export type CanvasAgentLaunchTask = { titulo: string; contexto?: string }
+export type CanvasAgentLaunchTask = {
+  titulo: string
+  contexto?: string
+  /** Id que o main reservou para o bloco: é por ele que o custo do terminal entra na soma do teto. */
+  nodeId?: string
+}
 
 /**
  * Pedido de um coordenador para abrir um agente por task
@@ -656,6 +661,8 @@ export type CanvasAgentLaunchRequest = {
   pedidoEm: string
   origem: string
   resolvidoEm?: string
+  /** Gasto informado pelos agentes já abertos por esta via e o "Teto de custo" (0 = sem teto). */
+  custo?: { gastoUsd: number; tetoUsd: number }
 }
 
 /**

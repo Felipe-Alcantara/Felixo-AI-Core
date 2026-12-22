@@ -1520,6 +1520,7 @@ app.whenReady().then(async () => {
     },
     getActiveSessions: () => ptyHandlers?.manager?.listarSessoesParaUso?.() ?? [],
     onSessionReading: (reading) => agentSessionLog.observeReading(reading),
+    onSessionReadings: (leituras) => agentLaunchWatching?.registrarCustos(leituras),
     powerMonitor,
     onSchedulerMetrics: (event) => logQaEvent(event),
   })

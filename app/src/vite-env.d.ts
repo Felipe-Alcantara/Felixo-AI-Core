@@ -1051,6 +1051,8 @@ declare global {
         decideAgentLaunch: (params: {
           id: string
           aceitar: boolean
+          /** A pessoa mandou abrir mesmo com o "Teto de custo" atingido. */
+          acimaDoTeto?: boolean
         }) => Promise<
           CliInvokeResult & {
             resolved?: CanvasAgentLaunchRequest | null
@@ -1071,7 +1073,7 @@ declare global {
           count: number
           /** Vagas de "Agentes por rodada" que o lote ainda ocupa (a fila). */
           ocupadas?: number
-        }) => Promise<CliInvokeResult & { abrir?: number; esgotado?: boolean }>
+        }) => Promise<CliInvokeResult & { abrir?: number; ids?: string[]; esgotado?: boolean }>
         onAgentLaunches: (
           callback: (data: { requests: CanvasAgentLaunchRequest[] }) => void,
         ) => () => void

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { CHAIN_ACCOUNT_VALUE, SHELL_AGENT_VALUE, readAgentLaunchPreferences } from './agent-launch-preferences'
-import { buildOrchestratedAgentOptions } from './orchestrated-agents'
+import { buildOrchestratedAgentOptions, orchestratedAgentReportsCost } from './orchestrated-agents'
 
 const defaults = readAgentLaunchPreferences({ getItem: () => null })
 const TASKS = [{ titulo: 'Task A' }, { titulo: 'Task B', contexto: 'detalhe da B' }, { titulo: 'Task C' }]
@@ -91,4 +91,10 @@ describe('buildOrchestratedAgentOptions', () => {
   it('lote vazio não abre nada', () => {
     expect(buildOrchestratedAgentOptions([], defaults)).toEqual([])
   })
+})
+
+it('só o Claude Code informa custo; o Terminal do launcher cai na CLI padrão', () => {
+  expect(orchestratedAgentReportsCost({ ...defaults, agentValue: 'claude' })).toBe(true)
+  expect(orchestratedAgentReportsCost({ ...defaults, agentValue: SHELL_AGENT_VALUE })).toBe(true)
+  expect(orchestratedAgentReportsCost({ ...defaults, agentValue: 'codex' })).toBe(false)
 })

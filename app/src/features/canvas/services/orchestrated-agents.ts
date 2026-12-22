@@ -69,3 +69,8 @@ export function buildOrchestratedAgentOptions(
     }
   })
 }
+
+/** Só o Claude Code informa custo (pela status line): nos outros o teto de custo não tem como valer. */
+export function orchestratedAgentReportsCost(preferences: AgentLaunchPreferences): boolean {
+  return buildOrchestratedAgentOptions([{ titulo: '' }], preferences)[0]?.providerId === 'claude'
+}

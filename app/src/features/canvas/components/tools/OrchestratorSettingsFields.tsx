@@ -33,11 +33,15 @@ const LIMIT_FIELDS: Array<{
   { key: 'maxAgentsPerTurn', label: 'Agentes por rodada', help: 'quantos sobem de uma vez' },
   { key: 'maxTurns', label: 'Rodadas', help: 'ciclos de delegação por execução' },
   { key: 'maxTotalAgents', label: 'Agentes no total', help: 'teto da execução inteira' },
-  { key: 'maxRuntimeMinutes', label: 'Minutos de execução', help: 'tempo máximo da execução' },
+  {
+    key: 'maxRuntimeMinutes',
+    label: 'Minutos de execução',
+    help: 'tempo máximo da execução; nos terminais, é a janela do total e do custo',
+  },
   {
     key: 'maxCostEstimate',
     label: 'Teto de custo (US$)',
-    help: '0 = sem teto; no teto o chat pergunta se continua. Só o Claude informa custo',
+    help: '0 = sem teto; no teto o app pergunta se continua. Só o Claude informa custo',
   },
   { key: 'maxContextTokens', label: 'Tokens de contexto', help: '0 = sem teto de contexto' },
 ]

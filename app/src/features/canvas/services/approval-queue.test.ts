@@ -227,6 +227,34 @@ describe('fila de aprovações pendentes', () => {
     expect(await runApprovalAction(pedido, 'accept', t)).toMatchObject({ ok: false, message: 'Esse pedido não está mais pendente.' })
   })
 
+  it('com teto de custo, o pedido diz o gasto ou avisa que não há teto para aquela CLI', () => {
+    const semTeto = launch({ custo: { gastoUsd: 9, tetoUsd: 0 } })
+    expect(buildApprovalQueue({ launches: [semTeto], agentReportsCost: false })[0].details[0]).toBe('1. Task A')
+
+    const comTeto = launch({ custo: { gastoUsd: 1.5, tetoUsd: 5 } })
+    expect(buildApprovalQueue({ launches: [comTeto] })[0].details.slice(0, 2)).toEqual([
+      'Teto de custo: os agentes abertos informaram US$ 1,50 de US$ 5,00.',
+      '1. Task A',
+    ])
+    expect(buildApprovalQueue({ launches: [comTeto], agentReportsCost: false })[0].details.slice(0, 2)).toEqual([
+      'Sem teto de custo para estes agentes: só o Claude Code informa o custo.',
+      '1. Task A',
+    ])
+  })
+
+  it('no teto, o botão diz "acima do teto" e é ele que manda passar', async () => {
+    const t = transport()
+    vi.mocked(t.decideLaunch).mockResolvedValue({ ok: true, abrir: [{ titulo: 'Task A' }] })
+    const [pedido] = buildApprovalQueue({ launches: [launch({ custo: { gastoUsd: 5, tetoUsd: 5 } })] })
+
+    expect(pedido.details[0]).toBe('Teto de custo atingido: os agentes abertos informaram US$ 5,00 de US$ 5,00.')
+    expect(pedido.actions[0].label).toBe('Abrir 3 agentes acima do teto')
+    await runApprovalAction(pedido, 'accept', t)
+    expect(t.decideLaunch).toHaveBeenLastCalledWith({ id: 'l1', aceitar: true, acimaDoTeto: true })
+    await runApprovalAction(pedido, 'refuse', t)
+    expect(t.decideLaunch).toHaveBeenLastCalledWith({ id: 'l1', aceitar: false })
+  })
+
   it('script proposto entra na fila com o alcance, o mundo e o código para a pessoa ler', () => {
     const [pedido] = buildApprovalQueue({ scripts: [script(), script({ id: 's0', estado: 'aceito' })] })
 

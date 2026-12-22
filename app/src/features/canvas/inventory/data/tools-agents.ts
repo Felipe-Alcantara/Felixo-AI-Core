@@ -1098,7 +1098,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: 'onChange={(autoOpen) => onSetAutoOpen(batch.groupId, autoOpen)}',
         kind: 'toggle',
-        effect: 'Grava autoOpen no lote. Ligado, useOrchestrationQueue (montado no CanvasView, com o painel aberto ou não) espera 10 s depois de mudar a ocupação e pede canvas:plan-agent-launch { count, ocupadas }: o que couber nasce no mesmo grupo, já com o pedido enviado. Ocupa vaga de "Agentes por rodada" todo terminal que não concluiu, inclusive o que falhou; teto do total ou "Somente leitura" desligam o interruptor e mostram o motivo',
+        effect: 'Grava autoOpen no lote. Ligado, useOrchestrationQueue (montado no CanvasView, com o painel aberto ou não) espera 10 s depois de mudar a ocupação e pede canvas:plan-agent-launch { count, ocupadas }: o que couber nasce no mesmo grupo, já com o pedido enviado. Ocupa vaga de "Agentes por rodada" todo terminal que não concluiu, inclusive o que falhou; teto do total, teto de custo ou "Somente leitura" desligam o interruptor e mostram o motivo',
         failure: 'Falha do IPC: nada abre e o interruptor segue ligado; a próxima mudança de ocupação tenta de novo',
         test: { file: 'src/features/canvas/hooks/useOrchestrationQueue.test.tsx' },
       },
@@ -1124,7 +1124,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     persistence: [
       'canvas salvo: data.orchestration do grupo (createdAt, pasta, autoOpen, motivo da fila parada e, por task, id, título, contexto da que espera, terminal, estado, worked, manual, nota, aberta pela fila), regravado a cada mudança de estado',
-      'processo principal: contador de agentes abertos por pedido ou lote, só em memória (zera ao reiniciar o app)',
+      'processo principal: agentes abertos por pedido ou lote (id do bloco, hora e custo que o Claude informou) na chave orchestrator.launches da tabela settings; "Agentes no total" e o teto de custo somam a janela de "Minutos de execução"',
     ],
     ipc: ['canvas:plan-agent-launch'],
     dependsOn: [
@@ -1158,8 +1158,8 @@ export const agentToolSurfaces: InventoryElement[] = [
         task: '41c91f95-497e-81c1-b8b1-da9cf0c46fcb',
       },
       {
-        what: 'O teto de custo do painel não vale para os terminais abertos por esta via (o app não mede o custo de um terminal PTY); "Agentes no total" soma por sessão do app',
-        risk: 'médio',
+        what: 'O teto de custo só soma o que o Claude Code informa (Codex e Gemini ficam sem teto, e o painel de aprovações avisa) e é conferido ao abrir mais: agente já aberto não é interrompido',
+        risk: 'baixo',
         task: '41c91f95-497e-81de-8abd-db0dae1455d6',
       },
       {

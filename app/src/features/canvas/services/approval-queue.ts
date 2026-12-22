@@ -14,6 +14,7 @@ import {
 import type { ProviderSwitchRequest, ProviderSwitchRespondResult } from '../../chat/types'
 import type { SessionActivity, SessionSnapshot } from '../terminal/terminal-session-api'
 import type { AgentScheduleNotice } from './agent-schedule'
+import { formatUsd } from './claude-api-conversation'
 import type {
   CanvasAgentLaunchRequest,
   CanvasAgentLaunchTask,
@@ -39,7 +40,7 @@ export type ApprovalItem = {
   /** Só em `schedule`: o bloco que recebe o prompt. */
   nodeId?: string
   /** Só em `launch`: as tasks do pedido e a pasta do coordenador (onde os agentes abrem). */
-  launch?: { tasks: CanvasAgentLaunchTask[]; cwd: string }
+  launch?: { tasks: CanvasAgentLaunchTask[]; cwd: string; acimaDoTeto?: true }
   title: string
   details: string[]
   /** Texto literal (um comando) mostrado à parte, em fonte monoespaçada. */
@@ -169,21 +170,35 @@ function fromGithub(request: CanvasGithubRequest): ApprovalItem {
   }
 }
 
-function fromLaunch(request: CanvasAgentLaunchRequest): ApprovalItem {
+function fromLaunch(request: CanvasAgentLaunchRequest, reportsCost: boolean): ApprovalItem {
   const count = request.tarefas.length
   const plural = count === 1 ? 'agente' : 'agentes'
+  const { gastoUsd = 0, tetoUsd = 0 } = request.custo ?? {}
+  const acimaDoTeto = tetoUsd > 0 && gastoUsd >= tetoUsd
+  const custo: string[] = []
+  if (tetoUsd > 0) {
+    const gasto = `os agentes abertos informaram ${formatUsd(gastoUsd)} de ${formatUsd(tetoUsd)}.`
+    if (acimaDoTeto) custo.push(`Teto de custo atingido: ${gasto}`)
+    else if (reportsCost) custo.push(`Teto de custo: ${gasto}`)
+    if (!reportsCost) custo.push('Sem teto de custo para estes agentes: só o Claude Code informa o custo.')
+  }
   return {
     key: `launch:${request.id}`,
     source: 'launch',
     requestId: request.id,
-    launch: { tasks: request.tarefas, cwd: request.origem },
+    launch: { tasks: request.tarefas, cwd: request.origem, ...(acimaDoTeto ? { acimaDoTeto } : {}) },
     title: `Um coordenador pede ${count} ${plural}, um por task`,
-    details: request.tarefas.map((tarefa, indice) => `${indice + 1}. ${tarefa.titulo}`),
+    details: [...custo, ...request.tarefas.map((tarefa, indice) => `${indice + 1}. ${tarefa.titulo}`)],
     origin: request.origem ? `Coordenador em ${request.origem}` : 'Coordenador',
     requestedAt: toMs(request.pedidoEm),
     timeoutNote: 'sem resposta, nada abre e o coordenador continua esperando.',
     actions: [
-      { id: 'accept', label: `Abrir ${count} ${plural}`, tone: 'accept', hint: 'Respeita "Agentes por rodada" e "Agentes no total" do orquestrador.' },
+      {
+        id: 'accept',
+        label: `Abrir ${count} ${plural}${acimaDoTeto ? ' acima do teto' : ''}`,
+        tone: 'accept',
+        hint: 'Respeita "Agentes por rodada" e "Agentes no total" do orquestrador.',
+      },
       { id: 'refuse', label: 'Recusar', tone: 'refuse' },
     ],
   }
@@ -270,6 +285,8 @@ export function buildApprovalQueue(input: {
   decisions?: ProviderSwitchRequest[] | null
   questions?: CanvasAgentQuestion[] | null
   launches?: CanvasAgentLaunchRequest[] | null
+  /** Se a CLI que os pedidos vão abrir informa custo (ver `orchestratedAgentReportsCost`). */
+  agentReportsCost?: boolean
   scripts?: CanvasAgentScriptRequest[] | null
   github?: CanvasGithubRequest[] | null
   terminals?: Array<ApprovalBlockedTerminal & { label: string }> | null
@@ -278,7 +295,9 @@ export function buildApprovalQueue(input: {
   const items = [
     ...(input.decisions ?? []).map(fromDecision),
     ...(input.questions ?? []).filter((question) => question.estado === 'pendente').map(fromQuestion),
-    ...(input.launches ?? []).filter((launch) => launch.estado === 'pendente').map(fromLaunch),
+    ...(input.launches ?? [])
+      .filter((launch) => launch.estado === 'pendente')
+      .map((launch) => fromLaunch(launch, input.agentReportsCost !== false)),
     ...(input.scripts ?? []).filter((script) => script.estado === 'pendente').map(fromScript),
     ...(input.github ?? []).filter((pedido) => pedido.estado === 'pendente').map(fromGithub),
     ...(input.terminals ?? []).map(fromTerminal),
@@ -292,7 +311,7 @@ export type ApprovalTransport = {
   answerQuestion: (params: { id: string; indice: number | null }) => Promise<{ ok: boolean; message?: string }>
   decideScript: (params: { id: string; aceitar: boolean }) => Promise<{ ok: boolean; message?: string }>
   decideGithub: (params: { id: string; decisao: 'aprovar' | 'liberar' | 'recusar' }) => Promise<{ ok: boolean; message?: string }>
-  decideLaunch: (params: { id: string; aceitar: boolean }) => Promise<{
+  decideLaunch: (params: { id: string; aceitar: boolean; acimaDoTeto?: boolean }) => Promise<{
     ok: boolean
     message?: string
     abrir?: CanvasAgentLaunchTask[]
@@ -374,7 +393,12 @@ export async function runApprovalAction(
   }
 
   if (item.source === 'launch') {
-    const result = await transport.decideLaunch({ id: item.requestId, aceitar: actionId === 'accept' })
+    const result = await transport.decideLaunch({
+      id: item.requestId,
+      aceitar: actionId === 'accept',
+      // O botão dizia "acima do teto": é a resposta da pessoa à pergunta do teto de custo.
+      ...(actionId === 'accept' && item.launch?.acimaDoTeto ? { acimaDoTeto: true } : {}),
+    })
     if (!result.ok) return { ok: false, message: result.message ?? 'Não foi possível decidir o pedido.' }
     const tasks = result.abrir ?? []
     if (actionId === 'accept' && tasks.length === 0) {
