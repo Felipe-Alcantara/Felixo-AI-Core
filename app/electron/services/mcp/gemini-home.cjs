@@ -58,6 +58,7 @@ function geminiServers(servers) {
     const fora = {
       ...(server.ferramentasLivres ? { includeTools: server.ferramentasLivres } : {}),
       ...(server.ferramentasForaDaSessao?.length > 0 ? { excludeTools: server.ferramentasForaDaSessao } : {}),
+      ...(server.ferramentasLiberadas?.length > 0 ? { includeTools: server.ferramentasLiberadas } : {}),
     }
     mcpServers[server.id] =
       server.transporte === 'stdio'

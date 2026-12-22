@@ -171,6 +171,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     if (!Array.isArray(input.agentesSemSuporte) && anterior?.agentesSemSuporte) server.agentesSemSuporte = anterior.agentesSemSuporte
     if (typeof input.confirmarSempre !== 'boolean' && anterior?.confirmarSempre) server.confirmarSempre = true
     if (input.prazoFerramentaSeg === undefined && anterior?.prazoFerramentaSeg) server.prazoFerramentaSeg = anterior.prazoFerramentaSeg
+    if (!Array.isArray(input.ferramentasLiberadas)) server.ferramentasLiberadas = anterior?.ferramentasLiberadas ?? []
     // MCP novo nasce fora das CLIs (o segredo ficaria em texto nos arquivos delas); sem dizer nada, vale o que já estava.
     server.gravarNasClis =
       typeof input.gravarNasClis === 'boolean'
@@ -178,7 +179,7 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
         : (anterior?.gravarNasClis ?? false)
     if (input.exigeConfirmacao === undefined && anterior?.exigeConfirmacao) server.exigeConfirmacao = true
     // A trava e a confirmação só existem na sessão que o app abre; na configuração da CLI ninguém as aplicaria.
-    if (server.ferramentasForaDaSessao.length > 0 || server.confirmacao || server.exigeConfirmacao) server.gravarNasClis = false
+    if (server.ferramentasForaDaSessao.length > 0 || server.confirmacao || server.exigeConfirmacao || server.ferramentasLiberadas.length > 0) server.gravarNasClis = false
     const others = definitions.filter((existing) => existing.id !== server.id)
     writeDefinitions([...others, server].sort((a, b) => a.id.localeCompare(b.id)))
     onChange()
@@ -274,6 +275,8 @@ function normalize(input) {
     ...(Number.isInteger(input.prazoFerramentaSeg) && input.prazoFerramentaSeg > 0 && input.prazoFerramentaSeg <= 3600
       ? { prazoFerramentaSeg: input.prazoFerramentaSeg }
       : {}),
+    // Preenchida, o agente só recebe estas: a que o servidor ganhar depois também fica de fora.
+    ferramentasLiberadas: toolList(input.ferramentasLiberadas),
     versao: typeof input.versao === 'string' ? input.versao.trim().slice(0, 40) : '',
     // Entregue a todo terminal de agente que recebe MCP, inclusive de conta criada depois.
     emTodoAgente: input.emTodoAgente === true,

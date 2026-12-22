@@ -44,6 +44,8 @@ export type McpCatalogEntry = {
     ferramentasForaDaSessao?: string[]
     /** Não chegam ao agente, nem no modo yolo. */
     ferramentasBloqueadas?: string[]
+    /** Só estas chegam ao agente, nem no modo yolo outra. */
+    ferramentasLiberadas?: string[]
     /** As que agem fora só entram em agente que pede confirmação: no yolo ficam de fora. */
     exigeConfirmacao?: boolean
     confirmarSempre?: boolean

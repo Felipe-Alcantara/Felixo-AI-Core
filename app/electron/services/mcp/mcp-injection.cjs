@@ -39,12 +39,28 @@ function temPlugin(providerId, nome, { env = {}, cwd, fileSystem = fs } = {}) {
     return Object.entries(config?.plugins ?? {}).some(([id, plugin]) => doNome(id) && plugin?.enabled !== false)
   }
   // Do mais geral ao mais específico: o do projeto vence o da conta, como no Claude.
-  const arquivos = [
+  const ligados = Object.assign({}, ...settingsDoClaude(env, cwd).map((arquivo) => ler(arquivo, JSON.parse)?.enabledPlugins))
+  return Object.entries(ligados).some(([id, ligado]) => doNome(id) && ligado === true)
+}
+
+/** Os `settings.json` que valem para um Claude com este ambiente e nesta pasta. */
+function settingsDoClaude(env, cwd) {
+  const casa = env.USERPROFILE || env.HOME || os.homedir()
+  return [
     path.join(env.CLAUDE_CONFIG_DIR || path.join(casa, '.claude'), 'settings.json'),
     ...(cwd ? ['settings.json', 'settings.local.json'].map((name) => path.join(cwd, '.claude', name)) : []),
   ]
-  const ligados = Object.assign({}, ...arquivos.map((arquivo) => ler(arquivo, JSON.parse)?.enabledPlugins))
-  return Object.entries(ligados).some(([id, ligado]) => doNome(id) && ligado === true)
+}
+
+/** A trava de "só estas ferramentas" do Claude é um hook: com os hooks desligados ela não roda. */
+function hooksDesligados(env, cwd, fileSystem) {
+  return settingsDoClaude(env, cwd).some((arquivo) => {
+    try {
+      return JSON.parse(fileSystem.readFileSync(arquivo, 'utf8')).disableAllHooks === true
+    } catch {
+      return false
+    }
+  })
 }
 
 /**
@@ -60,7 +76,7 @@ function temPlugin(providerId, nome, { env = {}, cwd, fileSystem = fs } = {}) {
  * `--mcp-config`, entao o arquivo leva so `${FELIXO_MCP_<ID>_<NOME>}` e o valor
  * vai pelo ambiente do terminal: o segredo nunca chega ao disco nem ao argv.
  */
-function claudeInjection(servers, file) {
+function claudeInjection(servers, file, travas = path.join(path.dirname(file), '..', 'travas')) {
   const mcpServers = {}
   const env = {}
   for (const server of servers) {
@@ -77,14 +93,44 @@ function claudeInjection(servers, file) {
   }
   // Um argumento só (`=`): a lista variádica não engole o que vem depois na linha de comando.
   const negadas = servers.flatMap((server) => (server.ferramentasForaDaSessao ?? []).map((tool) => `mcp__${server.id}__${tool}`))
+  const limitados = servers.filter((server) => server.ferramentasLiberadas?.length > 0)
   // Regras `ask` do arquivo de sessão: o PTY é quem as grava (ver pty-process-manager).
   const perguntar = servers.filter((server) => server.confirmarSempre).map((server) => `mcp__${server.id}__*`)
   return {
-    args: ['--mcp-config', file, ...(negadas.length > 0 ? [`--disallowedTools=${negadas.join(',')}`] : [])],
+    args: ['--mcp-config', file, ...(negadas.length > 0 ? [`--disallowedTools=${negadas.join(',')}`] : []), ...limitados.map((server) => `--plugin-dir=${path.join(travas, server.id)}`)],
     ...(perguntar.length > 0 ? { perguntar } : {}),
     env,
-    files: [{ path: file, content: JSON.stringify({ mcpServers }, null, 2) }],
+    files: [{ path: file, content: JSON.stringify({ mcpServers }, null, 2) }, ...limitados.flatMap((server) => travaClaude(server, path.join(travas, server.id)))],
   }
+}
+
+/**
+ * O Claude não tem "só estas ferramentas" por servidor, e o `--disallowedTools` não alcança a que
+ * o servidor criar depois. Um plugin só da sessão, com um hook PreToolUse, nega o resto, também no
+ * acesso total. `permanente`: o mesmo plugin serve aos outros terminais abertos.
+ *
+ * shortcut: trava as ferramentas do MCP, não o agente (com terminal ele alcança o login que a CLI
+ * guardou) e um comando aberto com `--bare` não roda hooks. Barreira de verdade pede sandbox.
+ */
+function travaClaude(server, pasta) {
+  // No nome que o Claude monta, o ponto vira sublinhado; os demais caracteres aceitos não mudam.
+  const liberadas = server.ferramentasLiberadas.map((tool) => tool.replace(/\./g, '_'))
+  const negar = JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: `O Felixo AI Core entrega o MCP ${server.id} só para consulta: esta ferramenta não foi liberada. Não tente por outro caminho; diga à pessoa como fazer no painel do serviço.`,
+    },
+    // Só ASCII: o `echo` do hook passa pelo Git Bash ou pelo PowerShell sem estragar acento.
+  }).replace(/[\u007f-\uffff]/g, (letra) => `\\u${letra.charCodeAt(0).toString(16).padStart(4, '0')}`)
+  const hooks = {
+    PreToolUse: [{ matcher: `^mcp__${server.id}__(?!(?:${liberadas.join('|')})$)`, hooks: [{ type: 'command', command: `echo '${negar}'` }] }],
+  }
+  const plugin = { name: `felixo-trava-${server.id}`, version: '1.0.0', description: `Deixa o MCP ${server.id} só para consulta.` }
+  return [
+    { path: path.join(pasta, '.claude-plugin', 'plugin.json'), content: JSON.stringify(plugin, null, 2), permanente: true },
+    { path: path.join(pasta, 'hooks', 'hooks.json'), content: JSON.stringify({ hooks }, null, 2), permanente: true },
+  ]
 }
 
 /**
@@ -131,6 +177,7 @@ function codexInjection(servers, { platformName = process.platform } = {}) {
     if (server.origem === CHROME_DEVTOOLS) set(server.id, 'startup_timeout_sec', 20)
     // Inteiro no TOML: o padrão do Codex é 60 s, curto para quem espera um clique ou gera um design.
     if (server.prazoFerramentaSeg) set(server.id, 'tool_timeout_sec', server.prazoFerramentaSeg)
+    if (server.ferramentasLiberadas?.length > 0) set(server.id, 'enabled_tools', toml(server.ferramentasLiberadas))
   }
   return { args, env, files: [] }
 }
@@ -154,6 +201,7 @@ function texto(value) {
 
 function createMcpInjection({ registry, userData, owned = () => new Set(), fileSystem = fs } = {}) {
   const sessionsDir = path.join(userData, 'mcp', 'sessions')
+  const travas = path.join(userData, 'mcp', 'travas')
   const geminiHomes = path.join(userData, 'mcp', 'gemini-homes')
   cleanupGeminiHomes(geminiHomes, fileSystem)
 
@@ -201,6 +249,14 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     if (travados.length) {
       recusa.push(`Sem pedir confirmação, ${travados.map((server) => server.nome ?? server.id).join(', ')} entra só para consulta: o que publica, responde ou mexe na live ficou de fora deste agente.`)
     }
+    // Sem hook não há trava no Claude: melhor ficar sem o MCP do que entregá-lo inteiro.
+    const semTrava = providerId === 'claude' && hooksDesligados(terminalEnv, cwd, fileSystem)
+      ? pedidos.filter((server) => server.ferramentasLiberadas?.length > 0).map((server) => server.id)
+      : []
+    pedidos = pedidos.filter((server) => !semTrava.includes(server.id))
+    if (semTrava.length > 0) {
+      recusa.push(`Não entregue ao Claude: a configuração dele desliga os hooks (disableAllHooks), e sem eles não dá para deixar só para consulta: ${semTrava.join(', ')}.`)
+    }
     const semNada = { args: [], env: {}, ignorados: peloPlugin, dispose: () => {} }
     const comRecusa = (resultado) => {
       const aviso = [...recusa, resultado.aviso].filter(Boolean).join(' ')
@@ -234,7 +290,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     if (servers.length === 0) return comRecusa({ args: [], env: {}, ignorados, dispose: () => {}, ...extra })
 
     const file = path.join(sessionsDir, `${safeName}.claude.json`)
-    const { args, env, files, perguntar } = providerId === 'claude' ? claudeInjection(servers, file) : codexInjection(servers)
+    const { args, env, files, perguntar } = providerId === 'claude' ? claudeInjection(servers, file, travas) : codexInjection(servers)
     // Regra `ask` faz o Claude perguntar em qualquer modo, mostrando o que vai ser enviado, mesmo que
     // a pessoa já tenha liberado a ferramenta. Codex e Gemini perguntam por padrão.
     const ask = providerId === 'claude' && !livre ? regrasAsk(servers) : []
@@ -244,7 +300,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
       fileSystem.writeFileSync(entry.path, entry.content, { encoding: 'utf8', mode: 0o600 })
     }
     const dispose = () => {
-      for (const entry of files) {
+      for (const entry of files.filter((item) => !item.permanente)) {
         try {
           fileSystem.unlinkSync(entry.path)
         } catch {

@@ -58,6 +58,7 @@ test('chat do Gemini não recebe MCP com ferramentas travadas: o ACP não tem co
     resolve: () => [
       { id: 'zap', transporte: 'http', url: 'http://127.0.0.1:8000/mcp', cabecalhos: {}, secretValues: {} },
       { id: 'n8n', transporte: 'http', url: 'http://127.0.0.1:5678/mcp-server/http', cabecalhos: {}, secretValues: {}, ferramentasForaDaSessao: ['publish_workflow'] },
+      { id: 'railway', transporte: 'http', url: 'https://mcp.railway.com/', cabecalhos: {}, secretValues: {}, ferramentasLiberadas: ['whoami'] },
     ],
   }
   assert.deepEqual(chatMcpContext('gemini-acp', registry).mcpServers.map((server) => server.name), ['zap'])

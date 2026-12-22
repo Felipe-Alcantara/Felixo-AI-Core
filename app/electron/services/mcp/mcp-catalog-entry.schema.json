@@ -576,6 +576,15 @@
         "ferramentasForaDaSessao": {
           "$ref": "#/definitions/textos"
         },
+        "ferramentasLiberadas": {
+          "description": "O agente só recebe estas: qualquer outra, inclusive a que o servidor ganhar depois, fica de fora, também no modo yolo. O app não grava o MCP nas CLIs do sistema.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,80}$"
+          }
+        },
         "confirmarSempre": {
           "description": "No Claude, toda ferramenta do MCP pede confirmação, em qualquer modo, e o bloco do agente conta as chamadas do Zapier.",
           "type": "boolean"
@@ -966,6 +975,11 @@
               {
                 "required": [
                   "prazoFerramentaSeg"
+                ]
+              },
+              {
+                "required": [
+                  "ferramentasLiberadas"
                 ]
               }
             ]

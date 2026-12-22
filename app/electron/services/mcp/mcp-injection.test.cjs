@@ -452,6 +452,65 @@ test('Claude lancado com a captura de consumo (--settings) e com os MCPs (--mcp-
   })
 })
 
+const SO_LEITURA = { id: 'site', transporte: 'http', url: 'https://mcp.exemplo.com/', ferramentasLiberadas: ['whoami', 'list.projects'] }
+
+test('só estas ferramentas: o Claude nega as outras por um hook da sessão, e o dispose não tira a trava dos outros terminais', async () => {
+  await fixture(async ({ registry, userData, build }) => {
+    await registry.save(SO_LEITURA, {})
+    const { args, dispose } = build({ ids: ['site'], providerId: 'claude', sessionId: 's1' })
+    const pasta = path.join(userData, 'mcp', 'travas', 'site')
+    assert.ok(args.includes(`--plugin-dir=${pasta}`))
+    const arquivo = path.join(pasta, 'hooks', 'hooks.json')
+    const [regra] = JSON.parse(fs.readFileSync(arquivo, 'utf8')).hooks.PreToolUse
+    const matcher = new RegExp(regra.matcher)
+    for (const nome of ['whoami', 'list_projects']) assert.equal(matcher.test(`mcp__site__${nome}`), false, nome)
+    for (const nome of ['delete-service', 'ferramenta-inventada', 'whoami-e-apagar']) assert.equal(matcher.test(`mcp__site__${nome}`), true, nome)
+    assert.equal(matcher.test('mcp__outro__delete-service'), false)
+    // O hook responde "deny" sem acento cru, que o shell do Windows estragaria.
+    const [{ command }] = regra.hooks
+    assert.match(command, /^echo '[\x20-\x7e]+'$/)
+    assert.equal(JSON.parse(command.slice(6, -1)).hookSpecificOutput.permissionDecision, 'deny')
+    dispose()
+    assert.equal(fs.existsSync(arquivo), true)
+  })
+})
+
+test('só estas ferramentas: Codex recebe enabled_tools, Gemini includeTools, e o cadastro não vai para as CLIs', async () => {
+  await fixture(async ({ registry, userData, build }) => {
+    assert.equal((await registry.save({ ...SO_LEITURA, gravarNasClis: true }, {})).gravarNasClis, false)
+    // Editar pela tela de "Meus MCPs", que não conhece a lista, não a solta.
+    const { ferramentasLiberadas, ...semLista } = registry.list().find((server) => server.id === 'site')
+    assert.deepEqual((await registry.save(semLista, {})).ferramentasLiberadas, ferramentasLiberadas)
+
+    const codex = build({ ids: ['site'], providerId: 'codex', sessionId: 's1' })
+    assert.ok(codex.args.includes('mcp_servers.site.enabled_tools=["whoami","list.projects"]'))
+
+    const casa = path.join(userData, 'casa')
+    fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
+    fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
+    const gemini = build({ ids: ['site'], providerId: 'gemini', sessionId: 's2', env: { GEMINI_CLI_HOME: casa } })
+    const settings = JSON.parse(fs.readFileSync(path.join(gemini.env.GEMINI_CLI_HOME, '.gemini', 'settings.json'), 'utf8'))
+    assert.deepEqual(settings.mcpServers.site.includeTools, ['whoami', 'list.projects'])
+    gemini.dispose()
+  })
+})
+
+test('só estas ferramentas: Claude com os hooks desligados fica sem o MCP e o terminal diz por quê', async () => {
+  await fixture(async ({ registry, userData, build }) => {
+    await registry.save(SO_LEITURA, {})
+    const conta = path.join(userData, 'conta')
+    fs.mkdirSync(conta, { recursive: true })
+    fs.writeFileSync(path.join(conta, 'settings.json'), '{"disableAllHooks":true}')
+    const pronto = build({ ids: ['site', 'obs'], providerId: 'claude', sessionId: 's1', env: { CLAUDE_CONFIG_DIR: conta } })
+    assert.match(pronto.aviso, /disableAllHooks.*: site\./)
+    const { mcpServers } = JSON.parse(fs.readFileSync(pronto.args[1], 'utf8'))
+    assert.deepEqual(Object.keys(mcpServers), ['obs'])
+    assert.equal(pronto.args.some((arg) => arg.startsWith('--plugin-dir')), false)
+    assert.match(build({ ids: ['site'], providerId: 'claude', sessionId: 's2', env: { CLAUDE_CONFIG_DIR: conta } }).aviso, /site/)
+    pronto.dispose()
+  })
+})
+
 const TRAVADO = { id: 'n8n', transporte: 'http', url: 'http://127.0.0.1:5678/mcp-server/http', segredos: ['Authorization'], ferramentasForaDaSessao: ['publish_workflow', 'archive_workflow'] }
 
 const PUBLICA = { id: 'youtube', transporte: 'stdio', comando: 'yutu', args: ['mcp'], segredos: ['YUTU_CACHE_TOKEN'], ferramentasQueAgemFora: ['video-insert', 'video-delete'], ferramentasForaDaSessao: ['video-reportAbuse'], exigeConfirmacao: true }

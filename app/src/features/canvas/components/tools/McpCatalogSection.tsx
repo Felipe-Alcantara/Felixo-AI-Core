@@ -301,6 +301,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const [acceptedUncurated, setAcceptedUncurated] = useState(false)
   const uncurated = felixo.naoCurado === true
   const bloqueadas = felixo.ferramentasBloqueadas ?? []
+  const liberadas = felixo.ferramentasLiberadas ?? []
   const agemFora = felixo.ferramentasQueAgemFora.filter((tool) => !bloqueadas.includes(tool))
   const pedemSim = felixo.confirmacao?.ferramentas ?? []
   const semSuporte = felixo.agentes
@@ -484,6 +485,14 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               O app não entrega ao agente, nem no modo yolo: {bloqueadas.join(', ')}.
             </p>
           )}
+          {liberadas.length > 0 && (
+            <details className="mt-2 text-xs text-zinc-300">
+              <summary className="cursor-pointer">
+                Só consulta: o agente recebe {liberadas.length} ferramentas de leitura e nenhuma outra, nem a que o serviço criar depois.
+              </summary>
+              <p className="mt-1 break-words text-zinc-400">{liberadas.join(', ')}</p>
+            </details>
+          )}
           <p className="mt-2 text-xs text-(--color-warning)">
             {felixo.confirmarSempre
               ? 'No Claude, o app faz o agente perguntar antes de cada ferramenta, mesmo no modo yolo. No Codex e no Gemini em yolo ele não pergunta: abra sem yolo.'
@@ -491,7 +500,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               ? 'No modo yolo as ferramentas que agem fora ficam de fora do agente; sem yolo, a CLI pede a sua confirmação antes de cada uma.'
               : felixo.confirmacao
               ? `${pedemSim.length > 8 ? `${pedemSim.length} das ferramentas que agem fora` : pedemSim.join(', ')} ${pedemSim.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. ${felixo.ferramentasLivres ? `Só ${felixo.ferramentasLivres.length} ferramentas de consulta rodam sem perguntar; as que o app não conferiu não rodam.` : 'No modo yolo o agente usa as outras ferramentas sem perguntar.'}`
-              : `No modo yolo o agente usa ${bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}
+              : `No modo yolo o agente usa ${liberadas.length > 0 ? 'essas' : bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}
           </p>
           {felixo.autorizacao.tipo === 'conta-github' && (
             <p className="mt-1 text-xs text-zinc-400">
@@ -508,7 +517,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           <p className="mt-1 text-xs text-zinc-400">
             {felixo.autorizacao.tipo.startsWith('conta-')
               ? 'O acesso fica no cofre do app e só chega ao agente pelo ambiente do terminal: não é gravado nos arquivos das CLIs nem aparece na linha de comando.'
-              : bloqueadas.length > 0
+              : bloqueadas.length > 0 || liberadas.length > 0
                 ? 'Este MCP só chega aos agentes abertos pelo app: nada é gravado nos arquivos das CLIs.'
                 : felixo.confirmacao
                 ? 'Este MCP não é gravado nos arquivos das CLIs do sistema, onde ninguém pediria a confirmação: só os agentes abertos pelo app o recebem.'

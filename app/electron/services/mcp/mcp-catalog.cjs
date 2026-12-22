@@ -398,6 +398,7 @@ function toServer(entrada, plano, launch, pastaDeDados) {
     // Sempre presente: reinstalar depois que a CLI passar a funcionar tira a restrição antiga.
     agentesSemSuporte: felixo.agentes ? AGENTES.filter((id) => !felixo.agentes.some((agente) => agente.id === id)) : [],
     ...(felixo.prazoFerramentaSeg ? { prazoFerramentaSeg: felixo.prazoFerramentaSeg } : {}),
+    ...(felixo.ferramentasLiberadas ? { ferramentasLiberadas: felixo.ferramentasLiberadas } : {}),
     versao: entrada.version,
     saude: felixo.saude,
   }
