@@ -83,6 +83,7 @@ import {
 } from '../services/agent-launch-options'
 import { createResumeOutcomeDetector, type ResumeOutcomeDetector } from './resume-outcome-detector'
 import type { SessionMetadata } from './session-metadata'
+import { pasteIntoTerminal } from './terminal-paste'
 import { createTerminalSearch, type TerminalSearch } from './terminal-search'
 import {
   PROGRAM_STATUS_PROBE_REPLY,
@@ -1983,66 +1984,33 @@ export class TerminalSessionStore {
     return outcome
   }
 
-  /**
-   * Cola um texto de outro agente que a pessoa confirmou: literal (sem arquivo de contexto), entre as
-   * marcas de colagem quando a CLI as pede, e no máximo um Enter, numa escrita separada da colagem.
-   */
+  /** Cola um texto de outro agente que a pessoa confirmou (ver `terminal-paste.ts`), na vez dele na fila da sessão. */
   async pasteText(
     id: string,
     text: string,
     { submit, insertion }: { submit: boolean; insertion: PromptInsertion },
   ): Promise<SendTextResult> {
     const session = this.sessions.get(id)
-    if (!session || session.disposed || !text) {
-      return { delivered: false, reason: 'no-session' }
-    }
-    // Só a quebra de linha passa: um Esc fecharia a colagem e o resto viraria tecla.
-    if (containsControlChars(text.replace(/\n/g, ''))) {
-      return { delivered: false, reason: 'rejected', message: 'O texto tem caracteres de controle e não foi digitado.' }
-    }
-
-    let outcome: SendTextResult = { delivered: false, reason: 'error' }
+    if (!session || session.disposed || !text) return { delivered: false, reason: 'no-session' }
     const delivery = session.sendChain.then(async () => {
-      if (session.disposed) {
-        outcome = { delivered: false, reason: 'no-session' }
-        return
+      const outcome = await pasteIntoTerminal(text, { submit, submitDelayMs: INITIAL_TEXT_SUBMIT_DELAY_MS }, {
+        bracketedPaste: () => session.terminal.modes.bracketedPasteMode,
+        isDisposed: () => session.disposed,
+        write: async (data, submits) =>
+          window.felixo?.pty?.write({ sessionId: session.ptySessionId, data, ...(submits ? { insertion: toPromptInsertionMetadata(insertion) } : {}) }),
+        onPasted: () => { session.inputTouched = true },
+        onSubmitted: () => this.markSubmitted(session),
+      })
+      if (outcome.delivered) {
+        this.update(session, { lastPrompt: cleanPrompt(text) })
+        this.recordPromptInsertion(session, insertion)
+        session.pendingPromptInsertions = [insertion]
       }
-      const colagem = session.terminal.modes.bracketedPasteMode
-      if (!colagem && text.includes('\n')) {
-        outcome = {
-          delivered: false,
-          reason: 'rejected',
-          message: 'O terminal de destino não aceita colagem: cada linha viraria um Enter. Mande uma linha só.',
-        }
-        return
-      }
-      const write = async (data: string, extra?: { insertion: ReturnType<typeof toPromptInsertionMetadata> }) => {
-        const result = await window.felixo?.pty?.write({ sessionId: session.ptySessionId, data, ...extra })
-        if (result?.ok && result.delivered !== false) return true
-        outcome = { delivered: false, reason: 'rejected', message: result?.message }
-        return false
-      }
-      // Como o xterm cola: a quebra vira CR, que entre as marcas é texto e não Enter.
-      const escape = String.fromCharCode(27)
-      const corpo = colagem ? `${escape}[200~${text.replace(/\n/g, '\r')}${escape}[201~` : text
-      if (!(await write(corpo))) return
-      session.inputTouched = true
-      if (submit) {
-        await new Promise((resolve) => setTimeout(resolve, INITIAL_TEXT_SUBMIT_DELAY_MS))
-        if (session.disposed || !(await write('\r', { insertion: toPromptInsertionMetadata(insertion) }))) return
-        this.markSubmitted(session)
-      }
-      this.update(session, { lastPrompt: cleanPrompt(text) })
-      this.recordPromptInsertion(session, insertion)
-      session.pendingPromptInsertions = [insertion]
-      outcome = { delivered: true }
+      return outcome
     })
     // Uma falha não pode travar as entregas seguintes desta sessão.
-    session.sendChain = delivery.catch(() => {})
-    await delivery.catch((error) => {
-      outcome = { delivered: false, reason: 'error', message: error instanceof Error ? error.message : String(error) }
-    })
-    return outcome
+    session.sendChain = delivery.then(() => {}, () => {})
+    return delivery.catch((error): SendTextResult => ({ delivered: false, reason: 'error', message: error instanceof Error ? error.message : String(error) }))
   }
 
   private markSubmitted(session: Session): void {
