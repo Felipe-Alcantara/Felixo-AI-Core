@@ -577,7 +577,7 @@
           "$ref": "#/definitions/textos"
         },
         "ferramentasLiberadas": {
-          "description": "O agente só recebe estas: qualquer outra, inclusive a que o servidor ganhar depois, fica de fora, também no modo yolo. O app não grava o MCP nas CLIs do sistema.",
+          "description": "Só estas chegam ao agente: qualquer outra, inclusive a que o servidor ganhar depois, fica de fora, também no modo yolo (ferramentasLivres é outra coisa: a lista do que roda sem perguntar). O app não grava o MCP nas CLIs do sistema.",
           "type": "array",
           "minItems": 1,
           "items": {
@@ -599,7 +599,7 @@
           }
         },
         "ferramentasLivres": {
-          "description": "Lista fechada: as ferramentas que rodam sem o sim. O que não está aqui nem em confirmacao não roda, nem o que o servidor criar depois.",
+          "description": "Estas rodam sem perguntar; as de confirmacao pedem o sim e o resto é negado, inclusive o que o servidor criar depois (ferramentasLiberadas é outra coisa: só as listadas chegam ao agente, sem pergunta própria).",
           "type": "array",
           "minItems": 1,
           "items": {
