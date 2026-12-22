@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouse
 import { Eye, X } from 'lucide-react'
 
 import { BROWSER_REQUEST_ARM_MS, isRepeatedClick } from './agent-browser-request'
-import { describeGuestAddress, useWebpageGuest } from '../services/webpage-guest-registry'
+import { describeGuestAddress, useWebpageGuest, type WebpageGuestInfo } from '../services/webpage-guest-registry'
 import type { CanvasAgentWebpageInspectRequest } from '../types'
 
 const BUTTON_CLASS =
@@ -54,10 +54,13 @@ export function AgentWebpageInspectCard() {
   }, [requestId])
 
   const decide = useCallback(
-    async (target: CanvasAgentWebpageInspectRequest, aprovar: boolean, webContentsId?: number) => {
+    async (target: CanvasAgentWebpageInspectRequest, aprovar: boolean, guest?: WebpageGuestInfo | null) => {
       setBusy(true)
       setError(null)
+      let restore: (() => void) | undefined
       try {
+        if (aprovar && target.tipo === 'captura') restore = await guest?.prepareCapture?.()
+        const webContentsId = aprovar ? guest?.guestId : undefined
         const result = await window.felixo?.canvas?.decideWebpageInspectRequest?.({
           id: target.id,
           aprovar,
@@ -69,6 +72,7 @@ export function AgentWebpageInspectCard() {
           setError({ requestId: target.id, message: result?.message ?? 'Não foi possível atender o pedido.' })
         }
       } finally {
+        restore?.()
         if (mountedRef.current) setBusy(false)
         void load()
       }
@@ -94,7 +98,7 @@ export function AgentWebpageInspectCard() {
 
   const onClick = (aprovar: boolean) => (event: ReactMouseEvent<HTMLButtonElement>) => {
     if (isRepeatedClick(event.detail)) return
-    void decide(request, aprovar, aprovar ? guest?.guestId : undefined)
+    void decide(request, aprovar, guest)
   }
 
   return (

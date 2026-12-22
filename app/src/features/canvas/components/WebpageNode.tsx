@@ -32,7 +32,7 @@ import {
   staleGuests,
 } from '../services/webview-mount'
 import { WebviewProfileMenu } from './WebviewProfileMenu'
-import { notifyWebpageGuests, registerWebpageGuest } from '../services/webpage-guest-registry'
+import { notifyWebpageGuests, registerWebpageGuest, renderAtFullScale } from '../services/webpage-guest-registry'
 import { formatSessionTime, useWebpageActSession } from '../hooks/useWebpageActSession'
 import { describeWebviewProfile, partitionForWebviewProfile } from '../services/webview-profile'
 import { useWebviewProfiles } from '../hooks/useWebviewProfiles'
@@ -152,6 +152,7 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
         }
       },
       profileName,
+      prepareCapture: () => renderAtFullScale(webview),
     })
   }, [guestId, id, profileName, webview])
 

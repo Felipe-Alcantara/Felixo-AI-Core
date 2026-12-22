@@ -11,6 +11,28 @@ export type WebpageGuestInfo = {
   /** Onde a página está agora (lido na hora do cartão, não na do registro). */
   getUrl: () => string
   profileName: string
+  /** Chamado antes de uma captura; o retorno desfaz. */
+  prepareCapture?: () => Promise<() => void>
+}
+
+/** Tempo para o guest se redesenhar na escala nova (medido no app: nítido com 500 ms). */
+const REDRAW_MS = 500
+
+/**
+ * O guest é desenhado na escala em que aparece: com o canvas afastado, a captura
+ * saía ilegível. Desfaz o zoom no <webview> enquanto ela é feita; o bloco
+ * recorta o que passar. O tamanho de layout não muda, e a página não percebe.
+ */
+export async function renderAtFullScale(element: HTMLElement): Promise<() => void> {
+  const scale = element.getBoundingClientRect().width / element.offsetWidth
+  if (!(scale > 0 && scale < 0.99)) return () => {}
+  element.style.transformOrigin = '0 0'
+  element.style.transform = `scale(${1 / scale})`
+  await new Promise((resolve) => setTimeout(resolve, REDRAW_MS))
+  return () => {
+    element.style.transform = ''
+    element.style.transformOrigin = ''
+  }
 }
 
 const guests = new Map<string, WebpageGuestInfo>()

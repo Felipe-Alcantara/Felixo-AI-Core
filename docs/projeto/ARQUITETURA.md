@@ -2040,6 +2040,10 @@ fica na barra, para um Backspace apagar texto e não o bloco selecionado
 até a pessoa decidir. Nada olha a página sem o clique em **Permitir** no
 `AgentWebpageInspectCard`, uma permissão por pedido.
 
+- O guest é rasterizado na escala em que aparece: com o canvas afastado o PNG saía
+  ilegível. Antes de uma captura o cartão escala o `<webview>` pelo inverso do zoom
+  (`renderAtFullScale`) e desfaz depois; o PNG sai em viewport × `devicePixelRatio`.
+  O cartão assina o registro de guests para mostrar o endereço atual.
 - O renderer é o único que liga bloco a guest (`webpage-guest-registry`,
   preenchido pelo `WebpageNode`) e manda `{ id, aprovar, idDoElemento, tipo,
   webContentsId }` (`agent-webpage:decide`). O main relê o pedido, confere que

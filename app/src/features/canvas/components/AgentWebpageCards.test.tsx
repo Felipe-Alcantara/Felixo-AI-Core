@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { notifyWebpageGuests, registerWebpageGuest } from '../services/webpage-guest-registry'
@@ -11,6 +11,39 @@ const PEDIDO = { id: 'p1', idDoElemento: 'w1', origem: '', pedidoEm: '2026-12-22
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+})
+
+describe('captura da Página Web', () => {
+  it.each([
+    { tipo: 'captura', ordem: ['preparar', 'decidir', 'desfazer'] },
+    { tipo: 'dom', ordem: ['decidir'] },
+  ])('no pedido de $tipo, faz na ordem $ordem', async ({ tipo, ordem }) => {
+    const feito: string[] = []
+    vi.stubGlobal('felixo', {
+      canvas: {
+        listWebpageInspectRequests: async () => ({ ok: true, requests: [{ ...PEDIDO, tipo }] }),
+        decideWebpageInspectRequest: async () => {
+          feito.push('decidir')
+          return { ok: true }
+        },
+      },
+    })
+    const soltar = registerWebpageGuest('w1', {
+      guestId: 5,
+      getUrl: () => 'https://a.test/',
+      profileName: 'Padrão',
+      prepareCapture: async () => {
+        feito.push('preparar')
+        return () => feito.push('desfazer')
+      },
+    })
+    render(<AgentWebpageInspectCard />)
+    const permitir = await screen.findByRole('button', { name: 'Permitir' })
+    await waitFor(() => expect(permitir).toHaveProperty('disabled', false), { timeout: 3000 })
+    fireEvent.click(permitir)
+    await waitFor(() => expect(feito).toEqual(ordem))
+    soltar()
+  })
 })
 
 describe.each([
@@ -27,13 +60,14 @@ describe.each([
     act(() => {
       soltar = registerWebpageGuest('w1', { guestId: 5, getUrl: () => url, profileName: 'Padrão' })
     })
-    expect(screen.getByText('https://a.test/entrada')).toBeTruthy()
+    // A assinatura nasce num efeito: esperar, e não ler na hora.
+    expect(await screen.findByText('https://a.test/entrada')).toBeTruthy()
 
     url = 'https://a.test/conta'
     act(() => notifyWebpageGuests())
-    expect(screen.getByText('https://a.test/conta')).toBeTruthy()
+    expect(await screen.findByText('https://a.test/conta')).toBeTruthy()
 
     act(() => soltar())
-    expect(screen.getByText(/não está aberto/)).toBeTruthy()
+    expect(await screen.findByText(/não está aberto/)).toBeTruthy()
   })
 })
