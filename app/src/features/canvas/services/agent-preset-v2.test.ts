@@ -35,9 +35,9 @@ describe('preset v2', () => {
   it('é a versão 2, ida e volta sem perder campo, e o v1 continua importando igual', () => {
     expect(AGENT_PRESET_VERSION).toBe(2)
     const volta = parsePresetFile(serializePreset(COMPLETO), 'p1')
-    expect(volta).toEqual({ ok: true, preset: COMPLETO })
+    expect(volta).toEqual({ ok: true, preset: COMPLETO, yoloDesligado: false })
     const v1 = JSON.stringify({ format: 'felixo-agent-preset', version: 1, preset: { ...BASE, id: undefined } })
-    expect(parsePresetFile(v1, 'p1')).toEqual({ ok: true, preset: BASE })
+    expect(parsePresetFile(v1, 'p1')).toEqual({ ok: true, preset: BASE, yoloDesligado: false })
   })
 
   it('preset sem os campos novos não ganha nenhum', () => {

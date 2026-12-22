@@ -596,7 +596,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         locator: '<Upload size={12} aria-hidden /> Importar',
         kind: 'button',
         trigger: 'abre o seletor de arquivo do input escondido (.fxpreset/json)',
-        effect: 'Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, numera o nome se já existir e salva como preset da pessoa',
+        effect: 'Lê o arquivo (até 256 KB), parsePresetFile valida formato e versão, dá id novo, descarta Yolo, sessão do GitHub e pasta do arquivo, numera o nome se já existir e salva como preset da pessoa; se o arquivo pedia Yolo, o aviso verde diz que veio desligado',
         failure: '"O arquivo é grande demais…", "Não foi possível ler o arquivo selecionado.", a mensagem de parsePresetFile ou "Não foi possível salvar o preset importado." em vermelho',
       },
       {

@@ -152,10 +152,14 @@ export function serializePreset(preset: AgentPreset, exportedAt: Date = new Date
 }
 
 export type ParsePresetResult =
-  | { ok: true; preset: AgentPreset }
+  | { ok: true; preset: AgentPreset; yoloDesligado: boolean }
   | { ok: false; message: string }
 
-/** Lê um arquivo de preset exportado; o preset importado ganha o id recebido. */
+/**
+ * Lê um arquivo de preset exportado; o preset importado ganha o id recebido. O
+ * arquivo é dado de outra pessoa: pasta, sessão do GitHub e Yolo não vêm dele
+ * (`yoloDesligado` diz que o arquivo pedia acesso total).
+ */
 export function parsePresetFile(content: string, newId: string): ParsePresetResult {
   let data: unknown
   try {
@@ -179,11 +183,12 @@ export function parsePresetFile(content: string, newId: string): ParsePresetResu
     }
   }
 
-  const preset = normalizePreset({ ...(data as { preset?: object }).preset, id: newId })
+  const raw = (data as { preset?: Record<string, unknown> }).preset
+  const preset = normalizePreset({ ...raw, id: newId, cwd: '', yolo: false, githubSessionChoice: undefined })
   if (!preset) {
     return { ok: false, message: 'O preset do arquivo está incompleto ou usa uma CLI desconhecida.' }
   }
-  return { ok: true, preset: { ...preset, cwd: '' } }
+  return { ok: true, preset, yoloDesligado: raw?.yolo === true }
 }
 
 /** Nome livre para uma cópia: "X (cópia)", "X (cópia 2)"… */

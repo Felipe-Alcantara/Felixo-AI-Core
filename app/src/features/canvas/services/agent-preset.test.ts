@@ -105,6 +105,15 @@ describe('serializePreset / parsePresetFile (formato versionado)', () => {
     }
   })
 
+  it('arquivo importado não traz Yolo, sessão do GitHub nem pasta, e avisa que pedia Yolo', () => {
+    const arquivo = (preset: object) =>
+      JSON.stringify({ format: AGENT_PRESET_FORMAT, version: AGENT_PRESET_VERSION, preset })
+    const parsed = parsePresetFile(arquivo({ ...BASE, yolo: true, githubSessionChoice: 'system' }), 'novo-id')
+    expect(parsed).toMatchObject({ ok: true, yoloDesligado: true, preset: { yolo: false, cwd: '' } })
+    expect(parsed.ok && parsed.preset).not.toHaveProperty('githubSessionChoice')
+    expect(parsePresetFile(arquivo(BASE), 'x')).toMatchObject({ ok: true, yoloDesligado: false })
+  })
+
   it('a sessão do GitHub fica no preset salvo, mas não vai na exportação', () => {
     const preset = normalizePreset({ ...BASE, githubSessionChoice: 'sessao-1' })
     expect(preset?.githubSessionChoice).toBe('sessao-1')

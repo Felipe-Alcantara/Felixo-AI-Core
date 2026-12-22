@@ -5,6 +5,7 @@ import {
   normalizePreset,
   parsePresetFile,
   type AgentPreset,
+  type ParsePresetResult,
 } from '../services/agent-preset'
 
 /** Avisa outras instâncias do hook (o formulário de spawn) que a lista mudou. */
@@ -115,7 +116,7 @@ export function useAgentPresets() {
    * id e, se o nome já existe, numera como cópia. Nunca sobrescreve um preset.
    */
   const importFromText = useCallback(
-    async (content: string): Promise<{ ok: true; preset: AgentPreset } | { ok: false; message: string }> => {
+    async (content: string): Promise<ParsePresetResult> => {
       const parsed = parsePresetFile(content, newPresetId())
       if (!parsed.ok) return parsed
       const names = presets.map((item) => item.name)
@@ -124,7 +125,7 @@ export function useAgentPresets() {
         : parsed.preset.name
       const saved = await save({ ...parsed.preset, name })
       return saved
-        ? { ok: true, preset: saved }
+        ? { ok: true, preset: saved, yoloDesligado: parsed.yoloDesligado }
         : { ok: false, message: 'Não foi possível salvar o preset importado.' }
     },
     [presets, save],

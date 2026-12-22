@@ -39,7 +39,7 @@ import { McpPicker } from '../McpPicker'
 import type { CanvasSkill } from '../../types'
 import type { AutomationDefinition } from '../../../shared/types/automations'
 import { loadCatalogPrompts } from '../../hooks/usePresetLaunch'
-import { findMissingPromptIds } from '../../services/preset-launch'
+import { findMissingPromptIds, presetAllowsYolo } from '../../services/preset-launch'
 import { PresetV2Editor } from './PresetV2Editor'
 
 type Props = {
@@ -137,7 +137,10 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
     }
     const result = await importFromText(content)
     if (!result.ok) return flash('error', result.message)
-    flash('ok', `Preset "${result.preset.name}" importado.`)
+    const aviso = result.yoloDesligado
+      ? ' O arquivo pedia Yolo (acesso total); ele veio desligado. Para ligar, use Editar.'
+      : ''
+    flash('ok', `Preset "${result.preset.name}" importado.${aviso}`)
   }
 
   async function handleRemove(preset: AgentPreset) {
@@ -430,6 +433,7 @@ export function AgentPresetsPanel({ onClose, toolsMenuOpen, onOpenPreset }: Prop
                   {getAgent(preset.agentId)?.label ?? preset.agentId}
                   {preset.model ? ` · ${preset.model}` : ''}
                   {preset.fast ? ' · ⚡ fast' : ''}
+                  {!preset.native && preset.yolo && presetAllowsYolo(preset) ? ' · Yolo' : ''}
                   {preset.skillIds.length > 0 ? ` · ${preset.skillIds.length} skill(s)` : ''}
                   {preset.mcpIds.length > 0 ? ` · ${preset.mcpIds.length} MCP(s)` : ''}
                   {preset.promptIds ? ` · ${preset.promptIds.length} prompt(s)` : ''}
