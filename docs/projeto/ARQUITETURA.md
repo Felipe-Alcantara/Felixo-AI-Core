@@ -3357,7 +3357,7 @@ faixa do bloco (`WebpageScriptsStrip`) diz o que rodou no documento atual. Limit
 Uma rotina é persistência: continua rodando depois que o agente sai. Por isso o agente só propõe
 (`felixo rotina propor|remover`, ações `rotina-criar` e `rotina-remover` na fila `agent-requests`, nunca
 resolvidas sozinhas) e quem registra é o app. `core/routines.cjs` tem as listas fechadas (ações
-`abrir-programa` e `atalho`; gatilhos `diaria`, `semanal`, `uma-vez`, `ao-entrar`) e monta o XML do
+`abrir-programa`, `atalho` e `ajuste`; gatilhos `diaria`, `semanal`, `uma-vez`, `ao-entrar`) e monta o XML do
 Agendador de Tarefas, o plist do launchd e as unidades do systemd do usuário. O que o sistema guarda é só o
 executável do app e `--rotina=<id>`, com id gerado pelo app: nenhum texto de agente vira comando, e o
 programa sai do diálogo de arquivo no aceite. `routines-service.cjs` mantém `config/rotinas.json` (gravada
@@ -3365,8 +3365,9 @@ antes de registrar e apagada depois de remover; ilegível é erro, nunca lista v
 cada uma em `config/rotinas-execucoes/`. Em `main.cjs`, `--rotina` sai cedo: sem janela, sem GPU, sem a
 trava de instância única e com `sessionData` à parte, porque o app pode estar aberto. Criar exige app
 instalado e fora de pasta temporária (no AppImage o caminho é o `APPIMAGE`). Desinstalar no Windows apaga a
-pasta de tarefas (`installer/instalador.nsh`, pulado na atualização). As rotinas ainda não rodam receitas
-(ver abaixo).
+pasta de tarefas (`installer/instalador.nsh`, pulado na atualização). A ação `ajuste` repete uma receita de
+nível `ajuste` (ver abaixo) com parâmetros validados no pedido, no aceite e de novo na hora de rodar; cada
+execução passa pelo serviço das receitas, então fica no registro e pode ser desfeita.
 
 ## Ajustes do sistema (felixo sistema)
 
