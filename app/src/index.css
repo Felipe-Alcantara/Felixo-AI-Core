@@ -212,7 +212,7 @@
 
     --control-bg: #ffffff;
     --control-bg-focus: #ffffff;
-    --control-placeholder: #7b7b77;
+    --control-placeholder: #6e6e6a;
     --control-disabled: #9a9a96;
     --popover-bg: #ffffff;
     --option-hover: rgba(20, 20, 22, 0.05);
@@ -222,8 +222,8 @@
     --color-input: #ffffff;
     --color-border: rgba(20, 20, 22, 0.1);
     --color-error: #a33a3a;
-    --color-success: #2f7449;
-    --color-warning: #85600f;
+    --color-success: #2a6a42;
+    --color-warning: #7a580d;
     --shadow-base: 0 8px 24px rgba(0, 0, 0, 0.1);
     --shadow-shell: 0 22px 70px rgba(0, 0, 0, 0.14);
     --shadow-soft: 0 14px 36px rgba(0, 0, 0, 0.08);

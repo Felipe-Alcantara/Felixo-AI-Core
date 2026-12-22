@@ -27,9 +27,13 @@ describe('estilos do app (CSS)', () => {
 
   it.each(ESTILOS_VISUAIS.flatMap((estilo) => TEMAS.map((tema) => [estilo, tema] as const)))('%s no tema %s: o texto se lê sobre os painéis', (estilo, tema) => {
     const v = variaveisDoEstilo(estilo, tema)
-    for (const texto of ['--f-core-white-soft', '--f-core-secondary', '--f-core-muted']) {
-      for (const fundo of ['--f-surface-sidebar', '--f-surface-panel']) expect(contraste(v(texto), v(fundo)), `${texto} sobre ${fundo}`).toBeGreaterThanOrEqual(4.5)
-    }
+    const pares = [
+      ...['--f-core-white-soft', '--f-core-secondary', '--f-core-muted', '--color-success', '--color-warning'].flatMap((texto) =>
+        ['--f-surface-sidebar', '--f-surface-panel', '--f-core-graphite', '--popover-bg'].map((fundo) => [texto, fundo])),
+      ['--control-placeholder', '--control-bg'],
+      ['--control-placeholder', '--control-bg-hover'],
+    ]
+    expect(pares.filter(([texto, fundo]) => contraste(v(texto), v(fundo)) < 4.5).map((par) => par.join(' sobre '))).toEqual([])
   })
 
   it.each(TEMAS)('Colorido e Preto e branco no tema %s: botão principal e cor do tipo se leem', (tema) => {
