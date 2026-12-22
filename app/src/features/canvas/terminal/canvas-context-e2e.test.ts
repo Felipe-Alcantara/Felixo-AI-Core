@@ -126,7 +126,8 @@ class DeterministicFakePty implements PtyHandle {
   private trustScreenVisible: boolean
   private autoUpdateTriggered = false
   private contextReferenceBuffer = ''
-  private contextReferenceTimer: ReturnType<typeof setTimeout> | null = null
+  /** Leitura em curso: a limpeza espera por ela antes de apagar a pasta. */
+  delivering: Promise<void> = Promise.resolve()
 
   constructor(profile: LaunchProfile, contextDir: string) {
     this.profile = profile
@@ -142,14 +143,7 @@ class DeterministicFakePty implements PtyHandle {
     this.written.push(text)
 
     if (text.includes(CONTEXT_HEADER) || this.contextReferenceBuffer) {
-      this.contextReferenceBuffer = `${this.contextReferenceBuffer}${text}`
-      if (this.contextReferenceTimer) clearTimeout(this.contextReferenceTimer)
-      this.contextReferenceTimer = setTimeout(() => {
-        this.contextReferenceTimer = null
-        const reference = this.contextReferenceBuffer
-        this.contextReferenceBuffer = ''
-        void this.processContextReference(reference)
-      }, 40)
+      this.contextReferenceBuffer += text
       return
     }
     if (text.startsWith('\x1b')) {
@@ -161,7 +155,7 @@ class DeterministicFakePty implements PtyHandle {
       this.events.push({ kind: 'decision', data: text })
       this.trustScreenVisible = false
       // A CLI redesenha ao aceitar. Sem limpar, o app acha que a tecla se perdeu e
-      // reenvia; o Enter caía na janela de 40 ms e "submetia" o contexto.
+      // reenvia; o Enter caía junto do contexto e o "submetia".
       this.emit(`\x1b[2J\x1b[H${this.readyScreen()}`)
       return
     }
@@ -191,12 +185,21 @@ class DeterministicFakePty implements PtyHandle {
   resize(): void {}
 
   kill(): void {
-    if (this.contextReferenceTimer) {
-      clearTimeout(this.contextReferenceTimer)
-      this.contextReferenceTimer = null
-    }
+    // Entrega cortada pelo encerramento não é lida depois que o teste apaga a pasta.
+    this.contextReferenceBuffer = ''
     // O manager faz o cleanup da entrada. O fake não encerra por conta própria,
     // porque um terminal real continua vivo enquanto o card está montado.
+  }
+
+  /**
+   * A fila do PTY terminou a entrega. Quem marca o fim é ela, e não um relógio: o app
+   * fatia o texto grande, e com a máquina ocupada uma janela de tempo vencia no meio.
+   */
+  endDelivery(): void {
+    const reference = this.contextReferenceBuffer
+    if (!reference) return
+    this.contextReferenceBuffer = ''
+    this.delivering = this.processContextReference(reference)
   }
 
   exit(exitCode = 0): void {
@@ -395,6 +398,7 @@ function createHarness(options: { contextDir?: string } = {}): E2EHarness {
         throw new Error(`O manager recusou a escrita de ${sessionId}.`)
       }
       await manager.aguardarEscritas(sessionId)
+      fakes.get(sessionId.replace(/^canvas:/, ''))?.endDelivery()
     },
     resize: async () => {},
     kill: async ({ sessionId }: { sessionId: string }) => {
@@ -522,6 +526,7 @@ function createHarness(options: { contextDir?: string } = {}): E2EHarness {
     installProfile: (profile) => profiles.set(profile.sessionId, profile),
     dispose: async () => {
       manager.killAll({ force: true })
+      await Promise.all([...fakeHistory.values()].flat().map((fake) => fake.delivering))
       ;(globalThis as { window?: unknown }).window = previousWindow
       await flushContextDeliveryLog(deliveryLogDirectory)
       if (ownsContextRoot) rmSync(contextRoot, { recursive: true, force: true })
@@ -584,10 +589,19 @@ async function waitForInitialRead(
   expectedReads = 1,
   timeout = 8_000,
 ): Promise<DeterministicFakePty> {
-  await waitFor(
-    () => (harness.fakes.get(sessionId)?.readArtifacts.length ?? 0) >= expectedReads,
-    timeout,
-  )
+  try {
+    await waitFor(
+      () => (harness.fakes.get(sessionId)?.readArtifacts.length ?? 0) >= expectedReads,
+      timeout,
+    )
+  } catch {
+    const atual = harness.fakes.get(sessionId)
+    throw new Error(
+      `Contexto não lido em ${sessionId}: lidos=${atual?.readArtifacts.length ?? 0}/${expectedReads}; ` +
+        `eventos=${atual?.events.map((event) => event.kind).join('>')}; ` +
+        `tamanho das escritas=${atual?.written.map((data) => data.length).join(',')}`,
+    )
+  }
   const fake = harness.fakes.get(sessionId)
   if (!fake) throw new Error(`PTY fake ausente para ${sessionId}.`)
   return fake
@@ -1229,8 +1243,8 @@ describe('E2E do contexto inicial do Canvas', () => {
           const decisionIndex = trustFake.events.findIndex((event) => event.kind === 'decision')
           const contextIndex = trustFake.events.findIndex((event) => event.kind === 'context')
           // A sequência completa vai na mensagem: em 20-21/09 o Windows falhou aqui (contextIndex -1) e o
-          // log só mostrava os índices. Sem ver se o evento virou 'context-submitted' (um Enter dentro da
-          // janela de 40 ms do fake) não dá para separar artefato de tempo de envio automático do produto.
+          // log só mostrava os índices. Sem ver se o evento virou 'context-submitted' (um Enter junto
+          // do contexto) não dá para separar artefato de tempo de envio automático do produto.
           const sequencia = JSON.stringify(trustFake.events.map((event) => [event.kind, event.data.slice(0, 40)]))
           expect(decisionIndex, `eventos: ${sequencia}`).toBeGreaterThanOrEqual(0)
           expect(contextIndex, `context ausente ou submetido — eventos: ${sequencia}`).toBeGreaterThan(decisionIndex)
@@ -1249,6 +1263,9 @@ describe('E2E do contexto inicial do Canvas', () => {
           expect(localHarness.fakeHistory.get(updateId)).toHaveLength(2)
           expect(localHarness.fakes.get(updateId)?.readArtifacts).toHaveLength(expectedReads(updateProfile))
           report.scenarios.push({ iteration, name: 'codex-auto-update', ok: true, deliveries: 2 })
+
+          // A matriz nunca aperta Enter: qualquer execução é contexto enviado sem pedido.
+          expect([...localHarness.fakeHistory.values()].flat().flatMap((fake) => fake.executions)).toEqual([])
 
           const entries = await readDeliveryEntries(localHarness)
           const artifacts = Array.from(new Set(
