@@ -438,6 +438,7 @@ function CanvasInner({
     hydrated,
     loadFailed,
     persistNode,
+    persistNodeDataOnLeave,
     removeNode,
     cancelPendingSaves,
   } = useCanvasPersistence()
@@ -1735,6 +1736,8 @@ function CanvasInner({
         return reuseData(node.id, [node.data], () => ({
           ...node.data,
           onDataChange: updateNodeData,
+          // Só o Excalidraw segura a última edição num debounce próprio.
+          ...(node.type === 'excalidrawDrawing' ? { onLeaveDataChange: persistNodeDataOnLeave } : {}),
         }))
       }
 
@@ -1821,6 +1824,7 @@ function CanvasInner({
     terminalCanvasFilePaths,
     unlinkAgentFromFile,
     updateNodeData,
+    persistNodeDataOnLeave,
   ])
 
   const renderedNodes = useMemo(() => {

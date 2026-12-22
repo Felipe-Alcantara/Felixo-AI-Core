@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Node } from '@xyflow/react'
 import {
   deleteCanvasNode,
@@ -31,9 +31,16 @@ export function useCanvasPersistence() {
       SAVE_DEBOUNCE_MS,
     ),
   )
+  const latestNodesRef = useRef(nodes)
+  useEffect(() => {
+    latestNodesRef.current = nodes
+  }, [nodes])
+  /** O canvas está saindo (Chat, recarregar, fechar o app). */
+  const leavingRef = useRef(false)
 
   useEffect(() => {
     let cancelled = false
+    leavingRef.current = false
 
     void loadCanvasNodes().then(({ nodes: persisted, failed }) => {
       if (cancelled) {
@@ -59,14 +66,19 @@ export function useCanvasPersistence() {
     })
 
     // Sair da tela (trocar para o Chat, recarregar, fechar o app) grava o que
-    // ainda esperava o debounce em vez de descartar a última mudança.
-    const flush = () => saveQueue.flush()
-    window.addEventListener('pagehide', flush)
+    // ainda esperava o debounce em vez de descartar a última mudança. Os blocos
+    // entregam as deles DEPOIS disto (o React limpa o pai antes dos filhos, e a
+    // captura no `pagehide` vem antes dos ouvintes deles): ver `persistNodeDataOnLeave`.
+    const leave = () => {
+      leavingRef.current = true
+      saveQueue.flush()
+    }
+    window.addEventListener('pagehide', leave, true)
 
     return () => {
       cancelled = true
-      window.removeEventListener('pagehide', flush)
-      saveQueue.flush()
+      window.removeEventListener('pagehide', leave, true)
+      leave()
     }
   }, [saveQueue])
 
@@ -89,6 +101,27 @@ export function useCanvasPersistence() {
     [saveQueue],
   )
 
+  /**
+   * Última entrega de um bloco com gravação própria em espera. Na saída do canvas
+   * o atualizador do `setNodes` não roda mais, então grava direto, sobre o último
+   * estado renderizado. Com o canvas vivo não faz nada: inclusive quando só o
+   * bloco fecha, para não recriar no disco o que acabou de ser excluído.
+   */
+  const persistNodeDataOnLeave = useCallback(
+    (nodeId: string, patch: Record<string, unknown>) => {
+      if (!leavingRef.current) return
+      latestNodesRef.current = latestNodesRef.current.map((node) =>
+        node.id === nodeId ? { ...node, data: { ...node.data, ...patch } } : node,
+      )
+      const changed = latestNodesRef.current.find((node) => node.id === nodeId)
+      if (!changed) return
+      // Pela fila, para substituir um save mais antigo do mesmo bloco.
+      saveQueue.schedule(nodeId, changed)
+      saveQueue.flush()
+    },
+    [saveQueue],
+  )
+
   const removeNode = useCallback(
     (nodeId: string) => {
       saveQueue.cancel(nodeId)
@@ -105,6 +138,7 @@ export function useCanvasPersistence() {
     hydrated,
     loadFailed,
     persistNode,
+    persistNodeDataOnLeave,
     removeNode,
     cancelPendingSaves,
   }
