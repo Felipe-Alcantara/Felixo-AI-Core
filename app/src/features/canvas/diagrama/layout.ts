@@ -82,7 +82,8 @@ export async function posicionar(d: Diagrama): Promise<Posicoes> {
   }))
   // Segue a ordem do arquivo: mudar uma linha não embaralha o desenho. O ELK só aceita isto na raiz.
   const daRaiz = { ...opcoes, 'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES' }
-  const pronto = await elk.layout({ id: 'raiz:', layoutOptions: daRaiz, children: filhos(), edges })
+  const grafo: ElkNode = { id: 'raiz:', layoutOptions: daRaiz, children: filhos(), edges }
+  const pronto = await elk.layout(grafo)
 
   // Sem protótipo: o id vem do texto, e "__proto__" é um id que os leitores aceitam.
   const caixas: Posicoes['caixas'] = Object.create(null)

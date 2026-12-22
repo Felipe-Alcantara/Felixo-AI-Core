@@ -117,12 +117,13 @@ export function montar(lido: Lido): Leitura {
     diagrama: {
       titulo: lido.titulo ?? '',
       direcao: direcao as Diagrama['direcao'],
-      nos: lido.nos.map(({ linha: _, ...no }) => limpar({ ...no, tipo: semAcento(no.tipo) as Tipo })),
-      grupos: lido.grupos.map(({ linha: _, ...g }) => limpar(g)),
-      ligacoes: lido.ligacoes.map(({ linha: _, ...l }) => limpar(l)),
+      nos: lido.nos.map((no) => limpar({ ...no, tipo: semAcento(no.tipo) as Tipo })),
+      grupos: lido.grupos.map(limpar),
+      ligacoes: lido.ligacoes.map(limpar),
     },
   }
 }
 
-const limpar = <T extends object>(item: T): T =>
-  Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined && v !== '' && v !== false)) as T
+/** Tira a linha, que só serve aos erros, e os campos vazios. */
+const limpar = <T extends { linha: number }>(item: T): Omit<T, 'linha'> =>
+  Object.fromEntries(Object.entries(item as object).filter(([k, v]) => k !== 'linha' && v !== undefined && v !== '' && v !== false)) as Omit<T, 'linha'>
