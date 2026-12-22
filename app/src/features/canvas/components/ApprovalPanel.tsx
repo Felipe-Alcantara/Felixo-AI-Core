@@ -83,7 +83,7 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
                     </code>
                   )}
                   {item.details.map((line, index) => (
-                    <p key={`${index}-${line}`} className="whitespace-pre-wrap text-xs opacity-70">
+                    <p key={`${index}-${line}`} className="whitespace-pre-wrap break-words text-xs opacity-70">
                       {line}
                     </p>
                   ))}

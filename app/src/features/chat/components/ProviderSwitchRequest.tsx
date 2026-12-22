@@ -70,7 +70,7 @@ export function ProviderSwitchRequest({
         <ArrowRightLeft size={13} aria-hidden />
         {formatProviderSwitchTitle(request)} {formatProviderSwitchRoute(request)}
       </h2>
-      <div id={descriptionId} className="mt-1.5 space-y-1">
+      <div id={descriptionId} className="mt-1.5 space-y-1 break-words">
         <p>{formatProviderSwitchStage(request)}</p>
         {details.map((line) => (
           <p key={line}>{line}</p>
