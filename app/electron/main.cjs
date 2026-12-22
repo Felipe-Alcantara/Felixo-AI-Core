@@ -1,3 +1,10 @@
+// Com ELECTRON_RUN_AS_NODE o Electron vira um Node comum, sem janela e sem `app`: sem este aviso o erro é um
+// TypeError que não diz o motivo. Só vale para o código-fonte: o pacote nesse modo nem carrega este arquivo.
+if (process.env.ELECTRON_RUN_AS_NODE) {
+  console.error('[felixo] O app não abre com ELECTRON_RUN_AS_NODE definida. Apague a variável neste terminal e abra de novo.')
+  process.exit(1)
+}
+
 const {
   app,
   autoUpdater,

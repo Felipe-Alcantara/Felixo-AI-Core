@@ -574,6 +574,15 @@ contexto ("A entrega de catálogo empacotada falhou" ou, com a máquina carregad
 "O PTY do smoke de contexto não encerrou"): o `PATH` da pessoa passa na frente do
 comando do app. Rode o smoke num terminal com o `PATH` sem esse comando.
 
+**Abrir o pacote à mão: confira `ELECTRON_RUN_AS_NODE`.** Com essa variável no
+terminal, o executável do Electron vira um Node comum: o app empacotado encerra
+sem janela, sem perfil e sem mensagem (o código dele nem é carregado, então não
+há como avisar de dentro do app). `electron .` e `electron app.asar` param com um
+aviso. Processos que rodam dentro de um executável do Electron como Node passam a
+variável adiante. Antes de abrir o `.exe`, apague-a: `unset ELECTRON_RUN_AS_NODE`
+(Git Bash, Linux, macOS) ou `Remove-Item Env:ELECTRON_RUN_AS_NODE` (PowerShell).
+`npm start`, `npm run dev` e `felixo devtools launch` já a removem.
+
 No Linux sem sessão gráfica, envolva o comando com `xvfb-run -a`. O workflow
 executa essa validação na matriz dos três sistemas antes de permitir que a
 pré-release seja promovida; o JSON do smoke sobe junto dos artefatos da
