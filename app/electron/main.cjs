@@ -1116,12 +1116,14 @@ app.whenReady().then(async () => {
     ...(devtoolsFakeOpenia ? { installOfficial: devtoolsFakeOpenia.installOfficial } : {}),
   })
   registerOpeniaIpcHandlers()
+  // Ambiente de um terminal Claude da conta (vazio = Login do sistema).
+  const claudeTerminalEnv = (accountId) =>
+    accountId
+      ? createAccountCliEnv({ providerId: 'claude', profileEnv: cliAccounts.buildEnv(accountId, 'claude') })
+      : createCliEnv()
   registerCliAccountIpcHandlers({
     store: cliAccounts,
-    claudeEnv: (accountId) =>
-      accountId
-        ? createAccountCliEnv({ providerId: 'claude', profileEnv: cliAccounts.buildEnv(accountId, 'claude') })
-        : createCliEnv(),
+    claudeEnv: claudeTerminalEnv,
     onChanged: (accountWithNewKey) => {
       agentUsageService.announceAccountsChanged()
       // Chave recém-guardada: "sem chave" sai da tela sem esperar o próximo Atualizar. A conta do Claude por
@@ -1442,6 +1444,21 @@ app.whenReady().then(async () => {
   registerCanvasIpcHandlers({
     database: storageDatabase,
     skillsDir: appPaths.skills,
+    claudeAccounts: () => {
+      let contas = []
+      try {
+        contas = cliAccounts.list('claude')
+      } catch {
+        // registro de contas ilegível: a lista de skills não cai, vale só o Login do sistema
+      }
+      return ['', ...contas.map((conta) => conta.id)].flatMap((accountId) => {
+        try {
+          return [{ accountId, env: claudeTerminalEnv(accountId) }]
+        } catch {
+          return [] // uma conta com problema não pode derrubar a lista de skills
+        }
+      })
+    },
     clearFiles: () => canvasFilesHandlers.clear(),
     exportFiles: () => canvasFilesHandlers.exportFiles(),
     replaceFiles: (files) => canvasFilesHandlers.replaceFiles(files),

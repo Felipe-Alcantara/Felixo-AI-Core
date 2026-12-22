@@ -131,8 +131,20 @@ test('canvas IPC devolve as skills do sistema ocultas para o painel poder restau
   const database = createStorageDatabase({ databaseDir })
   const oculta = `builtin-${BUILTIN_SKILLS[0].slug}`
 
+  // Uma conta do Claude que já sincronizou a `docx` do claude.ai.
+  const conta = path.join(databaseDir, 'conta')
+  const sincronizadas = path.join(conta, 'skills', 'synced', 'org_uuid')
+  fs.mkdirSync(path.join(sincronizadas, 'docx'), { recursive: true })
+  fs.writeFileSync(path.join(sincronizadas, 'docx', 'SKILL.md'), '# docx')
+  fs.writeFileSync(path.join(sincronizadas, 'manifest.json'), JSON.stringify({ skills: [{ name: 'docx', source: 'anthropic' }] }))
+  fs.writeFileSync(path.join(conta, '.claude.json'), JSON.stringify({ oauthAccount: { accountUuid: 'uuid' } }))
+
   try {
-    registerCanvasIpcHandlers({ database, skillsDir: '/skills' })
+    registerCanvasIpcHandlers({
+      database,
+      skillsDir: '/skills',
+      claudeAccounts: () => [{ accountId: 'a1', env: { CLAUDE_CONFIG_DIR: conta } }],
+    })
     const listar = () => handlers.get('canvas:list-available-skills')(null)
 
     // Nada oculto por padrao.
@@ -141,6 +153,7 @@ test('canvas IPC devolve as skills do sistema ocultas para o painel poder restau
     assert.deepEqual(inicial.hiddenBuiltinIds, [])
     assert.deepEqual(inicial.hiddenSkills, [])
     assert.ok(inicial.skills.some((skill) => skill.id === oculta))
+    assert.deepEqual(inicial.skills.find((skill) => skill.id === 'community-anthropic-docx').nativeInAccounts, ['a1'])
 
     // Entrada suja (repetida, vazia, nao-string) chega limpa ao armazenamento.
     assert.deepEqual(

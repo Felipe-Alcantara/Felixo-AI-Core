@@ -15,6 +15,7 @@ const {
   listHiddenSkills,
 } = require('./skills/skills-catalog.cjs')
 const { builtinSkillPath } = require('./skills/skills-library.cjs')
+const { marcarSkillsDaConta } = require('./skills/claude-synced-skills.cjs')
 const { listarSkillsDoN8n, N8N_SKILLS_PASTA } = require('./n8n/n8n-skills.cjs')
 const {
   createCanvasRepository,
@@ -77,6 +78,8 @@ function registerCanvasIpcHandlers(options = {}) {
   const repository = createCanvasRepository(options.database)
   const settings = createSettingsRepository(options.database)
   const skillsDir = options.skillsDir || ''
+  // Contas do Claude com o ambiente do terminal de cada uma, para não repetir as skills delas.
+  const claudeAccounts = options.claudeAccounts ?? (() => [])
 
   ipcMain.handle('canvas:list', () => {
     try {
@@ -317,7 +320,7 @@ function registerCanvasIpcHandlers(options = {}) {
       // nome, para mostrar o que da para restaurar.
       return {
         ok: true,
-        skills,
+        skills: marcarSkillsDaConta(skills, claudeAccounts()),
         communityEnabled,
         hiddenBuiltinIds,
         hiddenSkills: listHiddenSkills(catalogOptions),
