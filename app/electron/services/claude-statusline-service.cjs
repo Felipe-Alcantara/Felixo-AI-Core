@@ -27,6 +27,7 @@ const SCRIPT_NAME = 'felixo-statusline.cjs'
 const CAPTURE_NAME = 'rate-limits.json'
 const SESSION_SCRIPT_NAME = 'felixo-session-statusline.cjs'
 const SESSION_SETTINGS_NAME = 'session-settings.json'
+const CONFIRM_HOOK_NAME = 'felixo-confirm-hook.cjs'
 const SESSIONS_DIR_NAME = 'sessions'
 const BACKUP_KEY = 'felixoPreviousStatusLine'
 const OWNER_KEY = 'felixoManaged'
@@ -48,6 +49,7 @@ function createClaudeStatuslineService({
   const sessionsDir = path.join(baseDir, SESSIONS_DIR_NAME)
   const sessionScriptPath = path.join(baseDir, SESSION_SCRIPT_NAME)
   const sessionSettingsPath = path.join(baseDir, SESSION_SETTINGS_NAME)
+  const confirmHookPath = path.join(baseDir, CONFIRM_HOOK_NAME)
 
   /** O texto vem junto para a gravação conferir se o arquivo mudou desde esta leitura. */
   function readSettingsComTexto() {
@@ -286,8 +288,10 @@ function createClaudeStatuslineService({
    * não trocarem o arquivo um do outro; as opções do `.claude.json` voltam em `args` e `env`.
    *
    * `confirmRisky` acrescenta as regras `ask` das ações de risco (`claude-ask-risky-rules.cjs`).
+   * `confirmar` são as ferramentas de MCP que só rodam com o sim (`mcp-injection.cjs`): levam regra
+   * `ask`, que pergunta em qualquer modo, e o hook que mostra o aviso e preenche o padrão.
    */
-  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false } = {}) {
+  function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, confirmar = [] } = {}) {
     let defaults = { settings: {}, args: [], env: {} }
     try {
       defaults = terminalDefaults?.resolve(accountId, { fastModeConfirmed, fastModeByAgent }) ?? defaults
@@ -301,14 +305,25 @@ function createClaudeStatuslineService({
         createClaudeStatuslineScript(capturePath, { sessionsDir }),
         'utf8',
       )
+      const comConfirmacao = confirmar.flatMap((regra) => regra.ferramentas)
+      const ask = [...(confirmRisky ? RISKY_ASK_RULES : []), ...comConfirmacao]
+      let hooks = null
+      if (confirmar.length > 0) {
+        fileSystem.writeFileSync(confirmHookPath, fs.readFileSync(path.join(__dirname, 'claude-confirm-hook.cjs'), 'utf8'), 'utf8')
+        const command = `node ${JSON.stringify(confirmHookPath)} ${Buffer.from(JSON.stringify(confirmar)).toString('base64url')}`
+        // Hook que não roda bloqueia a chamada: sem o aviso e o padrão, ela não passa.
+        hooks = { PreToolUse: [{ matcher: comConfirmacao.join('|'), hooks: [{ type: 'command', command, onFailure: 'block' }] }] }
+      }
       const content = JSON.stringify({
         ...defaults.settings,
-        ...(confirmRisky ? { permissions: { ask: RISKY_ASK_RULES } } : {}),
+        ...(ask.length > 0 ? { permissions: { ask } } : {}),
+        ...(hooks ? { hooks } : {}),
         statusLine: { type: 'command', command: `node ${JSON.stringify(sessionScriptPath)}` },
       })
       // O nome com "risco" fica fora da limpeza: um terminal aberto há semanas não pode perder as regras.
-      const prefix = confirmRisky ? 'session-settings-risco' : 'session-settings'
-      const hasVariant = confirmRisky || Object.keys(defaults.settings).length > 0
+      const protegido = confirmRisky || confirmar.length > 0
+      const prefix = protegido ? 'session-settings-risco' : 'session-settings'
+      const hasVariant = protegido || Object.keys(defaults.settings).length > 0
       const launchSettingsPath = hasVariant
         ? path.join(baseDir, `${prefix}-${crypto.createHash('sha256').update(content).digest('hex').slice(0, 12)}.json`)
         : sessionSettingsPath

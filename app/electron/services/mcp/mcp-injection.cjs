@@ -5,6 +5,7 @@ const os = require('node:os')
 const path = require('node:path')
 const smolToml = require('smol-toml')
 
+const { configPath } = require('./cli-configs.cjs')
 const { buildGeminiHome, cleanupGeminiHomes } = require('./gemini-home.cjs')
 const { comConfirmacao } = require('./github-mcp.cjs')
 const { secretVariable } = require('./mcp-registry.cjs')
@@ -154,10 +155,12 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     // Pasta ainda nao existe (primeira abertura).
   }
 
-  /** @returns {{ args: string[], env: Record<string,string>, ignorados: string[], aviso?: string, dispose: () => void } | null} */
+  /** @returns {{ args: string[], env: Record<string,string>, ignorados: string[], aviso?: string, confirmar?: object[], dispose: () => void } | null} */
   return function build({ ids, providerId, sessionId, env: terminalEnv = {}, cwd }) {
     if (!['claude', 'codex', 'gemini'].includes(providerId)) return null
     let pedidos = registry.resolve(ids)
+    // Codex e Gemini não têm confirmação que sobreviva ao acesso total: a ferramenta nem entra na sessão.
+    if (providerId !== 'claude') pedidos = pedidos.map(semOQuePedeConfirmacao)
     // Entregue a quem não consegue entrar, o servidor só ficaria quebrado: sai, e o terminal diz por quê.
     const semSuporte = pedidos.filter((server) => server.agentesSemSuporte?.includes(providerId))
     pedidos = pedidos.filter((server) => !semSuporte.includes(server))
@@ -188,8 +191,23 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     }
 
     const daPessoa = providerId === 'codex' ? codexConfigNames(terminalEnv, cwd, fileSystem) : new Set()
-    const servers = pedidos.filter((server) => !daPessoa.has(server.id))
     const ignorados = [...peloPlugin, ...pedidos.filter((server) => daPessoa.has(server.id)).map((server) => server.id)]
+    // Vale também para o conector que fica no lugar da cópia do app.
+    const confirmar = providerId === 'claude' ? regrasDeConfirmacao(pedidos) : []
+    const peloConector =
+      providerId === 'claude'
+        ? pedidos.filter((server) => server.conectorClaude && conectorDoClaude(server.conectorClaude, terminalEnv, cwd, fileSystem))
+        : []
+    const extra = {
+      ...(confirmar.length > 0 ? { confirmar } : {}),
+      ...(peloConector.length > 0
+        ? {
+            aviso: `${peloConector.map((server) => server.nome).join(', ')}: este Claude já usa o conector do claude.ai, então o app não entregou outra cópia. A do app tem mais ferramentas: para usá-la, desligue o conector em /mcp e abra o agente de novo.`,
+          }
+        : {}),
+    }
+    const servers = pedidos.filter((server) => !daPessoa.has(server.id) && !peloConector.includes(server))
+    if (servers.length === 0) return comRecusa({ args: [], env: {}, ignorados, dispose: () => {}, ...extra })
 
     const file = path.join(sessionsDir, `${safeName}.claude.json`)
     const { args, env, files } = providerId === 'claude' ? claudeInjection(servers, file) : codexInjection(servers)
@@ -207,8 +225,47 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
         }
       }
     }
-    return comRecusa({ args, env, ignorados, dispose })
+    return comRecusa({ args, env, ignorados, dispose, ...extra })
   }
+}
+
+/** Sem como pedir o sim nesta CLI, o que pede confirmação vira ferramenta fora da sessão. */
+function semOQuePedeConfirmacao(server) {
+  if (!server.confirmacao) return server
+  return { ...server, ferramentasForaDaSessao: [...(server.ferramentasForaDaSessao ?? []), ...server.confirmacao.ferramentas] }
+}
+
+/** Nomes completos, no Claude, do que pede o sim: no MCP do app e no conector que o substitui. */
+function regrasDeConfirmacao(servers) {
+  return servers
+    .filter((server) => server.confirmacao)
+    .map(({ id, conectorClaude, confirmacao }) => {
+      const prefixos = [id, ...(conectorClaude ? [conectorClaude.replace(/[^A-Za-z0-9_-]/g, '_')] : [])]
+      return {
+        ferramentas: prefixos.flatMap((prefixo) => confirmacao.ferramentas.map((tool) => `mcp__${prefixo}__${tool}`)),
+        padroes: confirmacao.padroes ?? {},
+        aviso: confirmacao.aviso,
+      }
+    })
+}
+
+/** O Claude deste ambiente já tem o conector do claude.ai, ligado nesta pasta? */
+function conectorDoClaude(nome, env, cwd, fileSystem) {
+  if (env.ENABLE_CLAUDEAI_MCP_SERVERS === 'false') return false
+  let config
+  try {
+    config = JSON.parse(fileSystem.readFileSync(configPath('claude', { env }), 'utf8'))
+  } catch {
+    return false
+  }
+  // shortcut: o registro da CLI é "já conectou alguma vez"; conector tirado no site continua contando.
+  // Trocar quando a CLI disser num arquivo quais estão ativos.
+  if (!config?.claudeAiMcpEverConnected?.includes?.(nome)) return false
+  // Desligado no `/mcp` desta pasta (ou de uma acima, que o Claude guarda pela raiz do projeto).
+  for (let pasta = String(cwd ?? '').replace(/\\/g, '/'); pasta; pasta = pasta.slice(0, Math.max(pasta.lastIndexOf('/'), 0))) {
+    if (config.projects?.[pasta]?.disabledMcpServers?.includes(nome)) return false
+  }
+  return true
 }
 
 /**

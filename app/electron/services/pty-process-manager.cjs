@@ -259,14 +259,19 @@ class PtyProcessManager {
    * terminal no ambiente (o script grava `sessions/<id>.json`). Fica fora de `args`, que é o
    * que o renderer pediu e o que a retomada lê. Sem suporte, com `--settings` do usuário ou
    * fora do Claude, devolve os argumentos como vieram. Com `confirmRisky` é o contrário: sem as
-   * regras o agente não abre, nunca em silêncio sem elas.
+   * regras o agente não abre, nunca em silêncio sem elas. Ferramentas de MCP em `confirmar` que
+   * ficariam sem quem peça o sim saem da sessão, com aviso no terminal.
    *
    * @returns {string[]}
    */
-  withClaudeSessionCapture(sessionId, options, args, env) {
+  withClaudeSessionCapture(sessionId, options, args, env, confirmar = []) {
     const withoutCapture = (why) => {
-      if (options.confirmRisky !== true || !options.command) return args
-      throw new Error(`Este agente para nas ações de risco, e ${why}. Ele não foi aberto.`)
+      if (options.confirmRisky === true && options.command) {
+        throw new Error(`Este agente para nas ações de risco, e ${why}. Ele não foi aberto.`)
+      }
+      if (confirmar.length === 0) return args
+      this.reportLayer(options, 'MCP', `As ferramentas que pedem confirmação ficaram desligadas neste terminal, porque ${why}.`, 'mcp-sem-confirmacao')
+      return [...args, `--disallowedTools=${confirmar.flatMap((regra) => regra.ferramentas).join(',')}`]
     }
     if (options.command && !isClaudeCommandName(options.command)) {
       return withoutCapture('só o Claude Code aceita essas regras')
@@ -289,6 +294,7 @@ class PtyProcessManager {
         fastModeConfirmed: options.fastModeConfirmed === true,
         fastModeByAgent: options.fastModeByAgent === true,
         confirmRisky: options.confirmRisky === true,
+        ...(confirmar.length > 0 ? { confirmar } : {}),
       })
     } catch {
       launch = null
@@ -411,8 +417,9 @@ class PtyProcessManager {
     // Herdado quando o app roda dentro de um terminal dele mesmo: só a status line deste terminal o define.
     delete env.FELIXO_PTY_SESSION_ID
     const args = this.withCheckedFolders(options)
-    const launchArgs = this.withClaudeSessionCapture(sessionId, options, args, env)
+    // O MCP vem antes: o que pede confirmação entra no arquivo de regras da sessão do Claude.
     const mcp = this.injectMcp(sessionId, options, accountValidation.providerId, env)
+    const launchArgs = this.withClaudeSessionCapture(sessionId, options, args, env, mcp?.confirmar)
     this.injectNotionToken(options, env)
     this.injectGithubEnv(options, env)
     const defaultShell = options.defaultShell || this.platform.getDefaultShell(env)

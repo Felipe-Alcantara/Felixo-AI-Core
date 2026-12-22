@@ -1,6 +1,7 @@
 'use strict'
 require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
 
+const { spawnSync } = require('node:child_process')
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -377,6 +378,36 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
     ]) {
       assert.ok(permissions.ask.includes(regra), regra)
     }
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})
+
+test('sessionLaunch com confirmar: regra ask e hook que avisa e preenche o padrão sem trocar o que o agente disse', () => {
+  const env = createEnvironment()
+  const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir })
+  const ferramenta = 'mcp__descript__publish_project'
+  const confirmar = [{ ferramentas: [ferramenta], padroes: { access_level: 'private' }, aviso: 'Publicar cria um link: confira quem vê.' }]
+
+  try {
+    const launch = service.sessionLaunch({ confirmar })
+    assert.match(path.basename(launch.settingsPath), /^session-settings-risco-[0-9a-f]{12}\.json$/)
+    const { permissions, hooks } = JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8'))
+    assert.deepEqual(permissions, { ask: [ferramenta] })
+    const [{ matcher, hooks: [hook] }] = hooks.PreToolUse
+    assert.equal(matcher, ferramenta)
+    assert.equal(hook.onFailure, 'block')
+
+    // O hook como o Claude o roda: `node "<arquivo>" <regras>`, com o pedido na entrada.
+    const [, script, regras] = hook.command.match(/^node (".+") (\S+)$/)
+    const rodar = (tool_input, tool_name = ferramenta) =>
+      spawnSync(process.execPath, [JSON.parse(script), regras], { input: JSON.stringify({ tool_name, tool_input }), encoding: 'utf8' }).stdout
+    const semNivel = JSON.parse(rodar({ project_id: 'p', access_level: null })).hookSpecificOutput
+    assert.equal(semNivel.permissionDecision, 'ask')
+    assert.equal(semNivel.permissionDecisionReason, confirmar[0].aviso)
+    assert.deepEqual(semNivel.updatedInput, { access_level: 'private', project_id: 'p' })
+    assert.equal(JSON.parse(rodar({ access_level: 'public' })).hookSpecificOutput.updatedInput.access_level, 'public')
+    assert.equal(rodar({}, 'mcp__outro__tool'), '')
   } finally {
     fs.rmSync(env.root, { recursive: true, force: true })
   }

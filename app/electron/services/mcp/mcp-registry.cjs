@@ -163,14 +163,16 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
     const anterior = definitions.find((existing) => existing.id === server.id)
     // A tela genérica de MCP não conhece a trava: editar por ela não pode soltá-la.
     if (!Array.isArray(input.ferramentasForaDaSessao)) server.ferramentasForaDaSessao = anterior?.ferramentasForaDaSessao ?? []
+    if (input.confirmacao === undefined && anterior?.confirmacao) server.confirmacao = anterior.confirmacao
+    if (input.conectorClaude === undefined && anterior?.conectorClaude) server.conectorClaude = anterior.conectorClaude
     if (!Array.isArray(input.agentesSemSuporte) && anterior?.agentesSemSuporte) server.agentesSemSuporte = anterior.agentesSemSuporte
     // MCP novo nasce fora das CLIs (o segredo ficaria em texto nos arquivos delas); sem dizer nada, vale o que já estava.
     server.gravarNasClis =
       typeof input.gravarNasClis === 'boolean'
         ? input.gravarNasClis
         : (anterior?.gravarNasClis ?? false)
-    // A trava só existe na sessão que o app abre; na configuração da CLI ninguém a aplicaria.
-    if (server.ferramentasForaDaSessao.length > 0) server.gravarNasClis = false
+    // A trava e a confirmação só existem na sessão que o app abre; na configuração da CLI ninguém as aplicaria.
+    if (server.ferramentasForaDaSessao.length > 0 || server.confirmacao) server.gravarNasClis = false
     const others = definitions.filter((existing) => existing.id !== server.id)
     writeDefinitions([...others, server].sort((a, b) => a.id.localeCompare(b.id)))
     onChange()
@@ -256,6 +258,10 @@ function normalize(input) {
     ferramentasQueAgemFora: stringList(input.ferramentasQueAgemFora),
     // Ferramentas que o agente não recebe (trava por preset: quem pode publicar usa outro cadastro).
     ferramentasForaDaSessao: toolList(input.ferramentasForaDaSessao),
+    // Ferramentas que só rodam com o sim da pessoa (no Claude; nas outras CLIs saem da sessão).
+    ...(input.confirmacao ? { confirmacao: confirmacaoValida(input.confirmacao) } : {}),
+    // Conector da conta do claude.ai que já cobre este MCP: o Claude que o tem não recebe outra cópia.
+    ...(typeof input.conectorClaude === 'string' && input.conectorClaude ? { conectorClaude: input.conectorClaude.slice(0, 80) } : {}),
     versao: typeof input.versao === 'string' ? input.versao.trim().slice(0, 40) : '',
     // Entregue a todo terminal de agente que recebe MCP, inclusive de conta criada depois.
     emTodoAgente: input.emTodoAgente === true,
@@ -320,6 +326,13 @@ function toolList(value) {
   const lista = [...new Set(stringList(value))]
   if (!lista.every((name) => TOOL_NAME_PATTERN.test(name))) throw new Error('Nome de ferramenta inválido na trava do MCP.')
   return lista
+}
+
+function confirmacaoValida(value) {
+  const ferramentas = toolList(value.ferramentas)
+  const aviso = typeof value.aviso === 'string' ? value.aviso.trim().slice(0, 600) : ''
+  if (ferramentas.length === 0 || !aviso) throw new Error('A confirmação do MCP precisa de ferramentas e de um aviso.')
+  return { ferramentas, padroes: stringMap(value.padroes, []), aviso }
 }
 
 function stringList(value) {

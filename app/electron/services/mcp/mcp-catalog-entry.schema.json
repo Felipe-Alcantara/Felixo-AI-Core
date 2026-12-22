@@ -577,6 +577,32 @@
             "pattern": "^[A-Za-z0-9_.-]{1,80}$"
           }
         },
+        "confirmacao": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ferramentas",
+            "aviso"
+          ],
+          "properties": {
+            "ferramentas": {
+              "$ref": "#/definitions/textos",
+              "minItems": 1
+            },
+            "padroes": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/definitions/texto"
+              }
+            },
+            "aviso": {
+              "$ref": "#/definitions/texto"
+            }
+          }
+        },
+        "conectorClaude": {
+          "$ref": "#/definitions/texto"
+        },
         "riscos": {
           "type": "array",
           "minItems": 1,
@@ -876,11 +902,21 @@
               {
                 "required": [
                   "pasta"
+                  ]
+                },
+                {
+                  "required": [
+                  "confirmacao"
                 ]
               },
               {
                 "required": [
                   "navegador"
+                  ]
+                },
+                {
+                  "required": [
+                  "conectorClaude"
                 ]
               }
             ]

@@ -232,6 +232,87 @@ test('Gemini: pasta própria dentro dos dados do app, sem argumento extra; dispo
   })
 })
 
+const DESCRIPT = {
+  id: 'descript', nome: 'Descript', transporte: 'http', url: 'https://api.descript.com/v2/mcp', conectorClaude: 'claude.ai Descript',
+  confirmacao: { ferramentas: ['publish_project'], padroes: { access_level: 'private' }, aviso: 'Publicar cria um link.' },
+}
+const PEDEM_SIM = ['mcp__descript__publish_project', 'mcp__claude_ai_Descript__publish_project']
+
+test('o que pede confirmação: no Claude vai com a regra; no Codex e no Gemini sai da sessão', async () => {
+  await fixture(async ({ registry, userData, build }) => {
+    await registry.save(DESCRIPT)
+    const casa = path.join(userData, 'pessoa')
+    fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
+    fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
+    const pedir = (providerId) => build({ ids: ['descript'], providerId, sessionId: providerId, env: { CLAUDE_CONFIG_DIR: casa, CODEX_HOME: casa, GEMINI_CLI_HOME: casa } })
+
+    const claude = pedir('claude')
+    assert.deepEqual(claude.confirmar, [{ ferramentas: PEDEM_SIM, padroes: { access_level: 'private' }, aviso: 'Publicar cria um link.' }])
+    assert.equal(claude.args.join(' ').includes('disallowedTools'), false)
+    claude.dispose()
+
+    const codex = pedir('codex')
+    assert.ok(codex.args.includes('mcp_servers.descript.disabled_tools=["publish_project"]'))
+    assert.equal(codex.confirmar, undefined)
+
+    const gemini = pedir('gemini')
+    const settings = JSON.parse(fs.readFileSync(path.join(gemini.env.GEMINI_CLI_HOME, '.gemini', 'settings.json'), 'utf8'))
+    assert.deepEqual(settings.mcpServers.descript.excludeTools, ['publish_project'])
+    gemini.dispose()
+  })
+})
+
+test('Claude que já tem o conector do claude.ai não recebe outra cópia, até o conector ser desligado na pasta', async () => {
+  await fixture(async ({ registry, userData, build }) => {
+    await registry.save(DESCRIPT)
+    const conta = path.join(userData, 'conta')
+    fs.mkdirSync(conta)
+    const gravar = (extra) => fs.writeFileSync(path.join(conta, '.claude.json'), JSON.stringify({ claudeAiMcpEverConnected: ['claude.ai Descript'], ...extra }))
+    const pedir = (env) => build({ ids: ['descript'], providerId: 'claude', sessionId: 's', env: { CLAUDE_CONFIG_DIR: conta, ...env }, cwd: 'C:\\proj\\sub' })
+
+    gravar({})
+    const com = pedir()
+    assert.deepEqual(com.args, [])
+    assert.match(com.aviso, /Descript: este Claude já usa o conector/)
+    // A confirmação continua valendo para o conector que ficou no lugar.
+    assert.deepEqual(com.confirmar[0].ferramentas, PEDEM_SIM)
+    assert.equal(pedir({ ENABLE_CLAUDEAI_MCP_SERVERS: 'false' }).args[0], '--mcp-config')
+
+    gravar({ projects: { 'C:/proj': { disabledMcpServers: ['claude.ai Descript'] } } })
+    const desligado = pedir()
+    assert.equal(desligado.args[0], '--mcp-config')
+    assert.equal(desligado.aviso, undefined)
+  })
+})
+
+test('sem como gravar as regras da sessão, o que pede confirmação fica fora do terminal, com aviso', async () => {
+  const calls = []
+  const contextos = []
+  const escrito = []
+  const confirmar = [{ ferramentas: PEDEM_SIM, padroes: {}, aviso: 'x' }]
+  let settingsPath = '/app/session-settings-risco-aaaaaaaaaaaa.json'
+  const manager = new PtyProcessManager({
+    spawnPty: (file, args) => (calls.push(args), { pid: 1, write() {}, resize() {}, kill() {}, onData() {}, onExit() {} }),
+    platform: { name: 'linux', getDefaultShell: () => '/bin/bash' },
+    buildMcpInjection: () => ({ args: [], env: {}, ignorados: [], confirmar, dispose: () => {} }),
+    claudeSessionLaunch: (contexto) => (contextos.push(contexto), settingsPath ? { settingsPath } : null),
+  })
+  const abrir = (id) => manager.spawn(id, { command: 'claude', args: [], cwd: process.cwd(), onData: (texto) => escrito.push(texto) })
+  try {
+    abrir('canvas:com')
+    assert.deepEqual(contextos[0].confirmar, confirmar)
+    assert.equal(calls[0].join(' ').includes('disallowedTools'), false)
+    assert.deepEqual(escrito, [])
+
+    settingsPath = null
+    abrir('canvas:sem')
+    assert.ok(calls[1].includes(`--disallowedTools=${PEDEM_SIM.join(',')}`))
+    assert.match(escrito.join(''), /pedem confirmação ficaram desligadas/)
+  } finally {
+    manager.killAll({ force: true })
+  }
+})
+
 test('Gemini sem primeiro login: o terminal abre sem os MCPs e diz por quê', async () => {
   await fixture(({ build, userData }) => {
     const injection = build({ ids: ['obs'], providerId: 'gemini', sessionId: 's', env: { GEMINI_CLI_HOME: path.join(userData, 'vazia') } })
