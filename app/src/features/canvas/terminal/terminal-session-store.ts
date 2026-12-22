@@ -41,7 +41,7 @@ import {
 import { isSubmissionPending } from './terminal-submission'
 import { clearTerminalContainer, isElementNode, isInNarrowDrawer } from './terminal-container'
 import { kindFromSendInput, normalizeInsertionForDelivery } from './terminal-insertion'
-import { watchContextReads } from './terminal-context-reads'
+import { unreadContextPatch, watchContextReads } from './terminal-context-reads'
 import {
   buildContextFileReferences,
   buildInlineFallback,
@@ -460,6 +460,8 @@ type Session = {
   offSession: () => void
   /** Artefatos de contexto que o agente tentou ler e ainda não conseguiu. */
   contextReadFailures: Set<string>
+  /** Arquivos de contexto gravados para esta sessão que o agente ainda não leu. */
+  contextUnread: Set<string>
   disposed: boolean
   startedAt: number
   receivedOutput: boolean
@@ -968,6 +970,7 @@ export class TerminalSessionStore {
       offExit: () => {},
       offSession: () => {},
       contextReadFailures: new Set(),
+      contextUnread: new Set(),
       disposed: false,
       startedAt: options.startedAt ?? Date.now(),
       receivedOutput: false,
@@ -2651,6 +2654,7 @@ export class TerminalSessionStore {
       : bootFailureMessage
 
     this.update(session, {
+      ...unreadContextPatch(session),
       activity: silentEarlyExit ? 'error' : 'exited',
       exitCode: event.exitCode,
       message,
@@ -3066,6 +3070,9 @@ export class TerminalSessionStore {
       deliveredFiles.push({ name: result.name, kind: part.kind })
       commandPath ??= result.commandPath
     }
+
+    // Sem a ponte que conta as leituras o app nunca saberia do "lido": nada a cobrar.
+    if (this.watchingContextReads) deliveredFiles.forEach((file) => session.contextUnread.add(file.name))
 
     // Só o aviso desta entrega sai: o do relançamento, posto antes dela, precisa ficar.
     if (session.snapshot.contextWarning === INLINE_FALLBACK_WARNING) {
