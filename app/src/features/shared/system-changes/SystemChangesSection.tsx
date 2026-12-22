@@ -8,7 +8,7 @@ const formatWhen = (value: string) =>
 
 function describeState(change: CanvasSystemChange): string {
   if (change.desfeito) return `Desfeita em ${formatWhen(change.desfeito)}`
-  if (change.ok === false) return `Não deu certo. ${change.mensagem ?? ''}`
+  if (change.ok === false) return `Não deu certo: ${(change.mensagem ?? 'motivo não informado').replace(/\.$/, '')}`
   return change.ok ? 'Aplicada' : 'Não terminou'
 }
 
