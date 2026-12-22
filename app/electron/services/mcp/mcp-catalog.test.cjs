@@ -40,7 +40,7 @@ function montar({ instalar, saude = async () => ({ ok: true, message: 'ok' }), p
     installers: {
       pypi,
       binario: async (pedido) => (chamadas.instalar.push(pedido), { comando: path.join(pedido.pasta, 'programa'), args: pedido.plano.args, env: {} }),
-      npm: async (pedido) => (chamadas.instalar.push(pedido), { comando: 'node-do-app', args: ['servidor.js', ...pedido.plano.args], env: { ELECTRON_RUN_AS_NODE: '1' } }),
+      npm: async (pedido) => (chamadas.instalar.push(pedido), { comando: 'node-do-app', args: ['servidor.js', ...(pedido.plano.args ?? [])], env: { ELECTRON_RUN_AS_NODE: '1' } }),
     },
     login,
     ...(platformName ? { platformName } : {}),

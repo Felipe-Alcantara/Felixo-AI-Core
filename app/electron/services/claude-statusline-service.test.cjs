@@ -349,6 +349,12 @@ test('escrita concorrente: mudança única no meio é relida e a gravação reap
   }
 })
 
+/** Todo arquivo de sessão leva as regras dos conectores do Google; o que o teste pede vem antes. */
+const comGoogle = (...ask) => {
+  const google = googlePermissions(false)
+  return { ...google, ask: [...ask, ...google.ask] }
+}
+
 test('sessionLaunch com as regras de um MCP grava o ask num arquivo que a limpeza não apaga', () => {
   const env = createEnvironment()
   const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir })
@@ -356,7 +362,7 @@ test('sessionLaunch com as regras de um MCP grava o ask num arquivo que a limpez
   try {
     const launch = service.sessionLaunch({ askRules: ['mcp__youtube__video-insert'] })
     assert.match(path.basename(launch.settingsPath), /^session-settings-risco-[0-9a-f]{12}\.json$/)
-    assert.deepEqual(JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8')).permissions, { ask: ['mcp__youtube__video-insert'] })
+    assert.deepEqual(JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8')).permissions, comGoogle('mcp__youtube__video-insert'))
   } finally {
     fs.rmSync(env.root, { recursive: true, force: true })
   }
@@ -413,7 +419,7 @@ test('Zapier: as regras ask valem sem confirmRisky e o gancho conta só ação q
     const launch = service.sessionLaunch({ perguntar: ['mcp__zapier__*'] })
     assert.match(path.basename(launch.settingsPath), /^session-settings-risco-[0-9a-f]{12}\.json$/)
     const { permissions, hooks } = JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8'))
-    assert.deepEqual(permissions, { ask: ['mcp__zapier__*'] })
+    assert.deepEqual(permissions, comGoogle('mcp__zapier__*'))
     const [{ matcher, hooks: [hook] }] = hooks.PostToolUse
     assert.equal(matcher, 'mcp__zapier__.*')
 
@@ -440,7 +446,7 @@ test('sessionLaunch com confirmar: regra ask e hook que avisa e preenche o padr�
     const launch = service.sessionLaunch({ confirmar })
     assert.match(path.basename(launch.settingsPath), /^session-settings-risco-[0-9a-f]{12}\.json$/)
     const { permissions, hooks } = JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8'))
-    assert.deepEqual(permissions, { ask: [ferramenta] })
+    assert.deepEqual(permissions, comGoogle(ferramenta))
     const [{ matcher, hooks: [hook] }] = hooks.PreToolUse
     assert.equal(matcher, ferramenta)
     assert.equal(hook.onFailure, 'block')

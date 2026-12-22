@@ -823,7 +823,8 @@ test('MCP que sempre confirma leva as regras ao preparo do Claude; sem o arquivo
     semPreparo.spawn('canvas-sem-arquivo', { command: 'claude', args: [] })
     assert.deepEqual(pedidos, [['mcp__zapier__*']])
     assert.deepEqual(calls[0].args, ['--mcp-config', '/m.json', '--settings', '/dados/s.json'])
-    assert.deepEqual(calls[1].args, ['--mcp-config', '/m.json', '--disallowedTools=mcp__zapier__*'])
+    // Sem o arquivo, saem também as regras do Google, que iriam nele (#239, #240).
+    assert.deepEqual(calls[1].args, ['--mcp-config', '/m.json', '--disallowedTools=mcp__zapier__*', GOOGLE_SEM_CONFIRMACAO])
   } finally {
     for (const manager of [comPreparo, semPreparo]) {
       for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
