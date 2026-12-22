@@ -281,6 +281,17 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
   // Retomada pendente e nenhum processo: o bloco espera a pessoa, e diz isso
   // em vez de um "iniciando…" que nunca termina.
   const awaitingResumeChoice = resumeBanner !== null && snapshot === undefined
+  // O que a região viva do bloco anuncia: as faixas visíveis nascem preenchidas e,
+  // como regiões vivas, não seriam lidas.
+  const announcements = [
+    keyRefusedBanner && { key: 'chave-recusada', text: `${keyRefusedBanner.title}. ${keyRefusedBanner.detail}` },
+    accountRefusedBanner && { key: 'conta-recusada', text: `${accountRefusedBanner.title}. ${accountRefusedBanner.detail}` },
+    resumeBanner && {
+      key: 'retomada',
+      text: [`${resumeBanner.title}.`, resumeBanner.detail, resumeBanner.target].filter(Boolean).join(' '),
+    },
+    ...chainBanners,
+  ].filter((item) => item !== null)
   // Antes da primeira linha da CLI: o que este spawn faz com a conversa
   // (retomando, lista, conversa nova), em vez do "Sem saída ainda…" genérico.
   const resumeStartText = describeTerminalResumeStart(nodeData.resumePlan)
@@ -334,7 +345,7 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
         minHeight={NODE_MIN_SIZE.terminal.height}
       />
       <TerminalSideHandles />
-      <TerminalChainAnnouncer banners={chainBanners} />
+      <TerminalChainAnnouncer banners={announcements} />
       <NodeHeader
         icon={<ProviderMark command={nodeData.command} />}
         editableValue={nodeData.label ?? ''}
@@ -423,7 +434,6 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
         <div className="nodrag nowheel nopan flex shrink-0 flex-col gap-1 px-2 pt-2">
           {keyRefusedBanner && (
             <div
-              role="status"
               data-terminal-key-refused-banner
               className="rounded-sm border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-1.5 py-1 text-[10px] leading-snug text-(--color-warning)"
             >
@@ -435,7 +445,6 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
           )}
           {accountRefusedBanner && (
             <div
-              role="status"
               data-terminal-account-refused-banner
               className="rounded-sm border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-1.5 py-1 text-[10px] leading-snug text-(--color-warning)"
             >
@@ -451,7 +460,6 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
           {resumeBanner && (
             <div
               ref={resumeBannerRef}
-              role="status"
               data-terminal-resume-banner
               className="rounded-sm border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-1.5 py-1 text-[10px] leading-snug text-(--color-warning)"
             >

@@ -8,7 +8,7 @@ describe('região viva das faixas da cadeia', () => {
   // anuncia uma região viva que entra no DOM com o texto pronto.
   it('existe vazia antes de qualquer faixa, e cada faixa entra nela como um parágrafo novo', () => {
     const vazia = renderToStaticMarkup(createElement(TerminalChainAnnouncer, { banners: [] }))
-    expect(vazia).toBe('<div role="status" aria-live="polite" class="sr-only"></div>')
+    expect(vazia).toBe('<div role="status" aria-live="polite" aria-atomic="false" class="sr-only"></div>')
 
     const comFaixas = renderToStaticMarkup(
       createElement(TerminalChainAnnouncer, {
@@ -19,7 +19,7 @@ describe('região viva das faixas da cadeia', () => {
       }),
     )
     expect(comFaixas).toBe(
-      '<div role="status" aria-live="polite" class="sr-only">' +
+      '<div role="status" aria-live="polite" aria-atomic="false" class="sr-only">' +
         '<p>Limite da conta Pessoal às 14:33 · bloco fixo: nada troca sozinho</p>' +
         '<p>Parado por limite · continuado em Codex 2 às 14:40</p>' +
         '</div>',

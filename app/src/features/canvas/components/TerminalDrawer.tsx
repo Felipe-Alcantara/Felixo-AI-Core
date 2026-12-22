@@ -1519,13 +1519,13 @@ function TerminalPane({
           {snapshot.message}
         </div>
       )}
-      {/* Espelho da faixa do cartão: alvo e motivo antes do spawn. Nenhum
+      {/* Espelho da faixa do cartão: alvo e motivo antes do spawn. Quem a anuncia
+          é a região viva do cartão; aqui ela seria lida duas vezes. Nenhum
           botão apaga a conversa gravada; fechar a gaveta sem escolher deixa o
           bloco parado, sem processo. */}
       {!collapsed && resumeBanner && (
         <div
           ref={resumeBannerRef}
-          role="status"
           data-terminal-resume-banner
           className="border-b border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-3 py-2 text-xs text-(--color-warning)"
         >

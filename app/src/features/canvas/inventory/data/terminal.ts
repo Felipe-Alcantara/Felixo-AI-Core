@@ -1456,6 +1456,7 @@ export const terminalSurfaces: InventoryElement[] = [
     ],
     tests: [
       { file: 'src/features/canvas/services/terminal-resume-banner.test.ts' },
+      { file: 'src/features/canvas/components/TerminalNode.faixas.test.tsx' },
       { file: 'src/features/canvas/services/agent-session.test.ts' },
       { file: 'src/features/canvas/services/agent-resume-capability.test.ts' },
       { file: 'src/features/canvas/services/agent-cli-versions.test.ts' },
@@ -1473,7 +1474,7 @@ export const terminalSurfaces: InventoryElement[] = [
         task: '3eb91f95-497e-8178-bc58-cd545a4f4cc8',
       },
     ],
-    overlap: 'Sem camada própria: faixa amarela (role="status") no cartão do bloco e abaixo do cabeçalho da gaveta, no fluxo do conteúdo.',
+    overlap: 'Sem camada própria: faixa amarela no cartão do bloco e abaixo do cabeçalho da gaveta, no fluxo do conteúdo; quem a anuncia ao leitor de tela é a região viva invisível do cartão.',
   },
   {
     id: 'terminal-resume-picker',
