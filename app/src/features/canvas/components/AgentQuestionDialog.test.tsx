@@ -53,6 +53,15 @@ describe('AgentQuestionDialog (clique)', () => {
     expect(document.activeElement).toBe(dialogo)
   })
 
+  it('o nome da opção não leva o número colado; o atalho vai em aria-keyshortcuts', async () => {
+    montarPonte([pergunta('p1')])
+    await abrir()
+
+    const primeira = screen.getByRole('button', { name: 'SQLite' })
+    expect(primeira.getAttribute('aria-keyshortcuts')).toBe('1')
+    expect(screen.getByRole('button', { name: /^Postgres/ }).getAttribute('aria-keyshortcuts')).toBe('2')
+  })
+
   it('clicar numa opção responde com o índice dela', async () => {
     const { respostas } = montarPonte([pergunta('p1')])
     await abrir()

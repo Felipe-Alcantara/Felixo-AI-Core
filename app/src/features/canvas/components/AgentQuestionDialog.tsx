@@ -221,10 +221,12 @@ export function AgentQuestionDialog() {
               key={`${indice}-${opcao.label}`}
               type="button"
               aria-disabled={busy}
+              aria-keyshortcuts={String(indice + 1)}
               onClick={() => void answer(indice)}
               className="felixo-btn rounded-sm border border-white/10 bg-white/4 px-3 py-2 text-left text-sm hover:border-white/30 hover:bg-white/10 aria-disabled:opacity-50"
             >
-              <span className="mr-2 opacity-50">{indice + 1}</span>
+              {/* Fora do nome acessível: colado ao texto, o leitor de tela dizia "1Opção A". */}
+              <span aria-hidden="true" className="mr-2 opacity-50">{indice + 1}</span>
               {opcao.label}
               {opcao.descricao && (
                 <span className="mt-0.5 block whitespace-pre-wrap text-xs opacity-60">{opcao.descricao}</span>
