@@ -15,6 +15,7 @@
  * - F3 copiar leva o texto da tela; setas trocam de aba e o Terminal digita.
  * - F4 prévia formatada no cartão, sem link nem botão dentro do botão.
  * - F5 Codex (tabela em colunas, citação) e rolagem que não rouba a posição.
+ * - F10 `felixo canvas ler` devolve a um agente a tela do outro, sem ANSI.
  * - F6 programa sem perfil (Openia): a saída como veio, com o aviso.
  * - F9 busca no terminal: Ctrl+Shift+F na gaveta e a saída na Busca do canvas.
  * - F7 tema, tamanho de janela e movimento reduzido: capturas e nada vaza
@@ -30,9 +31,11 @@
  * `FELIXO_DEVTOOLS_TERMINAL_RECORDINGS` apontando para as gravações.
  */
 
+const { spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
 
+const FELIXO_CLI = path.resolve(__dirname, '..', 'electron', 'cli', 'felixo.cjs')
 const RECORDINGS_DIR = path.resolve(__dirname, '..', 'src', 'features', 'canvas', 'terminal', '__fixtures__', 'terminal-output')
 const TERMINALS = [
   // Tela cheia (sem histórico): o modo do Claude com `tui: fullscreen`.
@@ -389,6 +392,22 @@ function criarSessaoDaLeitura(deps) {
     log(`${passo}: ok`)
   }
 
+  /** O que um agente roda para ver o outro: a tela do PTY do Codex, com a gravação e o streaming do F5. */
+  function lerTelaDoOutroAgente() {
+    const passo = 'F10 canvas ler'
+    const comando = spawnSync(process.execPath, [FELIXO_CLI, 'canvas', 'ler', TERMINALS[1].id], {
+      encoding: 'utf8',
+      env: { ...process.env, FELIXO_USER_DATA_DIR: deps.estadoDaSessao().userData },
+      timeout: 60_000,
+    })
+    const saida = `${comando.stdout}${comando.stderr}`
+    // As duas pontas da última saída do F5; a resposta de antes ficou na tela alternativa, que ele deixou.
+    const esperado = ['linha 1 de 60', 'linha 60 de 60']
+    exigir(comando.status === 0 && esperado.every((trecho) => saida.includes(trecho)) && !saida.includes('\u001b'),
+      passo, '`felixo canvas ler` não devolveu a tela do outro agente', { codigo: comando.status, fim: saida.slice(-600) })
+    log(`${passo}: ok`)
+  }
+
   /** A busca da gaveta e a da Busca do canvas sobre um xterm de verdade, com o Codex já rolado. */
   async function buscaNoTerminal() {
     const passo = 'F9 busca no terminal'
@@ -556,6 +575,7 @@ function criarSessaoDaLeitura(deps) {
       await copiarEAbas()
       await previaNoCartao()
       await codexERolagem()
+      lerTelaDoOutroAgente()
       await buscaNoTerminal()
       await programaSemPerfil()
       await temaTamanhoEMovimento()
