@@ -69,6 +69,31 @@ describe('TerminalMenu: contas criadas fora do painel', () => {
   })
 })
 
+describe('TerminalMenu: foco ao fechar o painel', () => {
+  beforeEach(() => instalarLocalStorageEmMemoria())
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  it('o Esc não puxa o foco de volta ao botão Agente se outro campo o pegou antes do quadro (Ctrl+K em seguida)', async () => {
+    montar()
+    await clicar(screen.getAllByRole('button', { name: 'Configurar novo agente' })[0])
+    // Numa janela escondida o quadro demora: aqui ele só roda depois de a Busca já ter o foco.
+    const quadros: FrameRequestCallback[] = []
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((quadro) => quadros.push(quadro))
+    const busca = document.body.appendChild(document.createElement('input'))
+
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Configurar novo agente' }), { key: 'Escape' })
+    busca.focus()
+    act(() => quadros.forEach((quadro) => quadro(0)))
+
+    expect(quadros.length).toBeGreaterThan(0)
+    expect(document.activeElement).toBe(busca)
+    busca.remove()
+  })
+})
+
 describe('TerminalMenu: fila de terminais', () => {
   beforeEach(() => instalarLocalStorageEmMemoria())
   afterEach(() => cleanup())
