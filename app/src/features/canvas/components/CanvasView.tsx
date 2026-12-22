@@ -152,13 +152,7 @@ import type { CanvasTool } from './tools/CanvasToolsMenu'
 import type { SkillActivationResult } from './tools/SkillsPanel'
 import { toActivationResult } from '../services/prompt-delivery-feedback'
 import { useCanvasPersistence } from '../hooks/useCanvasPersistence'
-import {
-  clearPersistenceFailure,
-  describeFailure,
-  reportPersistenceFailure,
-  usePersistenceFailures,
-  reportActionFailure,
-} from '../services/canvas-persistence-status'
+import { usePersistenceFailures, reportActionFailure } from '../services/canvas-persistence-status'
 import { useCanvasProjects } from '../hooks/useCanvasProjects'
 import { useCanvasTransfer } from '../hooks/useCanvasTransfer'
 import {
@@ -192,7 +186,9 @@ import { releaseRemovedCanvasNodes } from '../services/canvas-node-removal'
 import { judgeCanvasRemoval } from '../services/canvas-removal-guard'
 import { CanvasProfilerBoundary } from '../services/canvas-performance-profiler.tsx'
 import { announceAgentCollaboration } from '../services/agent-collaboration-links'
-import { buildTeamEdges, type TeamLaunch } from '../services/agent-team-template'
+import { openAgentTeam } from '../services/agent-team-open'
+import { TEAM_PLAN_LABEL, type TeamLaunch } from '../services/agent-team-template'
+import { writeCanvasFile } from '../services/canvas-file-create'
 import { readAgentLaunchPreferences } from '../services/agent-launch-preferences'
 import { useOrchestrationQueue } from '../hooks/useOrchestrationQueue'
 import { buildOrchestratedAgentOptions } from '../services/orchestrated-agents'
@@ -2260,26 +2256,7 @@ function CanvasInner({
       // label (header + search) and prefixes the slug so agents see it in paths.
       const slug = name ? slugifyFileName(name) : ''
       const fileName = `${slug || 'nota'}-${Date.now()}.md`
-      // Create the file on disk so it exists for agents and the watcher. Sem
-      // o arquivo o bloco apontaria para um .md que não existe: só cria o bloco
-      // se a gravação foi confirmada, e mostra a falha na barra de status.
-      const failureKey = `file:create:${fileName}`
-      if (window.felixo?.canvasFiles) {
-        let created: { ok?: boolean; message?: string } | undefined
-        try {
-          created = await window.felixo.canvasFiles.write({ name: fileName, content: '' })
-        } catch (error) {
-          created = { ok: false, message: describeFailure(error, '') }
-        }
-        if (!created?.ok) {
-          reportPersistenceFailure(
-            failureKey,
-            `Não foi possível criar o arquivo do bloco${created?.message ? `: ${created.message}` : '.'}`,
-          )
-          return
-        }
-        clearPersistenceFailure(failureKey)
-      }
+      if (!(await writeCanvasFile(fileName, ''))) return
       addNode('file', { fileName, label: name?.trim() || fileName })
     },
     [addNode],
@@ -2837,20 +2814,33 @@ function CanvasInner({
   )
   useOrchestrationQueue({ nodes, onPatchTask: patchOrchestrationTask, onOpenWaiting: openWaitingTasks })
 
-  // Template de time: os quatro agentes nascem juntos e já ligados pelo handoff.
+  // Template de time: os quatro agentes nascem juntos, ligados pelo handoff e a um plano compartilhado.
   const addTeamNodes = useCallback(
-    async (team: TeamLaunch) => {
-      const ids = await addTerminalNodes(team.options)
-      if (ids.length !== team.options.length) return
-      const created = buildTeamEdges(
-        ids,
-        team.links,
-        () => `edge-${crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`,
-      )
-      setEdges((current) => [...current, ...created])
-      created.forEach((edge) => void saveCanvasEdge(edge))
-    },
-    [addTerminalNodes, setEdges],
+    (team: TeamLaunch) =>
+      openAgentTeam(team, {
+        addTerminals: addTerminalNodes,
+        addPlanBlock: (id, fileName) => {
+          const size = getDefaultNodeSize('file', window.innerWidth)
+          // Posição calculada dentro do `setNodes`: só ali os quatro terminais já estão na lista.
+          setNodes((current) => {
+            const node: Node = {
+              id,
+              type: 'file',
+              position: findFreeNodePosition(current, size, visibleCanvasBounds()),
+              width: size.width,
+              height: size.height,
+              data: { fileName, label: TEAM_PLAN_LABEL, orderIndex: current.length },
+            }
+            persistNode(node)
+            return [...current, node]
+          })
+        },
+        addEdges: (edges) => {
+          setEdges((current) => [...current, ...edges])
+          edges.forEach((edge) => void saveCanvasEdge(edge))
+        },
+      }),
+    [addTerminalNodes, persistNode, setEdges, setNodes, visibleCanvasBounds],
   )
 
   const organizeCanvasBlocks = useMatrixArrange({
