@@ -11,7 +11,6 @@ const estado = vi.hoisted(() => ({
     moveTo: vi.fn<(id: string, container: HTMLElement) => boolean>(() => true),
     focus: vi.fn(),
     copy: vi.fn(async () => ''),
-    scrollClaude: vi.fn(),
     release: vi.fn(),
   },
   snapshot: { activity: 'idle', generation: 1 } as Record<string, unknown> | undefined,
@@ -27,7 +26,6 @@ vi.mock('../hooks/canvas-surfaces-context', () => ({
   useCanvasSurfaces: () => ({ occupancy: { panel: 0, drawer: 480, toolbar: 288, inspector: 0 }, reportDrawerWidth: estado.reportDrawerWidth, viewport: { width: 1280, height: 800 } }),
 }))
 vi.mock('./terminal-fit-lifecycle', () => ({ attachTerminalFitLifecycle: () => () => {} }))
-vi.mock('../hooks/useClaudeScrollRail', () => ({ useClaudeScrollRail: () => ({ scrolledUp: false }) }))
 vi.mock('./TerminalArchivePanel', () => ({
   TerminalArchivePanel: ({ ptySessionId, onClose }: { ptySessionId: string; onClose: () => void }) => (
     <div role="region" aria-label="Histórico arquivado do terminal" data-pty={ptySessionId}>

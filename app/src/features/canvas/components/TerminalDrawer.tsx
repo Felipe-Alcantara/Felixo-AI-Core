@@ -30,9 +30,6 @@ import { CopyButton } from './TerminalCopyButton'
 import { TerminalReadingPanel } from './TerminalReadingPanel'
 import { ptySessionIdForNode } from '../terminal/pty-session-id'
 import { AgentUsageBadge } from './AgentUsageBadge'
-import { TerminalScrollRail } from './TerminalScrollRail'
-import { useClaudeScrollRail } from '../hooks/useClaudeScrollRail'
-import { claudeScrollRailPlacement } from '../terminal/terminal-claude-scroll'
 import type { ReadingProfile } from '../terminal/reading/reading-profiles'
 import { resolveOpenEditorFile } from './terminal-open-file'
 import { useExitAnimation } from '../hooks/useExitAnimation'
@@ -1079,7 +1076,6 @@ function TerminalPane({
   const store = useTerminalSessions()
   const snapshot = useSessionSnapshot(sessionId)
   const scrollbackNotice = terminalScrollbackNotice(snapshot?.scrollback)
-  const scrollRail = useClaudeScrollRail(sessionId, snapshot?.generation, snapshot?.activity)
   const isLive = snapshot?.activity !== 'exited' && snapshot?.activity !== 'error'
   // Sem snapshot não há processo: nada a confirmar antes de (re)subir.
   const hasLiveProcess = snapshot !== undefined && isLive
@@ -1147,7 +1143,6 @@ function TerminalPane({
   // Aberto para ESTE bloco: trocar de terminal na gaveta fecha sem efeito extra.
   const [archiveFor, setArchiveFor] = useState<string | null>(null)
   const archiveOpen = archiveFor === sessionId
-  const scrollRailPlacement = claudeScrollRailPlacement({ visible: scrollRail.visible, readingActive })
   const [handoffError, setHandoffError] = useState<string | undefined>()
   const [previewError, setPreviewError] = useState<string | undefined>()
   const focusTerminalOnExpandRef = useRef(true)
@@ -1699,14 +1694,6 @@ function TerminalPane({
               Trazer de volta
             </button>
           </div>
-        )}
-        {/* Claude em tela cheia: o xterm não tem barra nessa tela, então o app põe a dele ao lado. */}
-        {scrollRailPlacement.render && (
-          <TerminalScrollRail
-            scrolledUp={scrollRail.scrolledUp}
-            inert={scrollRailPlacement.inert}
-            onScroll={(action) => store.scrollClaude(sessionId, action)}
-          />
         )}
         {hasReading && readingProfile && (
           <TerminalReadingPanel

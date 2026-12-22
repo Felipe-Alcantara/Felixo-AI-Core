@@ -11,11 +11,6 @@ import {
   type PromptInsertion,
 } from '../../shared/types/prompt-insertion'
 import type { SessionMetadata } from './session-metadata'
-import {
-  HIDDEN_CLAUDE_SCROLL_RAIL,
-  type ClaudeScrollAction,
-  type ClaudeScrollRailState,
-} from './terminal-claude-scroll'
 import type {
   ClaudeAutoContinueCancelResult,
   SendTextResult,
@@ -214,17 +209,6 @@ export class MockTerminalSessionStore implements TerminalSessionStoreApi {
     void id
     void listener
     return () => {}
-  }
-
-  getClaudeScrollRail(id: string): ClaudeScrollRailState {
-    // O PTY falso escreve num textarea, sem tela alternativa nem Claude.
-    void id
-    return HIDDEN_CLAUDE_SCROLL_RAIL
-  }
-
-  scrollClaude(id: string, action: ClaudeScrollAction): void {
-    void id
-    void action
   }
 
   async cancelClaudeAutoContinue(id: string): Promise<ClaudeAutoContinueCancelResult> {

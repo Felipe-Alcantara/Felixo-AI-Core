@@ -2655,9 +2655,14 @@ crescimento `2*dx` por o modal ser centralizado, persistencia por modal e
 de fechar o modal pelo fundo. O hook devolve `frameProps` (ref por funcao + estilo)
 para espalhar na moldura; um objeto com `ref` nomeado disparava `react-hooks/refs`.
 
-## Terminal: rolagem do Claude Code
+## Terminal: rolagem do Claude Code e do Codex
 
-`terminal-scroll-preference.ts` guarda a opção (padrão ligada; só um `off` salvo desliga). No spawn, o store envia
+Os dois usam a tela alternativa, onde o xterm não guarda histórico. A barra é a do app
+(`terminal-agent-scrollbar.ts`), criada pelo store dentro do elemento do xterm: ocupa os 14 px que o
+`FitAddon` já reserva e acompanha o terminal na gaveta e nas janelas soltas. Ela escreve no PTY a roda do
+mouse, PageUp/PageDown e Ctrl+Home/End, e lê na tela só começo, meio ou fim (a CLI não informa a posição).
+
+`terminal-scroll-preference.ts` guarda a opção do modo clássico do Claude (padrão desligado; só um `on` salvo liga). No spawn, o store envia
 `classicScreen` (booleano) e `PtyProcessManager` o traduz em
 `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` só para o executável `claude` (`isClaudeCommandName`).
 O renderer não escolhe nome nem valor de variável de ambiente.

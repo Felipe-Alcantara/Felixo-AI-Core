@@ -4,9 +4,10 @@ import { FelixoToggle } from '../../../shared/components/FelixoToggle'
 import { loadClaudeTerminalScroll, saveClaudeTerminalScroll } from '../../services/terminal-scroll-preference'
 
 /**
- * Modo clássico do terminal do Claude Code: barra de rolagem e histórico. Por padrão ele usa a tela
- * alternativa do terminal, que não tem histórico para rolar. Ligado, o Felixo
- * abre os terminais NOVOS do Claude com `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1`.
+ * Modo clássico do terminal do Claude Code: histórico no terminal, sem mouse. Por padrão ele usa a
+ * tela alternativa, onde a barra de rolagem é a do app (`terminal-agent-scrollbar.ts`). Ligado, o
+ * Felixo abre os terminais NOVOS do Claude com `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1`, que vence o
+ * `tui` do settings.json dele.
  */
 export function ClaudeTerminalScrollSection() {
   const [enabled, setEnabled] = useState(loadClaudeTerminalScroll)
@@ -25,13 +26,12 @@ export function ClaudeTerminalScrollSection() {
             Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)
           </div>
           <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-            Por padrão o Claude Code usa a tela cheia dele: as opções da interface respondem a
-            clique, a roda do mouse rola a conversa e o próprio Claude a mantém no fim sozinho. Como
-            ele não entrega histórico ao terminal, o app põe um trilho de rolagem ao lado (sobe e
-            desce meia página, vai ao fim e acende quando a conversa está rolada para cima); o trilho
-            não mostra a posição, e a Leitura só alcança a tela atual. Ligado, os terminais novos do
-            Claude abrem no modo clássico, com a barra de rolagem de sempre e o histórico, e aí a
-            interface dele deixa de responder ao mouse. Terminais já abertos não mudam.
+            Não precisa ligar para ter barra de rolagem: ela já aparece no terminal do Claude e do
+            Codex. Arraste para rolar a conversa; nas pontas, ela vai ao começo e ao fim. A barra
+            mostra se você está no começo, no meio ou no fim, porque o agente não informa o ponto
+            exato. Ligue só se quiser a conversa do Claude no histórico do terminal: a barra passa a
+            mostrar o ponto exato e a Leitura alcança o começo, mas o Claude deixa de responder ao
+            clique. Vale para terminais novos do Claude; os já abertos não mudam.
           </p>
         </div>
         <FelixoToggle checked={enabled} onChange={change} label="Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)" />

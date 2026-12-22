@@ -1916,7 +1916,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: 'label="Modo clássico (barra de rolagem e histórico, sem mouse na interface do Claude)"',
         kind: 'toggle',
-        effect: 'saveClaudeTerminalScroll grava on/off; ligado, os próximos terminais do Claude nascem com CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1 (shouldUseClassicScreen), ganham barra de rolagem e perdem o mouse dentro da interface do Claude (a tela clássica não liga o mouse tracking); desligado, o padrão, o Claude usa a tela cheia, com mouse, e a gaveta mostra o trilho de rolagem do app (terminal-claude-scroll-rail); os já abertos não mudam',
+        effect: 'saveClaudeTerminalScroll grava on/off; ligado, os próximos terminais do Claude nascem com CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1 (shouldUseClassicScreen), guardam a conversa no histórico do xterm e perdem o mouse dentro da interface do Claude (a tela clássica não liga o mouse tracking); desligado, o padrão, o Claude usa a tela cheia, com mouse, e o terminal mostra a barra de rolagem do app (terminal-agent-scrollbar); os já abertos não mudam',
         failure: 'Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito)',
       },
     ],

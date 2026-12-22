@@ -116,16 +116,9 @@ import type { ClaudeAutoContinueCancelResult, SendTextInput, TerminalReadingSour
 import { createPtyEventRouter, type PtyEventRouter } from './pty-event-router'
 import { createFlowControl, type FlowControl } from './terminal-flow-control'
 import { createRollingText, type RollingText } from './rolling-text'
-import { isClaudeCommand, loadClaudeTerminalScroll, shouldUseClassicScreen } from '../services/terminal-scroll-preference'
+import { loadClaudeTerminalScroll, shouldUseClassicScreen } from '../services/terminal-scroll-preference'
 import { copiarTexto } from '../../shared/ipc/copy-text'
-import {
-  CLAUDE_SCROLL_KEYS,
-  HIDDEN_CLAUDE_SCROLL_RAIL,
-  isClaudeScrolledUp,
-  shouldShowClaudeScrollRail,
-  type ClaudeScrollAction,
-  type ClaudeScrollRailState,
-} from './terminal-claude-scroll'
+import { attachAgentScrollbar, scrollsOwnConversation, wheelInput, type AgentScrollbar } from './terminal-agent-scrollbar'
 import {
   TERMINAL_REPLAY_BUFFER_CHARS,
   describeTerminalScrollbackUsage,
@@ -563,6 +556,8 @@ type Session = {
   offLinkContextMenu?: () => void
   /** Encerra um gesto de mouse retido e solta os listeners do documento. */
   offMouseSelection?: () => void
+  /** A barra de rolagem do app, no elemento do xterm (Claude e Codex em tela cheia). */
+  scrollbar?: AgentScrollbar
   fileDropBound: boolean
   /**
    * Quando uma imagem foi colada por aqui pela última vez.
@@ -1344,6 +1339,7 @@ export class TerminalSessionStore {
 
     this.bindImagePaste(session)
     this.bindMouseSelection(session)
+    this.bindScrollbar(session)
     this.fit(session)
   }
 
@@ -1807,32 +1803,28 @@ export class TerminalSessionStore {
     this.sessions.get(id)?.terminal.focus()
   }
 
-  getClaudeScrollRail(id: string): ClaudeScrollRailState {
-    const session = this.sessions.get(id)
-    if (!session || session.disposed) {
-      return HIDDEN_CLAUDE_SCROLL_RAIL
-    }
-
-    const { activity } = session.snapshot
-    const visible = shouldShowClaudeScrollRail({
-      isClaude: isClaudeCommand(session.command),
-      alternateScreen: session.terminal.buffer.active.type === 'alternate',
-      alive: activity !== 'exited' && activity !== 'error',
-    })
-    return visible
-      ? { visible: true, scrolledUp: isClaudeScrolledUp(readViewport(session.terminal)) }
-      : HIDDEN_CLAUDE_SCROLL_RAIL
-  }
-
-  scrollClaude(id: string, action: ClaudeScrollAction): void {
-    const session = this.sessions.get(id)
-    if (!session || !this.getClaudeScrollRail(id).visible) {
-      return
-    }
+  /** Claude e Codex em tela cheia: a barra do app, que vive no elemento do xterm e o acompanha em qualquer janela. */
+  private bindScrollbar(session: Session): void {
+    const { terminal } = session
+    if (!terminal.element || session.scrollbar || !scrollsOwnConversation(session.command)) return
 
     // Pelo `input` do xterm, o mesmo caminho do teclado: o `onData` escreve no PTY.
-    session.terminal.input(CLAUDE_SCROLL_KEYS[action], true)
-    session.terminal.focus()
+    const send = (input: string) => terminal.input(input, true)
+    session.scrollbar = attachAgentScrollbar(terminal.element, {
+      isActive: () => {
+        const { activity } = session.snapshot
+        return terminal.buffer.active.type === 'alternate' && activity !== 'exited' && activity !== 'error'
+      },
+      readScreen: () => readViewport(terminal),
+      scrollLines: (lines) => {
+        // Sem o mouse ligado a CLI leria a roda como texto digitado; as pontas e a trilha seguem valendo.
+        if (terminal.modes.mouseTrackingMode === 'none') return
+        send(wheelInput(lines, Math.ceil(terminal.cols / 4), Math.ceil(terminal.rows / 3)))
+      },
+      send,
+      focus: () => terminal.focus(),
+    })
+    terminal.onWriteParsed(session.scrollbar.refresh)
   }
 
   /**
@@ -2367,6 +2359,7 @@ export class TerminalSessionStore {
     this.clearContextRetryTimer(session)
     session.offLinkContextMenu?.()
     session.offMouseSelection?.()
+    session.scrollbar?.dispose()
     session.offData()
     session.offExit()
     session.offSession()
@@ -3643,6 +3636,8 @@ export class TerminalSessionStore {
         : {}),
     }
     this.snapshots = { ...this.snapshots, [session.id]: session.snapshot }
+    // Processo encerrado: a barra some mesmo sem saída nova.
+    if (patch.activity) session.scrollbar?.refresh()
     for (const listener of session.listeners) {
       listener(session.snapshot)
     }

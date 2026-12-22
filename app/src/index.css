@@ -2531,6 +2531,57 @@
   padding: 0.35rem;
 }
 
+/* Claude e Codex em tela cheia (`terminal-agent-scrollbar.ts`): ocupa os 14 px que o encaixe do xterm já
+   reserva para a barra. Branco fixo, porque a tela do terminal é escura em qualquer tema e em qualquer janela. */
+.felixo-agent-scrollbar {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 12;
+  width: 14px;
+  background: rgb(255 255 255 / 0.05);
+  cursor: default;
+  touch-action: none;
+  user-select: none;
+}
+
+.felixo-agent-scrollbar[hidden] {
+  display: none;
+}
+
+.felixo-agent-scrollbar__thumb {
+  position: absolute;
+  inset-inline: 3px;
+  height: 22%;
+  min-height: 36px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.34);
+}
+
+.felixo-agent-scrollbar__thumb:hover {
+  background: rgb(255 255 255 / 0.5);
+}
+
+.felixo-agent-scrollbar[data-dragging] .felixo-agent-scrollbar__thumb {
+  background: rgb(255 255 255 / 0.65);
+}
+
+.felixo-agent-scrollbar[data-position='start'] .felixo-agent-scrollbar__thumb {
+  top: 0;
+}
+
+.felixo-agent-scrollbar[data-position='middle'] .felixo-agent-scrollbar__thumb {
+  top: 39%;
+}
+
+.felixo-agent-scrollbar[data-position='end'] .felixo-agent-scrollbar__thumb {
+  bottom: 0;
+}
+
+.felixo-agent-scrollbar[data-position='all'] .felixo-agent-scrollbar__thumb {
+  top: 0;
+  height: 100%;
+}
+
 /* Cabeçalho do painel de terminal: os botões (janela, picture-in-picture,
    Reiniciar, Fechar...) nunca podem sair da tela. Com o cabeçalho estreito, a
    dica de links sai e o status fica só para leitor de tela (segue aria-live). */

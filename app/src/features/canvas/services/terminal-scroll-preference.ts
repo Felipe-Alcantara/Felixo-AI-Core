@@ -1,7 +1,7 @@
 /**
  * "Rolagem do terminal no Claude Code". O Claude Code entra no alternate screen
- * (`ESC[?1049h`) já no boot, e o xterm.js não guarda scrollback nele — por isso
- * não há barra de rolagem. `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` (confirmada
+ * (`ESC[?1049h`) já no boot, e o xterm.js não guarda scrollback nele — a barra
+ * dali é a do app (`terminal-agent-scrollbar.ts`). `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` (confirmada
  * no binário da CLI: "forces the classic renderer") mantém a saída no buffer
  * normal, com rolagem. Vale para terminais NOVOS; um já aberto não muda.
  *

@@ -1787,10 +1787,11 @@ Se estiver reportando um problema, inclua a versão do app, sistema operacional,
     da interface dele deixam de responder a clique e a roda do mouse. Desligada,
     que é o padrão, o Claude usa a tela cheia dele: as opções respondem a clique,
     a roda do mouse rola a conversa e o próprio Claude a mantém no fim sozinho. Nessa
-    tela o terminal não tem a barra de sempre, então a gaveta mostra um trilho de
-    rolagem ao lado: **Subir meia página**, **Descer meia página** e **Ir para o fim da
-    conversa** (o último acende quando a conversa está rolada para cima). O trilho não
-    mostra a posição, porque o Claude não a informa, e a Leitura só alcança a tela atual;
+    tela, no Claude e no Codex, a barra de rolagem é a do app e aparece sozinha, na
+    gaveta e nas janelas soltas: arrastar rola a conversa, encostar numa ponta vai ao
+    começo ou ao fim, e clicar na trilha anda meia página. Ela mostra se a conversa
+    está no começo, no meio ou no fim, e não o ponto exato, que o agente não informa.
+    A Leitura, nessa tela, só alcança o que está visível;
   - o reconhecimento olha o estilo das letras. Um título sem negrito ou um
     código sem cor pode sair como parágrafo, e um parágrafo que começa com
     código pode sair como bloco de código. O texto nunca some: quando a
