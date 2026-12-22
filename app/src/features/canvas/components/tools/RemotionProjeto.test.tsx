@@ -58,6 +58,23 @@ describe('projeto de vídeo do Remotion', () => {
     desregistrar()
   })
 
+  it('reaberta durante a criação, percebe sozinha quando o projeto fica pronto', async () => {
+    vi.useFakeTimers()
+    try {
+      const api = montar({ criando: true })
+      await act(async () => void render(<RemotionProjeto />))
+      expect(screen.getByRole('progressbar')).toBeTruthy()
+
+      api.estado.mockResolvedValue({ ok: true, pasta: '/videos/video-remotion', renderiza: true, criando: false, studio: null })
+      await act(async () => void (await vi.advanceTimersByTimeAsync(2000)))
+
+      expect(screen.queryByRole('progressbar')).toBeNull()
+      expect((screen.getByRole('button', { name: 'Abrir prévia no canvas' }) as HTMLButtonElement).disabled).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('no Windows ARM só avisa que não renderiza', async () => {
     montar({ renderiza: false })
     await act(async () => void render(<RemotionProjeto />))

@@ -32,6 +32,13 @@ export function RemotionProjeto() {
   useEffect(() => {
     void ler()
   }, [ler])
+  // Reaberta com a criação em andamento, a tela não tem o pedido para esperar: relê até terminar.
+  const acompanhar = estado?.criando === true && ocupado === null
+  useEffect(() => {
+    if (!acompanhar) return
+    const relogio = window.setInterval(() => void ler(), 2000)
+    return () => window.clearInterval(relogio)
+  }, [acompanhar, ler])
   useEffect(
     () =>
       window.felixo?.remotion?.onProgresso((texto) => {
