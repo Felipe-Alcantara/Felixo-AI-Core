@@ -22,6 +22,7 @@ describe('NotesPanel: notas salvas', () => {
         onAddNote={nada}
         onAddDrawing={nada}
         onAddExcalidrawDrawing={nada}
+        onAddDiagram={nada}
         onClose={nada}
       />,
     )

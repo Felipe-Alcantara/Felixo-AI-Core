@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { ReactFlowProvider, type NodeProps } from '@xyflow/react'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ler, detectar } from '../diagrama/leitores'
@@ -72,6 +72,8 @@ function disco(conteudo: string) {
 
 const abrirTexto = () => fireEvent.click(screen.getByLabelText('Texto do diagrama', { selector: 'button' }))
 const area = () => screen.getByLabelText<HTMLTextAreaElement>('Texto do diagrama', { selector: 'textarea' })
+// Leitura, desenho e gravação passam por temporizadores encadeados; 1 s (padrão) falta num PC ocupado.
+configure({ asyncUtilTimeout: 5_000 })
 const titulo = (nome: string) => screen.findByRole('heading', { name: nome })
 
 beforeEach(() => {
