@@ -6,7 +6,7 @@
  */
 import type { ArrangeMode } from './canvas-matrix-layout'
 import { CANVAS_SHORTCUTS, DEFAULT_AGENT_SHORTCUTS } from './canvas-shortcuts'
-import { readShortcut, shortcutFromEvent } from './dictation'
+import { matchesShortcut, readShortcut } from './dictation'
 
 export type SidebarShortcutAction = 'arrange-single' | 'arrange-by-repository' | 'arrange-by-repository-row' | 'toggle-mode' | 'fit-view' | 'open-prompts'
 
@@ -48,13 +48,11 @@ export function readSidebarShortcuts(raw: string | null): SidebarShortcuts {
   return result
 }
 
-type KeyEventLike = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
+type KeyEventLike = Parameters<typeof matchesShortcut>[0]
 
 /** Evento → ação definida pela pessoa, ou `null`. */
 export function sidebarActionFromEvent(event: KeyEventLike, shortcuts: SidebarShortcuts, platform: string): SidebarShortcutAction | null {
-  const pressed = shortcutFromEvent(event, platform)
-  if (!pressed) return null
-  return SIDEBAR_SHORTCUT_ACTIONS.find(({ id }) => shortcuts[id] === pressed)?.id ?? null
+  return SIDEBAR_SHORTCUT_ACTIONS.find(({ id }) => shortcuts[id] && matchesShortcut(event, shortcuts[id], platform))?.id ?? null
 }
 
 // ── Conflitos ──────────────────────────────────────────────────────────────

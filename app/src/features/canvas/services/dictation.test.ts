@@ -173,6 +173,17 @@ describe('atalho', () => {
     expect(shortcutFromEvent(ev('Control', { ctrlKey: true }), 'linux')).toBeNull()
     expect(shortcutFromEvent(ev('m', { shiftKey: true }), 'linux')).toBeNull()
   })
+  it('no macOS, com Option vale a tecla física e não o caractere que ele produz', () => {
+    const comOption = (key: string, code: string) => ({ ...ev(key, { altKey: true }), code })
+    expect(shortcutFromEvent(comOption('¡', 'Digit1'), 'darwin')).toBe('Alt+1')
+    // Option+E e Option+I são teclas mortas: sem o code, as duas viravam "Alt+Dead".
+    expect(shortcutFromEvent(comOption('Dead', 'KeyE'), 'darwin')).toBe('Alt+E')
+    expect(matchesShortcut(comOption('Dead', 'KeyI'), 'Alt+E', 'darwin')).toBe(false)
+    // Atalho gravado antes, com o caractere, continua valendo.
+    expect(matchesShortcut(comOption('¡', 'Digit1'), 'Alt+¡', 'darwin')).toBe(true)
+    // Fora do macOS vale o caractere do layout.
+    expect(shortcutFromEvent(comOption('a', 'KeyQ'), 'win32')).toBe('Alt+A')
+  })
   it('matchesShortcut compara pelo mesmo formato', () => {
     expect(matchesShortcut(ev('M', { ctrlKey: true, shiftKey: true }), DEFAULT_DICTATION_SHORTCUT, 'win32')).toBe(true)
     expect(matchesShortcut(ev('m', { ctrlKey: true }), DEFAULT_DICTATION_SHORTCUT, 'win32')).toBe(false)

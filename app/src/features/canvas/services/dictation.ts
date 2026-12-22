@@ -205,7 +205,7 @@ export function describeDictationCost({ baseUrl, model }: { baseUrl: string; mod
 /** `Mod` = Ctrl no Windows/Linux e Cmd no macOS. */
 export const DEFAULT_DICTATION_SHORTCUT = 'Mod+Shift+M'
 
-type KeyEventLike = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
+type KeyEventLike = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'> & Partial<Pick<KeyboardEvent, 'code'>>
 
 const MODIFIER_KEYS = new Set(['Control', 'Meta', 'Alt', 'Shift', 'AltGraph', 'OS'])
 
@@ -219,14 +219,20 @@ export function shortcutFromEvent(event: KeyEventLike, platform: MicrophonePlatf
   if (mod) parts.push('Mod')
   if (event.altKey) parts.push('Alt')
   if (event.shiftKey) parts.push('Shift')
+  // No macOS o Option troca o caractere (¡, µ, tecla morta, espaço sem quebra): com ele vale a tecla física.
+  const physical = /^(?:Key|Digit)(.)$/.exec(event.code ?? '')?.[1] ?? (event.code === 'Space' ? ' ' : undefined)
+  const key = (platform === 'darwin' && event.altKey && physical) || event.key
   // A barra de espaço vira "Space": um espaço no texto quebraria o formato guardado.
-  parts.push(event.key === ' ' ? 'Space' : event.key.length === 1 ? event.key.toUpperCase() : event.key)
+  parts.push(key === ' ' ? 'Space' : key.length === 1 ? key.toUpperCase() : key)
   return parts.join('+')
 }
 
 /** O evento corresponde ao atalho guardado? */
 export function matchesShortcut(event: KeyEventLike, shortcut: string, platform: MicrophonePlatform): boolean {
-  return shortcutFromEvent(event, platform) === shortcut
+  if (shortcutFromEvent(event, platform) === shortcut) return true
+  // Sem o `code` vale o caractere: atalho gravado no macOS antes da tecla física (`Alt+¡`) continua valendo.
+  const { key, ctrlKey, metaKey, altKey, shiftKey } = event
+  return shortcutFromEvent({ key, ctrlKey, metaKey, altKey, shiftKey }, platform) === shortcut
 }
 
 /** Texto do atalho para mostrar: `Mod` vira Ctrl ou ⌘. */
