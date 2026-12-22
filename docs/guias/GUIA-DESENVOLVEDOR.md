@@ -175,6 +175,7 @@ caso), e o teste pode passar mesmo quebrado. Depois do diff, rode
 | `npm run benchmark:package-managers -- --check` | app/ | Compara npm-runtime, pnpm, Yarn e bootstrap Corepack em prefixos descartáveis |
 | `npm run inventory:package` | app/ | Lista o `app.asar`, pacotes e `npm-runtime` presentes no artefato |
 | `npm run benchmark:bundle:check` | app/ | Mede o bundle de produção no Electron e valida chunks/assets |
+| `node scripts/limpar-temporarios.cjs [--apagar]` | app/ | Lista as pastas `felixo-*` antigas do temporário do sistema, contadas por prefixo; só com `--apagar` elas saem (ver [Testes](#testes)) |
 | `node scripts/config-scan.cjs . [pasta]` | app/ | Conta chaves de storage, canais IPC, eventos e recargas, para medir o antes e o depois de uma refatoração; com `pasta`, grava o relatório por arquivo nela |
 | `npm run test` | app/ | Roda testes unitários |
 | `npm run test:frontend` | app/ | Roda a suíte Vitest do renderer |
@@ -647,6 +648,12 @@ que cria pasta temporária deve começar com essa linha. O teste do `/status` do
 cerca de 115 caracteres, então não aponte o `TEMP` do runner para um caminho comprido.
 Também não use caminho com espaço: os shims `.cmd` dos testes de instalação não rodam
 (o nome curto do Windows, com `~1` no lugar do nome da pasta do usuário, serve).
+
+As pastas antigas que já acumularam (34 mil em 22/12/2026) saem com
+`node scripts/limpar-temporarios.cjs`, em `app/`. Sem opção, ele só lista e conta por
+prefixo; com `--apagar`, remove e a saída vira o log (`> limpeza.log`). Entram só pastas
+com nome de `mkdtemp` e sem mudança há mais de 24 horas: as de nome fixo do app, os
+arquivos soltos e os nomes feitos à mão ficam, e pasta em uso no Windows fica inteira.
 
 No Git Bash, `SSH_ASKPASS` vem definido (`/ucrt64/bin/git-askpass.exe`) e `DISPLAY` vale
 `needs-to-be-defined`. O Git sem clique do System Design (`gitEnvironment` em
