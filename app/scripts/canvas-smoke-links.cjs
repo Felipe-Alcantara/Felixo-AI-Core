@@ -1118,9 +1118,8 @@ function criarSessaoDeLinks(deps) {
     falhar(passo, `a caixa do elemento não parou de mudar em ${timeout} ms`)
   }
 
-  async function paginaWebMenuDeLink(paginaUrl) {
-    const passo = 'L10 Página Web: link dentro da página'
-    await focar(WEBPAGE_TITLE)
+  /** A página local inteira no webview do bloco, com a caixa dele parada: pronta para o clique direito. */
+  async function esperarPaginaPronta(passo, paginaUrl) {
     await esperar(passo, 'a página local carregar no webview', (params) => {
       const webview = document.querySelector(`.react-flow__node[data-id="${params.id}"] webview`)
       try {
@@ -1141,25 +1140,33 @@ function criarSessaoDeLinks(deps) {
     }, { id: WEBPAGE_ID })
     // A câmera anda em 240 ms (mais sob carga): medir o webview no meio da animação aponta o clique para fora do link.
     await esperarCaixaParada(passo, blocoWeb().locator('webview'))
+  }
 
+  /**
+   * Um ponto da faixa do link em que o próprio webview está por cima. Cada link
+   * da página ocupa uma faixa da largura toda: numa janela pequena (a do
+   * Windows na CI tem 1008×655), a Busca centraliza o bloco com zoom 1,2 mesmo
+   * que ele não caiba, e o centro fica embaixo da barra lateral.
+   */
+  async function pontoNaFaixa(passo, fracao) {
     const box = await blocoWeb().locator('webview').boundingBox()
-    // Cada link da página ocupa uma faixa da largura toda. O ponto é um da
-    // faixa em que o próprio webview está por cima: numa janela pequena (a do
-    // Windows na CI tem 1008×655), a Busca centraliza o bloco com
-    // zoom 1,2 mesmo que ele não caiba, e o centro fica embaixo da barra lateral.
-    const faixa = async (fracao) => {
-      const ponto = await page.evaluate(({ box, fracao }) => {
-        const y = box.y + box.height * fracao
-        const x = [0.5, 0.65, 0.8, 0.35, 0.2, 0.9, 0.1]
-          .map((f) => box.x + box.width * f)
-          .find((cx) => document.elementFromPoint(cx, y)?.tagName === 'WEBVIEW')
-        return x === undefined ? null : { x, y }
-      }, { box, fracao })
-      exigir(ponto, passo, `nenhum ponto visível na faixa ${fracao} do webview`, box)
-      return ponto
-    }
+    const ponto = await page.evaluate(({ box, fracao }) => {
+      const y = box.y + box.height * fracao
+      const x = [0.5, 0.65, 0.8, 0.35, 0.2, 0.9, 0.1]
+        .map((f) => box.x + box.width * f)
+        .find((cx) => document.elementFromPoint(cx, y)?.tagName === 'WEBVIEW')
+      return x === undefined ? null : { x, y }
+    }, { box, fracao })
+    exigir(ponto, passo, `nenhum ponto visível na faixa ${fracao} do webview`, box)
+    return ponto
+  }
 
-    const noLinkWeb = await faixa(1 / 6)
+  async function paginaWebMenuDeLink(paginaUrl) {
+    const passo = 'L10 Página Web: link dentro da página'
+    await focar(WEBPAGE_TITLE)
+    await esperarPaginaPronta(passo, paginaUrl)
+
+    const noLinkWeb = await pontoNaFaixa(passo, 1 / 6)
     await page.mouse.click(noLinkWeb.x, noLinkWeb.y, { button: 'right' })
     let menu = await esperarMenu(passo, 'clique direito num link da página')
     exigir(menu.summary.includes(INSIDE_PAGE_URL), passo, 'o menu não mostra o link da página', menu)
@@ -1177,12 +1184,12 @@ function criarSessaoDeLinks(deps) {
 
     // `javascript:` chega como `about:blank#blocked`: não é um link que o app
     // possa mostrar nem copiar, e o menu não abre.
-    const noScript = await faixa(1 / 2)
+    const noScript = await pontoNaFaixa(passo, 1 / 2)
     await page.mouse.click(noScript.x, noScript.y, { button: 'right' })
     await pausa(600)
     exigir((await lerMenu()) === null, passo, 'o link javascript: abriu o menu')
 
-    const noEmail = await faixa(5 / 6)
+    const noEmail = await pontoNaFaixa(passo, 5 / 6)
     await page.mouse.click(noEmail.x, noEmail.y, { button: 'right' })
     menu = await esperarMenu(passo, 'clique direito num e-mail da página')
     exigir(
@@ -1194,6 +1201,62 @@ function criarSessaoDeLinks(deps) {
     exigir(menu.summary.includes('copia@example.com'), passo, 'o menu escondeu a cópia (cc) do e-mail', menu)
     await page.keyboard.press('Escape')
     await esperarMenuFechado(passo, 'Esc do e-mail')
+  }
+
+  // No limite de 40 caracteres e sem espaço onde quebrar: o pior caso para a largura do menu.
+  const PERFIL_LONGO = 'ATENDIMENTO_COMERCIAL_DA_FILIAL_DE_TESTE'
+
+  /** O rótulo diz o perfil da Página Web de origem, e no Padrão fica curto. */
+  async function paginaWebRotuloDoPerfil(paginaUrl) {
+    const passo = 'L18 Página Web: perfil no menu de link'
+    // Canvas de novo: L11 a L14 navegaram o bloco e criaram outros.
+    await prepararCanvas(passo, paginaUrl)
+    await focar(WEBPAGE_TITLE)
+    const abrirMenu = async () => {
+      await esperarPaginaPronta(passo, paginaUrl)
+      const ponto = await pontoNaFaixa(passo, 1 / 6)
+      await page.mouse.click(ponto.x, ponto.y, { button: 'right' })
+      return esperarMenu(passo, 'clique direito num link da página')
+    }
+
+    let menu = await abrirMenu()
+    exigir(menu.labels[1] === 'Abrir como Página Web', passo, 'no Padrão o rótulo não é o curto', menu)
+    await page.keyboard.press('Escape')
+    await esperarMenuFechado(passo, 'Esc')
+
+    // Sem mouse: na janela pequena do Windows na CI o cabeçalho do bloco fica coberto.
+    await blocoWeb().locator('button[title="Perfil do navegador: Padrão"]').dispatchEvent('click')
+    const nome = page.getByRole('textbox', { name: 'Nome do novo perfil' })
+    await nome.fill(PERFIL_LONGO)
+    await nome.press('Enter')
+    // Trocar de perfil recria o webview, em outra partição: medir só o novo.
+    await esperar(passo, 'o bloco passar para o perfil novo', (id) =>
+      document.querySelector(`.react-flow__node[data-id="${id}"] webview`)
+        ?.getAttribute('partition')?.startsWith('persist:felixo-webview-') === true, WEBPAGE_ID)
+
+    menu = await abrirMenu()
+    exigir(menu.labels[1] === `Abrir como Página Web (perfil ${PERFIL_LONGO})`, passo, 'o rótulo não diz o perfil da origem', menu)
+    const medida = await page.evaluate((selector) => {
+      const menu = document.querySelector(selector)
+      const item = (choice) => menu.querySelector(`[data-link-choice="${choice}"]`)
+      const longo = item('abrir-como-pagina-web')
+      const icone = (elemento) => elemento.querySelector('svg').getBoundingClientRect().width
+      return {
+        altura: longo.getBoundingClientRect().height,
+        alturaCurta: item('abrir-no-navegador').getBoundingClientRect().height,
+        sobraItem: longo.scrollWidth - longo.clientWidth,
+        sobraMenu: menu.scrollWidth - menu.clientWidth,
+        icone: icone(longo),
+        iconeCurto: icone(item('abrir-no-navegador')),
+      }
+    }, MENU)
+    exigir(medida.sobraItem <= 0 && medida.sobraMenu <= 0, passo, 'o nome do perfil passou da largura do menu', medida)
+    exigir(medida.altura > medida.alturaCurta, passo, 'o rótulo não quebrou em linhas', medida)
+    exigir(medida.icone === medida.iconeCurto, passo, 'o nome do perfil espremeu o ícone', medida)
+    exigir(menu.inViewport, passo, 'o menu saiu da janela', menu.rect)
+    log(`${passo}: rótulo com ${medida.altura} px de altura (item de uma linha: ${medida.alturaCurta} px)`)
+    await page.keyboard.press('Escape')
+    await esperarMenuFechado(passo, 'Esc com o perfil')
   }
 
   /** O menu está no ponto, ou virado para caber com a borda no ponto (2 px de folga). */
@@ -1525,7 +1588,8 @@ function criarSessaoDeLinks(deps) {
       await pedidoDeAgenteNoChat()
       await elementosCentraliza()
       await agenteOlhaAPagina(pagina.url)
-      log('L0–L17 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, pergunta com o menu aberto, toque), Página Web, pedido de agente (canvas e chat) centralizar pela lista e captura/leitura pelo agente')
+      await paginaWebRotuloDoPerfil(pagina.url)
+      log('L0–L18 ok: Markdown, terminal (texto, OSC 8, streaming, URL quebrada, pergunta com o menu aberto, toque), Página Web, pedido de agente (canvas e chat) centralizar pela lista e captura/leitura pelo agente, e perfil no menu')
     } finally {
       await pagina.fechar()
     }
