@@ -41,6 +41,8 @@ node scripts/midia/marca.cjs --cenas /tmp/cenas
 node scripts/midia/montagem.cjs /tmp/cenas /tmp/filmes
 ```
 
+Gravar todas as cenas leva uns 12 minutos, e montar todos os vídeos, uns 15. Com limite de tempo no runner, divida com `--so` (os nomes estão em `gravar.cjs` e `filmes.cjs`).
+
 As peças em PNG não precisam do Linux: `node scripts/midia/marca.cjs` usa as capturas já versionadas e o Edge ou o Chrome da máquina. Para uma thumbnail nova: `node scripts/midia/marca.cjs /tmp/thumb --so thumbnail-modelo --titulo "Seu título"` (até quatro palavras).
 
 ## Regras
