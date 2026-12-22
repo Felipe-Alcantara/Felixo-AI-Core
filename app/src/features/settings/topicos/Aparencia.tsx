@@ -8,6 +8,7 @@ import { isAppTheme } from '../../shared/theme/theme-storage'
 import { openSettings } from '../settings-events'
 import { SettingsHeader } from '../SettingsSection'
 import { TopicSection } from './comum'
+import { EstiloField } from './EstiloField'
 
 const RESOLVED_LABELS = { dark: 'escuro', light: 'claro', high_contrast: 'alto contraste' } as const
 
@@ -129,6 +130,9 @@ export function Aparencia() {
   return (
     <div className="flex flex-col gap-3">
       {prefersReducedMotion && <ReducedMotionNotice />}
+      <TopicSection id="estilo">
+        <EstiloField />
+      </TopicSection>
       <TopicSection id="tema">
         <ThemeField />
       </TopicSection>

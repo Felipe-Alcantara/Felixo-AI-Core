@@ -5,6 +5,7 @@ import { Bot } from 'lucide-react'
 import { SettingsHeader } from '../SettingsSection'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 import { ThemeProvider } from '../../shared/theme/ThemeProvider'
+import { ESTILO_STORAGE_KEY } from '../../shared/theme/estilo-visual'
 import { THEME_STORAGE_KEY } from '../../shared/theme/theme-storage'
 import { SettingsDialogHost } from '../SettingsDialogHost'
 import { openSettings } from '../settings-events'
@@ -217,6 +218,27 @@ describe('tópico Aparência', () => {
     factor = 1.0954
     act(() => void window.dispatchEvent(new Event('resize')))
     expect(within(group).getByRole('status').textContent).toBe('110%')
+  })
+
+  it('Estilo e Tema são escolhas separadas: trocar o estilo grava, vale na hora e não mexe no tema', async () => {
+    stubBridge()
+    mountSettings()
+    const { view } = await abrir('aparencia')
+    const temaAntes = document.documentElement.dataset.theme
+
+    const estilos = within(view).getByRole('radiogroup', { name: 'Estilo' })
+    const opcoes = within(estilos).getAllByRole<HTMLInputElement>('radio')
+    expect(opcoes.map((opcao) => [opcao.value, opcao.checked])).toEqual([
+      ['colorido', true], ['preto-e-branco', false], ['discreto', false], ['classico', false],
+    ])
+    fireEvent.click(within(estilos).getByRole('radio', { name: 'Clássico' }))
+
+    expect(window.localStorage.getItem(ESTILO_STORAGE_KEY)).toBe('classico')
+    expect(document.documentElement.dataset.visual).toBe('classico')
+    expect(within(estilos).getByRole<HTMLInputElement>('radio', { name: 'Clássico' }).checked).toBe(true)
+    expect(document.documentElement.dataset.theme).toBe(temaAntes)
+
+    fireEvent.click(within(estilos).getByRole('radio', { name: 'Colorido' }))
   })
 
   it('tem o Tema com a opção "Sistema", que grava ao mudar e mostra o que vale agora', async () => {
