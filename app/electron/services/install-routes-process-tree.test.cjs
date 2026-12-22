@@ -208,15 +208,43 @@ const ROTAS = [
   },
 ]
 
+/** 0 enquanto o arquivo não existe ou está vazio. */
+function lerPid(arquivo) {
+  try {
+    return Number(fs.readFileSync(arquivo, 'utf8'))
+  } catch {
+    return 0
+  }
+}
+
 /** Espera o processo e o neto subirem e devolve os dois pids lidos do disco. */
 async function esperarArvore(cenario) {
   const pids = {
     processo: await esperarPid(cenario.pidFile),
     neto: await esperarPid(`${cenario.pidFile}.neto`),
   }
+  // Esperar o pid, não o arquivo: ele nasce vazio, e `process.kill(0, 0)` responde "vivo".
+  let pids
+  const subiu = await esperar(
+    () => {
+      pids = { processo: lerPid(cenario.pidFile), neto: lerPid(`${cenario.pidFile}.neto`) }
+      return pids.processo > 0 && pids.neto > 0
+    },
+    { timeoutMs: 10_000 },
+  )
+  assert.ok(subiu, 'o processo de instalação não subiu o neto a tempo')
   assert.ok(estaVivo(pids.processo) && estaVivo(pids.neto), 'a árvore deveria estar viva antes de interromper')
   return pids
 }
+
+it('a sonda espera o pid ser escrito, não só o arquivo aparecer', async () => {
+  const cenario = criarCenario()
+  fs.writeFileSync(`${cenario.pidFile}.neto`, String(process.pid))
+  fs.writeFileSync(cenario.pidFile, '') // o `open` já criou o arquivo, o `write` ainda não
+  setTimeout(() => fs.writeFileSync(cenario.pidFile, String(process.pid)), 200)
+
+  assert.deepEqual(await esperarArvore(cenario), { processo: process.pid, neto: process.pid })
+})
 
 for (const rota of ROTAS) {
   describe(`rota de instalação: ${rota.nome}`, { skip: rota.pular }, () => {
