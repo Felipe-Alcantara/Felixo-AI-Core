@@ -18,6 +18,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const bundledTable = require('./ai-pricing.json')
+const { appText } = require('../core/app-locale.cjs')
 
 const PRICING_URL = 'https://raw.githubusercontent.com/Felipe-Alcantara/Felixo-AI-Core/main/app/electron/services/ai-pricing.json'
 // Frankfurter: taxa de referência do Banco Central Europeu, grátis e sem chave, com a data.
@@ -69,7 +70,7 @@ function baseItem(raw, idPattern) {
   const item = { id, provider, name, source, asOf, currency: raw.currency === 'CNY' ? 'CNY' : 'USD' }
   if (raw.currency !== undefined && raw.currency !== 'USD' && raw.currency !== 'CNY') return null
   const note = text(raw.note, 300)
-  if (note) item.note = note
+  if (note) item.note = appText(note, text(raw.noteEn, 300) ?? note)
   return item
 }
 
@@ -171,9 +172,9 @@ function parseOpenRouterModels(raw, asOf) {
       cacheWrite5m: perMillion(pricing.input_cache_write),
       cacheWrite1h: null,
     }
-    if (item.input === 0 && item.output === 0) item.note = 'Gratuito: 50 pedidos por dia sem créditos, 1.000 com US$ 10 comprados.'
-    else if (Number(pricing.prompt) < 0) item.note = 'Roteador: cobra o preço do modelo que escolher.'
-    else if (Array.isArray(pricing.overrides) && pricing.overrides.length > 0) item.note = 'Preço maior para prompts longos.'
+    if (item.input === 0 && item.output === 0) item.note = appText('Gratuito: 50 pedidos por dia sem créditos, 1.000 com US$ 10 comprados.', 'Free: 50 requests per day without credits, 1,000 with US$ 10 purchased.')
+    else if (Number(pricing.prompt) < 0) item.note = appText('Roteador: cobra o preço do modelo que escolher.', 'Router: charges the price of the model it picks.')
+    else if (Array.isArray(pricing.overrides) && pricing.overrides.length > 0) item.note = appText('Preço maior para prompts longos.', 'Higher price for long prompts.')
     models.push(item)
   }
   return models.length > 0 ? models : null
@@ -310,11 +311,13 @@ function createAiPricingCatalog({
 
   /** Baixa no máximo uma vez por hora, salvo `force` (botão Atualizar); chamadas simultâneas dividem a mesma busca. */
   async function get({ force = false } = {}) {
-    if (!force && cached && now() - cached.at < CACHE_MS) return cached.value
+    // As observações saem no idioma do app: trocar de idioma invalida a tabela guardada.
+    const locale = appText('pt-BR', 'en')
+    if (!force && cached?.locale === locale && now() - cached.at < CACHE_MS) return cached.value
     if (!pending) {
       pending = load()
         .then((value) => {
-          cached = { at: now(), value }
+          cached = { at: now(), locale, value }
           return value
         })
         .finally(() => {
