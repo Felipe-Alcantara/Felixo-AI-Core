@@ -5636,6 +5636,13 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   color: #2a6464;
 }
 
+/* O tom terciário (`text-zinc-600`) espelhado vira zinc-400, que some nos cinzas do claro (medido no app: 1,65:1 num
+   placeholder e 1,95:1 no horário do chat). Só no texto ele sobe para o zinc-500: fundo e borda zinc-600 ficam como
+   estão, e as ilhas escuras ficam de fora. */
+:root[data-theme='light'] :is(.text-zinc-600, .placeholder\:text-zinc-600):not(.felixo-paleta-escura, .felixo-paleta-escura *) {
+  --color-zinc-600: var(--color-zinc-500);
+}
+
 :root[data-theme='light'] .felixo-switch {
   background-color: rgb(20 20 22 / 0.14);
 }

@@ -112,6 +112,8 @@ o preto; no claro, é tinta quase-preta sobre papel. Como funciona:
   `paleta-tema-claro.css` espelha a paleta (50↔950, 100↔900...). O arquivo é
   gerado do Tailwind instalado (`npm run tema:paleta-clara`), e um teste falha se
   ele ficar desatualizado.
+- Exceção no texto terciário: `text-zinc-600` (e o placeholder dele) usa o
+  zinc-500 no claro. Espelhado, viraria zinc-400, ilegível sobre os cinzas.
 - O branco do CSS próprio é escrito como tinta: `rgb(var(--f-ink-rgb) / 0.08)`.
   O preto continua preto, com a força reduzida por `--f-shade` e pelo alfa de
   `--color-black`.
