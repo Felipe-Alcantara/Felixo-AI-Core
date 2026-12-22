@@ -61,6 +61,12 @@ const BUILTIN_SKILLS = [
       'Usar o navegador interno (bloco Página Web) com qualquer modelo, por `felixo browser`: abrir, capturar a tela, ler o DOM com retângulos, clicar e digitar por coordenada, ler os logs e o log de rede, sempre com a permissão da pessoa.',
   },
   {
+    slug: 'dominios-br',
+    name: 'Domínios .br (vencimento e DNS)',
+    description:
+      'Saber quando um domínio .br vence, onde está o DNS e se alguém já registrou, com `felixo dominio <nome>`, e guiar a pessoa no painel do Registro.br para registrar, renovar ou mudar DNS. Para "quando vence o meu domínio" e "meu site ou e-mail não abre".',
+  },
+  {
     slug: 'abrir-agentes-por-task',
     name: 'Abrir um agente por task (coordenador)',
     description:
