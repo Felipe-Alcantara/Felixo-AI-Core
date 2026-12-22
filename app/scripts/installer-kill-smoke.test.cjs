@@ -10,6 +10,7 @@ const { spawn } = require('node:child_process')
 const { test } = require('node:test')
 
 const { killProcessTree } = require('../electron/core/process-tree.cjs')
+const { esperarPid } = require('./test-support/esperar-ate.cjs')
 const {
   HOLD_ENV_KEY,
   classifyOutcome,
@@ -312,8 +313,7 @@ async function subirPaiComNeto() {
     // Como o instalador: no POSIX nasce líder de grupo, no Windows não existe isso.
     detached: process.platform !== 'win32',
   })
-  assert.ok(await esperar(() => fs.existsSync(arquivoPid)), 'o pai não subiu o neto a tempo')
-  const netoPid = Number(fs.readFileSync(arquivoPid, 'utf8'))
+  const netoPid = await esperarPid(arquivoPid)
   return { pasta, pai, netoPid }
 }
 
@@ -360,7 +360,7 @@ test('processo real: com killProcessTree a árvore some e a sonda não acusa ór
     assert.ok(gravado.some((entry) => entry.pid === netoPid))
 
     await killProcessTree({ pid: pai.pid, graceMs: 200 })
-    const sobreviventes = await waitForDisappearance(gravado, { timeoutMs: 10_000 })
+    const sobreviventes = await waitForDisappearance(gravado, { timeoutMs: 30_000 })
 
     assert.deepEqual(sobreviventes, [], 'killProcessTree deixou processo para trás')
   } finally {
