@@ -161,7 +161,10 @@ pré-lançamento** (canais como `next`, `preview` e `alpha`):
   `DISABLE_AUTOUPDATER` ou `minimumVersion` no `settings.json`), o app não mexe nele.
 
 Quando algo muda de versão, aparece um aviso curto, por exemplo "Codex CLI 0.150.1 →
-0.163.0-alpha.11" ou "Claude Code CLI do sistema 2.1.287 → 2.1.300". Uma CLI aberta,
+0.163.0-alpha.11" ou "Claude Code CLI do sistema 2.1.287 → 2.1.300". Se a versão nova
+do Claude Code, do Codex ou do Gemini CLI for diferente daquela em que a
+[Leitura](#leitura-a-resposta-do-agente-como-texto-formatado) foi conferida, o aviso diz
+isso: caso a aba Leitura saia torta, use a aba Terminal. Uma CLI aberta,
 por um agente ou por outro programa (a extensão do Claude no navegador mantém o
 `claude` aberto o tempo todo), é atualizada assim mesmo: os agentes que já estavam
 abertos seguem na versão antiga até serem reiniciados, e os novos já abrem na nova. Se o
@@ -3340,15 +3343,15 @@ Se estiver reportando um problema, inclua a versão do app, sistema operacional,
 - No painel **Logs da CLI** do chat, a tela mostra uma janela limitada para permanecer navegável. A exportação **Markdown para análise** leva a saída que o app guardou da execução atual, até 256 MB; passando disso, o começo é descartado, e a exportação e o `felixo canvas ler` avisam quais sessões ficaram incompletas. Limpar os logs ou encerrar o app remove esse arquivo temporário. Uma linha que a CLI imprime fora do formato esperado aparece ali como **Linha não reconhecida**, do jeito que veio, e a resposta continua.
 - **Leitura do terminal:**
   - só o Claude Code, o Codex e o Gemini CLI têm leitura formatada. As regras
-    vêm de gravações das versões 2.1.286 e 0.156.1 (Claude e Codex) e 0.69.0
-    (Gemini); uma versão nova pode desenhar diferente
-    (`node scripts/check-reading-fixtures.cjs`, dentro de `app`, lista as
+    vêm de gravações das versões 2.1.355 (Claude Code), 0.180.0-alpha.26 (Codex)
+    e 0.76.0-nightly (Gemini), feitas no Windows; uma versão nova pode desenhar
+    diferente (o aviso de atualização das CLIs diz quando isso acontece, e
+    `node scripts/check-reading-fixtures.cjs`, dentro de `app`, lista as
     gravações de versão diferente da instalada). Código numa linguagem sem cor
     é reconhecido só quando tem recuo e forma de código; comando solto, sem
-    recuo, aparece como parágrafo. As gravações do Gemini são sintéticas: o
-    Google recusa a conta pessoal no Gemini CLI, então a CLI de verdade rodou
-    com uma chave falsa contra um servidor local
-    (`scripts/record-terminal-fixture.cjs --provider gemini --synthetic`); a tela
+    recuo, aparece como parágrafo. As gravações são sintéticas: a CLI de verdade
+    rodou com uma chave falsa contra um servidor local, sem conta nem uso
+    (`scripts/record-terminal-fixture.cjs --provider codex --synthetic`); a tela
     é a da CLI e só o texto do modelo é inventado. No código, o Gemini mostra o
     número de cada linha e a Leitura o mantém. A Antigravity (`agy`) ainda
     aparece como texto puro: ela só responde com login real, que não dá para
