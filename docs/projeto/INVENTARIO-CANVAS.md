@@ -30,7 +30,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 156 (11 blocos, 18 ferramentas, 127 outras superfícies)
-- **Controles:** 627, dos quais 127 com teste específico
+- **Controles:** 629, dos quais 127 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 103 (alto 1, médio 56, baixo 46), em 68 tasks
 
@@ -1329,20 +1329,20 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Duplicar` (button) | clique | duplicate(active) → agent-presets:save com nome numerado; a cópia não vira a ativa. (desabilitado: some sem preset ativo) | Recusa: error em vermelho. | — |
 | `Excluir` (button) | clique | remove(active.id) → agent-presets:delete sem confirmação; deu certo, o formulário volta ao manual. (desabilitado: some sem preset ativo ou com preset nativo) | Recusa: error em vermelho. | — |
 
-### Pastas que o agente pode usar (Claude)
+### Pastas que o agente pode usar (Claude, Codex e Gemini)
 
 - **ID:** `agent-folders-field` · **Dono:** `src/features/canvas/components/AgentFoldersField.tsx`
 - **Persistência:** só em memória: não é lembrado entre aberturas nem entra em preset
 - **IPC:** `fetch-all:pick-roots`
-- **Depende de:** `useAgentConfig`, `agent-folders`
+- **Depende de:** `useAgentConfig`, `agent-folders`, `agent-folder-args`
 - **Sobreposição:** Sem camada própria: dentro dos campos do agente (sidebar ou HandoffDialog).
-- **Testes:** `src/features/canvas/services/agent-folders.test.ts`
+- **Testes:** `src/features/canvas/services/agent-folders.test.ts`, `electron/services/agent-folder-args.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Lista de pastas, cada uma com um select "Só ler" (--add-dir mais --disallowedTools Edit) ou "Ler e alterar" (só --add-dir); padrão é lista vazia (nenhum acesso extra). |
+| normal | Lista de pastas, cada uma com um select "Só ler" ou "Ler e alterar"; padrão é lista vazia (nenhum acesso extra). Claude: --add-dir, e "Só ler" soma --disallowedTools Edit. Codex: --add-dir só em "Ler e alterar" (o sandbox já lê fora do projeto). Gemini: --include-directories nos dois modos, com aviso de que "Só ler" não é imposto. O contexto inicial lista as pastas. |
 | empty | Sem pastas: só o botão Adicionar pasta. |
-| error | Pasta recusada (raiz, sistema, rede, relativa) ou seletor indisponível: texto em vermelho. |
+| error | Pasta recusada (raiz, sistema, rede, relativa; no Gemini, vírgula no nome) ou seletor indisponível: texto em vermelho. Pasta que sumiu ou virou atalho para rede ou sistema não é liberada ao abrir, com aviso no terminal. |
 | pending | Sem estado de espera próprio. |
 | disabled | Sem estado desabilitado; com yolo ligado aparece o aviso de que a lista não protege nada. |
 
@@ -1353,7 +1353,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Só o Claude aplica a lista; Codex e Gemini ainda não recebem as pastas, e o main não revalida o caminho. | baixo | `3fa91f95-497e-8168-bbea-d083896f534a` |
+| No Gemini o "Só ler" não é imposto, e a lista de pastas não entra em preset. | baixo | `3fa91f95-497e-8168-bbea-d083896f534a` |
 
 ### Pedido de agente para abrir página
 
@@ -2042,14 +2042,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `tool-notifications` · **Dono:** `src/features/canvas/components/NotificationsPanel.tsx`
 - **Persistência:** localStorage felixo:notification-history (até 200 itens; poda de 7 dias e de blocos que sumiram); localStorage felixo:notification-preferences (volume, com 0 = mudo, último volume e aviso do sistema); nenhuma para filtro, busca e "Depois" da atualização (estado de React)
-- **IPC:** `updates:install`, `desktop-attention:notify`, `desktop-attention:set-unread`, `desktop-attention:open`
-- **Depende de:** `CanvasPanel`, `desktop-attention (planDesktopAttention)`, `useUpdateStatus`, `useAccountContinuation`, `acknowledgeNodeNotifications (CanvasView)`, `canvas-notifications`, `notification-history-storage`, `notification-preferences`, `notification-category`
+- **IPC:** `updates:install`, `desktop-attention:notify`, `desktop-attention:set-unread`, `desktop-attention:open`, `n8n:watch-failures`, `n8n:failures`
+- **Depende de:** `CanvasPanel`, `desktop-attention (planDesktopAttention)`, `useUpdateStatus`, `useAccountContinuation`, `acknowledgeNodeNotifications (CanvasView)`, `canvas-notifications`, `notification-history-storage`, `notification-preferences`, `notification-category`, `useN8nFailureNotices`
 - **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = sidebar + 1rem; a lista rola por dentro (max-h 38vh). Fica abaixo da sidebar (26) e acima de topbar e statusbar (18) e do aviso de layout (z-10, no mesmo canto: cobre o aviso). Disputa largura com gaveta e inspector por reportPanelWidth (splitHorizontalSpace). Marcar e remover do item só aparecem no hover ou com foco (opacity-0).
-- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarPainelDeNotificacoes`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke-contas.cjs` → `checarPropostaENotificacao`, `scripts/canvas-smoke-contas.cjs` → `checarRedeSemItem`, `src/features/canvas/terminal/canvas-notifications.test.ts`, `src/features/canvas/terminal/notification-category.test.ts`, `src/features/canvas/services/notification-history-storage.test.ts`, `src/features/canvas/services/notification-preferences.test.ts`, `src/features/canvas/services/desktop-attention.test.ts`, `electron/services/desktop-attention.test.cjs`, `src/features/canvas/components/notification-time.test.ts`
+- **Testes:** `src/features/canvas/hooks/useN8nFailureNotices.test.tsx`, `scripts/canvas-smoke-moldura.cjs` → `checarPainelDeNotificacoes`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke-contas.cjs` → `checarPropostaENotificacao`, `scripts/canvas-smoke-contas.cjs` → `checarRedeSemItem`, `src/features/canvas/terminal/canvas-notifications.test.ts`, `src/features/canvas/terminal/notification-category.test.ts`, `src/features/canvas/services/notification-history-storage.test.ts`, `src/features/canvas/services/notification-preferences.test.ts`, `src/features/canvas/services/desktop-attention.test.ts`, `electron/services/desktop-attention.test.cjs`, `src/features/canvas/components/notification-time.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Painel aberto pelo sino do trilho (activeTool === "notifications"), dentro do CanvasPanel, no filtro "Não lidas": agentes que pediram atenção, do mais novo para o mais antigo. Só entram notificações de blocos de terminal que ainda existem no canvas. |
+| normal | Painel aberto pelo sino do trilho (activeTool === "notifications"), dentro do CanvasPanel, no filtro "Não lidas": agentes que pediram atenção, do mais novo para o mais antigo. Só entram notificações de blocos de terminal que ainda existem no canvas. Falhas novas do n8n (com o bloco "Execuções do n8n" no canvas) viram um item fixo no topo. |
 | loading | Atualização baixando: item fixo no topo com barra de progresso (presentation.progress !== null e !presentation.canInstall). |
 | empty | Nada a mostrar e sem atualização nem proposta: "Nenhum agente aguardando ação." (Não lidas), "Nenhuma notificação encontrada." (com busca) ou "Nenhuma notificação nos últimos 7 dias." (Histórico). |
 | pending | Proposta de troca de conta pendente (chainItems): item fixo "A cadeia tem uma proposta de troca" com [Ver opções]; nada troca sem o clique. |
@@ -2070,6 +2070,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Depois` (button) | clique | updates.dismiss: guarda em memória a chave da notícia; o item some do painel e deixa de contar no badge do sino. (desabilitado: só existe com atualização baixada) | Sem falha própria; a notícia volta ao recarregar (não persiste). | — |
 | `Dispensar aviso de atualização` (button) | clique | X do item de atualização: o mesmo updates.dismiss de "Depois" (item some e sai do badge). | Sem falha própria; a notícia volta ao recarregar (não persiste). | — |
 | `Ver opções` (button) | clique | accountContinuation.openProposal(firstProposalId, botão): abre o diálogo "Trocar de conta?" (AccountSwitchDialog) para aquela proposta, com o botão como gatilho de retorno do foco. | O desfecho (aceitar, recusar, proposta já vencida) é do diálogo; sem onViewChainOptions o botão não é renderizado. | — |
+| `Ver execuções` (button) | clique | Item das falhas do n8n: centraliza o bloco "Execuções do n8n" e fecha o painel. | Sem falha própria; o item só existe com o bloco no canvas. | — |
+| `Marcar como vistas` (button) | clique | Grava falhasVistasAte no bloco do n8n (a mesma marca do "Marcar como vistas" do bloco): o item some e sai do badge. | Sem falha própria. | — |
 | `aria-pressed={active}` (button) | clique | FilterTab (as duas abas "Não lidas" e "Histórico"): troca o filtro (setFilter) e marca a aba ativa com aria-pressed; o número entre parênteses vem do histórico. | Sem falha própria; o filtro volta para "Não lidas" quando o painel reabre. | — |
 
 | Lacuna | Risco | Task |
@@ -2102,7 +2104,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Database Notion"` (select) | clique | Troca a database: volta à primeira visualização, mostra o snapshot local (notion:tasks:cached) e revalida com notion:tasks:list; respostas da database anterior são descartadas (notion-refresh-coordinator). (desabilitado: Só aparece com databases listadas.) | Erro da rede em role="alert". A escolha fica no data do bloco (notionDataSourceId); database que sumiu da lista volta para a primeira (notion-tasks-selection). | — |
 | `onClick={() => setShowWorkspaceSettings((value) => !value)}` (button) | clique | "Configurar": abre/fecha a seção de conexão e database (aria-expanded). | Sem falha própria. | — |
 | `onClick={() => onWriteTasks({ connectionId, dataSourceId })}` (button) | clique | "Escrever tarefas": abre o formulário do Agente com o preset Escritor de tasks e este database já escolhido na abertura (buildTaskWriterPreset); modelo e esforço ficam para a pessoa. (desabilitado: só aparece com conexão e database, no bloco do canvas.) | Sem falha própria; CLI ausente ou conexão sem token aparecem no diálogo de abertura do preset. | — |
-| `onClick={() => void openSelectedBatch()}` (button) | clique | "Abrir lote": lê o corpo de cada task marcada (notion:tasks:content, uma por vez) e abre um lote do Orquestrador, com um terminal por task como no "Enviar para agente" (preset Tasks do Notion e conexão do app), pelos mesmos tetos e com o progresso na seção "Lote de tasks". (desabilitado: só aparece com linha marcada, no bloco do canvas; desabilitado enquanto abre.) | CLI notion-tasks ausente, teto esgotado ou Somente leitura mostram o motivo em role="alert" e mantêm a seleção; exceção do IPC vira "Não foi possível abrir o lote." | — |
+| `onClick={() => void openSelectedBatch()}` (button) | clique | "Abrir lote": lê o corpo de cada task marcada (notion:tasks:content, uma por vez) e abre um lote do Orquestrador, com um terminal por task como no "Enviar para agente" (preset Tasks do Notion e conexão do app), pelos mesmos tetos e com o progresso na seção "Lote de tasks". (desabilitado: só aparece com linha marcada, no bloco do canvas; desabilitado enquanto abre.) | CLI notion-tasks ausente ou antiga oferece instalar como no "Enviar para agente"; recusa, instalação que falha, teto esgotado ou Somente leitura mostram o motivo em role="alert" e mantêm a seleção; exceção do IPC vira "Não foi possível abrir o lote." | — |
 | `onClick={() => setBatchState({ key: dataSourceId, ids: [] })}` (button) | clique | "Limpar seleção": desmarca as linhas escolhidas para o lote. (desabilitado: enquanto o lote está abrindo.) | Sem falha própria. | — |
 | `onClick={startCreatingTask}` (button) | clique | "Nova tarefa": abre o formulário vazio de tarefa. (desabilitado: busy; só aparece com conexão e database.) | Sem falha própria. | — |
 | `onClick={() => setShowConnectionForm((value) => !value)}` (button) | clique | "Adicionar"/"Fechar": mostra o formulário de conexão (nome, perfil, token). | Sem falha própria. | — |
@@ -2138,7 +2140,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `{editingId ? 'Salvar alterações' : 'Criar tarefa'}` (button) | clique | Submit: notion:tasks:create, ou notion:tasks:update com expectedUpdatedAt; fecha o formulário, avisa e troca só a linha gravada. (desabilitado: busy.) | role="alert" "Não foi possível salvar a tarefa."; conflito recusa a escrita, avisa e mostra a versão atual; título vazio não envia. | — |
 | `onClick={() => void toggleTask(task)}` (button) | clique | Um por linha ("Concluir …"/"Reabrir …"): notion:tasks:update com completed invertido e expectedUpdatedAt; troca só a linha. (desabilitado: Enquanto a própria linha está ocupada; só no modo tarefa (hasTaskRoles).) | role="alert" "Não foi possível alterar o estado da tarefa."; conflito avisa e mostra a versão atual. | — |
 | `onClick={() => toggleTaskDetails(task)}` (button) | clique | Um por linha: expande/recolhe o detalhe (propriedades fora das colunas + conteúdo da página por notion:tasks:content, uma vez por tarefa). | Erro do conteúdo mostra a mensagem com "Tentar novamente"; o texto da tarefa fica como fallback. | — |
-| `aria-label={`Enviar ${task.title} para um agente`}` (button) | clique | Um por linha, só quando o bloco recebe onSendToAgent: confere a CLI notion-tasks (notion:cli:status), lê o corpo (notion:tasks:content) e abre um terminal do preset "Tasks do Notion" com a task no contexto inicial (arquivo) e a conexão do app; o main põe o token da conexão em NOTION_TOKEN só no ambiente desse terminal (cofre safeStorage). (desabilitado: Enquanto a linha está ocupada.) | role="alert": "A CLI notion-tasks não está instalada neste computador. Instale com "pipx install notion-automacoes" e envie de novo."; com perfil ativo na CLI, o aviso diz que ele vence a conexão do app. | — |
+| `aria-label={`Enviar ${task.title} para um agente`}` (button) | clique | Um por linha, só quando o bloco recebe onSendToAgent: confere a CLI notion-tasks (notion:cli:status); ausente ou anterior à 0.5.0, pergunta (window.confirm) e instala com o pipx (notion:cli:install) antes de seguir, lê o corpo (notion:tasks:content) e abre um terminal do preset "Tasks do Notion" com a task no contexto inicial (arquivo) e a conexão do app; o main põe o token da conexão em NOTION_TOKEN só no ambiente desse terminal (cofre safeStorage). (desabilitado: Enquanto a linha está ocupada.) | role="alert": quem recusa a instalação vê "A CLI notion-tasks não está instalada neste computador. Instale com "pipx install notion-automacoes" e envie de novo."; instalação que falha mostra o motivo (sem pipx, erro do pipx ou versão antiga ainda na frente do PATH); com perfil ativo na CLI, o aviso diz que ele vence a conexão do app. | — |
 | `aria-label={`Editar ${task.title}`}` (button) | clique | Um por linha: abre o formulário preenchido e guarda o updatedAt para a checagem de conflito. (desabilitado: Enquanto a linha está ocupada.) | Sem falha própria. | — |
 | `aria-label={`Excluir ${task.title}`}` (button) | clique | Um por linha: pede confirm e manda a tarefa para a lixeira do Notion (notion:tasks:archive); tira a linha. (desabilitado: Enquanto a linha está ocupada.) | role="alert" "Não foi possível arquivar a tarefa."; cancelar o confirm não faz nada. | — |
 | `onClick={() => void loadTaskContent(task)}>Tentar novamente` (button) | clique | No detalhe com erro: refaz notion:tasks:content. (desabilitado: Só aparece com erro no conteúdo.) | Mantém o erro com a nova mensagem. | — |
