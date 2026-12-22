@@ -4,6 +4,7 @@ import type { TerminalScrollbackStatus } from './terminal-scrollback'
 import type { SessionMetadata } from './session-metadata'
 import type { PromptInsertion } from '../../shared/types/prompt-insertion'
 import type { ReadingBuffer } from './reading/reading-lines'
+import type { TerminalSearch } from './terminal-search'
 
 /** The small lifecycle vocabulary needed by cards, the dock, and notices. */
 export type SessionActivity =
@@ -181,6 +182,8 @@ export type TerminalSessionStoreApi = {
    */
   getHandoffTranscript: (id: string) => Promise<TerminalTranscript>
   getShellHistory: (id: string) => TerminalTranscript
+  /** Busca no texto que o xterm guarda; `undefined` sem sessão (ou antes de o runtime carregar). */
+  getSearch: (id: string) => TerminalSearch | undefined
   /** A tela para a Leitura; `undefined` sem sessão (ou antes de o runtime carregar). */
   getReadingSource: (id: string) => TerminalReadingSource | undefined
   /**

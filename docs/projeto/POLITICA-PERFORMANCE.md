@@ -58,6 +58,12 @@ e refresh) e o `--check` dele usa estas metas; em 04/11/2026, no Windows, Leve
 delas. Números em `app/benchmarks/README.md`, seção "Muitos agentes no mesmo
 renderer".
 
+A busca na saída dos terminais varre um terminal por tarefa do navegador, então a
+long task dela é a de um terminal só. Medido em 22/12/2026 (xterm headless no
+Node, 120 colunas, 15 repetições): pior caso de 23 ms num terminal de 5.000
+linhas e de 49 ms num de 20.000, dentro das duas metas acima. 20 terminais de
+5.000 linhas somam menos de 0,5 s, em 20 tarefas.
+
 ## Os quatro modos
 
 ### Normal

@@ -3227,6 +3227,7 @@ function CanvasInner({
               onClose={() => closeTool(tool)}
               nodes={nodes}
               onFocusNode={focusNode}
+              onOpenTerminal={openTerminal}
               onAddNote={() => addNode('note', { text: '' })}
               onAddDrawing={() => addNode('drawing', { strokes: '' })}
               onAddExcalidrawDrawing={() => addNode('excalidrawDrawing', { scene: '' })}

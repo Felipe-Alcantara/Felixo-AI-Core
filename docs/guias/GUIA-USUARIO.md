@@ -1790,6 +1790,23 @@ As CLIs de agente desenham a resposta no terminal: título em negrito, código c
 
 A Leitura reconhece o Claude Code, o Codex e o Gemini CLI. Para outros programas (Antigravity, OpenCode, Hermes, Openia, o terminal comum), ela mostra o texto como veio, sem formatação nova, e avisa isso no topo. Os limites estão em [Limitações conhecidas](#6-limitações-conhecidas).
 
+### Buscar texto no terminal
+
+**Num terminal.** Na gaveta, `Ctrl+Shift+F` (`Cmd+F` no macOS), ou **⋯ → Buscar no terminal**, abre a barra de busca sobre aquele terminal. Na gaveta dividida, cada painel tem a sua.
+
+- Digitar destaca todas as ocorrências e mostra a posição ("3 de 17"). `Enter` vai para a próxima, `Shift+Enter` para a anterior, e o terminal rola até ela.
+- Os três botões ligam **Diferenciar maiúsculas**, **Palavra inteira** e **Expressão regular**.
+- `Esc` fecha a barra e devolve o foco ao terminal. Enquanto você digita na barra, a CLI não recebe nada; o `Ctrl+F` sozinho continua indo para ela.
+
+**Em todos os agentes.** No painel **Pesquisar** (`Ctrl+K`), com 3 letras ou mais, a seção **Na saída dos terminais** mostra, por agente (número, nome e pasta), quantas vezes o texto aparece e os trechos mais recentes. Clicar num trecho abre o agente com a ocorrência selecionada.
+
+O que a busca não alcança:
+
+- só o que o terminal ainda guarda (20.000 linhas com até 9 terminais, 5.000 a partir de 10). O que já saiu da tela está no **Histórico arquivado**, onde a busca não entra;
+- com um programa em tela cheia (o Claude Code no modo de tela cheia, `vim`, `less`), só a tela visível;
+- no máximo 1.000 ocorrências por terminal, as mais recentes (o contador mostra "1000+");
+- terminal aberto em outra janela não tem a barra.
+
 ### Links: escolher onde abrir
 
 Nenhum link abre direto. Ao abrir um link, aparece um menu curto com o destino escrito: primeiro o site (ou o e-mail) e, embaixo, o endereço inteiro. Um link pode exibir um texto e apontar para outro endereço, e o menu mostra para onde ele leva de verdade. Um endereço muito longo é cortado no meio, nunca no fim, porque é no fim que está o domínio de verdade. Depois, é só escolher:
@@ -2071,7 +2088,9 @@ macOS e no Windows, para que o pedido chegue ao painel correto.
   no título do bloco, no nome do arquivo, no texto da nota e no comando do terminal;
   clicar num resultado leva a vista até o bloco e o seleciona. É só busca: não
   executa comandos. Com o painel já aberto ou recolhido, o `Ctrl+K` e o campo do
-  topo expandem o painel e voltam ao campo, com o termo anterior selecionado.
+  topo expandem o painel e voltam ao campo, com o termo anterior selecionado. A
+  partir de 3 letras, o painel também procura no que os terminais escreveram (ver
+  [Buscar texto no terminal](#buscar-texto-no-terminal)).
 - **Detalhes do terminal e ferramentas:** os dois abrem no mesmo lugar. Abrir uma ferramenta (a Busca, as Notificações etc.) fecha os detalhes; nada se perde, e eles voltam pelo botão **Ver detalhes do terminal** do bloco. Com a ferramenta já aberta, os detalhes aparecem por cima dela. Para ver os dois ao mesmo tempo, leve a ferramenta para uma janela própria.
 - **Selecionar / Mover tela:** o botão da barra (ou a tecla `Q`, com o canvas em foco) alterna entre arrastar uma caixa de seleção e arrastar a tela. Dentro do conteúdo de um bloco (nota, terminal, arquivo), o arrasto não move a tela — interaja normalmente com o bloco.
 - **Scroll:** a roda do mouse sobre o conteúdo de um bloco rola o conteúdo; sobre o fundo do canvas, controla o zoom.
@@ -2339,8 +2358,8 @@ Se estiver reportando um problema, inclua a versão do app, sistema operacional,
     estrutura não confere com a tela, a fala aparece como texto puro;
   - quando a CLI quebra uma palavra no meio por falta de largura, a Leitura junta
     as duas partes com um espaço;
-  - o app não tem busca dentro do terminal; na Leitura, o texto pode ser
-    selecionado e copiado como qualquer texto.
+  - a busca do terminal não procura dentro da Leitura: o atalho volta para a aba
+    **Terminal** (ver [Buscar texto no terminal](#buscar-texto-no-terminal)).
 - O auto-update silencioso também existe no launcher do código-fonte; no macOS, o prompt de atualização forçada vem confirmado por padrão. `npm run dev` direto não executa atualização Git.
 - No Linux, prefira AppImage para o fluxo de auto-update. `.deb` exige reinstalação/atualização tradicional.
 - **macOS bloqueia a primeira execução.** Os artefatos não são assinados nem notarizados, então o Gatekeeper barra o app até que ele seja liberado manualmente (ver a [seção de instalação para macOS](#macos)). Não há como evitar isso sem uma conta paga do Apple Developer Program.

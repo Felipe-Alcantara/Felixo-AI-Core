@@ -12,6 +12,10 @@ const estado = vi.hoisted(() => ({
     focus: vi.fn(),
     copy: vi.fn(async () => ''),
     release: vi.fn(),
+    getSearch: vi.fn(() => ({
+      run: vi.fn(() => ({ current: 1, total: 2, capped: false })),
+      close: vi.fn(),
+    })),
   },
   snapshot: { activity: 'idle', generation: 1 } as Record<string, unknown> | undefined,
   reportDrawerWidth: vi.fn(),
@@ -862,6 +866,52 @@ describe('TerminalDrawer (controles)', () => {
       await escolher('Recolher terminal')
 
       expect(screen.queryByRole('region', { name: 'Histórico arquivado do terminal' })).toBeNull()
+    })
+  })
+
+  describe('Busca no terminal', () => {
+    const barra = () => screen.queryByRole('search')
+    const atalho = () => fireEvent.keyDown(document.querySelector('[data-felixo-terminal-mount]')!, { key: 'F', ctrlKey: true, shiftKey: true })
+
+    it('Ctrl+Shift+F abre a barra com o foco no campo, sem deixar a tecla chegar ao terminal; Esc fecha só a barra', async () => {
+      const busca = { run: vi.fn(() => ({ current: 3, total: 17, capped: false })), close: vi.fn() }
+      estado.store.getSearch.mockReturnValue(busca)
+      montar()
+      const noTerminal = vi.fn()
+      document.querySelector('[data-felixo-terminal-mount]')!.addEventListener('keydown', noTerminal)
+
+      await act(async () => {
+        atalho()
+      })
+      const campo = screen.getByRole('textbox', { name: 'Buscar no terminal' })
+      expect(document.activeElement).toBe(campo)
+      expect(noTerminal).not.toHaveBeenCalled()
+
+      fireEvent.change(campo, { target: { value: 'erro' } })
+      expect(busca.run).toHaveBeenLastCalledWith('erro', {}, 0)
+      expect(screen.getByRole('status').textContent).toBe('3 de 17')
+      fireEvent.keyDown(campo, { key: 'Enter' })
+      expect(busca.run).toHaveBeenLastCalledWith('erro', {}, 1)
+      fireEvent.keyDown(campo, { key: 'Enter', shiftKey: true })
+      expect(busca.run).toHaveBeenLastCalledWith('erro', {}, -1)
+      fireEvent.click(screen.getByRole('button', { name: 'Palavra inteira' }))
+      expect(busca.run).toHaveBeenLastCalledWith('erro', { wholeWord: true }, 0)
+
+      estado.store.focus.mockClear()
+      await act(async () => {
+        fireEvent.keyDown(campo, { key: 'Escape' })
+      })
+      expect(barra()).toBeNull()
+      expect(busca.close).toHaveBeenCalled()
+      expect(estado.store.focus).toHaveBeenCalledWith('no-1')
+      // O Esc foi da barra: a gaveta continua aberta.
+      expect(document.querySelector('[data-canvas-terminal-drawer]')).not.toBeNull()
+    })
+
+    it('o menu "⋯" também abre a barra', async () => {
+      montar()
+      await escolher('Buscar no terminal')
+      expect(barra()).not.toBeNull()
     })
   })
 

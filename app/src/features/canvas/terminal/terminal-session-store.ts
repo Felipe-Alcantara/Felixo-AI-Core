@@ -83,6 +83,7 @@ import {
 } from '../services/agent-launch-options'
 import { createResumeOutcomeDetector, type ResumeOutcomeDetector } from './resume-outcome-detector'
 import type { SessionMetadata } from './session-metadata'
+import { createTerminalSearch, type TerminalSearch } from './terminal-search'
 import {
   PROGRAM_STATUS_PROBE_REPLY,
   parseProgramStatus,
@@ -829,6 +830,8 @@ export class TerminalSessionStore {
       // recusado e o menu oferece só copiar: a política web do menu recusa
       // esses esquemas.
       linkHandler: { ...linkEvents, allowNonHttpProtocols: true },
+      // O destaque das ocorrências da busca usa `registerDecoration`, API proposta do xterm.
+      allowProposedApi: true,
       cursorBlink: true,
       // A canvas with 10+ terminals gets the compact candidate. The decision is
       // made once per xterm: changing this option later would discard old rows.
@@ -2193,6 +2196,17 @@ export class TerminalSessionStore {
   getShellHistory(id: string): TerminalTranscript {
     const session = this.sessions.get(id)
     return { text: session ? readShellHistory(session.terminal) : '' }
+  }
+
+  /** Um por xterm: o Reiniciar cria outro terminal e, com ele, outra busca. */
+  private readonly searches = new WeakMap<Terminal, TerminalSearch>()
+
+  getSearch(id: string): TerminalSearch | undefined {
+    const session = this.sessions.get(id)
+    if (!session || session.disposed) return undefined
+    let search = this.searches.get(session.terminal)
+    if (!search) this.searches.set(session.terminal, (search = createTerminalSearch(session.terminal)))
+    return search
   }
 
   getReadingSource(id: string): TerminalReadingSource | undefined {

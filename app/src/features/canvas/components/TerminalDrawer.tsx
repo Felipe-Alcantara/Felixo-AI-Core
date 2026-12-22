@@ -19,6 +19,7 @@ import {
   Pin,
   RotateCcw,
   Rows2,
+  Search,
   X,
   ZoomIn,
   ZoomOut,
@@ -29,6 +30,8 @@ import {
 } from '../terminal/terminal-session-context'
 import { HeaderMenu, HeaderMenuGroup, HeaderMenuItem } from './TerminalHeaderMenu'
 import { TerminalReadingPanel } from './TerminalReadingPanel'
+import { TerminalSearchBar } from './TerminalSearchBar'
+import { isTerminalSearchShortcut, subscribeTerminalSearchRequest, type TerminalSearchRequest } from '../terminal/terminal-search'
 import { ptySessionIdForNode } from '../terminal/pty-session-id'
 import { waitingLabel } from '../terminal/session-metadata'
 import type { SessionActivity } from '../terminal/terminal-session-api'
@@ -980,6 +983,9 @@ export function TerminalDrawer({
                 }}
                 onClosePane={() => onClosePane(pane.sessionId)}
                 onToggleZoom={onToggleZoom}
+                onExpandDrawer={() => {
+                  if (collapsed) toggleCollapsed()
+                }}
                 addablePanes={onAddPane ? addablePanes : undefined}
                 onAddBeside={onAddPane ? (id) => onAddPane(id, pane.sessionId, realArea()) : undefined}
               />
@@ -1030,6 +1036,8 @@ type TerminalPaneProps = {
   onFocus: () => void
   onClosePane: () => void
   onToggleZoom: () => void
+  /** Desfaz a gaveta recolhida: o resultado da Busca precisa do terminal à vista. */
+  onExpandDrawer: () => void
   /** O cabeçalho começou (true) ou terminou (false) de ser arrastado. */
   onDragPane: (arrastando: boolean) => void
   /** Agentes do canvas fora da gaveta. Sem `onAddBeside`, o "+" não aparece. */
@@ -1064,6 +1072,7 @@ function TerminalPane({
   onClosePane,
   onToggleZoom,
   onDragPane,
+  onExpandDrawer,
   addablePanes,
   onAddBeside,
 }: TerminalPaneProps) {
@@ -1171,6 +1180,29 @@ function TerminalPane({
   const [handoffError, setHandoffError] = useState<string | undefined>()
   const [previewError, setPreviewError] = useState<string | undefined>()
   const focusTerminalOnExpandRef = useRef(true)
+  // Busca no terminal. A referência é para o efeito de foco, que roda antes de o estado chegar.
+  const [searchBar, setSearchBar] = useState<{ focus: number; initial?: TerminalSearchRequest } | null>(null)
+  const searchOpenRef = useRef(false)
+  const terminalSearch = searchBar && !detachedTerminal ? store.getSearch(sessionId) : undefined
+  // A barra cobre o Terminal: sai a Leitura e o histórico, se estavam na frente.
+  const openSearch = (initial?: TerminalSearchRequest) => {
+    if (detachedRef.current || !store.getSearch(sessionId)) return
+    searchOpenRef.current = true
+    setArchiveFor(null)
+    if (readingActive) onReadingModeChange?.(false)
+    setSearchBar((current) => ({ focus: (current?.focus ?? 0) + 1, initial: initial ?? current?.initial }))
+  }
+  const openRequestedSearch = useEffectEvent((request: TerminalSearchRequest) => {
+    onExpandDrawer()
+    openSearch(request)
+  })
+  const closeSearch = () => {
+    searchOpenRef.current = false
+    setSearchBar(null)
+    store.focus(sessionId)
+  }
+  // Antes do efeito de foco: o painel que abre já com um pedido não dá o foco ao xterm.
+  useEffect(() => subscribeTerminalSearchRequest(sessionId, (request) => openRequestedSearch(request)), [sessionId])
 
   // Lê o histórico e entrega a escolha do agente para quem sabe criar nós no
   // canvas. O único motivo para o botão falhar aqui é não haver histórico —
@@ -1302,6 +1334,13 @@ function TerminalPane({
     store.fit(sessionId)
     if (!focused) return
     const activeElement = document.activeElement
+    // Com a busca aberta, o foco do painel é o campo dela.
+    if (searchOpenRef.current && !readingActive) {
+      if (!paneRef.current?.contains(activeElement)) {
+        paneRef.current?.querySelector<HTMLInputElement>('[data-felixo-terminal-search] input')?.focus()
+      }
+      return
+    }
     if (
       focusTerminalOnExpandRef.current ||
       !paneRef.current?.contains(activeElement) ||
@@ -1334,8 +1373,15 @@ function TerminalPane({
       data-felixo-terminal-pane={sessionId}
       data-felixo-pane-focused={focused ? 'true' : 'false'}
       onKeyDownCapture={(event) => {
-        // Antes do xterm: o atalho de janela não é digitação.
-        if (detachedTerminal || !eAtalhoDeDestacar(event)) return
+        // Antes do xterm: os atalhos da gaveta não são digitação.
+        if (detachedTerminal) return
+        if (!collapsed && isTerminalSearchShortcut(event, window.felixo?.platform ?? 'linux')) {
+          event.preventDefault()
+          event.stopPropagation()
+          openSearch()
+          return
+        }
+        if (!eAtalhoDeDestacar(event)) return
         event.preventDefault()
         event.stopPropagation()
         openInWindow('janela')
@@ -1455,6 +1501,14 @@ function TerminalPane({
                 {solo && soloHeading.windowItems}
               </HeaderMenuGroup>
               <HeaderMenuGroup label="Sessão">
+                <HeaderMenuItem
+                  icon={<Search size={16} />}
+                  label="Buscar no terminal"
+                  title="Procura no texto que o terminal ainda guarda"
+                  shortcut={formatShortcutKeys(window.felixo?.platform === 'darwin' ? 'Mod+F' : 'Mod+Shift+F', window.felixo?.platform ?? 'linux')}
+                  unavailable={jaDestacado}
+                  onSelect={() => openSearch()}
+                />
                 <HeaderMenuItem
                   icon={<Copy size={16} />}
                   label="Copiar seleção ou tela"
@@ -1689,6 +1743,16 @@ function TerminalPane({
           inert={readingActive || archiveOpen}
           className="h-full min-w-0 flex-1 overflow-hidden px-1 pb-2 pt-1"
         />
+        {terminalSearch && (
+          <TerminalSearchBar
+            key={`${sessionId}:${snapshot?.generation ?? 0}`}
+            hidden={collapsed || readingActive || archiveOpen}
+            search={terminalSearch}
+            initial={searchBar?.initial}
+            focusRequest={searchBar?.focus ?? 0}
+            onClose={closeSearch}
+          />
+        )}
         {detachedTerminal && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-(--f-core-black-surface) text-xs text-zinc-400">
             <span>
