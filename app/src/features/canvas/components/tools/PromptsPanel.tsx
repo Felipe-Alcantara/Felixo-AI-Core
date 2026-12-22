@@ -68,7 +68,8 @@ const IMPORT_MAX_FILES = 200
 
 const SCOPES = AUTOMATION_SCOPES
 
-const SCOPE_OPTIONS: FelixoSelectOption[] = SCOPES.map((scope) => ({
+/** Função, e não constante: o rótulo segue o idioma ligado. */
+const scopeOptions = (): FelixoSelectOption[] => SCOPES.map((scope) => ({
   value: scope,
   label: AUTOMATION_SCOPE_LABELS[scope],
 }))
@@ -695,7 +696,7 @@ export function PromptsPanel({
           initialName={generator.source?.name}
           initialScope={generator.source?.scope}
           editing={Boolean(generator.source)}
-          scopeOptions={SCOPE_OPTIONS}
+          scopeOptions={scopeOptions()}
           onSend={sendGenerated}
           onSave={saveGenerated}
           onClose={() => setGenerator(null)}
@@ -736,7 +737,7 @@ export function PromptsPanel({
           <div className="flex items-center justify-between gap-2">
             <FelixoSelect
               value={draft.scope}
-              options={SCOPE_OPTIONS}
+              options={scopeOptions()}
               onChange={(value) => updateDraft({ scope: value as AutomationScope })}
               aria-label={t('prompts.escopoRotulo')}
               className="min-w-44"
@@ -940,7 +941,7 @@ export function PromptsPanel({
                   />
                   <FelixoSelect
                     value={prompt.scope}
-                    options={SCOPE_OPTIONS}
+                    options={scopeOptions()}
                     onChange={(value) =>
                       editCustomAutomation(prompt.id, {
                         scope: value as AutomationScope,

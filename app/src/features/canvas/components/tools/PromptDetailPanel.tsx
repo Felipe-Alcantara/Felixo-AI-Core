@@ -34,7 +34,8 @@ type PromptDetailPanelProps = {
   onDirtyChange?: (dirty: boolean) => void
 }
 
-const SCOPE_OPTIONS: FelixoSelectOption[] = AUTOMATION_SCOPES.map((scope) => ({
+/** Função, e não constante: o rótulo segue o idioma ligado. */
+const scopeOptions = (): FelixoSelectOption[] => AUTOMATION_SCOPES.map((scope) => ({
   value: scope,
   label: AUTOMATION_SCOPE_LABELS[scope],
 }))
@@ -145,7 +146,7 @@ export function PromptDetailPanel({
           {t('prompts.escopo')}
           <FelixoSelect
             value={scope}
-            options={SCOPE_OPTIONS}
+            options={scopeOptions()}
             onChange={(value) => setScope(value as AutomationScope)}
             aria-label={t('prompts.escopo')}
             className="mt-1"

@@ -5,7 +5,7 @@ import type { McpCliStatus, McpServer, McpServerInput } from '../services/mcp-se
 
 /** Avisa as outras instâncias (configurador, presets, configurações) que o cadastro mudou. */
 const MCP_CHANGED_EVENT = 'felixo:mcp-servers-changed'
-const FALHA_AO_LISTAR = translate('mcp.erro.carregar')
+const FALHA_AO_LISTAR = () => translate('mcp.erro.carregar')
 
 /** MCPs do registro central. Sem a ponte (preview web) a lista fica vazia. */
 export function useMcpServers() {
@@ -19,14 +19,14 @@ export function useMcpServers() {
       (result) => {
         if (!mountedRef.current) return
         if (!result?.ok) {
-          setError(result?.message ?? FALHA_AO_LISTAR)
+          setError(result?.message ?? FALHA_AO_LISTAR())
           return
         }
         setServers(result.servers ?? [])
         setNasClis(result.nasClis ?? {})
       },
       (failure) => {
-        if (mountedRef.current) setError(mensagemDeFalha(failure, FALHA_AO_LISTAR))
+        if (mountedRef.current) setError(mensagemDeFalha(failure, FALHA_AO_LISTAR()))
       },
     )
   }, [])
