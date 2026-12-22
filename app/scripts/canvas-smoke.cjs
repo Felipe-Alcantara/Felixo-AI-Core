@@ -71,7 +71,12 @@ const { executarChecksDaMoldura } = require('./canvas-smoke-moldura.cjs')
 const { ambienteDosPaineis, executarChecksDosPaineis } = require('./canvas-smoke-paineis.cjs')
 const { ambienteDaImagem, checarImagemNoClaudePorChave, checarPopoverGerarImagem } = require('./canvas-smoke-imagem.cjs')
 const { checarBlocoEVisualizadorNoTemaClaro, conferirTemaClaro } = require('./canvas-smoke-tema-claro.cjs')
-const { checarFocoAoFecharPresetsDeAgente, checarNomesAcessiveisDaSidebar, checarTecladoDoMenuDeCor } = require('./canvas-smoke-teclado.cjs')
+const {
+  checarAtalhosDefinidos,
+  checarFocoAoFecharPresetsDeAgente,
+  checarNomesAcessiveisDaSidebar,
+  checarTecladoDoMenuDeCor,
+} = require('./canvas-smoke-teclado.cjs')
 const {
   criarRelatorio,
   fecharRelatorio,
@@ -2386,6 +2391,7 @@ const SESSIONS = [
       await checarNomesAcessiveisDaSidebar(page)
       await checarTecladoDoMenuDeCor(page)
       await checarFocoAoFecharPresetsDeAgente(page)
+      await checarAtalhosDefinidos(page)
       await checarInteracoes(page)
       await checarReloadSemDuplicacao(page)
       await checarControlesDosBlocos(page)

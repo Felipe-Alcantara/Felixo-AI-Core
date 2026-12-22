@@ -42,6 +42,51 @@ async function checarFocoAoFecharPresetsDeAgente(page) {
   }
 }
 
+/**
+ * Painel Atalhos no app: gravar Ctrl/⌘+K avisa do conflito sem a busca roubar o painel, e a
+ * combinação definida age no canvas. O atalho é removido no fim.
+ */
+async function checarAtalhosDefinidos(page) {
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+  const painel = page.locator('[data-felixo-canvas-panel="shortcuts"]')
+  const botao = painel.locator('button[aria-label="Atalho de Selecionar / Mover"]')
+  const abrir = async () => {
+    await page.locator('nav.felixo-activity-rail [aria-label="Atalhos"]').dispatchEvent('click')
+    await botao.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  }
+  const fechar = async () => {
+    await painel.locator('button[aria-label^="Fechar painel"]').first().dispatchEvent('click')
+    await painel.waitFor({ state: 'hidden', timeout: TIMEOUT_MS })
+  }
+  const gravar = async (tecla) => {
+    await botao.focus()
+    await botao.dispatchEvent('click')
+    await painel.locator('[data-capturing-shortcut]').waitFor({ state: 'attached', timeout: TIMEOUT_MS })
+    await page.keyboard.press(tecla)
+    await painel.locator('[data-capturing-shortcut]').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  }
+  const modoMover = (esperado) =>
+    page
+      .waitForFunction((valor) => Boolean(document.querySelector('.react-flow.cursor-grab')) === valor, esperado, { timeout: TIMEOUT_MS, polling: POLLING_MS })
+      .catch(() => falhar(`o atalho definido não levou o canvas ao modo ${esperado ? 'mover' : 'selecionar'}`))
+
+  await abrir()
+  await gravar(`${mod}+k`)
+  const aviso = await painel.getByText(/Já é o atalho de "Busca no canvas" no app/).count()
+  const busca = await page.locator('[data-felixo-canvas-panel="search"]').count()
+  if (!aviso || busca) falhar('gravar Ctrl/Cmd+K não mostrou o aviso de conflito', { aviso, busca })
+  await gravar('Alt+Shift+Y')
+  await fechar()
+  await modoMover(false)
+  await page.keyboard.press('Alt+Shift+Y')
+  await modoMover(true)
+  await page.keyboard.press('Alt+Shift+Y')
+  await modoMover(false)
+  await abrir()
+  await painel.locator('button[aria-label="Remover o atalho de Selecionar / Mover"]').dispatchEvent('click')
+  await fechar()
+}
+
 /** Menu de cor: o foco entra, as setas andam, Esc fecha e o foco volta; Tab sai. */
 async function checarTecladoDoMenuDeCor(page) {
   const alvo = '.react-flow__node'
@@ -94,6 +139,7 @@ async function checarNomesAcessiveisDaSidebar(page) {
 }
 
 module.exports = {
+  checarAtalhosDefinidos,
   checarFocoAoFecharPresetsDeAgente,
   checarNomesAcessiveisDaSidebar,
   checarTecladoDoMenuDeCor,
