@@ -12,13 +12,16 @@ export type DesktopAttentionItem = {
   /** Nome do bloco no canvas — nunca texto da saída do terminal. */
   label: string
   category: NotificationCategory
+  /** Há quanto tempo o trabalho começou; sem a informação, avisa. */
+  workedMs?: number
 }
 
 export type DesktopAttentionPlan = { title: string; body: string; nodeId?: string }
 
 /**
  * Decide o aviso do sistema para um lote de agentes. Devolve `null` quando
- * nada deve avisar: opção desligada, app em foco ou nenhuma categoria ligada.
+ * nada deve avisar: opção desligada, app em foco, nenhuma categoria ligada ou
+ * só "Terminou" de trabalho mais curto que o mínimo escolhido.
  * O texto só tem categoria e nome do bloco, porque a notificação aparece até
  * na tela bloqueada e a saída do terminal pode ter segredo.
  */
@@ -28,7 +31,12 @@ export function planDesktopAttention(
   appFocused: boolean,
 ): DesktopAttentionPlan | null {
   if (!preferences.enabled || appFocused) return null
-  const wanted = items.filter((item) => preferences.categories[item.category])
+  const minFinishedMs = preferences.finishedMinSeconds * 1000
+  const wanted = items.filter(
+    (item) =>
+      preferences.categories[item.category] &&
+      !(item.category === 'finished' && item.workedMs !== undefined && item.workedMs < minFinishedMs),
+  )
   if (wanted.length === 0) return null
 
   if (wanted.length === 1) {

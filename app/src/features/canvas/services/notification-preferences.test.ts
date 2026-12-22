@@ -80,27 +80,34 @@ describe('notification preferences', () => {
     expect(DEFAULT_NOTIFICATION_PREFERENCES.system).toEqual({
       enabled: false,
       categories: { 'needs-response': true, failed: true, finished: false },
+      finishedMinSeconds: 60,
     })
 
     const target = storage()
     saveNotificationPreferences(
       {
         ...DEFAULT_NOTIFICATION_PREFERENCES,
-        system: { enabled: true, categories: { 'needs-response': false, failed: true, finished: true } },
+        system: {
+          enabled: true,
+          categories: { 'needs-response': false, failed: true, finished: true },
+          finishedMinSeconds: 0,
+        },
       },
       target,
     )
     expect(readNotificationPreferences(target).system).toEqual({
       enabled: true,
       categories: { 'needs-response': false, failed: true, finished: true },
+      finishedMinSeconds: 0,
     })
   })
 
   it('ignores a malformed system block and keeps the defaults', () => {
-    const stored = '{"system":{"enabled":"yes","categories":{"failed":"no","finished":true}}}'
+    const stored = '{"system":{"enabled":"yes","categories":{"failed":"no","finished":true},"finishedMinSeconds":-5}}'
     expect(readNotificationPreferences(storage(stored)).system).toEqual({
       enabled: false,
       categories: { 'needs-response': true, failed: true, finished: true },
+      finishedMinSeconds: 60,
     })
   })
 })

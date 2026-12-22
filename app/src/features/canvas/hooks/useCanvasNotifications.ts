@@ -218,6 +218,7 @@ export function useCanvasNotifications({
           nodeId,
           label: String(data?.label || data?.command || nodeId),
           category: notificationCategory(snapshot),
+          workedMs: snapshot.workingSince === undefined ? undefined : Date.now() - snapshot.workingSince,
         })
       }
       attentionTimerRef.current ??= setTimeout(() => {

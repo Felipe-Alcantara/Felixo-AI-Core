@@ -179,6 +179,8 @@ export type SessionSnapshot = {
   subject?: string
   /** `idle` anunciado pelo programa (ex.: a pessoa cancelou): em repouso, sem aviso de "terminou". */
   silentIdle?: boolean
+  /** Quando o trabalho atual (ou o último) começou; um pedido de aprovação no meio não recomeça. */
+  workingSince?: number
   /** The most recent prompt submitted to the session (typed or programmatic). */
   lastPrompt?: string
   /** Provenance of the most recent prompt; content never enters PTY options. */
@@ -3708,9 +3710,12 @@ export class TerminalSessionStore {
   }
 
   private update(session: Session, patch: Partial<SessionSnapshot>): void {
+    const { activity } = session.snapshot
+    const startsWork = patch.activity === 'working' && activity !== 'working' && activity !== 'waiting_approval'
     session.snapshot = {
       ...session.snapshot,
       ...patch,
+      ...(startsWork ? { workingSince: Date.now() } : {}),
       previewLines: computePreview(session.terminal),
       // A frase do Google fica fora das últimas linhas da prévia: lê a tela inteira, só no Gemini.
       ...(providerIdentity(session.command).id === 'gemini'

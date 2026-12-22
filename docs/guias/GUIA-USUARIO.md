@@ -1589,7 +1589,7 @@ No painel de Notificações, o interruptor **Avisar pelo sistema com o app fora 
 - vários agentes no mesmo segundo viram um aviso só ("5 agentes precisam de você");
 - clicar na notificação traz o app para a frente e abre o agente.
 
-Abaixo do interruptor, uma chave por categoria escolhe quem avisa. **Precisa de resposta** e **Falhou** vêm ligadas; **Terminou** vem desligada. Com o app em foco nada disso acontece.
+Abaixo do interruptor, uma chave por categoria escolhe quem avisa. **Precisa de resposta** e **Falhou** vêm ligadas; **Terminou** vem desligada. Ligada, ela só avisa quando o agente trabalhou pelo menos o tempo do campo logo abaixo (60 segundos de início; 0 avisa sempre), para respostas rápidas não virarem notificação; um pedido de aprovação no meio não recomeça a contagem. Com o app em foco nada disso acontece.
 
 Limites conhecidos: no Windows a notificação só é garantida no app instalado (em `npm run dev` pode não aparecer); no macOS, enquanto o app não for assinado, o sistema pode recusar a notificação e só o Dock funciona; no Linux depende do servidor de notificações do ambiente.
 

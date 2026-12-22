@@ -49,6 +49,14 @@ describe('avisos pelo sistema', () => {
     expect(readNotificationPreferences().system).toEqual({
       enabled: true,
       categories: { 'needs-response': true, failed: true, finished: true },
+      finishedMinSeconds: 60,
     })
+
+    const minimo = screen.getByRole('spinbutton', { name: /Tempo mínimo de trabalho/ })
+    fireEvent.change(minimo, { target: { value: '15' } })
+    expect(readNotificationPreferences().system.finishedMinSeconds).toBe(15)
+    // Campo apagado para digitar outro número não grava 0.
+    fireEvent.change(minimo, { target: { value: '' } })
+    expect(readNotificationPreferences().system.finishedMinSeconds).toBe(15)
   })
 })

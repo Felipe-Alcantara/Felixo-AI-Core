@@ -3377,6 +3377,25 @@ describe('TerminalSessionStore: estado que a CLI anuncia (OSC 7501 e título)', 
     expect(snap()).toMatchObject({ blockedAt: undefined, blockMessage: undefined })
   })
 
+  it('guarda o começo do trabalho: a aprovação no meio não recomeça, o turno seguinte sim', async () => {
+    harness = createHarness('', 'claude')
+    await vi.advanceTimersByTimeAsync(0)
+    const since = () => harness!.store.getSnapshot(SESSION_ID)?.workingSince
+    const relata = async (state: string) => {
+      harness!.feed(report(`state=${state}`))
+      await vi.advanceTimersByTimeAsync(10_000)
+    }
+
+    await relata('done')
+    await relata('working')
+    const primeiro = since()!
+    for (const state of ['blocked:kind=permission', 'working', 'done']) await relata(state)
+    expect(since()).toBe(primeiro)
+
+    await relata('working')
+    expect(since()).toBeGreaterThan(primeiro)
+  })
+
   it('o idle anunciado não pede aviso; o done pede', async () => {
     harness = createHarness('', 'claude')
     await vi.advanceTimersByTimeAsync(0)

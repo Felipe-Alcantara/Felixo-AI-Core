@@ -6,6 +6,8 @@ import type { NotificationCategory } from '../terminal/notification-category'
 export type SystemNotificationPreferences = {
   enabled: boolean
   categories: Record<NotificationCategory, boolean>
+  /** "Terminou" só avisa se o agente trabalhou pelo menos isto; 0 avisa sempre. */
+  finishedMinSeconds: number
 }
 
 /** Som das notificações: um estado só. `volume` 0 é mudo; `lastVolume` (sempre > 0) é o que volta ao desmutar. */
@@ -24,6 +26,7 @@ export type NotificationPreferences = NotificationSound & {
 export const DEFAULT_SYSTEM_NOTIFICATION_PREFERENCES: SystemNotificationPreferences = {
   enabled: false,
   categories: { 'needs-response': true, failed: true, finished: false },
+  finishedMinSeconds: 60,
 }
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
@@ -48,6 +51,10 @@ function readSystem(value: unknown): SystemNotificationPreferences {
       failed: pick('failed'),
       finished: pick('finished'),
     },
+    finishedMinSeconds:
+      typeof record.finishedMinSeconds === 'number' && Number.isFinite(record.finishedMinSeconds) && record.finishedMinSeconds >= 0
+        ? record.finishedMinSeconds
+        : defaults.finishedMinSeconds,
   }
 }
 

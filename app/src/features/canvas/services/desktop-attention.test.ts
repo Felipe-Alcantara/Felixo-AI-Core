@@ -32,6 +32,18 @@ describe('planDesktopAttention', () => {
     expect(plan?.nodeId).toBe('b')
   })
 
+  it('"Terminou" só avisa a partir do tempo mínimo de trabalho; as outras categorias não esperam', () => {
+    const prefs = { ...on, categories: { ...on.categories, finished: true }, finishedMinSeconds: 30 }
+    const plan = (category: DesktopAttentionItem['category'], workedMs?: number) =>
+      planDesktopAttention([{ ...item('a', category), workedMs }], prefs, false)
+    expect(plan('finished', 29_999)).toBeNull()
+    expect(plan('finished', 30_000)).not.toBeNull()
+    // Sem saber quando começou, é melhor avisar do que engolir.
+    expect(plan('finished')).not.toBeNull()
+    expect(plan('failed', 0)).not.toBeNull()
+    expect(plan('needs-response', 0)).not.toBeNull()
+  })
+
   it('junta uma rajada em um único aviso sem destino', () => {
     const batch = ['a', 'b', 'c', 'd', 'e'].map((id) => item(id, 'needs-response'))
     const plan = planDesktopAttention(batch, on, false)

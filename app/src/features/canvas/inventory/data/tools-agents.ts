@@ -1828,7 +1828,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/NotificationSettingsSection.tsx`,
     states: {
-      normal: 'Volume (0 = Mudo) com Testar som; interruptor do aviso do sistema e, ligado, um por categoria',
+      normal: 'Volume (0 = Mudo) com Testar som; interruptor do aviso do sistema e, ligado, um por categoria; com Terminou ligado, o campo de tempo mínimo de trabalho em segundos',
       error: '"O som foi bloqueado pelo sistema…" em role=alert',
       disabled: 'Testar som desabilitado no mudo; sem a ponte do desktop, o aviso do sistema vira uma frase',
     },
@@ -1853,7 +1853,7 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Sem localStorage a escolha vale só até fechar o app',
       },
     ],
-    persistence: ['localStorage felixo:notification-preferences (volume, com 0 = mudo, último volume e aviso do sistema)'],
+    persistence: ['localStorage felixo:notification-preferences (volume, com 0 = mudo, último volume e aviso do sistema, com o tempo mínimo de Terminou)'],
     ipc: [],
     dependsOn: ['updateNotificationPreferences', 'FelixoToggle'],
     tests: [{ file: 'src/features/canvas/components/tools/NotificationSettingsSection.test.tsx' }],

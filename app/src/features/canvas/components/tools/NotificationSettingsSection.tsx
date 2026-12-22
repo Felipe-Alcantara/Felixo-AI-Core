@@ -109,6 +109,25 @@ export function SystemNotificationSettings() {
               />
             </div>
           ))}
+          {system.categories.finished && (
+            <label className="felixo-settings-item flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+              “Terminou” só avisa depois de
+              <input
+                type="number"
+                min={0}
+                step={1}
+                // Sem `value`: apagar para digitar outro número não vira 0 no meio do caminho.
+                defaultValue={system.finishedMinSeconds}
+                onChange={(event) => {
+                  const seconds = event.target.valueAsNumber
+                  if (seconds >= 0) change({ ...preferences, system: { ...system, finishedMinSeconds: seconds } })
+                }}
+                aria-label="Tempo mínimo de trabalho, em segundos, para avisar Terminou"
+                className="felixo-control w-20 text-xs"
+              />
+              segundos de trabalho (0 avisa sempre)
+            </label>
+          )}
         </div>
       )}
     </section>

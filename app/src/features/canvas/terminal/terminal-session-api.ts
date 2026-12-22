@@ -31,6 +31,7 @@ export type SessionSnapshot = {
   progress?: number
   subject?: string
   silentIdle?: boolean
+  workingSince?: number
   lastPrompt?: string
   /** Provenance of the most recent programmatic or submitted prompt. */
   lastPromptInsertion?: PromptInsertion
