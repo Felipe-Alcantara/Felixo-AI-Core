@@ -1509,8 +1509,11 @@ async function checarJanelaEncaixada(page, { exigir, falhar }) {
     const app = await lab.call('origin', { title: titulo })
     if (app.hwnd === '0' || app.page === '0') falhar('a janela do app não foi achada para medir', app)
     const doApp = (how) => lab.call('show', { hwnd: app.hwnd, how })
-    // Numa tela menor que a janela do app, o painel de baixo ficaria atrás da barra de tarefas.
+    // As sessões anteriores emulam um viewport maior que a tela do runner, e o Windows não deixa uma janela
+    // passar do tamanho dela: aqui o app fica maximizado e a página cabe no monitor.
+    const antes = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
     await doApp(3)
+    await page.setViewportSize({ width: 1000, height: 620 })
     const painel = page.locator('[data-felixo-janela-encaixada]')
     // O corpo do painel em pixels do monitor, medido por fora do app (origem da janela + CSS × escala).
     const esperado = async () => {
@@ -1609,6 +1612,7 @@ async function checarJanelaEncaixada(page, { exigir, falhar }) {
     if ((await lab.call('foreground')) !== alvo) falhar('o atalho de voltar seguiu registrado sem janela encaixada')
     // O resto da sessão segue com o app no tamanho de antes.
     await doApp(9)
+    await page.setViewportSize(antes)
   } finally {
     lab.close()
   }
