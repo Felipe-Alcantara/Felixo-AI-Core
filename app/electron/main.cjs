@@ -40,6 +40,8 @@ const { registerAgentToolsIpcHandlers } = require('./core/agent-tools-catalog.cj
 const { cliSyncTarget, createCliSync } = require('./services/mcp/cli-sync.cjs')
 const { createMcpImport, listPlaces } = require('./services/mcp/mcp-import.cjs')
 const { createMcpCodexLogin } = require('./services/mcp/mcp-codex-login.cjs')
+const { createMcpCodexStatus } = require('./services/mcp/mcp-codex-status.cjs')
+const { createMcpSaude } = require('./services/mcp/saude.cjs')
 const { registerMcpIpcHandlers } = require('./services/mcp/mcp-ipc-handlers.cjs')
 const { createGithubMcp } = require('./services/mcp/github-mcp.cjs')
 const { createBundledMcpCatalog } = require('./services/mcp/mcp-catalog-app.cjs')
@@ -307,6 +309,7 @@ let agentSessionLog = null
 let openiaImageService = null
 let mcpCatalog = null
 let mcpCodexLogin = null
+let mcpSaude = null
 let githubLogin = null
 let canvasFilesHandlers = null
 let contextFilesHandlers = null
@@ -1079,7 +1082,10 @@ app.whenReady().then(async () => {
   const mcpRegistry = createMcpRegistry({
     userData: appPaths.userData,
     safeStorage,
-    onChange: () => mcpCliSync?.sync(),
+    onChange: () => {
+      mcpCliSync?.sync()
+      mcpSaude?.sincronizar()
+    },
     mirror: copiaNoCofre('mcp'),
     nodeExecutable: getNodeExecutable(),
   })
@@ -1305,7 +1311,27 @@ app.whenReady().then(async () => {
     resolveGhPath: () => ghPathCache ?? resolveGhCommandPath('gh', createCliEnv()),
     getEnv: () => createCliEnv(),
   })
-  registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog, cliSync: mcpCliSync, importer: mcpImporter, codexLogin: mcpCodexLogin, githubMcp })
+  // Estado dos MCPs e processo dos compartilhados (um só por servidor, para todos os agentes).
+  mcpSaude = createMcpSaude({
+    registry: mcpRegistry,
+    logsDir: path.join(appPaths.userData, 'logs', 'mcp'),
+    spawn: require('cross-spawn'),
+    fetchImpl: (...args) => net.fetch(...args),
+    getEnv: () => createCliEnv(),
+    onChange: (servidores) => {
+      for (const window of BrowserWindow.getAllWindows()) window.webContents.send('mcp:health-changed', servidores)
+    },
+  })
+  const mcpCodexStatus = createMcpCodexStatus({
+    registry: mcpRegistry,
+    contas: () => [{ id: null, label: 'Login do sistema' }, ...cliAccounts.list('codex').map(({ id, label }) => ({ id, label }))],
+    resolveAccountEnv: (accountId) => {
+      const valid = accountId ? cliAccounts.validateAccount(accountId, 'codex') : { ok: true }
+      return valid.ok ? { ok: true, env: accountId ? cliAccounts.buildEnv(accountId, 'codex') : {} } : valid
+    },
+  })
+  registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog, cliSync: mcpCliSync, importer: mcpImporter, codexLogin: mcpCodexLogin, githubMcp, saude: mcpSaude, codexStatus: mcpCodexStatus })
+  mcpSaude.iniciar()
   const resolveGhPathAsync = async () => ghPathCache ?? (await detectGhPath())
   githubLogin = createGithubLogin({
     cliAccounts,
@@ -1692,6 +1718,7 @@ app.on('will-quit', (event) => {
   // Nenhum instalador de MCP continua rodando depois do app.
   mcpCatalog?.encerrar()
   mcpCodexLogin?.encerrar()
+  mcpSaude?.encerrar()
   githubLogin?.cancelar()
   approvalWindowReminder?.stop()
   // Interrompe gerações de imagem em andamento (mata o filho do Openia e a pasta temporária).

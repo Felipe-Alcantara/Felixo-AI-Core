@@ -258,6 +258,7 @@ function normalize(input) {
     versao: typeof input.versao === 'string' ? input.versao.trim().slice(0, 40) : '',
     // Entregue a todo terminal de agente que recebe MCP, inclusive de conta criada depois.
     emTodoAgente: input.emTodoAgente === true,
+    ...saudeDe(input.saude),
   }
 
   if (transporte === 'stdio') {
@@ -274,7 +275,31 @@ function normalize(input) {
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('MCP http requer url http ou https.')
   if (url.username || url.password) throw new Error('Não ponha credenciais na url: use um cabeçalho secreto.')
-  return { ...server, url: url.href, cabecalhos: stringMap(input.cabecalhos, segredos) }
+  const remoto = { ...server, url: url.href, cabecalhos: stringMap(input.cabecalhos, segredos) }
+  // Compartilhado com comando: o app sobe o processo e o mantém no ar (ver `saude.cjs`).
+  const comando = typeof input.comando === 'string' ? input.comando.trim() : ''
+  if (server.execucao !== 'compartilhado' || !comando) return remoto
+  if (!ehEnderecoLocal(url.href)) throw new Error('O app só mantém no ar um MCP de endereço local (127.0.0.1 ou localhost).')
+  return { ...remoto, comando, args: stringList(input.args), env: stringMap(input.env, segredos) }
+}
+
+function ehEnderecoLocal(value) {
+  try {
+    return ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(value).hostname)
+  } catch {
+    return false
+  }
+}
+
+// O que a saúde confere além do `initialize`: uma leitura (`ferramenta`) ou um
+// endereço que também precisa responder (`dependencia`).
+function saudeDe(saude) {
+  if (saude?.tipo === 'ferramenta' && TOOL_NAME_PATTERN.test(saude.ferramenta ?? '')) {
+    return { saude: { tipo: 'ferramenta', ferramenta: saude.ferramenta } }
+  }
+  if (saude?.tipo !== 'dependencia' || !/^https?:\/\/[^\s@]+$/i.test(saude.url ?? '')) return {}
+  const ajuda = typeof saude.ajuda === 'string' ? saude.ajuda.trim().slice(0, 300) : ''
+  return { saude: { tipo: 'dependencia', url: saude.url, ...(ajuda ? { ajuda } : {}) } }
 }
 
 function toolList(value) {
@@ -298,4 +323,4 @@ function secretVariable(server, name) {
   return `FELIXO_MCP_${server.id.toUpperCase().replace(/-/g, '_')}_${name.toUpperCase().replace(/-/g, '_')}`
 }
 
-module.exports = { createMcpRegistry, secretVariable, ID_PATTERN, SECRET_NAME_PATTERN, EXECUCOES }
+module.exports = { createMcpRegistry, ehEnderecoLocal, secretVariable, ID_PATTERN, SECRET_NAME_PATTERN, EXECUCOES }

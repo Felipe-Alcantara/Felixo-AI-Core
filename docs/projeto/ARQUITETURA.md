@@ -27,7 +27,7 @@ Electron main
 ├── services/             IPC, PTY, adapters, contas, uso, Git e persistência
 ├── orchestration/        execuções multi-agente e continuidade
 ├── orchestrator/         planejamento, disponibilidade e políticas de spawn
-├── mcp/                  registro central de MCPs (cofre safeStorage, injeção no spawn do Claude, do Codex e do Gemini), validador do catálogo curado e catálogo planejado do Felixo
+├── mcp/                  registro central de MCPs (cofre safeStorage, injeção no spawn do Claude, do Codex e do Gemini), saúde e supervisão dos compartilhados (`saude.cjs`: estado único, sonda por `initialize` nos endereços locais, um processo por servidor, log sem segredo), validador do catálogo curado e catálogo planejado do Felixo
 └── windows/              janela principal e estado da janela
         │ preload tipado / contextIsolation
         ▼

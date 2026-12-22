@@ -188,4 +188,4 @@ function codexConfigNames(env, cwd, fileSystem) {
   return nomes
 }
 
-module.exports = { createMcpInjection, claudeInjection, codexInjection }
+module.exports = { createMcpInjection, claudeInjection, codexConfigNames, codexInjection }

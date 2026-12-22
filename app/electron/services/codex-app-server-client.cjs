@@ -34,6 +34,7 @@ const MAX_BUFFER_CHARS = 4_000_000
  * @param {number} [options.optionalGraceMs]
  * @param {string} [options.clientVersion]
  * @param {Array<{ method: string, params?: unknown, required?: boolean }>} options.requests
+ * @param {string[]} [options.args] Argumentos a mais do app-server (os `-c` da sessão).
  * @param {string} [options.timeoutMessage]
  * @param {AbortSignal | null} [options.signal] Cancelamento de fora (teto da
  *   rodada ou "Reconectar"): encerra o app-server na hora.
@@ -66,6 +67,7 @@ function startCodexAppServerSession({
   optionalGraceMs = DEFAULT_OPTIONAL_GRACE_MS,
   clientVersion = '0.0.0',
   requests,
+  args = [],
   timeoutMessage = 'O app-server do Codex excedeu o tempo limite.',
   signal = null,
 }) {
@@ -144,7 +146,7 @@ function startCodexAppServerSession({
     }
 
     try {
-      child = spawnProcess('codex', ['app-server', '--stdio'], {
+      child = spawnProcess('codex', ['app-server', '--stdio', ...args], {
         env: createAccountCliEnv({ providerId: 'codex', profileEnv: accountEnv }),
         stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true,

@@ -6,7 +6,7 @@ const { toErrorResult } = require('../ipc-result.cjs')
  * Cadastro e catálogo de MCPs para a interface. O valor de um segredo só entra (em `save`):
  * nenhuma resposta o devolve, só os nomes dos que já estão guardados.
  */
-function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null }) {
+function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, saude = null, codexStatus = null }) {
   const responder = (canal, falha, acao) =>
     ipcMain.handle(canal, async (event, params) => {
       try {
@@ -36,6 +36,20 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
     )
     responder('mcp:codex-login-cancel', 'Não foi possível cancelar o login.', (id) => codexLogin.cancelar(String(id ?? '')))
   }
+
+  if (saude) {
+    responder('mcp:health', 'Não foi possível ler o estado dos MCPs.', () => ({ servidores: saude.lista() }))
+    responder('mcp:health-check', 'Não foi possível testar o MCP.', async (id) => {
+      await saude.verificar(String(id ?? ''))
+      return { servidores: saude.lista() }
+    })
+    responder('mcp:health-restart', 'Não foi possível reiniciar o MCP.', async (id) => {
+      await saude.reiniciar(String(id ?? ''))
+      return { servidores: saude.lista() }
+    })
+    responder('mcp:health-log', 'Não foi possível ler o log do MCP.', (id) => ({ log: saude.log(String(id ?? '')) }))
+  }
+  if (codexStatus) responder('mcp:health-codex', 'Não foi possível consultar o Codex.', async () => ({ contas: await codexStatus.listar() }))
 
   if (!catalog) return
   responder('mcp-catalog:list', 'Não foi possível carregar o catálogo de MCPs.', () => ({ items: catalog.list() }))
