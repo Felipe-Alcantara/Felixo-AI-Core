@@ -453,6 +453,8 @@ declare global {
       /** Zoom da janela do app (Ctrl+=/−/0): 1 sem zoom. Converte DIP da janela em pixels CSS. */
       windowZoom?: {
         getFactor: () => number
+        /** Um passo para cima, para baixo ou volta a 100%; o main grava o valor. */
+        apply: (action: 'in' | 'out' | 'reset') => void
       }
       /** Aviso de um link que não abriu (`external-links:open-failed`). */
       externalLinks?: {

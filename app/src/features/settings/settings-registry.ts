@@ -43,7 +43,7 @@ export const SETTINGS_TOPIC_LABELS: Record<SettingsTopicId, string> = {
 /** Uma linha sob o título do tópico: o que se encontra nele (os grupos são os da lista de entradas abaixo). */
 export const SETTINGS_TOPIC_DESCRIPTIONS: Record<SettingsTopicId, string> = {
   geral: 'Iniciar com o sistema, fechar a janela, idioma, tutorial, atualizações e instalação das CLIs.',
-  aparencia: 'O tema do app: escuro, claro, alto contraste ou o do sistema.',
+  aparencia: 'O tema do app (escuro, claro, alto contraste ou o do sistema) e o zoom da interface.',
   desempenho: 'Modo Performance, modo gráfico e placa de vídeo.',
   notificacoes: 'O som e os avisos do sistema para quando um agente precisa de você.',
   atalhos: 'Os atalhos que você pode mudar e os que são fixos.',
@@ -100,6 +100,17 @@ export const SETTINGS_REGISTRY = [
     quandoVale: 'agora',
     avancada: false,
     componente: 'ThemeField',
+    dono: `${TOPICOS}/Aparencia.tsx`,
+  },
+  {
+    id: 'zoom',
+    topico: 'aparencia',
+    rotulo: 'Zoom da interface',
+    descricao: 'Aumenta ou diminui o app inteiro; o valor é lembrado ao reabrir.',
+    palavrasDeBusca: ['zoom', 'tamanho', 'escala', 'letra', 'aumentar', 'diminuir', 'acessibilidade'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'ZoomField',
     dono: `${TOPICOS}/Aparencia.tsx`,
   },
   {
