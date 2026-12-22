@@ -187,9 +187,10 @@ Medições locais que explicam o que o runner faz:
   extraído com o `7za` (sem instalar), deu `ok` em 51,7 s (15,9 / 1,6 / 0,1 / 34,1 s); com
   `--control-npm`, `regressao` (código 1) em 50,5 s. Um `win-unpacked` de 21/10, anterior ao
   `install-retry.cjs`, saiu com 1 por `require` quebrado antes de o runner tratar isso (hoje sai com 4).
-- **`npm run pack` no Node 25.3.0 do Windows de desenvolvimento** falha no `cpSync` do
+- **Empacotar no Node 25.3.0 do Windows de desenvolvimento** falhava no `cpSync` do
   `bundle-npm-runtime.cjs` (`node_modules/npm/bin/node-gyp-bin/node-gyp`, erro com texto "The operation
-  completed successfully"). O CI usa Node 22 e empacota normalmente; a causa não foi investigada.
+  completed successfully"). Corrigido em `8f3a26ac`; em 22/12/2026 o `electron-builder --dir` passou em
+  caminho acentuado no Node 22.24.0, 24.22.3 e 25.3.0.
 - **Registry apontado para uma porta fechada, local:** `infra` (código 2) em 15,5 s, com a saída real do
   npm (`ECONNREFUSED`).
 

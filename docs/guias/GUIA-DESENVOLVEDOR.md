@@ -569,6 +569,11 @@ npm run release:smoke -- --release-dir release --keep-temp
 `release/`. No Windows sem toolchain C++, acrescente `-c.npmRebuild=false`, como o
 `release.yml` faz (ver o parágrafo do prebuild do `node-pty` acima); no Linux e no macOS não.
 
+Se houver outro comando chamado `felixo` no `PATH`, o smoke reprova na entrega de
+contexto ("A entrega de catálogo empacotada falhou" ou, com a máquina carregada,
+"O PTY do smoke de contexto não encerrou"): o `PATH` da pessoa passa na frente do
+comando do app. Rode o smoke num terminal com o `PATH` sem esse comando.
+
 No Linux sem sessão gráfica, envolva o comando com `xvfb-run -a`. O workflow
 executa essa validação na matriz dos três sistemas antes de permitir que a
 pré-release seja promovida; o JSON do smoke sobe junto dos artefatos da
@@ -593,10 +598,12 @@ alguns segundos (o perfil de um app que acabou de fechar).
 Electron 45.3.3, e o CI e o release usam `setup-node` 24.x. No `.nvmrc`, escreva a
 versão completa, não `24` nem `24.x`: o `start_app.py` procura a pasta do
 gerenciador de versões por esse nome e, sem achar, usa o Node do `PATH` ou o mais
-novo instalado. Em 17/11/2026, no Windows com caminho acentuado, o passo
-`bundle-npm-runtime` passou no Node 25.3.0 e no Node 24.22.3 (Electron 45.3.3) com
-a remoção que confere (`8f3a26ac`). O empacotamento completo não foi rodado em
-Node 25. O contorno que empacota com o Node embutido do Electron
+novo instalado. Em 22/12/2026, no Windows com caminho acentuado, o empacotamento
+completo (`vite build` e `electron-builder --dir -c.npmRebuild=false`, Electron
+45.3.3) passou no Node 22.24.0, 24.22.3 e 25.3.0, com o `npm-runtime` e o
+`node-pty` no pacote, e o release smoke passou nos três (sem outro `felixo` no
+`PATH`, ver acima); com a máquina carregada, o `electron-builder` sozinho levou de
+8 a 27 min. O contorno que empacota com o Node embutido do Electron
 (`ELECTRON_RUN_AS_NODE`, `noAsar`) não está validado: o pacote que ele gerou em
 02/10/2026 saiu com código 1.
 
