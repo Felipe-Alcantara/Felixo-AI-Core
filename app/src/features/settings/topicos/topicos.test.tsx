@@ -65,6 +65,10 @@ function stubBridge(overrides: { supported?: boolean; autoOpen?: boolean; status
       remove: vi.fn(async () => ({ ok: true, rotinas: [] })),
       setPaused: vi.fn(async () => ({ ok: true, rotinas: [] })),
     },
+    systemRecipes: {
+      history: vi.fn(async () => ({ ok: true, mudancas: [] as unknown[] })),
+      undo: vi.fn(async () => ({ ok: true, mudancas: [] as unknown[] })),
+    },
     closeBehavior: {
       get: vi.fn(async () => ({ ok: true, behavior: 'tray' as const, supported: overrides.supported ?? true })),
       set: vi.fn(async (behavior: 'tray' | 'quit') => ({ ok: true, behavior, supported: true })),
@@ -235,13 +239,13 @@ describe('tópico Aparência', () => {
 })
 
 describe('tópico Geral', () => {
-  it('tem as oito configurações visíveis, cada uma com o selo "quando vale" do registro, e o avançado escondido', async () => {
+  it('tem as nove configurações visíveis, cada uma com o selo "quando vale" do registro, e o avançado escondido', async () => {
     stubBridge()
     mountSettings()
     const { view } = await abrir('geral')
 
     const visiveis = SETTINGS_REGISTRY.filter((entry) => entry.topico === 'geral' && !entry.avancada)
-    expect(visiveis).toHaveLength(8)
+    expect(visiveis).toHaveLength(9)
     for (const entry of visiveis) {
       const secao = view.querySelector<HTMLElement>(`[data-settings-id="${entry.id}"]`)
       expect(secao, entry.id).not.toBeNull()
@@ -270,15 +274,15 @@ describe('tópico Geral', () => {
   it('Ajustes do sistema lista o que o app mudou e desfaz pelo botão com nome', async () => {
     const { felixo } = stubBridge()
     const mudanca = { id: 's-00000001', titulo: 'Tema', de: 'claro', para: 'escuro', em: '2026-12-22T12:00:00.000Z', origem: '/proj', ok: true }
-    const undo = vi.fn().mockResolvedValue({ ok: true, mudancas: [{ ...mudanca, desfeito: '2026-12-22T12:05:00.000Z' }] })
-    Object.assign(felixo, { systemRecipes: { history: vi.fn().mockResolvedValue({ ok: true, mudancas: [mudanca] }), undo } })
+    felixo.systemRecipes.history.mockResolvedValue({ ok: true, mudancas: [mudanca] })
+    felixo.systemRecipes.undo.mockResolvedValue({ ok: true, mudancas: [{ ...mudanca, desfeito: '2026-12-22T12:05:00.000Z' }] })
     mountSettings()
     const { view } = await abrir('geral')
     const secao = view.querySelector<HTMLElement>('[data-settings-id="ajustes-do-sistema"]') as HTMLElement
 
     fireEvent.click(await within(secao).findByRole('button', { name: 'Desfazer Tema: claro → escuro' }))
 
-    await waitFor(() => expect(undo).toHaveBeenCalledWith('s-00000001'))
+    await waitFor(() => expect(felixo.systemRecipes.undo).toHaveBeenCalledWith('s-00000001'))
     expect(await within(secao).findByText(/Desfeita/)).toBeTruthy()
     expect(within(secao).queryByRole('button', { name: /Desfazer Tema/ })).toBeNull()
   })
