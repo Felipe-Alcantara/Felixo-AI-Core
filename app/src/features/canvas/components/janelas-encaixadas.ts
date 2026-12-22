@@ -133,7 +133,7 @@ const notificados = new WeakSet<Element>()
 export function posicionarAvisos(documento: Document): void {
   const pilha = documento.body.querySelector(':scope > .felixo-notice-stack')
   const ocupados = janelasAVista()
-  let canto: Canto | null = 'inferior-direito'
+  let canto: Canto | null = null
   if (pilha?.childElementCount && ocupados.length > 0) {
     const caixa = pilha.getBoundingClientRect()
     canto = cantoLivre(ocupados, { width: caixa.width || 280, height: caixa.height || 120 }, { width: window.innerWidth, height: window.innerHeight })
@@ -146,6 +146,7 @@ export function posicionarAvisos(documento: Document): void {
       }
     }
   }
-  if (canto && canto !== 'inferior-direito') documento.body.dataset.felixoAvisos = canto
+  // Com janela à vista a pilha vai para o canto calculado, acima da gaveta em tela cheia.
+  if (canto) documento.body.dataset.felixoAvisos = canto
   else delete documento.body.dataset.felixoAvisos
 }

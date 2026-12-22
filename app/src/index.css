@@ -1781,7 +1781,14 @@
   z-index: 70;
 }
 
-/* Janela de outro programa encaixada na mesa: a pilha sai de cima dela (`posicionarAvisos`). */
+/* Janela de outro programa encaixada na mesa: a pilha vai para um canto sem janela (`posicionarAvisos`), acima
+   da gaveta em tela cheia (60). Os cantos são os que `cantoLivre` mediu. */
+body[data-felixo-avisos] > .felixo-notice-stack {
+  z-index: 70;
+  right: 1rem;
+  bottom: 1rem;
+}
+
 body[data-felixo-avisos$="esquerdo"] > .felixo-notice-stack {
   right: auto;
   left: 1rem;

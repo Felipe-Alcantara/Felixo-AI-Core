@@ -153,7 +153,13 @@ describe('janela de outro programa no painel vazio', () => {
     posicionarAvisos(document)
     expect(notify).toHaveBeenCalledTimes(1)
     expect(notify).toHaveBeenCalledWith({ title: 'Felixo AI Core', body: 'Atualização pronta', whileFocused: true })
+    // Com canto livre a pilha é levada para ele; sem janela à vista, volta ao lugar de sempre.
+    medirJanela('vazio:2', { x: 300, y: 0, width: 300, height: 400 })
+    posicionarAvisos(document)
+    expect(document.body.dataset.felixoAvisos).toBe('inferior-esquerdo')
     medirJanela('vazio:2', null)
+    posicionarAvisos(document)
+    expect(document.body.dataset.felixoAvisos).toBeUndefined()
     vi.unstubAllGlobals()
     pilha.remove()
   })
