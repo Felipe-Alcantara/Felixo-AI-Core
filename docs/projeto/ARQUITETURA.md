@@ -911,10 +911,19 @@ nas recentes), troca de modelo, esforço ou conta, e depois de um erro.
 - **Prova no pacote**: `scripts/validar-pergunta-rapida.cjs` (Claude Code real,
   API falsa) passa pelos caminhos de abrir, streaming, Parar, ações, recentes,
   pasta e conta fixa.
-- **Pré-aquecer** a CLI sem mensagem não existe no motor. A caixa só fica
-  quente a partir da segunda pergunta.
+- **Primeira pergunta**: paga só a partida da CLI. O adaptador do Claude manda a
+  mensagem na abertura do processo; antes esperava o `system/init`, que o Claude só
+  emite depois da primeira mensagem, e perdia 5 s fixos em toda conversa nova (aqui,
+  no chat e no orquestrador). Medido em 22/12/2026 com seis versões, da 2.0.77 à
+  2.1.355, no Linux e no Windows, com servidor falso: 274 de 288 mensagens enviadas na
+  hora foram respondidas, e a primeira resposta caiu de 5,0 s para 0,13 s no Linux e de
+  5,1 s para 0,41 s no Windows (2.1.355). As 14 sem resposta são da 2.0.77 e da 2.1.0 no
+  Windows com o dobro de carga na CPU: o Claude não terminou de abrir em 45 s, e os 5 s
+  de antes também não bastariam ali. Abrir o processo antes da
+  pergunta foi testado e ficou de fora: custa um Claude inteiro, com os hooks da
+  pessoa, a cada vez que a caixa abre.
 
-Medições de 03/12/2026 (Windows, pergunta "Responda só: ok"):
+Medições de 03/12/2026 (Windows, pergunta "Responda só: ok"), ainda com os 5 s:
 
 | CLI | Frio (`-p`, processo novo) | 1ª no processo persistente | 2ª no mesmo processo |
 | --- | --- | --- | --- |
@@ -3394,8 +3403,8 @@ e no build do repositorio:
   porta do Vite); so o teste dela liga com `FELIXO_DEVTOOLS_TRAY=1` e porta de depuracao valida.
 - **Sonda de abertura** (`boot-probe.cjs`): 6 s depois de cada carga da janela principal (ou aos 15 s, se ela
   nunca carregar) grava no QA Logger, escopo `main:boot-probe`, se o React montou e a fração de pixels claros da
-  captura. Interface montada com a janela visível e preta, ou sem superfície de exibição: recarrega a interface uma vez
-  por abertura (`recarregou`). A janela principal nasce oculta e só aparece no `ready-to-show`, já maximizada se for
+  captura. Interface montada com a janela visível e preta em duas capturas seguidas (2 s entre elas: abrir o Chat escurece
+  a janela por um instante), ou sem superfície de exibição: recarrega a interface uma vez por abertura (`recarregou`). A janela principal nasce oculta e só aparece no `ready-to-show`, já maximizada se for
   o caso (`revealWhenPainted`, limite de 3 s): mostrar e maximizar antes do primeiro quadro deixava a tela preta (Windows e macOS).
   A cada carga ela confere também se `window.felixo` existe: sem a ponte do preload, grava um erro com o locale
   (`LC_ALL`/`LC_CTYPE`/`LANG`) e o caminho do app, no QA Logger e no terminal do processo principal.

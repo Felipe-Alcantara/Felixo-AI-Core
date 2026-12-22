@@ -415,8 +415,8 @@ recusada com os motivos: ela **nunca** cai no Login do sistema.
 **Falhas que não são limite.** Queda de rede, servidor sobrecarregado e tempo
 esgotado mostram um aviso curto ("trocar de conta não resolve"), sem espera e
 sem proposta. O limite de um **modelo** do Codex ("usage limit for ‹modelo›")
-pede troca de modelo, não de conta. Um caso ambíguo (um 403, por exemplo)
-pergunta: **Tratar como limite?**
+pede troca de modelo, não de conta. Um erro 403 também não propõe troca: costuma
+ser falta de acesso, não limite.
 
 **Registro de trocas.** A aba **Trocas** do painel **Limites e uso** lista as
 últimas 50 trocas, avisos e decisões, com data e hora, origem → destino, motivo e
@@ -2953,7 +2953,7 @@ Para uma dúvida que não precisa de terminal, clique em **Perguntar** na barra 
 - **Módulo**: o nativo **Pergunta rápida** responde qualquer assunto, curto e em português. Um preset seu com o modo pergunta rápida aparece na mesma lista e usa a CLI e o modelo dele. Esse preset não abre como terminal.
 - **Conta**: Login do sistema, cadeia automática ou uma conta fixa. Fica guardada separada da do chat.
 - **Acesso**: a CLI roda com **acesso total** (sem pedir permissão), numa pasta de rascunho do app, nunca no seu projeto.
-- **Rapidez**: a CLI fica aberta entre as perguntas da mesma conversa. Medido com o Claude: cerca de 8 s na primeira resposta e 1,4 s nas seguintes. **Nova** fecha a conversa e o processo.
+- **Rapidez**: a CLI fica aberta entre as perguntas da mesma conversa. A primeira resposta paga a partida do Claude, alguns segundos; as seguintes levaram 1,4 s quando medimos. **Nova** fecha a conversa e o processo.
 - **Ações**: **Copiar** leva a conversa em Markdown; **Salvar como nota** cria uma nota no canvas; **Continuar como agente** abre o formulário do Agente com a conversa no contexto, para você escolher a pasta e abrir o terminal.
 - **Recentes**: as últimas 10 conversas aparecem quando a caixa está vazia; clique para reabrir. Ao continuar, a CLI recebe o que já foi dito.
 - **De qualquer app**: o atalho acima só vale com o Felixo em foco. Para chamar de fora, crie um atalho no próprio sistema que rode o app com o argumento `--pergunta`. Ele vem para a frente com a caixa aberta (se o chat estiver na tela, volta ao canvas). No Linux com Wayland, esse é o único caminho.

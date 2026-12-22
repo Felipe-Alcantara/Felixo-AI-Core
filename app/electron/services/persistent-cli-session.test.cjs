@@ -496,7 +496,7 @@ test('custo do processo persistente: o total acumulado do Claude vira o custo de
   assert.deepEqual(custos, [0.05, 0.07])
 })
 
-test('Claude que só anuncia a sessão depois da primeira mensagem recebe o prompt mesmo sem saída nenhuma', (t) => {
+test('Claude recebe o prompt na abertura, sem esperar o anúncio da sessão, e uma vez só', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
   const { createPersistentCliSessionManager } = require('./persistent-cli-session.cjs')
   const claude = require('./adapters/claude-adapter.cjs')
@@ -519,10 +519,10 @@ test('Claude que só anuncia a sessão depois da primeira mensagem recebe o prom
   })
 
   assert.equal(resultado.ok, true, resultado.message)
-  assert.deepEqual(escritas.filter(Boolean), [])
+  assert.equal(JSON.parse(escritas[0]).message.content[0].text, 'Oi')
+  processo.stdout.write(`${JSON.stringify({ type: 'system', subtype: 'init', session_id: 'sessao-1' })}\n`)
   t.mock.timers.tick(5000)
-  assert.equal(JSON.parse(escritas.filter(Boolean)[0]).message.content[0].text, 'Oi')
-  assert.equal(escritas.filter(Boolean).length, 1)
+  assert.equal(escritas.length, 1)
 })
 
 test('recusa com motivo: vai ao registro e abre o turno seguinte com o motivo, sem encerrar a resposta antes', async (t) => {

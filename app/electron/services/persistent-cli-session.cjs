@@ -227,12 +227,6 @@ function createPersistentCliSessionManager({
         return { ok: false, message: 'Falha ao enviar prompt para a CLI persistente.' }
       }
 
-      // Quem só anuncia a sessão depois de receber algo pode não emitir nada antes:
-      // o prazo do envio conta desde já, não da primeira linha de saída.
-      if (adapter.initFollowsFirstMessage) {
-        scheduleDeferredPromptFallback(persistentSession, run)
-      }
-
       threadSession.hasStarted = true
       return { ok: true }
     } catch (error) {

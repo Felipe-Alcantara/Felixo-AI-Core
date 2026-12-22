@@ -222,14 +222,12 @@ test('claude: a confirmação abre o processo em default com --permission-prompt
   assert.equal(semConfirmacao.includes('--permission-prompt-tool'), false)
 })
 
-test('claude adapter defers persistent input on initial spawn', () => {
-  const result = adapter.createPersistentInput('Oi')
+test('claude adapter sends persistent input on initial spawn', () => {
+  const result = adapter.createPersistentInput('Oi', { persistentPhase: 'initial' })
 
-  assert.deepEqual(result, {
-    input: '',
-    didStartSession: true,
-    didSendPrompt: false,
-  })
+  assert.equal(JSON.parse(result.input).message.content[0].text, 'Oi')
+  assert.equal(result.didSendPrompt, true)
+  assert.equal(result.didStartSession, true)
 })
 
 test('claude adapter sends persistent input when reusing process', () => {
