@@ -338,7 +338,8 @@ canvas — pode ficar levemente atrasado em relacao ao estado vivo do
 renderer). `lerElemento` suporta `terminal` (ultimas linhas do
 `terminalLogStore`, cujo `sessionId` e o mesmo id do no no canvas), `note`
 (o Markdown do bloco) e `file` (conteudo lido do caminho resolvido a partir
-de `fileName`/`filePath`); outros tipos devolvem uma mensagem explicita de
+de `fileName`/`filePath`; bloco de imagem devolve so o caminho, para o agente
+abrir com a ferramenta de imagens dele); outros tipos devolvem uma mensagem explicita de
 "ainda nao tem leitura nesta fatia" em vez de falhar sem explicacao. Todo
 conteudo passa por `redactSensitiveText` (os padroes de
 `secret-redaction.cjs`) antes de sair.
