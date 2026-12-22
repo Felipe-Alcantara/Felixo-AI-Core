@@ -44,6 +44,14 @@ function guestValido(guest, janelaPrincipal) {
   return Boolean(anfitriao && janelaPrincipal?.webContents && anfitriao.id === janelaPrincipal.webContents.id)
 }
 
+const MUDOU_DE_ENDERECO = 'A página mudou de endereço enquanto você decidia. Confira o endereço novo e permita de novo.'
+
+/** A permissão vale para o endereço que a pessoa leu no cartão: a página pode se redirecionar no instante do clique. */
+function mudouDeEndereco(guest, aprovado) {
+  if (typeof aprovado !== 'string' || !aprovado) return false
+  return String(guest.getURL?.() ?? '').split('#')[0] !== aprovado.split('#')[0]
+}
+
 /** A página sem query nem hash: o endereço pode carregar token, e o agente não precisa dele. */
 function enderecoSemSegredo(url) {
   return redactUrlSecrets(typeof url === 'string' ? url : '').split('#')[0]
@@ -206,4 +214,4 @@ async function inspecionarPagina({ guest, tipo, pastaCapturas, idDoPedido, redac
   return { ok: true, tipo, url, ...redigirDom(bruto, redact) }
 }
 
-module.exports = { NAO_E_BLOCO, guestValido, inspecionarPagina, enderecoSemSegredo, redigirDom, lerDomNaPagina }
+module.exports = { NAO_E_BLOCO, MUDOU_DE_ENDERECO, guestValido, mudouDeEndereco, inspecionarPagina, enderecoSemSegredo, redigirDom, lerDomNaPagina }

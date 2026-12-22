@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
-const { NAO_E_BLOCO, guestValido, inspecionarPagina } = require('./agent-webpage-inspect.cjs')
+const { MUDOU_DE_ENDERECO, NAO_E_BLOCO, guestValido, inspecionarPagina, mudouDeEndereco } = require('./agent-webpage-inspect.cjs')
 const { TIPOS_INSPECAO_PAGINA, criarRepositorioDePedidos, pedidoAindaVale } = require('./fetch-all/agent-requests.cjs')
 
 const INSPECIONAR_ACTION = 'pagina-inspecionar'
@@ -58,7 +58,7 @@ function registerAgentWebpageInspectIpcHandlers({ getMainWindow, appPaths, depen
    * A escolha da pessoa. `aprovar: false` recusa. `idDoElemento` e `tipo` são o
    * que o cartão mostrou: só provam que a pessoa viu o que está gravado agora.
    *
-   * @param {{ id?: unknown, aprovar?: unknown, idDoElemento?: unknown, tipo?: unknown, webContentsId?: unknown }} params
+   * @param {{ id?: unknown, aprovar?: unknown, idDoElemento?: unknown, tipo?: unknown, webContentsId?: unknown, endereco?: unknown }} params
    */
   async function decide(params) {
     const id = typeof params?.id === 'string' ? params.id.trim() : ''
@@ -99,6 +99,7 @@ function registerAgentWebpageInspectIpcHandlers({ getMainWindow, appPaths, depen
       // Não resolve: a pessoa pode abrir o bloco e tentar de novo, ou recusar.
       return { ok: false, message: NAO_E_BLOCO }
     }
+    if (mudouDeEndereco(guest, params?.endereco)) return { ok: false, message: MUDOU_DE_ENDERECO }
 
     let resultado
     try {

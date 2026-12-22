@@ -70,4 +70,25 @@ describe.each([
     act(() => soltar())
     expect(await screen.findByText(/não está aberto/)).toBeTruthy()
   })
+
+  it('trava o Permitir de novo quando a página muda de endereço, e manda o endereço que a pessoa viu', async () => {
+    const decidir = vi.fn(async () => ({ ok: true }))
+    vi.stubGlobal('felixo', {
+      canvas: { [listar]: async () => ({ ok: true, requests: [{ ...PEDIDO, tipo, x: 1, y: 1 }] }), [listar.replace('list', 'decide').replace('Requests', 'Request')]: decidir },
+    })
+    let url = 'https://a.test/'
+    const soltar = registerWebpageGuest('w1', { guestId: 5, getUrl: () => url, profileName: 'Padrão' })
+    render(<Cartao />)
+    const permitir = await screen.findByRole('button', { name: /^Permitir/ })
+    await waitFor(() => expect(permitir).toHaveProperty('disabled', false), { timeout: 3000 })
+
+    url = 'https://banco.test/'
+    act(() => notifyWebpageGuests())
+    expect(permitir).toHaveProperty('disabled', true)
+
+    await waitFor(() => expect(permitir).toHaveProperty('disabled', false), { timeout: 3000 })
+    fireEvent.click(permitir)
+    await waitFor(() => expect(decidir).toHaveBeenCalledWith(expect.objectContaining({ aprovar: true, endereco: 'https://banco.test/' })))
+    soltar()
+  })
 })

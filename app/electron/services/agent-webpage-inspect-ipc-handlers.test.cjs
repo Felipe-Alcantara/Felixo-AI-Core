@@ -55,6 +55,23 @@ test('permitir olha o webview e grava o resultado no pedido', async () => {
   assert.equal(gravado.resultado.tipo, 'captura')
 })
 
+test('a página que mudou de endereço depois do clique não é olhada, e o pedido continua esperando', async () => {
+  const guest = { ...GUEST, getURL: () => 'https://banco.test/extrato#topo' }
+  const { controller, pedir, chamadas, repositorio } = montar({ fromId: () => guest })
+  const pedido = pedir('captura')
+  const permitir = (endereco) => controller.decide({ id: pedido.id, aprovar: true, idDoElemento: 'w1', tipo: 'captura', webContentsId: 7, endereco })
+
+  const resposta = await permitir('https://exemplo.test/')
+  assert.equal(resposta.ok, false)
+  assert.match(resposta.message, /mudou de endereço/)
+  assert.equal(chamadas.length, 0)
+  assert.equal(repositorio.ler(pedido.id).estado, 'pendente')
+
+  // Só a âncora mudou: é a mesma página.
+  await permitir('https://banco.test/extrato#fim')
+  assert.equal(chamadas.length, 1)
+})
+
 test('recusar não olha nada e marca a recusa como da pessoa', async () => {
   const { controller, pedir, chamadas, repositorio } = montar()
   const pedido = pedir()

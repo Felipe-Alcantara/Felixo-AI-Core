@@ -46,15 +46,19 @@ export function AgentWebpageInspectCard() {
   }, [load])
 
   const request = requests[0] ?? null
-  const requestId = request?.id ?? null
+  // O endereço de agora, não o de quando o bloco abriu: o cartão acompanha a página.
+  const guest = useWebpageGuest(request?.idDoElemento)
+  const endereco = guest?.getUrl() ?? ''
+  // O endereço entra na trava: um redirecionamento no instante do clique não herda a permissão da página anterior.
+  const armKey = request ? `${request.id} ${endereco}` : null
   useEffect(() => {
-    if (requestId === null) return undefined
-    const timer = window.setTimeout(() => setArmedId(requestId), BROWSER_REQUEST_ARM_MS)
+    if (armKey === null) return undefined
+    const timer = window.setTimeout(() => setArmedId(armKey), BROWSER_REQUEST_ARM_MS)
     return () => window.clearTimeout(timer)
-  }, [requestId])
+  }, [armKey])
 
   const decide = useCallback(
-    async (target: CanvasAgentWebpageInspectRequest, aprovar: boolean, guest?: WebpageGuestInfo | null) => {
+    async (target: CanvasAgentWebpageInspectRequest, aprovar: boolean, guest?: WebpageGuestInfo | null, endereco?: string) => {
       setBusy(true)
       setError(null)
       let restore: (() => void) | undefined
@@ -66,7 +70,7 @@ export function AgentWebpageInspectCard() {
           aprovar,
           idDoElemento: target.idDoElemento,
           tipo: target.tipo,
-          ...(webContentsId !== undefined ? { webContentsId } : {}),
+          ...(webContentsId !== undefined ? { webContentsId, endereco } : {}),
         })
         if (!result?.ok && mountedRef.current) {
           setError({ requestId: target.id, message: result?.message ?? 'Não foi possível atender o pedido.' })
@@ -80,9 +84,6 @@ export function AgentWebpageInspectCard() {
     [load],
   )
 
-  // O endereço de agora, não o de quando o bloco abriu: o cartão acompanha a página.
-  const guest = useWebpageGuest(request?.idDoElemento)
-
   if (!request) return null
 
   const what =
@@ -93,12 +94,14 @@ export function AgentWebpageInspectCard() {
         : request.tipo === 'rede'
           ? 'ler o log de rede completo de'
           : 'ler o conteúdo de'
-  const disabled = busy || armedId !== request.id
+  const disabled = busy || armedId !== armKey
+  // Recusar só espera o cartão: uma página que não para de navegar não pode prender a pessoa nele.
+  const recusarTravado = busy || !armedId?.startsWith(request.id)
   const shownError = error?.requestId === request.id ? error.message : null
 
   const onClick = (aprovar: boolean) => (event: ReactMouseEvent<HTMLButtonElement>) => {
     if (isRepeatedClick(event.detail)) return
-    void decide(request, aprovar, guest)
+    void decide(request, aprovar, guest, endereco)
   }
 
   return (
@@ -167,7 +170,7 @@ export function AgentWebpageInspectCard() {
           )}
           <button
             type="button"
-            disabled={disabled}
+            disabled={recusarTravado}
             onClick={onClick(false)}
             className={`${BUTTON_CLASS} border-white/10 bg-white/4 text-(--f-core-white-soft) hover:border-white/25 hover:bg-white/10`}
           >

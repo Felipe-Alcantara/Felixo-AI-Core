@@ -1042,6 +1042,8 @@ declare global {
           idDoElemento: string
           tipo: 'captura' | 'dom' | 'logs' | 'estrutura' | 'rede'
           webContentsId?: number
+          /** O endereço que a pessoa leu no cartão: se a página mudou depois, o pedido não é atendido. */
+          endereco?: string
         }) => Promise<CliInvokeResult & { resolved?: { estado: string } | null }>
         onWebpageInspectRequests: (
           callback: (data: { requests: CanvasAgentWebpageInspectRequest[] }) => void,
@@ -1056,6 +1058,8 @@ declare global {
           idDoElemento: string
           tipo: 'clicar' | 'digitar' | 'rolar' | 'tecla'
           webContentsId?: number
+          /** O endereço que a pessoa leu no cartão: se a página mudou depois, o pedido não é atendido. */
+          endereco?: string
           confirmarCampo?: boolean
         }) => Promise<CliInvokeResult & { resolved?: { estado: string } | null }>
         onWebpageActRequests: (

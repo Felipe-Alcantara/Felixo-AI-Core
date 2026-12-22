@@ -49,7 +49,10 @@ export function AgentWebpageActCard() {
   }, [load])
 
   const request = requests[0] ?? null
-  const armKey = request ? `${request.id}:${request.campoSensivel ?? ''}` : null
+  const guest = useWebpageGuest(request?.idDoElemento)
+  const endereco = guest?.getUrl() ?? ''
+  // O endereço entra na trava: um redirecionamento no instante do clique não herda a permissão da página anterior.
+  const armKey = request ? `${request.id}:${request.campoSensivel ?? ''} ${endereco}` : null
   useEffect(() => {
     if (armKey === null) return undefined
     const timer = window.setTimeout(() => setArmedId(armKey), BROWSER_REQUEST_ARM_MS)
@@ -57,7 +60,7 @@ export function AgentWebpageActCard() {
   }, [armKey])
 
   const decide = useCallback(
-    async (target: CanvasAgentWebpageActRequest, aprovar: boolean, webContentsId?: number) => {
+    async (target: CanvasAgentWebpageActRequest, aprovar: boolean, webContentsId?: number, endereco?: string) => {
       setBusy(true)
       setError(null)
       try {
@@ -66,7 +69,7 @@ export function AgentWebpageActCard() {
           aprovar,
           idDoElemento: target.idDoElemento,
           tipo: target.tipo,
-          ...(webContentsId !== undefined ? { webContentsId } : {}),
+          ...(webContentsId !== undefined ? { webContentsId, endereco } : {}),
           ...(aprovar && target.campoSensivel ? { confirmarCampo: true } : {}),
         })
         if (!result?.ok && mountedRef.current) {
@@ -80,8 +83,6 @@ export function AgentWebpageActCard() {
     [load],
   )
 
-  const guest = useWebpageGuest(request?.idDoElemento)
-
   if (!request) return null
 
   const sensivel = request.campoSensivel
@@ -94,11 +95,13 @@ export function AgentWebpageActCard() {
           ? `apertar a tecla ${request.tecla} em`
           : `digitar ${request.caracteres} caractere(s) em ${sensivel ? CAMPO[sensivel] : 'um campo de'}`
   const disabled = busy || armedId !== armKey
+  // Recusar só espera o cartão: uma página que não para de navegar não pode prender a pessoa nele.
+  const recusarTravado = busy || !armedId?.startsWith(request.id)
   const shownError = error?.requestId === request.id ? error.message : null
 
   const onClick = (aprovar: boolean) => (event: ReactMouseEvent<HTMLButtonElement>) => {
     if (isRepeatedClick(event.detail)) return
-    void decide(request, aprovar, aprovar ? guest?.guestId : undefined)
+    void decide(request, aprovar, aprovar ? guest?.guestId : undefined, endereco)
   }
 
   return (
@@ -156,7 +159,7 @@ export function AgentWebpageActCard() {
           )}
           <button
             type="button"
-            disabled={disabled}
+            disabled={recusarTravado}
             onClick={onClick(false)}
             className={`${BUTTON_CLASS} border-white/10 bg-white/4 text-(--f-core-white-soft) hover:border-white/25 hover:bg-white/10`}
           >

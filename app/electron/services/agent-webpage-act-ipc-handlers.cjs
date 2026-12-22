@@ -4,7 +4,7 @@ const electron = require('electron')
 
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { agirNaPagina } = require('./agent-webpage-act.cjs')
-const { NAO_E_BLOCO, guestValido } = require('./agent-webpage-inspect.cjs')
+const { MUDOU_DE_ENDERECO, NAO_E_BLOCO, guestValido, mudouDeEndereco } = require('./agent-webpage-inspect.cjs')
 const { TECLAS_PAGINA, criarRepositorioDePedidos, pedidoAindaVale } = require('./fetch-all/agent-requests.cjs')
 
 const AGIR_ACTION = 'pagina-agir'
@@ -195,6 +195,7 @@ function registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths, dependenc
       // Não resolve: a pessoa pode abrir o bloco e tentar de novo, ou recusar.
       return { ok: false, message: NAO_E_BLOCO }
     }
+    if (mudouDeEndereco(guest, params?.endereco)) return { ok: false, message: MUDOU_DE_ENDERECO }
     if (!sessao) iniciarSessao(pedido.idDoElemento, guest.id)
     return executar(pedido, guest, aguardandoCampo.has(pedido.id) && params?.confirmarCampo === true)
   }
