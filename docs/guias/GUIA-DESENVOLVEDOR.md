@@ -523,6 +523,9 @@ artefato real do sistema e executa `npm run release:smoke`. O smoke:
   local de fixture sem rede e sem tocar no npm global da máquina;
 - confere o PATH, os shims `node`/`npm`, permissões POSIX ou `.cmd` no Windows,
   prefixo privado e persistência entre processos;
+- cancela e deixa expirar uma instalação e confere que nenhum processo do npm
+  sobra; no controle negativo mata só o npm e exige que sobre órfão (ver o
+  [checklist do instalador](../validation/CHECKLIST-INSTALADOR-ARVORE-DE-PROCESSOS.md));
 - grava tamanho do artefato, tamanho/quantidade de arquivos do
   `npm-runtime`, startup do npm, tempos de primeira instalação/atualização,
   tempo até o app ficar pronto, resultado do PTY, versão do npm e diagnósticos
