@@ -22,12 +22,14 @@ const PAINEL_DE_ESCRITA = '[data-felixo-canvas-panel="agent-canvas-write-request
 const POPOVER_DE_IMAGEM = '[role="group"][aria-label="Gerar imagem com o Openia"]'
 
 /** Troca o canvas inteiro pelos blocos pedidos e deixa os agentes prontos (com `prontos`, já com a conversa terminada). */
-async function montar(palco, nomes, { prontos = [], cartaz } = {}) {
+async function montar(palco, nomes, { prontos = [], cartaz, leitura = true } = {}) {
   const todos = demo.blocos(PASTA, cartaz)
-  const nos = nomes.map((nome) => todos[nome])
+  const nos = nomes.map((nome) => todos[nome]).map((bloco) => (leitura ? bloco : { ...bloco, data: { ...bloco.data, readingMode: false } }))
   const ligs = demo.LIGACOES.filter(({ source, target }) => nomes.includes(source) && nomes.includes(target))
   await palco.page.evaluate(async ([blocos, linhas]) => {
     const { canvas } = window.felixo
+    // Gaveta aberta e avisos da cena anterior não passam para esta; as preferências voltam na recarga.
+    localStorage.clear()
     await canvas.clear()
     for (const bloco of blocos) {
       const salvo = await canvas.save(bloco)
@@ -39,7 +41,6 @@ async function montar(palco, nomes, { prontos = [], cartaz } = {}) {
   await pausa(2500)
   for (const nome of prontos) await palco.tocarNoTerminal(nome, `pronto-${nome}`)
   await pausa(2500)
-  await palco.page.evaluate(() => localStorage.removeItem('felixo:notification-history'))
   await enquadrar(palco)
 }
 
@@ -149,13 +150,14 @@ const CENAS = {
 
   /** Abrir um agente e ler a resposta formatada, sem ler terminal. */
   async leitura(palco) {
-    await montar(palco, ['briefing', 'site', 'textos', 'revisao'], { prontos: ['site', 'textos', 'revisao'] })
+    await montar(palco, ['briefing', 'site', 'textos', 'revisao'], { prontos: ['site', 'textos', 'revisao'], leitura: false })
     await palco.gravar('leitura', async () => {
       await palco.clicar('button', /^Abrir Textos$/, 800)
       await palco.espera(1600)
       await palco.clicar('[role="tab"], button', /^Leitura$/, 600)
       await palco.espera(2500)
     })
+    await palco.acionar('[data-felixo-terminal-drawer] button, button', /^Fechar (a )?(gaveta|terminal|painel)/)
   },
 
   /** Escolher a IA e a conta de um agente novo. */

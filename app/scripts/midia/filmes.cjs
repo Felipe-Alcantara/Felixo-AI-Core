@@ -26,7 +26,7 @@ const FIM = (escala) => `<div style="display:flex;flex-direction:column;align-it
   <img src="${MASCOTE}" style="width:${170 * escala}px;margin-bottom:${34 * escala}px" alt="">
   <div style="font-weight:600;font-size:${84 * escala}px;line-height:1.04;letter-spacing:-.042em">${TAGLINE}</div>
   <div style="margin-top:${42 * escala}px;font-weight:500;font-size:${30 * escala}px;letter-spacing:-.01em;color:#d6d6de;line-height:1.5">Felixo AI Core · grátis e de código aberto<br>aicore.felixo.com.br</div>
-  <div style="position:absolute;bottom:${44 * escala}px;left:0;right:0;font-size:${19 * escala}px;color:#8d8d98">Telas do app real, com um projeto fictício e respostas de exemplo.</div></div>`
+  <div style="margin-top:${40 * escala}px;font-size:${20 * escala}px;color:#8d8d98">Telas do app real, com um projeto fictício e respostas de exemplo.</div></div>`
 
 // --- Demonstração (2 a 3 min), sem voz ------------------------------------------------------------------------------
 
@@ -52,7 +52,7 @@ const DEMONSTRACAO = {
       ],
     },
     {
-      cena: 'criar', trechos: [[0.3, 7.2, 0.72], segura(7.2, 2.4)], camera: [[0, 800, 450, 1], [2, 333, 232, 2.3, 1.4]],
+      cena: 'criar', trechos: [[0.3, 7.2, 0.72], segura(7.2, 2.4)], camera: [[0, 333, 232, 2.3]],
       legenda: [
         { pt: 'Para criar um agente, você escolhe a IA e a conta.', en: 'To create an agent, you pick the AI and the account.' },
         { pt: 'O app usa as contas que você já tem, e dá para ter mais de uma de cada.', en: 'The app uses the accounts you already have, and you can keep more than one of each.' },
@@ -82,7 +82,7 @@ const DEMONSTRACAO = {
     },
     {
       cena: 'imagem', trechos: [[0.3, 8.6, 0.8], [8.6, 9.6, 1.4], [9.6, 12.9, 0.7], [12.9, 15.8, 0.9]],
-      camera: [[0, 800, 450, 1], [2.4, 330, 500, 1.75, 1.3], [12.4, 944, 480, 1.5, 0.9], [18.4, 800, 450, 1, 1.2]],
+      camera: [[0, 800, 450, 1], [2.4, 330, 500, 1.75, 1.3], [12.4, 944, 500, 1.5, 0.9], [16.8, 800, 450, 1, 0.9]],
       legenda: [
         { pt: 'Falta o cartaz? Descreva a imagem, veja o preço antes e confirme.', en: 'Need a poster? Describe the image, see the price first, and confirm.' },
         { pt: 'A geração usa os créditos da sua conta do OpenRouter.', en: 'Generating uses the credits in your own OpenRouter account.' },
