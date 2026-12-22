@@ -64,6 +64,7 @@ const {
 const {
   MATRIX_SURFACES,
   OVERLAP_THRESHOLD_CSS_PX,
+  STATUSBAR_DRAWER_VARIANT_CASES,
   STATUSBAR_DRAWER_VIEWPORTS,
   THEMES: MATRIX_THEMES,
   VIEWPORTS: MATRIX_VIEWPORTS,
@@ -636,13 +637,77 @@ async function checarAuditoriaDeAcessibilidade(page) {
  * Com a gaveta do terminal aberta (o terminal fica selecionado) a barra de
  * status não pode quebrar linha nem estourar, e o Remover tem de ficar na
  * barra, na janela e receber o clique, em 1320 e em 768 px (critério de aceite
- * acompanhado no gestor de tarefas interno). Mede de novo até assentar: a
- * barra anima o `left` por 180 ms depois de cada resize. Devolve a janela ao
- * tamanho de antes, com a gaveta ainda aberta.
+ * acompanhado no gestor de tarefas interno), também no alto contraste e com a
+ * barra lateral recolhida. Mede de novo até assentar: a barra anima o `left`
+ * por 180 ms depois de cada resize. Devolve a janela, o tema e a barra lateral
+ * ao que eram, com a gaveta ainda aberta.
  */
 async function checarBarraComGaveta(page) {
+  const lateralRecolhida = () => page.evaluate(
+    () => document.querySelector('.felixo-sidebar-content')?.getAttribute('aria-hidden') === 'true',
+  )
+  const ajustarBarraLateral = async (recolhida) => {
+    if (await lateralRecolhida() === recolhida) return
+    // Por evento: em janela estreita a gaveta pode ficar por cima do trilho.
+    await page.locator('nav.felixo-activity-rail')
+      .getByRole('button', { name: /Recolher sidebar|Expandir sidebar/ })
+      .dispatchEvent('click')
+    await page.waitForFunction(
+      (esperado) => (document.querySelector('.felixo-sidebar-content')?.getAttribute('aria-hidden') === 'true') === esperado,
+      recolhida,
+      { timeout: INTERACTION_TIMEOUT_MS },
+    )
+  }
   const original = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
+  const temaOriginal = await page.evaluate(() => document.documentElement.dataset.theme)
+  const lateralOriginal = await lateralRecolhida()
+  // O ThemeProvider só grava este atributo: trocá-lo direto não recarrega a tela nem fecha a gaveta.
+  const aplicarTema = (tema) => page.evaluate((valor) => { document.documentElement.dataset.theme = valor }, tema)
   const problemas = []
+  const medirCaso = async (label, viewport, mode) => {
+    await page.waitForTimeout(240)
+    // Até duas leituras seguidas iguais (teto de 3 s): no macOS da CI, os 240 ms
+    // pegavam a gaveta e a barra lateral no meio da transição.
+    let surfaces = await lerSuperficies(page)
+    for (const limite = Date.now() + 3000; Date.now() < limite;) {
+      await page.waitForTimeout(120)
+      const releitura = await lerSuperficies(page)
+      if (JSON.stringify(releitura) === JSON.stringify(surfaces)) break
+      surfaces = releitura
+    }
+    const statusbar = await page.evaluate(medirBarraDeStatus)
+    const statusbarProblems = findStatusbarProblems(statusbar)
+    const matrixCase = { viewport }
+    const overlaps = findSurfaceOverlaps(surfaces, matrixCase)
+    const focusedDrawerMode = mode === 'maximizada' || viewport.width <= 980
+    const missing = findMissingSurfaces(surfaces, matrixCase, {
+      requiredSurfaces: ['drawer'],
+      optionalSurfaces: focusedDrawerMode ? ['zoom', 'inspector', 'inspector-puck'] : [],
+      requireInspector: !focusedDrawerMode,
+    })
+    const visibleSelectors = MATRIX_SURFACES
+      .filter((surface) => surfaces.some((item) => item.name === surface.name && item.visible &&
+        item.rect.left >= 0 && item.rect.top >= 0 &&
+        item.rect.right <= viewport.width && item.rect.bottom <= viewport.height))
+      .map((surface) => surface.selector)
+    await recordVisualEvidence(page, label, visibleSelectors, {
+      event: 'drawer-surfaces',
+      mode,
+      requestedViewport: viewport,
+      surfaces,
+      overlaps,
+      missing,
+      statusbar,
+      statusbarProblems,
+    })
+    for (const problem of statusbarProblems) problemas.push({ caso: label, tipo: 'statusbar', ...problem })
+    for (const problem of overlaps) problemas.push({ caso: label, tipo: 'sobreposicao', detalhe: problem })
+    for (const problem of missing) problemas.push({ caso: label, tipo: 'superficie', detalhe: problem })
+    console.log('[canvas-gaveta] ' + label + ': ' + surfaces.filter((item) => item.visible).length +
+      ' superfícies, ' + overlaps.length + ' sobreposições, ' + missing.length + ' ausências, ' +
+      statusbarProblems.length + ' problemas na barra de ' +
+      Math.round((statusbar.bar?.right ?? 0) - (statusbar.bar?.left ?? 0)) + ' px')
+  }
   try {
     for (const mode of ['normal', 'maximizada']) {
       if (mode === 'maximizada') {
@@ -651,55 +716,27 @@ async function checarBarraComGaveta(page) {
       for (const viewport of STATUSBAR_DRAWER_VIEWPORTS) {
         await page.setViewportSize(viewport)
         await waitForViewport(page, viewport)
-        const label = `gaveta-${mode}-${viewport.width}x${viewport.height}`
-        await page.waitForTimeout(240)
-        // Até duas leituras seguidas iguais (teto de 3 s): no macOS da CI, os 240 ms
-        // pegavam a gaveta e a barra lateral no meio da transição.
-        let surfaces = await lerSuperficies(page)
-        for (const limite = Date.now() + 3000; Date.now() < limite;) {
-          await page.waitForTimeout(120)
-          const releitura = await lerSuperficies(page)
-          if (JSON.stringify(releitura) === JSON.stringify(surfaces)) break
-          surfaces = releitura
-        }
-        const statusbar = await page.evaluate(medirBarraDeStatus)
-        const statusbarProblems = findStatusbarProblems(statusbar)
-        const matrixCase = { viewport }
-        const overlaps = findSurfaceOverlaps(surfaces, matrixCase)
-        const focusedDrawerMode = mode === 'maximizada' || viewport.width <= 980
-        const missing = findMissingSurfaces(surfaces, matrixCase, {
-          requiredSurfaces: ['drawer'],
-          optionalSurfaces: focusedDrawerMode ? ['zoom', 'inspector', 'inspector-puck'] : [],
-          requireInspector: !focusedDrawerMode,
-        })
-        const visibleSelectors = MATRIX_SURFACES
-          .filter((surface) => surfaces.some((item) => item.name === surface.name && item.visible &&
-            item.rect.left >= 0 && item.rect.top >= 0 &&
-            item.rect.right <= viewport.width && item.rect.bottom <= viewport.height))
-          .map((surface) => surface.selector)
-        await recordVisualEvidence(page, label, visibleSelectors, {
-          event: 'drawer-surfaces',
-          mode,
-          requestedViewport: viewport,
-          surfaces,
-          overlaps,
-          missing,
-          statusbar,
-          statusbarProblems,
-        })
-        for (const problem of statusbarProblems) problemas.push({ caso: label, tipo: 'statusbar', ...problem })
-        for (const problem of overlaps) problemas.push({ caso: label, tipo: 'sobreposicao', detalhe: problem })
-        for (const problem of missing) problemas.push({ caso: label, tipo: 'superficie', detalhe: problem })
-        console.log('[canvas-gaveta] ' + label + ': ' + surfaces.filter((item) => item.visible).length +
-          ' superfícies, ' + overlaps.length + ' sobreposições, ' + missing.length + ' ausências, ' +
-          statusbarProblems.length + ' problemas na barra')
+        await medirCaso(`gaveta-${mode}-${viewport.width}x${viewport.height}`, viewport, mode)
       }
+    }
+    await page.getByRole('button', { name: 'Restaurar largura' }).click()
+    for (const { viewport, theme, sidebarCollapsed } of STATUSBAR_DRAWER_VARIANT_CASES) {
+      await page.setViewportSize(viewport)
+      await waitForViewport(page, viewport)
+      await aplicarTema(theme)
+      await ajustarBarraLateral(sidebarCollapsed)
+      const label = `gaveta-${theme}-lateral-${sidebarCollapsed ? 'recolhida' : 'aberta'}-${viewport.width}x${viewport.height}`
+      await medirCaso(label, viewport, 'normal')
+      // O app pode recolher sozinho depois do clique: sem isto o caso mediria outra tela.
+      if (await lateralRecolhida() !== sidebarCollapsed) problemas.push({ caso: label, tipo: 'barra-lateral-mudou-sozinha' })
     }
   } finally {
     const restoreButton = page.getByRole('button', { name: 'Restaurar largura' })
     if (await restoreButton.count()) await restoreButton.click()
+    await aplicarTema(temaOriginal)
     await page.setViewportSize(original)
     await waitForViewport(page, original)
+    await ajustarBarraLateral(lateralOriginal)
   }
   if (problemas.length) {
     visualReport.failure = { scenario: 'superficies-com-gaveta', message: problemas.length + ' problemas' }

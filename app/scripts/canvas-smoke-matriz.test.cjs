@@ -7,6 +7,7 @@ const {
   ALLOWED_OUTSIDE,
   ALLOWED_OVERLAPS,
   MATRIX_SURFACES,
+  STATUSBAR_DRAWER_VARIANT_CASES,
   STATUSBAR_DRAWER_VIEWPORTS,
   buildMatrixCases,
   describeCase,
@@ -149,6 +150,13 @@ const barra = (over = {}) => ({
 
 test('a gaveta aberta cobre larguras estreitas, o breakpoint e janelas amplas', () => {
   assert.deepEqual(STATUSBAR_DRAWER_VIEWPORTS.map((viewport) => viewport.width), [320, 375, 480, 640, 720, 740, 768, 980, 981, 1024, 1320, 1400, 1600])
+})
+
+test('em 768 e 1320 a barra é conferida nos dois temas, com a barra lateral aberta e recolhida', () => {
+  assert.deepEqual(STATUSBAR_DRAWER_VARIANT_CASES.map((caso) => `${caso.viewport.width} ${caso.theme} ${caso.sidebarCollapsed ? 'recolhida' : 'aberta'}`), [
+    '768 dark aberta', '768 dark recolhida', '768 high_contrast aberta', '768 high_contrast recolhida',
+    '1320 dark aberta', '1320 dark recolhida', '1320 high_contrast aberta', '1320 high_contrast recolhida',
+  ])
 })
 
 test('barra de uma linha, com o Remover dentro dela e recebendo o clique, não tem problema', () => {
