@@ -106,3 +106,16 @@ describe('adaptadores de plataforma: shell do PTY', () => {
     })
   })
 })
+
+it('POSIX: grupo que acabou de terminar não vira erro para quem encerra', (t) => {
+  const { killProcess } = require('./base.cjs')
+  // O macOS responde EPERM, e não ESRCH, quando só restam zumbis no grupo.
+  for (const code of ['ESRCH', 'EPERM']) {
+    t.mock.method(process, 'kill', () => { throw Object.assign(new Error(`kill ${code}`), { code }) })
+    const sinais = []
+    assert.equal(killProcess({ pid: 4242, kill: (sinal) => sinais.push(sinal) > 0 }, 'SIGTERM'), true, code)
+    assert.deepEqual(sinais, ['SIGTERM'], code)
+  }
+  t.mock.method(process, 'kill', () => { throw Object.assign(new Error('kill EINVAL'), { code: 'EINVAL' }) })
+  assert.throws(() => killProcess({ pid: 4242, kill: () => true }, 'SIGTERM'), /EINVAL/)
+})
