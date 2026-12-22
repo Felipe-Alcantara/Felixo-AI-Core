@@ -355,7 +355,7 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
       const sessionId = requireSessionId(params.sessionId)
       // Entrada: a saída das próximas dezenas de ms (o eco) vai sem esperar o lote.
       batcher.noteInput(sessionId)
-      const delivered = manager.write(sessionId, String(params.data ?? ''))
+      let delivered = manager.write(sessionId, String(params.data ?? ''))
       // Só responde depois que a carga saiu de verdade. Texto grande vai
       // fatiado, e quem escreve precisa distinguir "aceito" de "entregue" —
       // senão confere a tela cedo demais e reescreve o que ainda estava saindo.
@@ -367,7 +367,8 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
           // Só o tamanho do que foi digitado; o texto nunca chega ao registro.
           if (scan.submitted) sessionLog(() => dependencies.sessionLog.interaction(sessionId, data.length))
         }
-        await manager.aguardarEscritas?.(sessionId)
+        // A sessão pode acabar com o texto pela metade: aceito não é entregue.
+        delivered = (await manager.aguardarEscritas?.(sessionId)) !== false
       }
       return { ok: true, delivered }
     } catch (error) {

@@ -27,6 +27,7 @@ const {
   requireSessionId,
   toErrorResult,
 } = require('./pty-ipc-handlers.cjs')
+const { PtyProcessManager } = require('./pty-process-manager.cjs')
 
 Module._load = originalLoad
 
@@ -375,6 +376,48 @@ test('pty:write nao espera dreno quando a sessao recusou a escrita', async () =>
   assert.equal(esperou, false)
   assert.deepEqual(resultado, { ok: true, delivered: false })
 })
+
+// Manager e fila reais: a PTY falsa é o único dublê.
+for (const [caso, encerrar] of [
+  ['o processo sai', (pty) => pty.exit({ exitCode: 0 })],
+  ['o bloco é fechado à força', (_pty, manager) => manager.kill('term-1', { force: true })],
+]) {
+  test(`pty:write devolve delivered false quando ${caso} no meio do texto`, async () => {
+    handlers.clear()
+    let escrito = ''
+    let aoEscrever = () => {}
+    const pty = {
+      pid: 4242,
+      write: (dados) => {
+        escrito += dados
+        aoEscrever()
+      },
+      resize() {},
+      kill() {},
+      onData() {},
+      onExit: (listener) => (pty.exit = listener),
+    }
+    const manager = new PtyProcessManager({ spawnPty: () => pty })
+    registerPtyIpcHandlers(() => null, { manager })
+    manager.spawn('term-1', {})
+    const enviar = (data) => handlers.get('pty:write')(null, { sessionId: 'term-1', data })
+    const texto = 'a'.repeat(4000)
+
+    assert.deepEqual(await enviar(texto), { ok: true, delivered: true })
+    assert.equal(escrito, texto)
+
+    escrito = ''
+    // Encerra logo depois do primeiro bloco, antes da pausa até o segundo.
+    aoEscrever = () => {
+      aoEscrever = () => {}
+      setImmediate(() => encerrar(pty, manager))
+    }
+
+    assert.deepEqual(await enviar(texto), { ok: true, delivered: false })
+    assert.ok(escrito.length < texto.length, 'o texto saiu inteiro: o teste não provou nada')
+    manager.killAll({ force: true })
+  })
+}
 
 test('pty:spawn avisa a saída da sessão a quem acompanha a cadeia de contas', () => {
   handlers.clear()

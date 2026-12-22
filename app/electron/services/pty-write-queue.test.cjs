@@ -125,8 +125,8 @@ test('sessão encerrada no meio interrompe a entrega', async () => {
   })
 
   fila.enfileirar(grande(1500))
-  await new Promise((resolve) => setImmediate(resolve))
 
+  assert.equal(await fila.aguardar(), false)
   assert.equal(escritas.length, 1)
   assert.equal(fila.pendentes, 0)
 })
@@ -179,7 +179,7 @@ test('aguardar resolve so depois que tudo saiu', async () => {
   const texto = grande(2000)
 
   fila.enfileirar(texto)
-  await fila.aguardar()
+  assert.equal(await fila.aguardar(), true)
 
   assert.equal(escritas.join(''), texto, 'aguardar retornou antes do fim')
   assert.equal(fila.pendentes, 0)
@@ -201,6 +201,17 @@ test('descartar libera quem estava aguardando, em vez de pendurar', async () => 
   const espera = fila.aguardar()
   fila.descartar()
 
-  await espera
+  assert.equal(await espera, false, 'faltou texto e aguardar não disse')
+  assert.equal(await fila.aguardar(), false, 'quem pergunta depois também precisa saber')
   assert.equal(fila.pendentes, 0)
+})
+
+test('descartar depois que tudo saiu não transforma entrega completa em falha', async () => {
+  const { fila } = criarFila({ tamanhoDoBloco: 10 })
+  fila.enfileirar(grande(2000))
+  await fila.aguardar()
+
+  fila.descartar()
+
+  assert.equal(await fila.aguardar(), true)
 })

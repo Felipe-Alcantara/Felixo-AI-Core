@@ -976,10 +976,11 @@ class PtyProcessManager {
    * um texto que ainda estava saindo.
    *
    * @param {string} sessionId
-   * @returns {Promise<void>}
+   * @returns {Promise<boolean>} `false` quando a sessao acabou antes de o texto
+   *   sair inteiro.
    */
   async aguardarEscritas(sessionId) {
-    await this.sessions.get(sessionId)?.filaDeEscrita?.aguardar()
+    return (await this.sessions.get(sessionId)?.filaDeEscrita?.aguardar()) !== false
   }
 
   /**

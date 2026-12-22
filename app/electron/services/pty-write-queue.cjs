@@ -112,14 +112,16 @@ function criarFilaDeEscrita(opcoes) {
   const pendentes = []
   let drenando = false
   let descartada = false
-  /** @type {Array<() => void>} */
+  // Algo aceito não saiu. Não volta a falso: só acontece com a sessão morta.
+  let incompleta = false
+  /** @type {Array<(saiuTudo: boolean) => void>} */
   let aguardando = []
 
   function avisarQueDrenou() {
     const inscritos = aguardando
     aguardando = []
     for (const resolver of inscritos) {
-      resolver()
+      resolver(!incompleta)
     }
   }
 
@@ -134,6 +136,7 @@ function criarFilaDeEscrita(opcoes) {
           // Sessao morreu no meio: descarta o que sobrou em vez de escrever
           // num processo que nao existe mais.
           pendentes.length = 0
+          incompleta = true
           return
         }
         const carga = pendentes.shift()
@@ -141,6 +144,7 @@ function criarFilaDeEscrita(opcoes) {
         for (let indice = 0; indice < blocos.length; indice += 1) {
           if (descartada || !ativa()) {
             pendentes.length = 0
+            incompleta = true
             return
           }
           escrever(blocos[indice])
@@ -189,16 +193,20 @@ function criarFilaDeEscrita(opcoes) {
      * conta 2 segundos, ve a linha de entrada ainda vazia porque a carga esta
      * no meio do caminho, e **reescreve o texto inteiro** — um handoff de 160
      * mil caracteres leva alguns segundos para drenar e seria duplicado.
+     *
+     * @returns {Promise<boolean>} `false` quando parte do texto foi descartada.
      */
     aguardar() {
       if (!drenando && pendentes.length === 0) {
-        return Promise.resolve()
+        return Promise.resolve(!incompleta)
       }
       return new Promise((resolve) => aguardando.push(resolve))
     },
 
     /** Descarta o que ainda nao foi escrito (sessao encerrada). */
     descartar() {
+      // Com a fila parada tudo já saiu: encerrar depois não desfaz a entrega.
+      if (drenando || pendentes.length > 0) incompleta = true
       descartada = true
       pendentes.length = 0
       avisarQueDrenou()
