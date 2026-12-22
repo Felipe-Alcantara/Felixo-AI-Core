@@ -1903,12 +1903,22 @@ export class TerminalSessionStore {
 
       // Sem tipo próprio: o da ponte (vite-env.d.ts) faz o typecheck recusar um campo que o main não manda.
       let ptyResult
-      try {
-        ptyResult = await window.felixo?.pty?.write({
+      const escrever = (data: string, comIdentidade: boolean) =>
+        window.felixo?.pty?.write({
           sessionId: session.ptySessionId,
-          data: delivered,
-          insertion: toPromptInsertionMetadata(insertion),
+          data,
+          ...(comIdentidade ? { insertion: toPromptInsertionMetadata(insertion) } : {}),
         })
+      try {
+        // Junto do texto, o Enter vira quebra de linha: o Claude e o Codex leem a escrita grande como colagem.
+        // Sozinho e depois de uma pausa, ele envia. A identidade vai com quem envia.
+        const { text: corpo, submit } = splitTerminalSubmission(delivered)
+        const separar = Boolean(submit && corpo)
+        ptyResult = await escrever(separar ? corpo : delivered, !separar)
+        if (separar && ptyResult?.ok && ptyResult.delivered !== false) {
+          await new Promise((resolve) => setTimeout(resolve, INITIAL_TEXT_SUBMIT_DELAY_MS))
+          ptyResult = session.disposed ? { ok: true, delivered: false } : await escrever('\r', true)
+        }
       } catch (error) {
         undoInlineWarning()
         outcome = {
