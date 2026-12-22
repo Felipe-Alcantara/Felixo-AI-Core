@@ -9,8 +9,9 @@
  *     sessões do mesmo perfil com a vez do app e diz onde elas colidem.
  *
  *   node scripts/validar-renovacao-codex.cjs --perfil <CODEX_HOME de uma conta de TESTE>
- *     Mede a renovação de verdade, 3 vezes em série, sem gastar uso. Feche o app e todo Codex desse
- *     perfil: um refresh concorrente pode deixar a conta sem login. Nunca a conta do dia a dia.
+ *     Mede a renovação de verdade, 3 vezes em série, sem gastar uso. Antes, faça o login da conta de
+ *     teste numa pasta nova (`CODEX_HOME=<pasta> codex login`). Feche todo Codex desse perfil: um
+ *     refresh concorrente pode deixar a conta sem login. Nunca a conta do dia a dia.
  */
 
 const fs = require('node:fs')
@@ -224,6 +225,8 @@ function marcaDaCredencial(perfil) {
 /** Tempo de uma sessão sem renovar e de outra pedindo a renovação; a diferença é a renovação. */
 async function medirRenovacao({ env, args = [], vezes = 3 }) {
   const medidas = []
+  // A primeira abertura de todas é mais lenta e encurtaria a diferença: fica de fora.
+  await sessaoDoPainel({ env, args, method: 'account/read', params: { refreshToken: false } })
   for (let vez = 0; vez < vezes; vez += 1) {
     const cronometrar = async (refreshToken) => {
       const inicio = Date.now()
@@ -241,6 +244,8 @@ async function medirRenovacao({ env, args = [], vezes = 3 }) {
       renovou: Boolean(antes && depois && antes !== depois),
       falha: semRenovar.motivo || renovando.motivo,
     })
+    // Login recusado não melhora insistindo.
+    if (medidas.at(-1).falha) break
   }
   return medidas
 }

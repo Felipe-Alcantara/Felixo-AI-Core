@@ -784,6 +784,7 @@ contas, o que cada camada executa:
 | Nativo com fixture | `claude-usage-query.integration.test.cjs` | processo de verdade (no Windows, o `.cmd` achado pelo PATH) rodando um script chamado `claude` | **não**: o script só imita a pergunta de confiança e a resposta de `-p /usage` | não | `npm run test:native`, CI nos 4 SOs |
 | Bancada com processos | `npm run benchmark:agent-usage -- --mode=spawn` | CLI falsa em Node, lançada pelo `runBufferedCommand` do app | não | não | sob demanda; `:check` reprova acima dos tetos |
 | Smoke real controlado | `npm run benchmark:agent-usage -- --mode=real` | `claude auth status --json` e `codex login status` de verdade, em perfil temporário **vazio** | **sim** | nenhuma credencial: sem login, a consulta ao vivo não roda | só com `FELIXO_USAGE_REAL_CLI=1`; recusa com `CI` definido, com mais de 12 contas ou com menos de 1 GB de RAM livre |
+| Renovação do token do Codex | `node scripts/validar-renovacao-codex.cjs` (com o `codex` no PATH; repetir quando a CLI mudar de versão) | `codex app-server` e `codex exec` de verdade contra um servidor local | **sim** | credencial falsa; nada sai da máquina. Com `--perfil <pasta>`, uma conta de **teste** logada, para medir o tempo real | sob demanda |
 
 Nenhum teste automático fala com a CLI real do fornecedor logada: isso exigiria credencial
 pessoal e gastaria cota. A consulta ao vivo de uma conta logada (`claude -p /usage`) só é
