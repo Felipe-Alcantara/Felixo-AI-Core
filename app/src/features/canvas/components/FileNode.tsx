@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type RefObject } from 'react'
-import { NODE_MIN_SIZE } from '../services/node-geometry'
+import { ALTURA_MINIMA_DA_MIDIA, NODE_MIN_SIZE } from '../services/node-geometry'
 import {
   Handle,
   Position,
@@ -354,7 +354,7 @@ function FileNodeComponent({ id, data, selected }: NodeProps) {
       <NodeResizer
         isVisible={selected}
         minWidth={NODE_MIN_SIZE.file.width}
-        minHeight={NODE_MIN_SIZE.file.height}
+        minHeight={mediaKind ? ALTURA_MINIMA_DA_MIDIA : NODE_MIN_SIZE.file.height}
       />
       <FourSideHandles />
       <BlocoDestacavel id={id} titulo={nodeData.label || displayName || 'Arquivo'}>

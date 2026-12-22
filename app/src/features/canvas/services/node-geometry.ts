@@ -48,6 +48,9 @@ export const NODE_MIN_SIZE: Record<CanvasNodeType, { width: number; height: numb
   'claude-api': { width: 360, height: 340 },
 }
 
+/** Áudio e vídeo são blocos de arquivo, mas o tocador, o caminho e o rodapé pedem mais altura que um texto. */
+export const ALTURA_MINIMA_DA_MIDIA = 220
+
 /**
  * Tamanho com que um bloco nasce, ajustado à tela.
  *
