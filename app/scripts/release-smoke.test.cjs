@@ -8,6 +8,7 @@ const path = require('node:path')
 const { test } = require('node:test')
 
 const {
+  assertLinksInsidePackage,
   captureWindowsAcl,
   assertNativeVaultAbsent,
   assertNativeVaultLoaded,
@@ -121,6 +122,30 @@ test('findFilesRecursive acha todas as ocorrências aninhadas até o limite de p
     assert.deepEqual(findFilesRecursive(path.join(root, 'nao-existe'), 'pty.node', 5), [])
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('o smoke reprova atalho que sai do pacote ou não leva a lugar nenhum', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-links-'))
+  const app = path.join(base, 'App.app')
+  // 'junction' dispensa privilégio no Windows; nos outros SOs o tipo é ignorado.
+  const atalho = (alvo, nome) => fs.symlinkSync(alvo, path.join(app, nome), 'junction')
+  try {
+    fs.mkdirSync(path.join(app, 'Versions', 'A'), { recursive: true })
+    fs.mkdirSync(path.join(base, 'maquina-da-build'))
+    atalho(path.join(app, 'Versions', 'A'), path.join('Versions', 'Current'))
+    assert.doesNotThrow(() => assertLinksInsidePackage(app))
+
+    atalho(path.join(base, 'maquina-da-build'), 'fora')
+    atalho(path.join(app, 'nao-existe'), 'quebrado')
+    assert.throws(() => assertLinksInsidePackage(app), (error) => {
+      assert.match(error.message, /^2 atalho/)
+      assert.match(error.message, /fora -> /)
+      assert.match(error.message, /quebrado -> /)
+      return true
+    })
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true })
   }
 })
 

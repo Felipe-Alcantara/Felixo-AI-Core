@@ -28,6 +28,8 @@ test('a política atual mantém o runtime e remove artefatos de desenvolvimento'
     writeFile(path.join(source, 'lib', 'runtime.js'), 'module.exports = true\n')
     writeFile(path.join(source, 'lib', 'runtime.py'), 'print("runtime")\n')
     writeFile(path.join(source, 'package.json'), '{}\n')
+    // No Linux e no macOS são links, que o cpSync reescreve como caminho absoluto da origem.
+    writeFile(path.join(source, 'node_modules', '.bin', 'fixture'))
     writeFile(path.join(source, 'LICENSE'), 'license\n')
     writeFile(path.join(source, 'docs', 'README.md'), 'docs\n')
     writeFile(path.join(source, 'lib', 'README.md'), 'docs\n')
@@ -45,6 +47,7 @@ test('a política atual mantém o runtime e remove artefatos de desenvolvimento'
     assert.equal(fs.existsSync(path.join(target, 'package.json')), true)
     assert.equal(fs.existsSync(path.join(target, 'LICENSE')), true)
     assert.equal(fs.existsSync(path.join(target, 'node_modules', 'fixture', 'index.js')), true)
+    assert.equal(fs.existsSync(path.join(target, 'node_modules', '.bin')), false)
     assert.equal(fs.existsSync(path.join(target, 'docs')), false)
     assert.equal(fs.existsSync(path.join(target, 'lib', 'README.md')), false)
     assert.equal(fs.existsSync(path.join(target, 'lib', 'runtime.map')), false)

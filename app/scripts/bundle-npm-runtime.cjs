@@ -32,6 +32,9 @@ const TARGET = path.join(STAGING, 'npm')
 // npm e podem aparecer aninhados em qualquer dependência.
 const DOCUMENTATION_DIRECTORIES = new Set(['docs', 'man'])
 const NON_RUNTIME_DIRECTORIES = new Set([
+  // Atalhos da instalação: o app chama o `npm-cli.js`, e o `cpSync` os reescreve
+  // como caminho absoluto da máquina que montou o pacote (no Linux e no macOS).
+  '.bin',
   '.github',
   '.nyc_output',
   '__tests__',

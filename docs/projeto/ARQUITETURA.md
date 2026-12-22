@@ -1558,7 +1558,10 @@ manual frágil de módulos.
 
 A política remove somente documentação, source maps e diretórios reconhecidos
 como não runtime (`test`, `tests`, `__tests__`, `example(s)`, `fixture(s)`,
-`benchmark(s)`, `coverage`, `.github`, snapshots e `.nyc_output`). O benchmark
+`benchmark(s)`, `coverage`, `.github`, snapshots e `.nyc_output`), além dos
+atalhos de `node_modules/.bin`: o app não os usa, e a cópia os transformava em
+links absolutos para a máquina que montou a release. O release smoke reprova
+qualquer atalho do pacote que aponte para fora dele ou para nada. O benchmark
 `npm run benchmark:npm-runtime:check` compara essa política à cópia anterior,
 mede tamanho descompactado e `tar.gz`, startup, primeira instalação e
 atualização, e exercita a mesma árvore com Electron em um prefixo/cache

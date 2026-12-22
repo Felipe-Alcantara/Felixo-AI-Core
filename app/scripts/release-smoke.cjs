@@ -52,6 +52,7 @@ async function main(argv = process.argv.slice(2)) {
       name: path.basename(prepared.appRoot),
       bytes: measurePath(prepared.appRoot),
     }
+    assertLinksInsidePackage(prepared.appRoot)
 
     if (options.simulateQuarantine) {
       report.gatekeeper = simulateQuarantine(prepared.appRoot)
@@ -590,6 +591,31 @@ function findFilesRecursive(root, filename, maxDepth) {
     if (entry.isDirectory()) return findFilesRecursive(child, filename, maxDepth - 1)
     return []
   })
+}
+
+/**
+ * Atalho que sai do pacote, ou que não leva a lugar nenhum, só funcionava na
+ * máquina que o montou; no macOS ainda faz o `xattr -cr` falhar.
+ */
+function assertLinksInsidePackage(appRoot) {
+  const bad = []
+  const walk = (directory) => {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const entryPath = path.join(directory, entry.name)
+      if (entry.isDirectory()) walk(entryPath)
+      if (!entry.isSymbolicLink()) continue
+      const target = fs.readlinkSync(entryPath)
+      const inside = path.relative(appRoot, path.resolve(directory, target))
+      const outside = inside === '..' || inside.startsWith(`..${path.sep}`) || path.isAbsolute(inside)
+      if (outside || !fs.existsSync(entryPath)) {
+        bad.push(`${path.relative(appRoot, entryPath)} -> ${target}`)
+      }
+    }
+  }
+  walk(appRoot)
+  if (bad.length > 0) {
+    throw new Error(`${bad.length} atalho(s) quebrado(s) ou para fora do pacote:\n${bad.join('\n')}`)
+  }
 }
 
 function createPreparedArtifact(appRoot, installMode) {
@@ -1228,6 +1254,7 @@ function removeTemporaryDirectory(directory) {
 module.exports = {
   assertSystemInstallAllowed,
   isDisposableRunner,
+  assertLinksInsidePackage,
   CLI_COMMAND_NAME,
   CLI_PACKAGE_NAME,
   PTY_MARKER,
