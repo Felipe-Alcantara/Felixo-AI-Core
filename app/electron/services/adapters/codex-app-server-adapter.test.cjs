@@ -318,6 +318,25 @@ test('ações sensíveis: o pedido de aprovação traz o que o Codex quer fazer 
   assert.equal(JSON.parse(event.permission.denyInput).id, 12)
 })
 
+test('ações sensíveis: o pedido de alteração diz quais arquivos, que só vêm no item/started', () => {
+  const line = (method, params, id) => adapter.parseLine(JSON.stringify({ ...(id ? { id } : {}), method, params }))
+  const changes = [
+    { path: '/projeto/novo.txt', kind: { type: 'add' }, diff: '+oi' },
+    { path: '/projeto/velho.txt', kind: { type: 'delete' }, diff: '' },
+    ...Array.from({ length: 10 }, (_, index) => ({ path: `/projeto/a${index}.txt`, kind: { type: 'update' }, diff: '' })),
+  ]
+  assert.equal(line('item/started', { threadId: 't', item: { type: 'fileChange', id: 'c1', changes, status: 'inProgress' } }), null)
+  const ask = () => line('item/fileChange/requestApproval', { threadId: 't', turnId: 'u', itemId: 'c1' }, 13).permission
+
+  const detail = ask().detail.split('\n')
+  assert.deepEqual(detail.slice(0, 3), ['Criar: /projeto/novo.txt', 'Apagar: /projeto/velho.txt', 'Alterar: /projeto/a0.txt'])
+  assert.deepEqual(detail.slice(-2), ['Alterar: /projeto/a7.txt', 'E mais 2 arquivo(s).'])
+
+  // O item fechado sai da memória.
+  assert.equal(line('item/completed', { threadId: 't', item: { type: 'fileChange', id: 'c1', changes } }), null)
+  assert.equal(ask().detail, null)
+})
+
 test('ações sensíveis: com a opção, o Codex App Server abre na pasta de trabalho pedindo aprovação', () => {
   const { args } = adapter.getPersistentSpawnArgs({ confirmSensitiveActions: true })
   assert.ok(args.includes('sandbox_mode="workspace-write"'))

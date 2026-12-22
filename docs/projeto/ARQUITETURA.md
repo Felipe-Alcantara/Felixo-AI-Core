@@ -468,7 +468,8 @@ geral) abre em `--permission-mode default --permission-prompt-tool stdio` e mand
 `mcpServer/elicitation/request` de sim/nao viram card; elicitation com campo ou link e
 `item/tool/requestUserInput` sao recusadas com aviso no painel de atividade; o resto recebe erro
 `-32601`. Formatos medidos no Claude Code 2.1.355 e no codex-cli 0.180.0-alpha.24 (testes
-`contrato` dos adaptadores).
+`contrato` dos adaptadores). O pedido de alteracao de arquivo so traz o `itemId`: o adaptador guarda os
+caminhos do `item/started` para o card dizer quais arquivos.
 
 O Gemini ACP nao manda `authenticate`: o `session/new` entra com o login escolhido na CLI (chave de
 API, Vertex ou Google). `node scripts/validar-chat-clis.cjs <saida>` roda o chat com o Codex App
