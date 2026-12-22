@@ -46,6 +46,8 @@ const MCP_ACTIONS = [
   'buy', 'purchase', 'refund', 'create_payment', 'create_invoice', 'generate', 'upscale',
   // Stripe: uma ferramenta só faz reembolso, cobrança e cancelamento, e o nome dela não diz qual.
   'stripe_api_write', 'transfer_money', 'convert_currency',
+  // Zapier: a escrita genérica e o agente dando a si mesmo uma ação nova.
+  'execute_zapier_write_action', 'enable_zapier_action',
   // Shopify: o que escreve na loja sem ter "delete" ou "publish" no nome.
   'graphql_mutation', 'theme_bash', 'theme_commit', 'import_mock_shop', 'create_store', 'create-digital-product',
 ]

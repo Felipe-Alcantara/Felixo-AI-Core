@@ -366,6 +366,17 @@ describe('Figma (nativos)', () => {
   })
 })
 
+describe('Assistente de rotina (nativo)', () => {
+  it('só abre com o Zapier do app instalado, sem yolo, perguntando e dizendo o custo', () => {
+    const rotina = NATIVE_PRESETS.find((preset) => preset.id === 'native:assistente-rotina')!
+    expect(rotina.mcpIds).toEqual(['zapier'])
+    expect(rotina.requirements).toEqual(['mcp:zapier'])
+    expect(rotina.yolo).toBe(false)
+    expect(rotina.execution).toEqual({ confirmRisky: true })
+    expect(rotina.contextPrompt).toContain('quantas tarefas custa')
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 

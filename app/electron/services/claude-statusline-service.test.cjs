@@ -375,6 +375,9 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
       // Stripe pelo conector ou plugin da pessoa: a escrita genérica também pergunta.
       'mcp__*__*stripe_api_write*',
       'mcp__*__*graphql_mutation*',
+      // Zapier pelo conector ou plugin da pessoa.
+      'mcp__*__*execute_zapier_write_action*',
+      'mcp__*__*enable_zapier_action*',
     ]) {
       assert.ok(permissions.ask.includes(regra), regra)
     }
