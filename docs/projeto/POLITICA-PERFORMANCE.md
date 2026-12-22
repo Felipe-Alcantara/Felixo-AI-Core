@@ -228,6 +228,18 @@ sugestão por hardware: responder uma silencia a outra (a chave antiga
 armazenamento, vale durante a sessão da interface.
 O aviso usa o classificador de `performance-budget.ts` e não mede CPU ou FPS.
 
+Em máquina com até 4 CPUs lógicas os dois avisos têm o mesmo título: com o de
+hardware na tela, o de carga não aparece junto, e responder encerra os dois.
+
+**Validado no Electron em 22/12/2026** (código de `174b42c4` mais essa regra,
+rodando da fonte com perfil isolado e PTY falso, nas máquinas do GitHub com
+Ubuntu e Windows): o aviso aparece com 10 sessões e com 300 blocos; **Agora
+não**, **×** e **Ligar** são respeitados depois de encerrar e reabrir o app; o
+modo desligado em Configurações continua desligado depois de reabrir. A sessão H
+do smoke (`checarSugestaoPorCarga`) repete os limiares (incluindo 9 sessões e 299
+blocos, sem aviso), as três respostas, o aviso único em máquina de poucas CPUs e
+o tutorial aberto ao lado, sem cobrir o aviso.
+
 #### Limites internos e o número de CPUs (26/09/2026)
 
 Mapa dos limites que rodam trabalho em paralelo e o que muda com as CPUs. Só é
