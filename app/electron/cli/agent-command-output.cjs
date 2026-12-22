@@ -335,12 +335,13 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
   felixo sistema propor <receita> [--parametro=valor]
   felixo sistema desfazer <id>
   felixo sistema historico
-      Ajustes do computador, só os de "listar" (tema, programas que abrem com o
-      Windows, diagnóstico de rede). Leia antes de propor. Propor e desfazer
-      BLOQUEIAM até a pessoa confirmar no painel de aprovações (5 minutos) e
-      NUNCA acontecem sozinhos; o valor anterior fica guardado. Não faça o mesmo
-      com PowerShell, reg ou gsettings: não haveria como desfazer. Código 3 = a
-      pessoa (ou o app) recusou; 1 = ninguém respondeu a tempo; 2 = uso errado.
+      Ajustes do computador, só os de "listar" (tema, programas que abrem ao
+      entrar na conta, diagnóstico de rede). Leia antes de propor. Propor e
+      desfazer BLOQUEIAM até a pessoa confirmar no painel de aprovações (5
+      minutos) e NUNCA acontecem sozinhos; o valor anterior fica guardado. Não
+      faça o mesmo com PowerShell, reg, gsettings ou osascript: não haveria como
+      desfazer. Código 3 = a pessoa (ou o app) recusou; 1 = ninguém respondeu a
+      tempo; 2 = uso errado.
 
   felixo canvas abrir-agentes --arquivo=<tasks.json> [--json]
   felixo canvas abrir-agentes "<task 1>" "<task 2>" ... [--json]
