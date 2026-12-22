@@ -87,6 +87,6 @@ test('contrato: no main.cjs todo caminho de volta passa pelo ciclo, e a janela n
 test('contrato: os terminais só morrem depois da guarda de fechamento, nunca no before-quit', () => {
   const main = fs.readFileSync(path.join(__dirname, '..', 'main.cjs'), 'utf8')
   assert.doesNotMatch(main, /app\.(on|once)\('before-quit'/)
-  const saida = main.indexOf("app.on('will-quit', () => {")
+  const saida = main.indexOf("app.on('will-quit', (event) => {")
   assert.ok(saida >= 0 && main.indexOf('ptyHandlers.dispose()') > saida)
 })
