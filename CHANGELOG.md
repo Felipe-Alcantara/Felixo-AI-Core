@@ -34,6 +34,13 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Assunto e motivo:** a gaveta e a lista Elementos dizem o assunto de cada agente e por que ele parou.
 - **Atalhos:** a lista da tecla ? traz todos os atalhos do app e os seus, e também abre pelo menu Ajuda.
 - **Arquivos .fxcanvas:** duplo clique abre o app e oferece importar aquele canvas, com confirmação.
+- **Acesso dos agentes:** um seletor no Chat e no Orquestrador escolhe entre acesso total (padrão), só editar no projeto e só ler.
+- **Revisões:** o canvas mostra as revisões entre produtor e checador. Quando uma trava após três recusas, você libera a nova rodada com um clique.
+- **Pastas do agente:** as pastas liberadas valem também para Codex e Gemini, e o "Só ler" do Claude protege pastas com colchete no nome.
+- **Falha no n8n:** o sino avisa quando um workflow falha, mesmo com o bloco de execuções fora da tela. Ao instalar o n8n, uma barra mostra quantos MB já baixaram.
+- **Rede da Página Web:** o agente pode pedir o log de rede completo, com a sua permissão e com senhas, cookies e tokens escondidos.
+- **CLI do Notion:** quando ela falta ou está antiga, "Enviar para agente" oferece instalar pelo pipx e continua o envio.
+- **System Design:** um projeto sem guias próprios pergunta se deve seguir o Felixo (back-end), o Doktor (front-end) ou os dois.
 - **Também:** áudio e vídeo tocam no bloco de arquivo, um gerador monta prompts a partir do objetivo e do contexto, e a mesma mensagem pode ir para vários agentes de uma vez.
 
 ### Correções
@@ -75,6 +82,14 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - Com o MCP do n8n em todo agente, as instruções oficiais do n8n vão junto.
 - Links com endereço internacional inválido são recusados também pelo processo principal.
 - Quando a saída de uma execução passa de 256 MB, a exportação avisa que o começo foi descartado.
+- Ao limpar o canvas, dá para apagar também o histórico salvo dos terminais (a opção vem desmarcada).
+- Abrir o terminal na lateral não carrega mais todos os blocos do canvas de uma vez.
+- Na prévia de Markdown, um atalho dentro de um projeto não carrega mais imagem de outra pasta.
+- Terminais pequenos com retomada pendente mostram uma linha com "Ver opções", em vez de botões cortados.
+- Com o computador lento, o app não manda mais um Enter repetido que podia enviar o contexto inicial ao Claude sem você pedir.
+- Limites: quando o tempo não dá para todas as contas, a rodada seguinte começa pelas que estão há mais tempo sem consulta. A leitura do Codex funciona também com a pasta temporária de caminho muito comprido.
+- A aba Custo cobra o preço certo do Claude Haiku 5.5 em pedidos grandes e avisa que conversas já apagadas pelo Claude Code não entram na soma.
+- Com três avisos abertos numa janela estreita, o de cima não sai mais da tela.
 
 Ficaram de fora os ajustes internos de testes, de integração contínua e de release. Estão no `git log`.
 
