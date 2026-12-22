@@ -273,21 +273,46 @@ function texto(value) {
   return JSON.stringify(value).replace(/[&|<>^%()!]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`)
 }
 
-function createMcpInjection({ registry, userData, owned = () => new Set(), fileSystem = fs } = {}) {
+/** O id do terminal como nome de arquivo dos temporários dele. */
+const sessionFileName = (sessionId) => String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')
+
+/**
+ * @param {boolean} [options.deferCleanup] - Há agentes que podem ter continuado vivos
+ *   (serviço de terminais): a limpeza espera o app saber quais (`limparSobras`).
+ */
+function createMcpInjection({ registry, userData, owned = () => new Set(), fileSystem = fs, deferCleanup = false } = {}) {
   const sessionsDir = path.join(userData, 'mcp', 'sessions')
   const travas = path.join(userData, 'mcp', 'travas')
   const geminiHomes = path.join(userData, 'mcp', 'gemini-homes')
-  cleanupGeminiHomes(geminiHomes, fileSystem)
+  // Sobra de app que caiu ou foi morto: o temporário não vive mais que o terminal dele.
+  function limparSobras(vivas = []) {
+    const nomes = vivas.map(sessionFileName)
+    cleanupGeminiHomes(geminiHomes, fileSystem, (pasta) => nomes.some((nome) => pasta.startsWith(`${nome}-`)))
+    try {
+      for (const name of fileSystem.readdirSync(sessionsDir)) {
+        if (!nomes.some((nome) => name === `${nome}.claude.json`)) fileSystem.unlinkSync(path.join(sessionsDir, name))
+      }
+    } catch {
+      // Pasta ainda nao existe (primeira abertura).
+    }
+  }
+  if (!deferCleanup) limparSobras()
 
-  // Sobra de app que caiu ou foi morto: o arquivo de sessao nao pode viver mais que o app.
-  try {
-    for (const name of fileSystem.readdirSync(sessionsDir)) fileSystem.unlinkSync(path.join(sessionsDir, name))
-  } catch {
-    // Pasta ainda nao existe (primeira abertura).
+  /** Os temporários de um terminal adotado, que este app não abriu e por isso não tem o `dispose` dele. */
+  function liberarSessao(sessionId) {
+    const nome = sessionFileName(sessionId)
+    try {
+      fileSystem.unlinkSync(path.join(sessionsDir, `${nome}.claude.json`))
+    } catch {
+      // Sem MCP do Claude neste terminal.
+    }
+    cleanupGeminiHomes(geminiHomes, fileSystem, (pasta) => !pasta.startsWith(`${nome}-`))
   }
 
   /** @returns {{ args: string[], env: Record<string,string>, ignorados: string[], aviso?: string, confirmar?: object[], ask?: string[], dispose: () => void } | null} */
-  return function build({ ids, providerId, sessionId, env: terminalEnv = {}, cwd, args: pedido = [], saidas }) {
+  return Object.assign(build, { limparSobras, liberarSessao })
+
+  function build({ ids, providerId, sessionId, env: terminalEnv = {}, cwd, args: pedido = [], saidas }) {
     if (!['claude', 'codex', 'gemini'].includes(providerId)) return null
     let pedidos = registry.resolve(ids)
     // O Storybook do projeto não se cadastra: vai só a quem abre na pasta dele. Um "storybook" do cadastro vale mais.
@@ -372,7 +397,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     }
     if (pedidos.length === 0) return peloPlugin.length > 0 || recusa.length > 0 ? comRecusa(semNada) : null
 
-    const safeName = String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')
+    const safeName = sessionFileName(sessionId)
     if (providerId === 'gemini') {
       const pronto = buildGeminiHome({ servers: pedidos, env: terminalEnv, root: geminiHomes, name: safeName, fileSystem })
       return comRecusa({ ...semNada, ...pronto, ignorados: [...peloPlugin, ...(pronto?.ignorados ?? [])] })

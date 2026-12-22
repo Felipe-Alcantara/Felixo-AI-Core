@@ -148,6 +148,7 @@ import {
   type TerminalResumeActionId,
 } from '../services/terminal-resume-banner'
 import { createTerminalRunRegistry } from '../services/terminal-run-registry'
+import { captureRestoredTerminals } from '../services/surviving-terminals'
 import type { RunFileOptions } from '../services/run-file-command'
 import type { CanvasTool } from './tools/CanvasToolsMenu'
 import { useCanvasPersistence } from '../hooks/useCanvasPersistence'
@@ -1034,12 +1035,9 @@ function CanvasInner({
       return
     }
     restoredAgentTerminalIdsCapturedRef.current = true
-    const capture = terminalRunRegistry.captureRestored(
-      nodes
-        .filter((node) => node.type === 'terminal' && isKnownAgentCommand(node.data.command))
-        .map((node) => node.id),
-    )
-    setRestoredAgentTerminals({ captured: true, ids: capture.restored, holdable: capture.holdable })
+    const agentIds = nodes.filter((node) => node.type === 'terminal' && isKnownAgentCommand(node.data.command)).map((node) => node.id)
+    captureRestoredTerminals(terminalRunRegistry, agentIds, (capture) =>
+      setRestoredAgentTerminals({ captured: true, ids: capture.restored, holdable: capture.holdable }))
     // Sem `persistNode`: `resumeChoice` é transitória e nunca vai para o disco.
     setNodes((current) => terminalRunRegistry.applyChoices(current))
   }, [hydrated, nodes, setNodes])

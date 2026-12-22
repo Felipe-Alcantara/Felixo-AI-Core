@@ -438,6 +438,18 @@ type OnboardingWriteResult =
   | { ok: true; applied: false; revision: number; value: unknown; corrupted: boolean }
   | { ok: false; message: string }
 
+type PtyHostStatus = {
+  ok: boolean
+  message?: string
+  enabled?: boolean
+  /** Quanto a cópia fora da pasta de instalação ocupa. */
+  sizeBytes?: number
+  progress?: { done: number; total: number } | null
+  problem?: string
+  /** Terminais abertos no serviço agora. */
+  sessions?: number
+}
+
 declare global {
   interface Window {
     felixo?: {
@@ -577,6 +589,11 @@ declare global {
         get: () => Promise<{ ok: boolean; behavior?: 'tray' | 'quit'; supported?: boolean }>
         set: (behavior: 'tray' | 'quit') => Promise<{ ok: boolean; behavior?: 'tray' | 'quit'; supported?: boolean; message?: string }>
       }
+      /** "Manter os agentes vivos quando o app atualiza ou trava" (`electron/services/pty-host-keeper.cjs`). */
+      ptyHost?: {
+        status: () => Promise<PtyHostStatus>
+        setEnabled: (enabled: boolean) => Promise<PtyHostStatus>
+      }
       routines?: {
         list: () => Promise<CliInvokeResult & { rotinas?: CanvasRoutine[] }>
         remove: (id: string) => Promise<CliInvokeResult & { rotinas?: CanvasRoutine[] }>
@@ -690,6 +707,8 @@ declare global {
         >
       }
       pty?: {
+        /** Sessões que continuaram vivas no serviço de terminais; só existe quando ele está em jogo. */
+        survivors?: () => Promise<{ ok: boolean; sessionIds: string[] }>
         spawn: (params: {
           sessionId: string
           command?: string
