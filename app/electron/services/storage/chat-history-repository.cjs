@@ -14,6 +14,8 @@ function createChatHistoryRepository(database) {
       const term = typeof options.query === 'string' ? options.query.trim().toLowerCase() : ''
 
       // Busca: título e mensagens de todas as conversas, arquivadas por último.
+      // shortcut: varre todas as mensagens no processo principal (~150 ms com 10 mil
+      // de 2 KB); trocar por FTS5 se o histórico crescer a ponto de travar a tela.
       if (term) {
         // O `lower` e o `LIKE` do SQLite só ignoram caixa em ASCII ("Ó" ≠ "ó").
         connection.function('felixo_lower', { deterministic: true }, (value) =>
