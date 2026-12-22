@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import { createRequire } from 'node:module'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   buildDefaultQualityStandardPrompt,
@@ -31,6 +33,83 @@ function renderCard(status: SystemDesignProjectFileStatus) {
   }
   return renderToStaticMarkup(createElement(ProjectCard, { project }))
 }
+
+/** Projeto registrado e sem escolha própria: o "projeto novo". */
+const NEW_PROJECT: SystemDesignProject = {
+  directory: '/repo',
+  root: '/repo',
+  authorized: true,
+  layer: 'padrao',
+  guides: [],
+  replaced: [],
+  file: { present: false, path: '.felixo/system-design.json', status: 'ausente', guides: [], problems: [], hash: null },
+  folders: [],
+  appGuides: [],
+  useGuideFolders: true,
+}
+const FELIXO = { repoUrl: 'https://github.com/Felipe-Alcantara/Felixo-System-Design.git', branch: 'main' }
+const DOKTOR = { repoUrl: 'https://github.com/AndreGustavoms/Doktor-SystemDesign.git', branch: 'main' }
+
+function renderNewProject() {
+  const systemDesign = {
+    saveProject: vi.fn(async () => ({ ok: true })),
+    saveConfig: vi.fn(),
+    sync: vi.fn(async () => ({ ok: true })),
+  }
+  ;(window as unknown as { felixo: unknown }).felixo = { systemDesign }
+  render(createElement(ProjectCard, { project: NEW_PROJECT }))
+  const box = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement
+  return {
+    ...systemDesign,
+    felixo: box('Felixo System Design · back-end'),
+    doktor: box('Doktor System-Design · front-end'),
+    use: screen.getByRole('button', { name: 'Usar neste projeto' }) as HTMLButtonElement,
+  }
+}
+
+describe('cartão do projeto: perguntar a fonte por área', () => {
+  afterEach(() => {
+    cleanup()
+    delete (window as unknown as { felixo?: unknown }).felixo
+  })
+
+  it('projeto novo oferece as duas marcadas e só grava, no projeto, depois do clique', async () => {
+    const card = renderNewProject()
+
+    expect([card.felixo.checked, card.doktor.checked]).toEqual([true, true])
+    expect(card.saveProject).not.toHaveBeenCalled()
+
+    fireEvent.click(card.use)
+    await act(async () => {})
+
+    expect(card.saveProject).toHaveBeenCalledExactlyOnceWith('/repo', { guides: [FELIXO, DOKTOR] })
+    expect(card.saveConfig).not.toHaveBeenCalled()
+  })
+
+  it('leva só a que ficou marcada; sem nenhuma, não há o que usar', async () => {
+    const card = renderNewProject()
+
+    fireEvent.click(card.felixo)
+    fireEvent.click(card.doktor)
+    expect(card.use.disabled).toBe(true)
+
+    fireEvent.click(card.doktor)
+    fireEvent.click(card.use)
+    await act(async () => {})
+
+    expect(card.saveProject).toHaveBeenCalledExactlyOnceWith('/repo', { guides: [DOKTOR] })
+  })
+
+  it('não pergunta a quem já escolheu, tem arquivo a confirmar ou está fora dos projetos', () => {
+    const markup = (change: Partial<SystemDesignProject>) =>
+      renderToStaticMarkup(createElement(ProjectCard, { project: { ...NEW_PROJECT, ...change } }))
+
+    expect(markup({})).toContain('Quais guias este projeto deve seguir?')
+    expect(markup({ layer: 'projeto' })).not.toContain('Quais guias')
+    expect(markup({ file: { ...NEW_PROJECT.file!, present: true, status: 'pendente' } })).not.toContain('Quais guias')
+    expect(markup({ authorized: false, root: null })).not.toContain('Quais guias')
+  })
+})
 
 describe('cartão do projeto: desligar o arquivo de guias', () => {
   it('confirmado oferece só "Ignorar arquivo"', () => {

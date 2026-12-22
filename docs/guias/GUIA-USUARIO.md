@@ -1165,7 +1165,10 @@ três caminhos, que somam:
   o arquivo mudar depois de confirmado, a confirmação cai e ele volta a pedir conferência.
 - **Pasta de guias** na raiz do repositório, chamada `Padrão de qualidade - <nome>/`.
   Vale por padrão, sem rede (o agente lê os arquivos dali); a chave no cartão desliga.
-- **Escolha no app:** em **Por projeto**, adicione guias só para aquele projeto.
+- **Escolha no app:** em **Por projeto**, adicione guias só para aquele projeto. Enquanto
+  o projeto não tiver guias próprios, o cartão pergunta quais seguir, com o Felixo
+  (back-end) e o Doktor (front-end) já marcados. Nada muda até você clicar em **Usar neste
+  projeto**, e o padrão do app continua o mesmo.
 
 A seção **Por projeto** lista os projetos em uso: no canvas, as pastas dos terminais;
 no chat, os projetos ativos. O app só lê projetos registrados em **Projetos** (ou uma

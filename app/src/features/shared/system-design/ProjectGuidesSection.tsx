@@ -10,6 +10,7 @@ import {
   describeProjectLayer,
   type SystemDesignStatusTone,
 } from './system-design-presentation'
+import { SYSTEM_DESIGN_SUGGESTIONS } from './system-design-suggestions'
 import { useProjectGuides } from './useProjectGuides'
 import type { SystemDesignGuideInput, SystemDesignProject, SystemDesignProjectChange } from './types'
 import { FelixoToggle } from '../components/FelixoToggle'
@@ -42,6 +43,46 @@ async function saveProject(
     announceSystemDesignProjects(root)
   }
   return { ok: true }
+}
+
+/**
+ * Pergunta ao projeto sem escolha própria quais fontes sugeridas seguir. Vêm
+ * marcadas, mas nada é gravado antes do clique.
+ */
+function ProjectGuideQuestion({ onChoose }: { onChoose: (guides: SystemDesignGuideInput[]) => void }) {
+  const [unchecked, setUnchecked] = useState<readonly string[]>([])
+  const chosen = SYSTEM_DESIGN_SUGGESTIONS.filter((suggestion) => !unchecked.includes(suggestion.id))
+
+  return (
+    <fieldset className="mt-1.5 text-xs text-zinc-300">
+      <legend className="font-medium text-zinc-200">Quais guias este projeto deve seguir?</legend>
+      <p className="text-zinc-500">Nada muda até você clicar, e o padrão do app continua o mesmo.</p>
+      {SYSTEM_DESIGN_SUGGESTIONS.map((suggestion) => (
+        <label key={suggestion.id} className="mt-1 flex items-center gap-1.5">
+          <input
+            type="checkbox"
+            checked={!unchecked.includes(suggestion.id)}
+            onChange={(event) =>
+              setUnchecked(
+                event.target.checked
+                  ? unchecked.filter((id) => id !== suggestion.id)
+                  : [...unchecked, suggestion.id],
+              )
+            }
+          />
+          {suggestion.label} · {suggestion.area}
+        </label>
+      ))}
+      <button
+        type="button"
+        onClick={() => onChoose(chosen.map(({ repoUrl, branch }) => ({ repoUrl, branch })))}
+        disabled={!chosen.length}
+        className="felixo-btn felixo-settings-btn mt-1"
+      >
+        Usar neste projeto
+      </button>
+    </fieldset>
+  )
 }
 
 export function ProjectCard({ project }: { project: SystemDesignProject }) {
@@ -152,6 +193,10 @@ export function ProjectCard({ project }: { project: SystemDesignProject }) {
             label="Usar a pasta de guias do repositório"
           />
         </div>
+      ) : null}
+
+      {project.authorized && root && project.layer !== 'projeto' && !fileNeedsDecision ? (
+        <ProjectGuideQuestion onChoose={(guides) => void run({ guides }, { sync: true })} />
       ) : null}
 
       {project.authorized && root ? (

@@ -32,6 +32,9 @@ do usuário) e `electron/core/system-design-project.cjs` (camada de projeto):
   Felixo System Design (cc4aae7), sem trocar nada de quem não escolheu. Em Configurações,
   "Sugestões por área" oferece Felixo (back-end) e Doktor (front-end, commit revisado
   7fc7f5e) com um botão "Adicionar" cada, e a pessoa escolhe; o app pergunta, não impõe.
+  Em **Por projeto**, o cartão de um projeto sem guias próprios (e sem arquivo esperando
+  confirmação) faz a mesma pergunta com as duas marcadas; só o clique em **Usar neste
+  projeto** grava, e só naquele projeto.
   Fontes em https://github.com/Felipe-Alcantara/Felixo-System-Design e
   https://github.com/AndreGustavoms/Doktor-SystemDesign. Nunca se copia automaticamente
   assinatura pessoal, identidade nem links de um para o outro. A constante fica em
