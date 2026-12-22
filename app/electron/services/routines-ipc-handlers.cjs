@@ -5,13 +5,14 @@ const electron = require('electron')
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { criarRepositorioDePedidos, pedidoAindaVale } = require('./fetch-all/agent-requests.cjs')
 const { describeRoutine } = require('../core/routines.cjs')
+const { appText } = require('../core/app-locale.cjs')
 
 const CRIAR = 'rotina-criar'
 const REMOVER = 'rotina-remover'
 /** Avisa a interface que um agente propôs criar ou remover uma rotina. */
 const ROUTINE_REQUESTS_CHANNEL = 'canvas:routine-requests'
 
-const NAO_PENDENTE = 'Esse pedido não está mais pendente.'
+const naoPendente = () => appText('Esse pedido não está mais pendente.', 'That request is no longer pending.')
 const EXPIROU = 'O pedido expirou sem resposta da pessoa.'
 
 /**
@@ -37,9 +38,9 @@ function registerRoutineIpcHandlers({ getMainWindow, appPaths, service, dependen
       origem: pedido.origem,
       titulo: `${criar ? 'Criar' : 'Remover'} a rotina "${rotina?.nome ?? pedido.rotinaId}"?`,
       detalhes: [
-        ...(descricao ? [`O que faz: ${descricao.oque}.`, `Quando: ${descricao.quando}.`] : []),
+        ...(descricao ? [appText(`O que faz: ${descricao.oque}.`, `What it does: ${descricao.oque}.`), appText(`Quando: ${descricao.quando}.`, `When: ${descricao.quando}.`)] : []),
         ...(criar && descricao
-          ? [descricao.ate, 'Roda mesmo com o app fechado. Você vê e desliga em Configurações, Geral, Rotinas.']
+          ? [descricao.ate, appText('Roda mesmo com o app fechado. Você vê e desliga em Configurações, Geral, Rotinas.', 'Runs even with the app closed. You can see and turn it off in Settings, General, Routines.')]
           : []),
       ],
       aceitar: criar ? 'Criar' : 'Remover',
@@ -70,31 +71,31 @@ function registerRoutineIpcHandlers({ getMainWindow, appPaths, service, dependen
 
   async function decide({ id, aceitar } = {}) {
     const pedido = pendente(id)
-    if (!pedido) return { ok: false, message: NAO_PENDENTE }
+    if (!pedido) return { ok: false, message: naoPendente() }
     if (!pedidoAindaVale(pedido, agora())) {
       pedidos.resolver(id, { aceito: false, resultado: { ok: false, recusadoPor: 'app', expirou: true, message: EXPIROU } })
-      return { ok: false, message: EXPIROU }
+      return { ok: false, message: appText(EXPIROU, 'The request expired with no answer from the person.') }
     }
     if (aceitar !== true) {
       pedidos.resolver(id, { aceito: false, resultado: { ok: false, recusadoPor: 'pessoa', message: 'A pessoa recusou.' } })
       return { ok: true }
     }
-    if (emAndamento.has(id)) return { ok: false, message: 'Esse pedido já está sendo atendido.' }
+    if (emAndamento.has(id)) return { ok: false, message: appText('Esse pedido já está sendo atendido.', 'This request is already being handled.') }
     emAndamento.add(id)
     try {
       let rotinaId = pedido.rotinaId
       if (pedido.acao === CRIAR) {
         let programa
         if (pedido.rotina?.acao === 'abrir-programa') {
-          const options = { title: `Programa que a rotina "${pedido.rotina.nome}" vai abrir`, properties: ['openFile'] }
+          const options = { title: appText(`Programa que a rotina "${pedido.rotina.nome}" vai abrir`, `Program the routine "${pedido.rotina.nome}" will open`), properties: ['openFile'] }
           const window = getMainWindow?.()
           const escolha = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options))
           if (escolha.canceled || !escolha.filePaths?.[0]) {
-            return { ok: false, message: 'Nenhum programa escolhido. O pedido continua esperando.' }
+            return { ok: false, message: appText('Nenhum programa escolhido. O pedido continua esperando.', 'No program chosen. The request is still waiting.') }
           }
           programa = escolha.filePaths[0]
           // O diálogo pode ficar aberto muito tempo: o pedido pode ter sido resolvido nele.
-          if (!pendente(id)) return { ok: false, message: NAO_PENDENTE }
+          if (!pendente(id)) return { ok: false, message: naoPendente() }
         }
         rotinaId = (await service.create(pedido.rotina, { programa, origem: pedido.origem })).id
       } else {
@@ -104,7 +105,7 @@ function registerRoutineIpcHandlers({ getMainWindow, appPaths, service, dependen
       return { ok: true }
     } catch (error) {
       // O pedido fica pendente: a pessoa lê o motivo e tenta de novo ou recusa.
-      return { ok: false, message: error instanceof Error ? error.message : 'Não foi possível concluir a rotina.' }
+      return { ok: false, message: error instanceof Error ? error.message : appText('Não foi possível concluir a rotina.', 'Couldn\'t complete the routine.') }
     } finally {
       emAndamento.delete(id)
     }
@@ -114,7 +115,7 @@ function registerRoutineIpcHandlers({ getMainWindow, appPaths, service, dependen
     try {
       return { ok: true, ...(await run()) }
     } catch (error) {
-      return { ok: false, message: error instanceof Error ? error.message : 'Falha ao tratar a rotina.' }
+      return { ok: false, message: error instanceof Error ? error.message : appText('Falha ao tratar a rotina.', 'Failed to handle the routine.') }
     }
   }
 

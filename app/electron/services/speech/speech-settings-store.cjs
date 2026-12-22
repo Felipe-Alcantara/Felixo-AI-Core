@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { writeFileAtomically } = require('../../core/atomic-write.cjs')
 const { cifraDisponivel, createEncryptedFile } = require('../../core/encrypted-file.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const CONFIG_FILE = 'speech-config.json'
 const SECRET_FILE = 'speech-key.bin'
@@ -56,7 +57,7 @@ function normalizeConfig(value) {
     baseUrl = normalizeBaseUrl(raw.baseUrl)
     if (!baseUrl) {
       throw new Error(
-        'Endereço da API recusado: use https (ou http só em localhost/127.0.0.1), sem usuário nem senha no endereço. Endereços http de rede local ou internet mandariam a chave e o áudio sem cifra.',
+        appText('Endereço da API recusado: use https (ou http só em localhost/127.0.0.1), sem usuário nem senha no endereço. Endereços http de rede local ou internet mandariam a chave e o áudio sem cifra.', 'API address refused: use https (or http only on localhost/127.0.0.1), with no username or password in the address. Local network or internet http addresses would send the key and audio unencrypted.'),
       )
     }
   }
@@ -66,7 +67,7 @@ function normalizeConfig(value) {
     const typed = typeof raw.language === 'string' ? raw.language.trim().toLowerCase() : null
     // Vazio = automático (a API detecta o idioma). "pt-BR" vira "pt": a API pede o código ISO-639-1.
     const match = typed === '' ? [''] : typed === null ? null : LANGUAGE_PATTERN.exec(typed)
-    if (!match) throw new Error('Idioma inválido: use o código de 2 letras (pt, en, es…) ou deixe vazio para detectar automaticamente.')
+    if (!match) throw new Error(appText('Idioma inválido: use o código de 2 letras (pt, en, es…) ou deixe vazio para detectar automaticamente.', 'Invalid language: use the 2-letter code (pt, en, es…) or leave empty to detect automatically.'))
     language = match[1] ?? match[0]
   }
   return { baseUrl, model, language }
@@ -138,10 +139,10 @@ function createSpeechSettingsStore({ userData, safeStorage, fileSystem = fs, mir
     setKey(key) {
       return cofre.emFila(async () => {
         const value = typeof key === 'string' ? key.trim() : ''
-        if (!value || value.length > 4096) throw new Error('Informe a chave da API de transcrição.')
+        if (!value || value.length > 4096) throw new Error(appText('Informe a chave da API de transcrição.', 'Enter the transcription API key.'))
         if (!(await cifraDisponivel(safeStorage))) {
           throw new Error(
-            'Este sistema não oferece armazenamento cifrado (no Linux, um keyring como o GNOME Keyring ou o KWallet). Por segurança a chave não é gravada sem cifra.',
+            appText('Este sistema não oferece armazenamento cifrado (no Linux, um keyring como o GNOME Keyring ou o KWallet). Por segurança a chave não é gravada sem cifra.', 'This system doesn\'t offer encrypted storage (on Linux, a keyring such as GNOME Keyring or KWallet). For safety the key isn\'t written unencrypted.'),
           )
         }
         const anterior = mirror ? readKey() : ''

@@ -21,6 +21,7 @@ const { createN8nKeyStore } = require('./n8n-key-store.cjs')
 const { createN8nExecutionsService, createN8nFailureWatch } = require('./n8n-executions-service.cjs')
 const { createN8nMcp } = require('./n8n-mcp.cjs')
 const { instalarSkillsDoN8n, removerSkillsDoN8n, N8N_SKILLS_PASTA } = require('./n8n-skills.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 /** Perfil do navegador interno onde o login do editor do n8n fica guardado. */
 const N8N_PROFILE_ID = 'n8n'
@@ -127,12 +128,12 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
   // Uma ação por vez: instalar leva minutos e um segundo clique criaria o contêiner duas vezes.
   let emAndamento = false
   const exclusivo = (acao) => async (_event, ...args) => {
-    if (emAndamento) return { ok: false, message: 'Outra ação do n8n está em andamento. Espere terminar.' }
+    if (emAndamento) return { ok: false, message: appText('Outra ação do n8n está em andamento. Espere terminar.', 'Another n8n action is in progress. Wait for it to finish.') }
     emAndamento = true
     try {
       return await acao(...args)
     } catch (error) {
-      return { ok: false, message: `Falha inesperada no n8n: ${String(error?.message ?? error).slice(0, 200)}` }
+      return { ok: false, message: appText(`Falha inesperada no n8n: ${String(error?.message ?? error).slice(0, 200)}`, `Unexpected n8n failure: ${String(error?.message ?? error).slice(0, 200)}`) }
     } finally {
       emAndamento = false
     }
@@ -156,7 +157,7 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
       const status = await n8n.status()
       return { ok: true, status: { ...status, temChave: chaves.ler(status.url) !== null, mcp: (await mcp?.status()) ?? null }, busy: emAndamento }
     } catch (error) {
-      return { ok: false, message: `Não foi possível ler o estado do n8n: ${String(error?.message ?? error).slice(0, 200)}` }
+      return { ok: false, message: appText(`Não foi possível ler o estado do n8n: ${String(error?.message ?? error).slice(0, 200)}`, `Couldn't read the n8n status: ${String(error?.message ?? error).slice(0, 200)}`) }
     }
   })
   ipcMain.handle('n8n:install', exclusivo((request) =>
@@ -192,7 +193,7 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
     try {
       return await acao(request)
     } catch (error) {
-      return { ok: false, message: `Falha inesperada no n8n: ${String(error?.message ?? error).slice(0, 200)}` }
+      return { ok: false, message: appText(`Falha inesperada no n8n: ${String(error?.message ?? error).slice(0, 200)}`, `Unexpected n8n failure: ${String(error?.message ?? error).slice(0, 200)}`) }
     }
   }
   const vigia = createN8nFailureWatch({
@@ -208,26 +209,26 @@ function registerN8nIpcHandlers({ ipcMain, getMainWindow, profiles, userData, sa
   ipcMain.handle('n8n:execution-retry', protegido((request) => execucoes.repetir(request)))
   ipcMain.handle('n8n:execution-stop', protegido((request) => execucoes.parar(request)))
   ipcMain.handle('n8n:set-api-key', protegido((chave) => execucoes.salvarChave(chave)))
-  ipcMain.handle('n8n:set-mcp-token', protegido(async (token) => mcp?.salvarToken(token) ?? { ok: false, message: 'O registro de MCP não está disponível.' }))
+  ipcMain.handle('n8n:set-mcp-token', protegido(async (token) => mcp?.salvarToken(token) ?? { ok: false, message: appText('O registro de MCP não está disponível.', 'The MCP registry isn\'t available.') }))
   ipcMain.handle('n8n:clear-mcp-token', protegido(async () => {
     await mcp?.remover()
-    return { ok: true, message: 'Token do MCP removido; os agentes deixam de receber o n8n.' }
+    return { ok: true, message: appText('Token do MCP removido; os agentes deixam de receber o n8n.', 'MCP token removed; agents no longer receive n8n.') }
   }))
   ipcMain.handle('n8n:clear-api-key', protegido(async () => {
     await chaves.apagar()
-    return { ok: true, message: 'Chave removida deste computador.' }
+    return { ok: true, message: appText('Chave removida deste computador.', 'Key removed from this computer.') }
   }))
 
   ipcMain.handle('n8n:open-editor', (_event, request) => {
     const janela = getMainWindow()
-    if (!janela || janela.isDestroyed()) return { ok: false, message: 'A janela do canvas não está aberta.' }
+    if (!janela || janela.isDestroyed()) return { ok: false, message: appText('A janela do canvas não está aberta.', 'The canvas window isn\'t open.') }
     try {
       const profileId = garantirPerfil(profiles)
       // O mesmo evento do `felixo browser open --embedded`; `reuse` navega o bloco do n8n que já existe.
       janela.webContents.send(BROWSER_OPEN_CHANNEL, { url: enderecoNoEditor(n8n.editorUrl(), request), profileId, reuse: true })
       return { ok: true }
     } catch (error) {
-      return { ok: false, message: `Não foi possível abrir o editor do n8n: ${String(error?.message ?? error).slice(0, 200)}` }
+      return { ok: false, message: appText(`Não foi possível abrir o editor do n8n: ${String(error?.message ?? error).slice(0, 200)}`, `Couldn't open the n8n editor: ${String(error?.message ?? error).slice(0, 200)}`) }
     }
   })
 

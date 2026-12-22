@@ -1,4 +1,5 @@
 'use strict'
+const { appText } = require('../core/app-locale.cjs')
 
 /**
  * Monitores para o "Canvas em várias telas". Sem `electron`: a lista de
@@ -35,7 +36,7 @@ function describeDisplays(displays, primaryId) {
 function placementSupport(platformName, env = {}) {
   const wayland = platformName === 'linux' && Boolean(env.WAYLAND_DISPLAY || env.XDG_SESSION_TYPE === 'wayland')
   return wayland
-    ? { placement: false, motivo: 'No Wayland o sistema não deixa o app escolher o monitor da janela. Arraste a janela para a tela desejada uma vez; o app lembra.' }
+    ? { placement: false, motivo: appText('No Wayland o sistema não deixa o app escolher o monitor da janela. Arraste a janela para a tela desejada uma vez; o app lembra.', 'On Wayland the system doesn\'t let the app choose the window\'s monitor. Drag the window to the desired screen once; the app remembers.') }
     : { placement: true, motivo: '' }
 }
 

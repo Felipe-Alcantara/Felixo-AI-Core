@@ -2,6 +2,7 @@ const fs = require('fs')
 const path = require('path')
 const { execFile } = require('child_process')
 const { promisify } = require('util')
+const { appText } = require('../core/app-locale.cjs')
 
 const execFileAsync = promisify(execFile)
 const GIT_COMMAND_TIMEOUT_MS = 10000
@@ -114,20 +115,20 @@ async function runGit(cwd, args, options = {}) {
 
 function normalizeGitProjectPath(projectPath) {
   if (!projectPath || typeof projectPath !== 'string') {
-    throw new Error('Caminho do projeto Git invalido.')
+    throw new Error(appText('Caminho do projeto Git invalido.', 'Invalid Git project path.'))
   }
 
   const resolvedPath = path.resolve(projectPath)
   const stat = fs.statSync(resolvedPath)
 
   if (!stat.isDirectory()) {
-    throw new Error('O caminho selecionado nao e uma pasta.')
+    throw new Error(appText('O caminho selecionado nao e uma pasta.', 'The selected path isn\'t a folder.'))
   }
 
   const gitPath = path.join(resolvedPath, '.git')
 
   if (!fs.existsSync(gitPath)) {
-    throw new Error('A pasta selecionada nao contem um repositorio Git.')
+    throw new Error(appText('A pasta selecionada nao contem um repositorio Git.', 'The selected folder doesn\'t contain a Git repository.'))
   }
 
   return resolvedPath
@@ -135,7 +136,7 @@ function normalizeGitProjectPath(projectPath) {
 
 function assertAllowedGitArgs(args) {
   if (!Array.isArray(args)) {
-    throw new Error('Comando Git nao permitido.')
+    throw new Error(appText('Comando Git nao permitido.', 'Git command not allowed.'))
   }
 
   const key = args.join('\0')
@@ -177,7 +178,7 @@ function assertAllowedGitArgs(args) {
     return
   }
 
-  throw new Error('Comando Git nao permitido.')
+  throw new Error(appText('Comando Git nao permitido.', 'Git command not allowed.'))
 }
 
 /**
@@ -235,7 +236,7 @@ function isAllowedWorktreeArgs(args) {
 function assertFelixoBranch(valor) {
   assertSafeBranchName(valor)
   if (!valor.startsWith('felixo/')) {
-    throw new Error('Nome de branch invalido.')
+    throw new Error(appText('Nome de branch invalido.', 'Invalid branch name.'))
   }
   return valor
 }
@@ -249,7 +250,7 @@ function assertWorktreePath(valor) {
     path.resolve(valor) !== path.normalize(valor) ||
     !path.dirname(path.resolve(valor)).endsWith('.wt')
   ) {
-    throw new Error('Caminho de worktree invalido.')
+    throw new Error(appText('Caminho de worktree invalido.', 'Invalid worktree path.'))
   }
   return valor
 }
@@ -286,7 +287,7 @@ function isAllowedBranchArgs(args) {
 
 function assertSafeBranchName(valor) {
   if (typeof valor !== 'string' || !valor.trim()) {
-    throw new Error('Nome de branch invalido.')
+    throw new Error(appText('Nome de branch invalido.', 'Invalid branch name.'))
   }
   if (
     valor.startsWith('-') ||
@@ -297,7 +298,7 @@ function assertSafeBranchName(valor) {
     valor.includes('@{') ||
     /[\s~^:?*[\\\0]/.test(valor)
   ) {
-    throw new Error('Nome de branch invalido.')
+    throw new Error(appText('Nome de branch invalido.', 'Invalid branch name.'))
   }
   return valor
 }
@@ -363,21 +364,21 @@ function isAllowedCommitArgs(args) {
 
 function normalizeCommitMessage(message) {
   if (typeof message !== 'string') {
-    throw new Error('Mensagem de commit invalida.')
+    throw new Error(appText('Mensagem de commit invalida.', 'Invalid commit message.'))
   }
 
   const normalizedMessage = message.replace(/\s+/g, ' ').trim()
 
   if (!normalizedMessage) {
-    throw new Error('Informe uma mensagem de commit.')
+    throw new Error(appText('Informe uma mensagem de commit.', 'Enter a commit message.'))
   }
 
   if (normalizedMessage.length > 200) {
-    throw new Error('Mensagem de commit deve ter ate 200 caracteres.')
+    throw new Error(appText('Mensagem de commit deve ter ate 200 caracteres.', 'The commit message must be at most 200 characters.'))
   }
 
   if (/[\r\n]/.test(message)) {
-    throw new Error('Mensagem de commit deve ter apenas uma linha.')
+    throw new Error(appText('Mensagem de commit deve ter apenas uma linha.', 'The commit message must be a single line.'))
   }
 
   return normalizedMessage
@@ -490,26 +491,26 @@ function descitarCaminho(valor) {
  */
 function assertSafeRepoRelativePath(valor) {
   if (typeof valor !== 'string' || !valor.trim()) {
-    throw new Error('Caminho de arquivo invalido.')
+    throw new Error(appText('Caminho de arquivo invalido.', 'Invalid file path.'))
   }
   if (valor.includes('\0')) {
-    throw new Error('Caminho de arquivo invalido.')
+    throw new Error(appText('Caminho de arquivo invalido.', 'Invalid file path.'))
   }
   if (valor.startsWith('-')) {
-    throw new Error('Caminho de arquivo invalido.')
+    throw new Error(appText('Caminho de arquivo invalido.', 'Invalid file path.'))
   }
   if (path.isAbsolute(valor) || /^[A-Za-z]:/.test(valor)) {
-    throw new Error('Caminho precisa ser relativo ao repositorio.')
+    throw new Error(appText('Caminho precisa ser relativo ao repositorio.', 'The path must be relative to the repository.'))
   }
 
   const normalizado = path.normalize(valor).split(path.sep).join('/')
   if (normalizado === '..' || normalizado.startsWith('../')) {
-    throw new Error('Caminho fora do repositorio.')
+    throw new Error(appText('Caminho fora do repositorio.', 'Path outside the repository.'))
   }
   // "." e a raiz inteira: com `clean -f` apagaria tudo que nao e rastreado.
   // As formas que agem na arvore toda sao literais na allowlist, nunca aqui.
   if (normalizado === '.' || normalizado === '') {
-    throw new Error('Caminho de arquivo invalido.')
+    throw new Error(appText('Caminho de arquivo invalido.', 'Invalid file path.'))
   }
 
   return normalizado
@@ -665,7 +666,7 @@ async function runGitWithStderr(cwd, args, options = {}) {
     return `${stdout}${stderr}`.trim()
   } catch (error) {
     const detalhe = typeof error?.stderr === 'string' ? error.stderr.trim() : ''
-    throw new Error(detalhe || (error instanceof Error ? error.message : 'Falha no git.'))
+    throw new Error(detalhe || (error instanceof Error ? error.message : appText('Falha no git.', 'Git failed.')))
   }
 }
 
@@ -725,12 +726,12 @@ function readRepoFile(projectPath, filePath) {
   const alvoReal = fs.realpathSync(absoluto)
 
   if (alvoReal !== raizReal && !alvoReal.startsWith(raizReal + path.sep)) {
-    throw new Error('Caminho fora do repositorio.')
+    throw new Error(appText('Caminho fora do repositorio.', 'Path outside the repository.'))
   }
 
   const stat = fs.statSync(alvoReal)
   if (!stat.isFile()) {
-    throw new Error('O caminho nao e um arquivo.')
+    throw new Error(appText('O caminho nao e um arquivo.', 'The path isn\'t a file.'))
   }
 
   const base = { path: relativo, size: stat.size, binary: false, truncated: false, content: '' }

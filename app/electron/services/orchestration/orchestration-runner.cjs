@@ -21,6 +21,7 @@ const {
   requiresDelegation,
 } = require('../orchestrator/delegation-policy.cjs')
 const promptPresets = require('./orchestrator-prompt-presets.json')
+const { appText } = require('../../core/app-locale.cjs')
 
 const DEFAULT_MAX_AGENT_FALLBACK_ATTEMPTS = 2
 // When several sub-agents fall back at the same time (e.g. a whole batch hits a
@@ -91,7 +92,7 @@ class OrchestrationRunner {
 
   async handleOrchestrationEvent(event, context = {}) {
     if (!event || typeof event !== 'object') {
-      return { handled: false, ok: false, message: 'Evento invalido.' }
+      return { handled: false, ok: false, message: appText('Evento invalido.', 'Invalid event.') }
     }
 
     // Turno ou sub-agente de um run já encerrado: o Parar encerra o run antes de o processo
@@ -262,7 +263,7 @@ class OrchestrationRunner {
         toCliType: spawn.resolvedCliType,
         toModel: spawn.resolvedModel,
         rule: 'cost-cap',
-        reason: `O gasto informado desta execução chegou a ${formatUsd(cost.spentUsd)}, e o teto é ${formatUsd(cap)}.`,
+        reason: appText(`O gasto informado desta execução chegou a ${formatUsd(cost.spentUsd)}, e o teto é ${formatUsd(cap)}.`, `The reported spend of this run reached ${formatUsd(cost.spentUsd)}, and the limit is ${formatUsd(cap)}.`),
         payload: { spawns: [spawn] },
         costInfo: { spentUsd: cost.spentUsd, capUsd: cap, unknownCostCount: cost.unknownCount },
       })
@@ -289,7 +290,7 @@ class OrchestrationRunner {
 
     if (spawnValidation?.ok === false) {
       throw new OrchestrationLimitError(
-        spawnValidation.message ?? 'Modelo indisponivel para spawn.',
+        spawnValidation.message ?? appText('Modelo indisponivel para spawn.', 'Model unavailable for spawn.'),
         spawnValidation.code ?? 'SPAWN_MODEL_UNAVAILABLE',
       )
     }
@@ -354,13 +355,13 @@ class OrchestrationRunner {
 
     if (result?.ok === false) {
       run = this.store.failAgentJob(run.runId, event.agentId, {
-        error: result.message ?? 'Falha ao iniciar sub-agente.',
+        error: result.message ?? appText('Falha ao iniciar sub-agente.', 'Failed to start the sub-agent.'),
       })
       return {
         handled: true,
         ok: false,
         run,
-        message: result.message ?? 'Falha ao iniciar sub-agente.',
+        message: result.message ?? appText('Falha ao iniciar sub-agente.', 'Failed to start the sub-agent.'),
       }
     }
 
@@ -557,7 +558,7 @@ class OrchestrationRunner {
     if (result?.ok === false) {
       return this.failRunFromError(
         run.runId,
-        new Error(result.message ?? 'Falha ao re-invocar orquestrador apos guard.'),
+        new Error(result.message ?? appText('Falha ao re-invocar orquestrador apos guard.', 'Failed to re-invoke the orchestrator after the guard.')),
         this.getRunContext(run.runId),
       )
     }
@@ -575,7 +576,7 @@ class OrchestrationRunner {
       return {
         handled: false,
         ok: false,
-        message: 'Agent job nao encontrado para a thread.',
+        message: appText('Agent job nao encontrado para a thread.', 'Agent job not found for the thread.'),
       }
     }
 
@@ -971,7 +972,7 @@ class OrchestrationRunner {
       return null
     }
 
-    const message = stringifyAgentError(error) || 'O orquestrador retornou um erro.'
+    const message = stringifyAgentError(error) || appText('O orquestrador retornou um erro.', 'The orchestrator returned an error.')
     const cliType = run.orchestratorCliType
     const issue = detectAvailabilityIssue({ message, cliType, code: errorCode, httpStatus: errorHttpStatus })
     const accountSwitch = issue
@@ -1024,7 +1025,7 @@ class OrchestrationRunner {
 
     const result = await this.invokeOrchestratorTurn(run, prompt, { accountId, triedAccountIds })
     if (result?.ok === false) {
-      throw new Error(result.message ?? 'Falha ao re-invocar orquestrador.')
+      throw new Error(result.message ?? appText('Falha ao re-invocar orquestrador.', 'Failed to re-invoke the orchestrator.'))
     }
 
     return { outcome: 'accepted', run, spawned: true }
@@ -1101,7 +1102,7 @@ class OrchestrationRunner {
       return {
         ok: false,
         code: 'DECISION_NOT_PENDING',
-        message: 'Essa troca de provedor já foi respondida ou expirou.',
+        message: appText('Essa troca de provedor já foi respondida ou expirou.', 'That provider switch was already answered or expired.'),
       }
     }
 
@@ -1116,7 +1117,7 @@ class OrchestrationRunner {
       return {
         ok: false,
         code: 'RUN_FINISHED',
-        message: 'A orquestração já terminou; nenhum provedor foi trocado.',
+        message: appText('A orquestração já terminou; nenhum provedor foi trocado.', 'The orchestration has already finished; no provider was switched.'),
       }
     }
 
@@ -1128,7 +1129,7 @@ class OrchestrationRunner {
       return {
         ok: false,
         code: 'DECISION_NOT_PENDING',
-        message: 'O prazo desta troca de provedor venceu; nenhum provedor foi trocado.',
+        message: appText('O prazo desta troca de provedor venceu; nenhum provedor foi trocado.', 'The deadline for this provider switch passed; no provider was switched.'),
       }
     }
 
@@ -1394,7 +1395,7 @@ class OrchestrationRunner {
     const stoppedRuns = []
     for (const runId of runIds) {
       if (isRunActive(this.store.get(runId))) {
-        const run = this.store.failRun(runId, 'Execução interrompida pela pessoa.')
+        const run = this.store.failRun(runId, appText('Execução interrompida pela pessoa.', 'Run stopped by the user.'))
         stoppedRuns.push(run)
         // O painel de orquestração só muda com o resultado de cada sub-agente. Antes de
         // esquecer o contexto: é ele que guarda a janela.
@@ -1568,7 +1569,7 @@ class OrchestrationRunner {
       if (result?.ok === false) {
         return this.failRunFromError(
           run.runId,
-          new Error(result.message ?? 'Falha ao re-invocar orquestrador.'),
+          new Error(result.message ?? appText('Falha ao re-invocar orquestrador.', 'Failed to re-invoke the orchestrator.')),
           this.getRunContext(run.runId),
         )
       }
@@ -1594,10 +1595,10 @@ class OrchestrationRunner {
 
       const failedRun = this.store.failRun(
         run.runId,
-        'Timeout de orquestracao atingido.',
+        appText('Timeout de orquestracao atingido.', 'Orchestration timeout reached.'),
       )
       failedRuns.push(failedRun)
-      this.sendRunError(failedRun, 'Timeout de orquestracao atingido.')
+      this.sendRunError(failedRun, appText('Timeout de orquestracao atingido.', 'Orchestration timeout reached.'))
       this.forgetRunContext(failedRun.runId)
     }
 
@@ -1720,7 +1721,7 @@ class OrchestrationRunner {
   assertRunNotTimedOut(run) {
     if (this.isRunTimedOut(run)) {
       throw new OrchestrationLimitError(
-        'Timeout de orquestracao atingido.',
+        appText('Timeout de orquestracao atingido.', 'Orchestration timeout reached.'),
         'MAX_RUNTIME_REACHED',
       )
     }
@@ -1739,7 +1740,7 @@ class OrchestrationRunner {
 
   failRunFromError(runId, error, context = {}) {
     const message =
-      error instanceof Error ? error.message : 'Falha na orquestracao.'
+      error instanceof Error ? error.message : appText('Falha na orquestracao.', 'Orchestration failed.')
 
     if (!runId) {
       this.sendChatEvent({
@@ -1799,7 +1800,7 @@ class OrchestrationRunner {
       const run = this.store.get(runId)
 
       if (run && run.status !== 'completed' && run.status !== 'failed') {
-        this.store.failRun(runId, 'Thread resetada pelo usuario.')
+        this.store.failRun(runId, appText('Thread resetada pelo usuario.', 'Thread reset by the user.'))
         failedRunIds.push(runId)
       }
 
