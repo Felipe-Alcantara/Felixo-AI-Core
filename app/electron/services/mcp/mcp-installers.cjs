@@ -7,6 +7,7 @@
  * devolvem o que o agente executa: `{ comando, args, env }`.
  */
 
+const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 
@@ -99,12 +100,21 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
       runtimeBin: path.join(pasta, 'runtime-bin'),
     }
     ensureManagedCliRuntime({ layout, nodeExecutable, npmCliPath, platformName })
+    // Com `integridade`, o app baixa o pacote, confere e só então entrega o arquivo ao npm.
+    const baixado = plano.integridade ? path.join(pasta, 'pacote.tgz') : null
+    if (baixado) {
+      const url = `https://registry.npmjs.org/${plano.pacote}/-/${plano.pacote.split('/').pop()}-${plano.versao}.tgz`
+      await fetchToFile(url, baixado, { fetchImpl, signal, what: 'o pacote' })
+      if (`sha512-${crypto.createHash('sha512').update(fs.readFileSync(baixado)).digest('base64')}` !== plano.integridade) {
+        throw new Error('O pacote baixado não confere com a assinatura esperada (integrity). Nada foi instalado.')
+      }
+    }
     await comRede(
       () => runCommand({
         command: nodeExecutable,
         args: [
           npmCliPath, 'install', '--global', '--prefix', pasta, '--no-audit', '--no-fund', '--ignore-scripts=true',
-          '--cache', path.join(userData, 'mcp', 'npm-cache'), `${plano.pacote}@${plano.versao}`,
+          '--cache', path.join(userData, 'mcp', 'npm-cache'), baixado ?? `${plano.pacote}@${plano.versao}`,
         ],
         env: createManagedInstallEnv({ layout, platformName }),
         cwd: pasta,
@@ -129,7 +139,23 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
     if (!script || !script.startsWith(packageDir + path.sep) || !fs.existsSync(script)) {
       throw new Error(`O pacote ${plano.pacote} não traz o programa "${plano.comando}".`)
     }
+    if (baixado) fs.unlinkSync(baixado)
+    if (plano.complemento) await complementar(plano.complemento, [path.join(packageDir, 'node_modules'), layout.nodeModules], signal)
     return { comando: nodeExecutable, args: [script, ...(plano.args ?? [])], env: { ELECTRON_RUN_AS_NODE: '1' } }
+  }
+
+  /** Programa nativo de uma dependência: o script que o baixaria fica desligado e não conferiria nada. */
+  async function complementar(complemento, bases, signal) {
+    const modulo = bases.map((base) => path.join(base, complemento.modulo)).find((dir) => fs.existsSync(path.join(dir, 'package.json')))
+    if (!modulo) throw new Error(`O pacote não trouxe o componente "${complemento.modulo}".`)
+    const arquivo = path.join(modulo, 'complemento.tar.gz')
+    const calculado = await fetchToFile(complemento.pacote, arquivo, { fetchImpl, signal, what: 'o componente do pacote' })
+    if (calculado !== complemento.sha256) throw new Error('O componente baixado não confere com a assinatura esperada (SHA-256). Nada foi executado.')
+    await extractWithSystemTar({
+      archive: arquivo, destination: modulo, platformName, env: process.env, runCommand, spawn, signal,
+      failureMessage: 'Não foi possível abrir o componente baixado.',
+    })
+    fs.unlinkSync(arquivo)
   }
 
   /**

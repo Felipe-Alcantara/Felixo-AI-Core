@@ -114,3 +114,59 @@ test('executável avulso (sem pacote) segue como antes', async () => {
   assert.equal(fs.readFileSync(comando).toString('utf8'), PACOTE.toString('utf8'))
   assert.equal(comandos.length, 0)
 })
+
+/** O npm e o tar falsos deixam no disco o que os de verdade deixariam. */
+async function instalarNpm(extra = {}) {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-npm-'))
+  const comandos = []
+  const tgz = Buffer.from('pacote npm')
+  const nativo = Buffer.from('keytar compilado')
+  const pacote = path.join(pasta, ...(process.platform === 'win32' ? [] : ['lib']), 'node_modules', 'servidor-mcp')
+  const gravar = (arquivo, texto) => (fs.mkdirSync(path.dirname(arquivo), { recursive: true }), fs.writeFileSync(arquivo, texto))
+  const installers = createMcpInstallers({
+    userData: pasta,
+    nodeExecutable: 'node-do-app',
+    npmCliPath: 'npm-cli.js',
+    fetchImpl: async (url) => new Response(url.endsWith('.tar.gz') ? nativo : tgz),
+    spawn: () => assert.fail('o teste não sobe processo'),
+    runCommand: async (opcoes) => {
+      comandos.push(opcoes)
+      if (opcoes.args.includes('install')) {
+        gravar(path.join(pacote, 'package.json'), JSON.stringify({ version: '1.0.0', bin: 'index.js' }))
+        gravar(path.join(pacote, 'index.js'), '')
+        gravar(path.join(pacote, 'node_modules', 'keytar', 'package.json'), '{}')
+      } else {
+        gravar(path.join(opcoes.args.at(-1), 'build', 'Release', 'keytar.node'), 'nativo')
+      }
+      return { ok: true, output: '' }
+    },
+  })
+  const planoNpm = {
+    pacote: 'servidor-mcp',
+    versao: '1.0.0',
+    comando: 'servidor-mcp',
+    integridade: `sha512-${crypto.createHash('sha512').update(tgz).digest('base64')}`,
+    complemento: { modulo: 'keytar', pacote: 'https://exemplo.org/keytar.tar.gz', sha256: crypto.createHash('sha256').update(nativo).digest('hex') },
+    ...extra,
+  }
+  const instalar = () => installers.npm({ plano: planoNpm, pasta, signal: new AbortController().signal })
+  return { pacote, comandos, instalar }
+}
+
+test('npm: instala o arquivo conferido pela integrity e completa o nativo conferido por SHA-256', async () => {
+  const { pacote, comandos, instalar } = await instalarNpm()
+  assert.deepEqual(await instalar(), { comando: 'node-do-app', args: [path.join(pacote, 'index.js')], env: { ELECTRON_RUN_AS_NODE: '1' } })
+  assert.match(comandos[0].args.at(-1), /pacote\.tgz$/)
+  assert.ok(comandos[0].args.includes('--ignore-scripts=true'))
+  assert.deepEqual(fs.readdirSync(path.join(pacote, 'node_modules', 'keytar')).sort(), ['build', 'package.json'])
+})
+
+test('npm: integrity ou SHA-256 errados não instalam nem abrem nada', async () => {
+  const trocado = await instalarNpm({ integridade: `sha512-${'A'.repeat(86)}==` })
+  await assert.rejects(trocado.instalar(), /integrity/)
+  assert.equal(trocado.comandos.length, 0)
+
+  const nativo = await instalarNpm({ complemento: { modulo: 'keytar', pacote: 'https://exemplo.org/keytar.tar.gz', sha256: 'a'.repeat(64) } })
+  await assert.rejects(nativo.instalar(), /SHA-256/)
+  assert.equal(nativo.comandos.length, 1, 'só o npm rodou; o tar não')
+})
