@@ -116,6 +116,7 @@ const PROVIDER_PATTERNS = Object.freeze({
       { phrase: 'workspace_member_usage_limit_reached', failureClass: 'limit', scope: 'account', terminal: false },
       { phrase: "You're out of credits", failureClass: 'billing', scope: 'account' },
       { phrase: 'Your workspace is out of credits', failureClass: 'billing', scope: 'account' },
+      { phrase: 'You hit your spend cap', failureClass: 'billing', scope: 'account' },
       { phrase: 'workspace_member_credits_depleted', failureClass: 'billing', scope: 'account', terminal: false },
       { phrase: 'Not logged in', failureClass: 'auth', scope: 'account', anchor: 'line' },
       { phrase: 'Your access token could not be refreshed', failureClass: 'auth', scope: 'account' },

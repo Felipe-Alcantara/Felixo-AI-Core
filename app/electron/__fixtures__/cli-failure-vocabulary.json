@@ -707,6 +707,30 @@
           "inPackage": true
         },
         {
+          "id": "codex.billing.spend-cap-owner",
+          "kind": "include",
+          "failureClass": "billing",
+          "scope": "account",
+          "terminal": true,
+          "literals": [
+            "You hit your spend cap set in your workspace. Increase your spend cap to continue."
+          ],
+          "example": "■ You hit your spend cap set in your workspace. Increase your spend cap to continue.",
+          "inPackage": true
+        },
+        {
+          "id": "codex.billing.spend-cap-member",
+          "kind": "include",
+          "failureClass": "billing",
+          "scope": "account",
+          "terminal": true,
+          "literals": [
+            "You hit your spend cap set by the owner of your workspace. Ask an owner to increase your spend cap to continue."
+          ],
+          "example": "■ You hit your spend cap set by the owner of your workspace. Ask an owner to increase your spend cap to continue.",
+          "inPackage": true
+        },
+        {
           "id": "codex.billing.out-of-credits",
           "kind": "include",
           "failureClass": "billing",
