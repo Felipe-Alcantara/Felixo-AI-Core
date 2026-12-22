@@ -1470,6 +1470,13 @@ test('cli:stop com outro sub-agente rodando: ele terminar não reinvoca o orques
     { status: 'running', threadId: 'thread-writer-1' },
     'quem chamou recebe a thread do sub-agente vivo para pará-lo',
   )
+  assert.deepEqual(
+    calls.terminal
+      .filter((event) => event.type === 'orchestration_agent_result')
+      .map((event) => [event.agentId, event.status]),
+    [['reviewer-1', 'error'], ['writer-1', 'error']],
+    'o painel de orquestração deixa de contar os sub-agentes parados como ativos',
+  )
 
   const late = await runner.onAgentJobCompleted({ threadId: 'thread-writer-1', result: 'feito' })
   assert.equal(late.handled, false)
