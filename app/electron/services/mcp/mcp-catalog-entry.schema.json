@@ -259,8 +259,11 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "pergunta",
-            "argumento"
+            "pergunta"
+          ],
+          "oneOf": [
+            { "required": ["argumento"] },
+            { "required": ["variavel"] }
           ],
           "properties": {
             "pergunta": {
@@ -269,6 +272,10 @@
             "argumento": {
               "type": "string",
               "pattern": "^--[a-z][a-z-]*$"
+            },
+            "variavel": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
             },
             "somenteLeitura": {
               "type": "string",

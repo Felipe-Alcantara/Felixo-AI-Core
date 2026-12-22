@@ -30,7 +30,7 @@ export type McpCatalogEntry = {
     origem: { oficial: boolean; licenca: string; mantenedor: string; registroOficial?: string }
     instalacao: { tipo: string }
     /** O MCP só liga preso a uma pasta que a pessoa escolhe no seletor do sistema. */
-    pasta?: { pergunta: string; argumento: string; somenteLeitura?: string }
+    pasta?: { pergunta: string; argumento?: string; variavel?: string; somenteLeitura?: string }
     transporte: 'stdio' | 'http'
     autorizacao: { tipo: 'nenhuma' | 'chave' | 'oauth' | 'qr' | 'conta-github' | 'codigo'; escopos?: string[]; passos?: string[]; quemPrecisaDoCelular?: string }
     segredos?: { nome: string; rotulo: string; comoObter: string; obrigatorio: boolean }[]

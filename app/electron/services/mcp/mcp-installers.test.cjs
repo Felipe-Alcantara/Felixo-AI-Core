@@ -22,7 +22,10 @@ function montar({ platformName = 'win32', dentro = ['github-mcp-server.exe', 'LI
     // O bsdtar de verdade não entra no teste: o falso abre o "pacote" onde o instalador mandou.
     runCommand: async (opcoes) => {
       comandos.push(opcoes)
-      for (const nome of dentro) fs.writeFileSync(path.join(opcoes.cwd, nome), 'programa')
+      for (const nome of dentro) {
+        fs.mkdirSync(path.dirname(path.join(opcoes.cwd, nome)), { recursive: true })
+        fs.writeFileSync(path.join(opcoes.cwd, nome), 'programa')
+      }
       return { ok: true, output: '' }
     },
   })
@@ -65,6 +68,13 @@ test('pacote sem o programa esperado é recusado', async () => {
     installers.binario({ plano: plano(), pasta, signal: new AbortController().signal }),
     /não trouxe o programa "github-mcp-server\.exe"/,
   )
+})
+
+test('programa numa subpasta do pacote: só ele sai de lá', async () => {
+  const { pasta, installers } = montar({ dentro: ['officeagent-mcp-win-x64/officeagent-mcp.exe', 'officeagent-mcp-win-x64/LICENSE'] })
+  const { comando } = await installers.binario({ plano: plano({ comando: 'officeagent-mcp-win-x64/officeagent-mcp' }), pasta, signal: new AbortController().signal })
+  assert.equal(comando, path.join(pasta, 'officeagent-mcp.exe'))
+  assert.deepEqual(fs.readdirSync(pasta), ['officeagent-mcp.exe'])
 })
 
 test('fora do Windows o programa fica executável e sem extensão', async () => {

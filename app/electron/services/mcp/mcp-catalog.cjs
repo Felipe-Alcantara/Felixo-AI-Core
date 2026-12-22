@@ -353,13 +353,16 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
 /** Da entrada do catálogo para a definição do registro. */
 function toServer(entrada, plano, launch, pastaDeDados) {
   const { felixo } = entrada
-  const pacote = entrada.packages?.find((item) => item.identifier === plano.pacote)
+  // Executável avulso tem um endereço por sistema e o mesmo ambiente: vale o primeiro item de packages.
+  const pacote = entrada.packages?.find((item) => item.identifier === plano.pacote) ?? (plano.tipo === 'binario' ? entrada.packages?.[0] : undefined)
   const remoto = entrada.remotes?.[0]
   const campos = felixo.transporte === 'stdio' ? (pacote?.environmentVariables ?? []) : (remoto?.headers ?? pacote?.transport?.headers ?? [])
   const fixos = Object.fromEntries(
     campos.filter((campo) => !campo.isSecret).flatMap((campo) => {
       const value = campo.value ?? campo.default
-      return typeof value === 'string' ? [[campo.name, value.replace('{pastaDeDados}', () => pastaDeDados)]] : []
+      // `{pastaDoPrograma}`: o servidor .NET lê o appsettings.json de onde é aberto; assim ele lê o da própria pasta, não o do projeto.
+      if (typeof value !== 'string') return []
+      return [[campo.name, value.replace('{pastaDoPrograma}', () => path.dirname(launch.comando)).replace('{pastaDeDados}', () => pastaDeDados)]]
     }),
   )
   const base = {
@@ -388,13 +391,14 @@ function exigirConta({ entrada, conta }) {
   if (entrada.felixo.autorizacao.tipo === 'codigo' && !conta) throw new Error('Entre na sua conta antes de continuar.')
 }
 
-/** Entrada que pede pasta não liga sem ela: sem o argumento, o programa abre qualquer arquivo do disco. */
+/** Entrada que pede pasta não liga sem ela: sem o argumento ou a variável, o programa abre qualquer arquivo do disco. */
 function comPasta({ definicao, entrada, liberada }, somenteLeitura) {
   const regra = entrada.felixo.pasta
   if (!regra) return definicao
   if (!liberada) throw new Error('Escolha a pasta que os agentes podem usar.')
   const trava = somenteLeitura && regra.somenteLeitura ? [regra.somenteLeitura] : []
-  return { ...definicao, args: [...definicao.args, regra.argumento, liberada, ...trava] }
+  const args = [...definicao.args, ...(regra.argumento ? [regra.argumento, liberada] : []), ...trava]
+  return regra.variavel ? { ...definicao, args, env: { ...definicao.env, [regra.variavel]: liberada } } : { ...definicao, args }
 }
 
 function motivoDeRecusa(pasta) {

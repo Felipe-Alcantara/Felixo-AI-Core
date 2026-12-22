@@ -178,8 +178,10 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
         archive: partial, destination: aberto, platformName, env: process.env, runCommand, spawn, signal,
         failureMessage: 'Não foi possível abrir o pacote baixado.',
       })
-      if (!fs.existsSync(path.join(aberto, nome))) throw new Error(`O pacote não trouxe o programa "${nome}".`)
-      fs.renameSync(path.join(aberto, nome), comando)
+      // Há release que embrulha o programa numa pasta: `comando` diz o caminho dentro do pacote.
+      const dentro = path.join(aberto, path.dirname(plano.comando), nome)
+      if (!fs.existsSync(dentro)) throw new Error(`O pacote não trouxe o programa "${nome}".`)
+      fs.renameSync(dentro, comando)
       fs.rmSync(aberto, { recursive: true, force: true })
       fs.rmSync(partial, { force: true })
     } else {
