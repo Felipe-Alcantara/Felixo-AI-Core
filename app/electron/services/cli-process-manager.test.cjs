@@ -196,6 +196,35 @@ test('cli process manager opens stdin when requested', async () => {
   assert.equal(manager.has('open-stdin'), false)
 })
 
+test('parar a CLI derruba também o processo que ela abriu (no Windows, o claude.exe atrás do cmd.exe)', async (t) => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-arvore-'))
+  const roteiro = path.join(pasta, 'cli.js')
+  fs.writeFileSync(roteiro, 'console.log(process.pid); setInterval(() => {}, 1000)')
+  // A CLI do npm no Windows é um `.cmd`: quem o Node enxerga é o `cmd.exe`, e a CLI é neta.
+  const atalho = path.join(pasta, 'cli.cmd')
+  fs.writeFileSync(atalho, `@"${process.execPath}" "%~dp0cli.js"\r\n`)
+  const [comando, args] = process.platform === 'win32' ? [atalho, []] : ['/bin/sh', ['-c', `"${process.execPath}" "${roteiro}"; true`]]
+  const manager = new CliProcessManager()
+  const childProcess = manager.spawn('arvore', comando, args)
+  const pid = Number(await new Promise((resolve) => childProcess.stdout.once('data', (data) => resolve(String(data)))))
+  t.after(() => {
+    try {
+      process.kill(pid)
+    } catch {
+      // Já morreu, que é o esperado.
+    }
+  })
+
+  manager.kill('arvore')
+
+  // Enquanto a neta viver, a saída fica aberta e o `close` não chega.
+  let prazo
+  await Promise.race([
+    onceCloseAny(childProcess),
+    new Promise((_, reject) => (prazo = setTimeout(() => reject(new Error('a CLI seguiu viva')), 3_000))),
+  ]).finally(() => clearTimeout(prazo))
+})
+
 test('cli process manager can force kill a process group', async () => {
   const manager = new CliProcessManager()
   const childProcess = manager.spawn('force-kill', process.execPath, [
