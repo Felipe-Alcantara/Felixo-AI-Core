@@ -64,7 +64,7 @@ O Felixo AI Core é um aplicativo de computador que reúne, num canvas (uma tela
 - **Sistemas:** Windows, macOS 13 ou mais novo, e Linux.
 - **Antes de abrir:** instale pelo menos uma das CLIs (`claude`, `codex` ou `gemini`) e entre com a sua conta nela, no próprio computador. O app usa as CLIs que você já tem.
 - **Baixar:** a página de [Releases](https://github.com/Felipe-Alcantara/Felixo-AI-Core/releases) tem o instalador de cada sistema. Depois de instalado, o app procura atualizações e as instala quando você fecha (no Linux, use o AppImage para isso).
-- **macOS:** os instaladores ainda não são assinados, então a primeira abertura é bloqueada. Os passos estão no [Guia do Usuário](docs/guias/GUIA-USUARIO.md#2-instalação-por-sistema-operacional).
+- **macOS:** o app não tem certificado pago da Apple, então a primeira abertura é bloqueada. Libere uma vez em **Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim**; o passo a passo está no [Guia do Usuário](docs/guias/GUIA-USUARIO.md#macos).
 - **Para onde vai:** o [roadmap](docs/projeto/ROADMAP.md) mostra a direção e as ideias abertas.
 - **Em inglês:** [README.en.md](README.en.md).
 
@@ -514,7 +514,7 @@ Observações importantes:
 - Usuários precisam ter as CLIs `codex`, `claude` e/ou `gemini` instaladas e autenticadas no próprio sistema; para usar o launcher Openia, precisam também de Python 3 e pip.
 - Se a CLI não estiver no `PATH`, defina `FELIXO_CLI_PATHS` com os diretórios extras onde os comandos estão instalados.
 - No Linux, prefira o AppImage para auto-update dentro do app; pacote `.deb` é útil para instalação tradicional, mas não segue o mesmo fluxo de atualização automática.
-- **macOS: os artefatos não são assinados nem notarizados**, então o Gatekeeper bloqueia a primeira abertura — às vezes com uma mensagem confusa que sugere procurar um app na App Store. O usuário precisa liberar manualmente em **Ajustes do Sistema > Privacidade e Segurança**, ou rodar `xattr -dr com.apple.quarantine "/Applications/Felixo AI Core.app"`. Resolver isso de vez exige uma conta do Apple Developer Program (US$ 99/ano) e os secrets de assinatura no workflow de release.
+- **macOS: assinatura ad-hoc, sem certificado da Apple e sem notarização.** O pacote sai selado (o smoke da release reprova se não sair), mas o Gatekeeper ainda bloqueia a primeira abertura de cada download; o usuário libera em **Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim**. As atualizações feitas pelo app não pedem isso de novo. Acabar com o bloqueio exige uma conta do Apple Developer Program (US$ 99/ano) e os secrets de assinatura no workflow de release ([guia](docs/guias/GUIA-ASSINATURA-DE-RELEASE.md)).
 - **macOS 13 (Ventura) ou mais novo.** O Electron 44 em diante não abre no macOS 12 (Monterey); o app empacotado declara esse mínimo no `Info.plist` (`minimumSystemVersion`), então o macOS 12 recusa a abertura com um aviso claro.
 - No Windows, o SmartScreen pode alertar enquanto não houver assinatura, mas o app abre após confirmar.
 
