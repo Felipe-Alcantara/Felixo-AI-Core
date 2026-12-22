@@ -1132,7 +1132,71 @@ async function checarOrquestradorModoBloqueioETextos(page) {
 }
 
 /**
+ * Lote do Orquestrador de ponta a ponta, com o PTY falso: 4 tasks com "Agentes por rodada" em 3 viram um grupo com 3 terminais
+ * dentro e 1 task esperando com o motivo; "Marcar concluída" sobrevive a fechar o painel e a recarregar o canvas; e a fila, quando
+ * a pessoa a liga, abre no mesmo grupo a task que esperava.
+ */
+async function checarLoteDoOrquestrador(page) {
+  await prepararJanela(page)
+  const painel = '[data-felixo-canvas-panel="orchestrator"]'
+  const carregado = await page.evaluate(() => window.felixo.settings.loadOrchestrator())
+  const original = carregado?.settings ?? carregado
+  // O grupo e os terminais dele como estão GRAVADOS no canvas, que é o que volta depois de recarregar.
+  const lerLote = () => page.evaluate(async () => {
+    const { nodes = [] } = await window.felixo.canvas.list()
+    const grupo = nodes.find((no) => no.data?.orchestration)
+    if (!grupo) return null
+    const terminais = nodes.filter((no) => no.parentId === grupo.id && no.type === 'terminal')
+    return {
+      tasks: grupo.data.orchestration.tasks.map(({ state, manual, note, terminalId, openedByQueue }) => ({ state, manual, note, terminalId, openedByQueue })),
+      dentro: terminais.filter((no) => no.position.x >= 0 && no.position.y >= 0 && no.position.x + no.width <= grupo.width && no.position.y + no.height <= grupo.height).map((no) => no.id),
+    }
+  })
+  const esperarLote = async (estados, resumo, quando) => {
+    await esperar(page, ([sel, texto]) => document.querySelector(`${sel} [data-felixo-orchestration-summary]`)?.textContent === texto, [painel, resumo], `${quando}: o resumo do lote não é "${resumo}"`)
+    let lote = null
+    for (let i = 0; i < TIMEOUT_MS / POLLING_MS; i += 1) {
+      lote = await lerLote()
+      const comTerminal = lote?.tasks.flatMap((task) => (task.terminalId ? [task.terminalId] : [])) ?? []
+      if (lote?.tasks.map((task) => task.state).join() === estados && [...comTerminal].sort().join() === [...lote.dentro].sort().join()) return lote
+      await page.waitForTimeout(POLLING_MS)
+    }
+    return falhar(`${quando}: o canvas não gravou o lote (${estados}) com um terminal dentro do grupo por task aberta`, lote)
+  }
+  try {
+    await page.evaluate((o) => window.felixo.settings.saveOrchestrator(o), { ...original, maxAgentsPerTurn: 3 })
+    await abrirFerramenta(page, 'Orquestrador', 'orchestrator')
+    await preencher(page, `${painel} textarea[aria-label="Tasks do lote, uma por linha"]`, 'Lote um\nLote dois\nLote três\nLote quatro')
+    await exigirClique(page, painel, /^Abrir agentes$/, 'Abrir agentes')
+    const aberto = await esperarLote('running,running,running,waiting', '0 de 4 concluídas · 3 rodando · 1 esperando', 'ao abrir')
+    if (!/"Agentes por rodada" \(3\)/.test(aberto.tasks[3].note ?? '')) falhar('a task que esperou não diz o teto que a segurou', aberto.tasks[3])
+    if (!(await textoDoPainel(page, painel)).includes('3 agentes abertos. 1 task ficou esperando')) falhar('o painel não disse quantos abriu e quantas esperam')
+
+    await exigirClique(page, painel, /^Marcar Lote um como concluída$/, 'Marcar concluída')
+    const resumo = '1 de 4 concluídas · 2 rodando · 1 esperando'
+    const concluido = 'done,running,running,waiting'
+    await esperarLote(concluido, resumo, 'ao marcar concluída')
+    await exigirClique(page, painel, /^Fechar painel/, 'Fechar o Orquestrador')
+    await page.locator(painel).waitFor({ state: 'hidden', timeout: TIMEOUT_MS })
+    await abrirFerramenta(page, 'Orquestrador', 'orchestrator')
+    await esperarLote(concluido, resumo, 'ao reabrir o painel')
+    await page.reload()
+    await page.waitForSelector('.felixo-zoom-pill', { timeout: 60_000 })
+    await abrirFerramenta(page, 'Orquestrador', 'orchestrator')
+    const recarregado = await esperarLote(concluido, resumo, 'ao recarregar o canvas')
+    if (recarregado.tasks[0].manual !== true) falhar('a marca "concluída" à mão se perdeu ao recarregar', recarregado.tasks[0])
+
+    await exigirClique(page, painel, /^Abrir e começar as que esperam de /, 'Abrir as que esperam quando houver vaga')
+    const fila = await esperarLote('done,running,running,running', '1 de 4 concluídas · 3 rodando', 'com a fila ligada')
+    if (fila.tasks[3].openedByQueue !== true) falhar('a task que esperava não foi aberta pela fila', fila.tasks[3])
+  } finally {
+    await page.evaluate((o) => window.felixo.settings.saveOrchestrator(o), original).catch(() => {})
+  }
+}
+
+/**
  * Presets de agente, o que o check de criar/duplicar/excluir não alcança: Editar (o nome novo é gravado), Exportar (o arquivo
+ * .fxpreset sai no caminho combinado da automação) e Importar (o arquivo exportado, depois de excluir o original, recria o preset).
  * .fxpreset sai no caminho combinado da automação) e Importar (o arquivo exportado, depois de excluir o original, recria o preset).
  * Os presets do teste são removidos no fim.
  */
@@ -1869,6 +1933,7 @@ const CHECKS_DOS_PAINEIS = [
   checarModelos,
   checarOrquestrador,
   checarOrquestradorModoBloqueioETextos,
+  checarLoteDoOrquestrador,
   checarPresetsEditarExportarImportar,
   checarTemaEPadraoDeQualidade,
   checarConfiguracoesNaoRecarregam,
@@ -1906,6 +1971,7 @@ module.exports = {
   checarLarguraPorVistaDoPainel,
   checarLimitesEUso,
   checarFiltroDasContas,
+  checarLoteDoOrquestrador,
   checarModelos,
   checarMolduraDosPaineis,
   checarMotorEChaveDoDitado,
