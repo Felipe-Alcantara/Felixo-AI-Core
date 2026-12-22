@@ -33,6 +33,7 @@ import { repositoryLabel } from '../services/repository-grouping'
 import type { TerminalNodeData } from '../types'
 import type { AgentResumeFailure, AgentSessionReference } from '../services/agent-session'
 import {
+  TERMINAL_RESTART_WAITING_CLI_VERSION,
   TERMINAL_RESUME_PENDING_LABEL,
   describeTerminalResumeStart,
   terminalResumeActionRelaunches,
@@ -300,7 +301,11 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
     !hasLiveProcess ||
     window.confirm('O processo deste terminal ainda está rodando. Reiniciar mesmo assim?')
 
+  const restartUnavailable = nodeData.resumeVersionPending ? TERMINAL_RESTART_WAITING_CLI_VERSION : undefined
+
   const restart = () => {
+    // Antes da confirmação: não perguntar para depois não fazer nada.
+    if (restartUnavailable) return
     if (nodeData.resumeBanner) {
       // Retomada pendente: reiniciar sem a escolha repetiria o que a faixa
       // explica que não vai dar certo. A faixa aparece (se estava guardada
@@ -360,10 +365,12 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
         <CopyButton onCopy={() => store.copy(id)} />
         <button
           type="button"
-          className="felixo-btn-icon nodrag rounded-sm p-0.5 opacity-70 hover:bg-black/20 hover:opacity-100"
+          className={`felixo-btn-icon nodrag rounded-sm p-0.5 ${restartUnavailable ? 'cursor-not-allowed opacity-40' : 'opacity-70 hover:bg-black/20 hover:opacity-100'}`}
           onClick={restart}
           aria-label="Reiniciar terminal"
-          title="Reiniciar terminal"
+          aria-disabled={restartUnavailable ? true : undefined}
+          aria-description={restartUnavailable}
+          title={restartUnavailable ?? 'Reiniciar terminal'}
         >
           <RotateCcw size={13} />
         </button>

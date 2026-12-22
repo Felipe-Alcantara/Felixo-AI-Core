@@ -40,8 +40,9 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         locator: 'aria-label="Reiniciar terminal"',
         test: smoke('checarBotoesDoTerminal'),
         kind: 'button',
-        effect: 'Com retomada pendente não derruba nada: revela a faixa de retomada (mesmo guardada com o agente de pé) e foca o primeiro botão dela. Senão pede window.confirm se o processo está vivo e chama onRestart → relaunchTerminal: store.restart mata e sobe o PTY (pty:kill + pty:spawn) pelo plano de retomada e grava sessionStartedAt no bloco.',
-        failure: 'Cancelar o confirm não faz nada. Falha do spawn aparece no cartão (selo "erro", snapshot.message). Se o plano segura ("held", ex.: esperando a versão da CLI com a faixa ainda nula) ou o bloco sumiu ("missing"), nada acontece e nada avisa.',
+        effect: 'Com retomada pendente não derruba nada: revela a faixa de retomada (mesmo guardada com o agente de pé) e foca o primeiro botão dela. Senão pede window.confirm se o processo está vivo e chama onRestart → relaunchTerminal: store.restart mata e sobe o PTY (pty:kill + pty:spawn) pelo plano de retomada e grava sessionStartedAt no bloco. Enquanto a versão da CLI não chega e o plano de retomada depende dela (Gemini), o botão não pergunta nem reinicia: mostra o motivo (coberto por TerminalNode.restart.test.tsx).',
+        failure: 'Cancelar o confirm não faz nada. Falha do spawn aparece no cartão (selo "erro", snapshot.message).',
+        disabledWhen: 'aria-disabled, com "Conferindo a versão da CLI. Tente em instantes." na dica, enquanto a versão da CLI não chega e o relançamento seria segurado',
       },
       {
         locator: 'aria-label="Ver detalhes do terminal"',
@@ -145,11 +146,6 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         what: 'Selo "trabalhando" grudado com o terminal parado (ActivityBadge lê snapshot.activity).',
         risk: 'médio',
         task: '3d791f95-497e-8190-84e0-df5328591a14',
-      },
-      {
-        what: 'Caminho "held" silencioso (o plano de retomada segura enquanto espera a versão da CLI, ou o bloco some) sem teste: o fixture não reproduz plano segurado. Reiniciar, Ver detalhes, Abrir e a confirmação do processo vivo agora são cobertos por checarBotoesDoTerminal.',
-        risk: 'médio',
-        task: '41c91f95-497e-816b-b515-c14adaee1c30',
       },
       {
         what: 'Medido (checarTerminalMinimoComRetomada, 200×120 com a retomada pendente): a prévia fica com altura 0 e as quatro ações da faixa passam da borda de baixo do cartão overflow-hidden (131 a 213 px num cartão de 120). Defeito conhecido.',

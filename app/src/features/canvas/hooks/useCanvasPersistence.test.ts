@@ -170,6 +170,7 @@ describe('canvas persistence boundaries', () => {
           capability: { provider: 'codex', version: '0.156.1', method: 'exact-id', basis: 'documented' },
         },
         resumeCliVersion: '0.156.1',
+        resumeVersionPending: true,
         resumeBanner: null,
       },
     })
@@ -182,6 +183,7 @@ describe('canvas persistence boundaries', () => {
     expect(persisted.data).not.toHaveProperty('resumePlan')
     expect(persisted.data).not.toHaveProperty('resumeBanner')
     expect(persisted.data).not.toHaveProperty('resumeCliVersion')
+    expect(persisted.data).not.toHaveProperty('resumeVersionPending')
   })
 
   it('persiste identidade da inserção sem guardar o corpo do prompt', () => {

@@ -36,6 +36,7 @@ vi.mock('./TerminalArchivePanel', () => ({
 }))
 
 import { TerminalDrawer, type TerminalDrawerPane } from './TerminalDrawer'
+import { TERMINAL_RESTART_WAITING_CLI_VERSION } from '../services/terminal-resume-banner'
 import { janelasLembradas, lembrarJanela, prepararReabertura, reiniciarReaberturaParaTeste } from './detached-windows-memory'
 import { fecharJanelaDoTerminal } from './terminal-detach'
 import { presetMosaic } from './terminal-mosaic'
@@ -105,6 +106,24 @@ describe('TerminalDrawer (controles)', () => {
     estado.reportDrawerWidth.mockClear()
   })
   afterEach(() => cleanup())
+
+  it('Reiniciar fica indisponível, com o motivo, enquanto a versão da CLI não chega', async () => {
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const onRestart = vi.fn()
+    montar(painel({ onRestart, restartUnavailable: TERMINAL_RESTART_WAITING_CLI_VERSION }))
+
+    await clicar(MENU)
+    const item = opcao('Reiniciar terminal')!
+    expect(item.getAttribute('aria-disabled')).toBe('true')
+    expect(item.textContent).toContain(TERMINAL_RESTART_WAITING_CLI_VERSION)
+    await act(async () => {
+      fireEvent.click(item)
+    })
+
+    expect(confirmar).not.toHaveBeenCalled()
+    expect(onRestart).not.toHaveBeenCalled()
+    confirmar.mockRestore()
+  })
 
   describe('Abrir em outra janela', () => {
     function janelaFalsa() {

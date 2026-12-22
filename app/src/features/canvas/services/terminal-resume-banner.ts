@@ -74,6 +74,9 @@ const isFailureReason = (reason: AgentResumeReason) => reason === 'expired' || r
  */
 export const TERMINAL_RESUME_PENDING_LABEL = 'aguardando escolha'
 
+/** Por que o Reiniciar (cartão e gaveta) está indisponível enquanto a faixa espera a versão. */
+export const TERMINAL_RESTART_WAITING_CLI_VERSION = 'Conferindo a versão da CLI. Tente em instantes.'
+
 const CHOOSE_ACTION: TerminalResumeAction = { id: 'choose', label: 'Escolher outra conversa…' }
 
 const CHOICE_ACTIONS: readonly TerminalResumeAction[] = [

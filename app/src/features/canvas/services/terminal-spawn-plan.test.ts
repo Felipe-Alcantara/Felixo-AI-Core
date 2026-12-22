@@ -616,6 +616,16 @@ describe('Achados do #117', () => {
     expect(chegou.campos.resumeBanner).not.toBeNull()
   })
 
+  it('o Reiniciar só espera a versão quando o relançamento seria segurado sem faixa', () => {
+    const dados: Dados = { command: 'gemini', cwd: '/repo', agentSession: conversa('gemini') }
+    const contexto: Contexto = { restoredAgentTerminals: restauradoComProcesso, agentCliVersions: null }
+
+    expect(decidir(dados, contexto).campos.resumeVersionPending).toBe(true)
+    // Escolha já feita: o relançamento sobe mesmo sem a versão.
+    expect(decidir({ ...dados, resumeChoice: 'new' }, contexto).campos.resumeVersionPending).toBe(false)
+    expect(decidir(dados, { ...contexto, agentCliVersions: {} }).campos.resumeVersionPending).toBe(false)
+  })
+
   it('lançador opaco com conversa do Gemini não espera a versão: ele não segue o plano de retomada', () => {
     // Era o achado 2: o lançador ficava segurado até as versões chegarem, sem
     // faixa para explicar, por uma retomada que ele nunca faz.

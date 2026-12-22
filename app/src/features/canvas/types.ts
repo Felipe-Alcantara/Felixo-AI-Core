@@ -281,6 +281,8 @@ export type TerminalNodeData = {
    * foi decidido, para o store confirmar a retomada com a mesma versão.
    */
   resumeCliVersion?: string | null
+  /** Render-time (nunca persistido): o Reiniciar espera a versão da CLI chegar. */
+  resumeVersionPending?: boolean
   /** Render-time (nunca persistido): a faixa da retomada pendente; `null` sem pendência. */
   resumeBanner?: TerminalResumeBanner | null
   /**

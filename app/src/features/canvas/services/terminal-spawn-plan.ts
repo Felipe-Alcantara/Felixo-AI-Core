@@ -274,6 +274,9 @@ export function terminalSpawnData(data: CanvasNodeData, plan: TerminalSpawnPlan)
     resumeAgentSession,
     resumePlan,
     resumeCliVersion: cliVersion,
+    // Reiniciar agora seria segurado pelo plano de "versão desconhecida", sem
+    // faixa que explicasse: cartão e gaveta o mostram indisponível.
+    resumeVersionPending: cliVersionPending && resumePending,
     // Enquanto a versão não chega, o plano é o de "versão desconhecida": a
     // faixa montada com ele trocaria de texto um instante depois.
     resumeBanner: resumePlan && !cliVersionPending

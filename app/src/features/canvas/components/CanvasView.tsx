@@ -139,6 +139,7 @@ import {
   chosenSessionPatch,
   resolveTerminalRelaunch,
   resumeFailurePatch,
+  TERMINAL_RESTART_WAITING_CLI_VERSION,
   terminalResumeActionPatch,
   terminalResumeActionRelaunches,
   type TerminalResumeActionId,
@@ -2946,6 +2947,7 @@ function CanvasInner({
       // ela, ele mostrava a janela do login do sistema num terminal de outra conta.
       restartOptions: { command: data?.command, args: data?.args, cwd: data?.cwd, accountId: data?.accountId },
       onRestart: () => relaunchTerminal(paneId),
+      restartUnavailable: data?.resumeVersionPending ? TERMINAL_RESTART_WAITING_CLI_VERSION : undefined,
       resumeBanner: data?.resumeBanner ?? null,
       onResumeAction: (action) => handleResumeAction(paneId, action),
       onChooseResumeSession: (session) => handleChooseResumeSession(paneId, session),

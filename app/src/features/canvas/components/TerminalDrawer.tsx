@@ -125,6 +125,8 @@ export type TerminalDrawerPane = {
    * do cartão. Sem ele, a gaveta relança com `restartOptions`.
    */
   onRestart?: () => void
+  /** Por que o Reiniciar não vale agora: a opção aparece desligada, com o motivo. */
+  restartUnavailable?: string
   /**
    * Faixa da retomada pendente do bloco, espelho da do cartão: quem abre a
    * gaveta de um bloco segurado vê o alvo, o motivo e as saídas aqui também.
@@ -1065,6 +1067,7 @@ function TerminalPane({
     title,
     restartOptions,
     onRestart,
+    restartUnavailable,
     resumeBanner: pendingResumeBanner = null,
     onResumeAction,
     onChooseResumeSession,
@@ -1460,7 +1463,12 @@ function TerminalPane({
                     onSelect={startResponsibilityHandoff}
                   />
                 )}
-                <HeaderMenuItem icon={<RotateCcw size={16} />} label="Reiniciar terminal" onSelect={restart} />
+                <HeaderMenuItem
+                  icon={<RotateCcw size={16} />}
+                  label="Reiniciar terminal"
+                  unavailable={restartUnavailable}
+                  onSelect={restart}
+                />
               </HeaderMenuGroup>
               {(solo || onOpenFilePreview || !zoomed) && (
                 <HeaderMenuGroup label="Visualização">

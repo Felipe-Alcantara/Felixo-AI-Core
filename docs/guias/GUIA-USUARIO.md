@@ -1328,7 +1328,9 @@ para outra da CLI. Por isso o app lê a versão instalada de cada agente (com
   (gravada na 0.56.2)*).
 - Ao abrir o app, um bloco do Gemini com conversa anotada espera alguns
   segundos pela versão antes de subir; os do Claude Code e do Codex sobem na
-  hora.
+  hora. Nesse intervalo, se a volta depender da versão, **Reiniciar terminal**
+  (no cartão e na gaveta) fica desligado, com o motivo *Conferindo a versão da
+  CLI. Tente em instantes.*
 
 **Os motivos.** Quando é preciso escolher, o título aparece na faixa do
 cartão e na gaveta, com o texto que explica o caso embaixo dele. Nos outros
