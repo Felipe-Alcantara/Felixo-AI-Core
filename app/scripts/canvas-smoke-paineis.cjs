@@ -15,6 +15,7 @@ const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const { prepararCanvas, garantirSidebarAberta, abrirSecaoFerramentas } = require('./canvas-smoke-sobreposicoes.cjs')
 const { removeTreeSync } = require('./build-output.cjs')
+const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 // O CI (Linux sob xvfb, macOS) é mais lento que a máquina local: o mesmo prazo largo em todo lugar.
 const TIMEOUT_MS = 20_000
@@ -36,8 +37,8 @@ function criarRepositorioDeFixture() {
   // Desenvolvimento: reaproveita um repositório já criado (o app precisa subir com a pasta no ambiente).
   if (process.env.FELIXO_SMOKE_REPO && fs.existsSync(process.env.FELIXO_SMOKE_REPO)) return (repositorio = process.env.FELIXO_SMOKE_REPO)
   // O nome da pasta é o do projeto na lista (único por rodada); o remoto fica ao lado, fora do repositório.
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-gitfx-'))
-  const remoto = `${dir}-remoto.git`
+  const dir = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-gitfx-')))
+  const remoto = apagarAoSair(`${dir}-remoto.git`)
   fs.mkdirSync(remoto)
   const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
   git(remoto, 'init', '-q', '--bare', '-b', 'main')
@@ -81,7 +82,7 @@ let exportacao = null
 
 /** O arquivo onde o "Salvar como" da automação grava o canvas exportado (a pasta é criada uma vez). */
 function arquivoDeExportacao() {
-  if (!exportacao) exportacao = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-export-')), 'canvas-do-smoke.fxcanvas')
+  if (!exportacao) exportacao = path.join(apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-export-'))), 'canvas-do-smoke.fxcanvas')
   return exportacao
 }
 

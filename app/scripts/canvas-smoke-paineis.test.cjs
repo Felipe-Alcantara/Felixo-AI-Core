@@ -4,6 +4,7 @@ require('./test-support/pasta-do-teste.cjs') // isola o temporário deste arquiv
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const paineis = require('./canvas-smoke-paineis.cjs')
@@ -26,6 +27,18 @@ test('o inventário cita cada check dos painéis (nenhum teste órfão)', () => 
   for (const check of paineis.CHECKS_DOS_PAINEIS) {
     assert.ok(dados.includes(`check: '${check.name}'`), `o inventário não cita ${check.name}`)
   }
+})
+
+test('o repositório de fixture, o remoto e a pasta de exportação somem quando o smoke termina', (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-paineis-saida-'))
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }))
+  const env = { ...process.env, TEMP: base, TMP: base, TMPDIR: base }
+  delete env.FELIXO_SMOKE_REPO
+  const modulo = JSON.stringify(path.join(__dirname, 'canvas-smoke-paineis.cjs'))
+
+  execFileSync(process.execPath, ['-e', `require(${modulo}).ambienteDosPaineis()`], { env })
+
+  assert.deepEqual(fs.readdirSync(base), [])
 })
 
 test('a fixture de Git: repositório com remoto, uma alteração, um arquivo novo e uma branch extra', () => {

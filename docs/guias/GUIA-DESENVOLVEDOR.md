@@ -649,6 +649,11 @@ cerca de 115 caracteres, então não aponte o `TEMP` do runner para um caminho c
 Também não use caminho com espaço: os shims `.cmd` dos testes de instalação não rodam
 (o nome curto do Windows, com `~1` no lugar do nome da pasta do usuário, serve).
 
+Smoke ou benchmark fora da suíte não troca o `TEMP`, para não mudar o ambiente do app que
+abre: cada pasta que ele cria passa por `apagarAoSair`
+(`scripts/test-support/apagar-ao-sair.cjs`) ou é apagada num `finally`. A bancada de bundle
+é a exceção: o Chromium grava o perfil ao encerrar, e um processo solto o apaga depois.
+
 As pastas antigas que já acumularam (34 mil em 22/12/2026) saem com
 `node scripts/limpar-temporarios.cjs`, em `app/`. Sem opção, ele só lista e conta por
 prefixo; com `--apagar`, remove e a saída vira o log (`> limpeza.log`). Entram só pastas

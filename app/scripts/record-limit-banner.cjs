@@ -31,6 +31,7 @@ const { execFileSync } = require('node:child_process')
 const { anonymize, assertAnonymous, assertNoSecrets, createScreen, mergeChunks } = require('./record-terminal-fixture.cjs')
 const { createNodePtySpawn } = require('../electron/services/node-pty-windows-kill.cjs')
 const { ensureNodePtySpawnHelperExecutable } = require('../electron/services/pty-native-assets.cjs')
+const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const APP_DIR = path.resolve(__dirname, '..')
 const DEFAULT_OUT = path.join(APP_DIR, 'electron', '__fixtures__', 'limit-banners')
@@ -226,8 +227,8 @@ async function record(args) {
   // Caminhos longos (`realpath.native`): no Windows a pasta temporária vem no formato curto (C:\Users\NOME~1),
   // e a anonimização só reconhece o caminho que a CLI imprime.
   const tmp = fs.realpathSync.native(os.tmpdir())
-  const home = fs.mkdtempSync(path.join(tmp, 'felixo-limite-home-'))
-  const workdir = fs.mkdtempSync(path.join(tmp, 'felixo-limite-pasta-'))
+  const home = apagarAoSair(fs.mkdtempSync(path.join(tmp, 'felixo-limite-home-')))
+  const workdir = apagarAoSair(fs.mkdtempSync(path.join(tmp, 'felixo-limite-pasta-')))
   const baseUrl = `http://127.0.0.1:${server.address().port}`
   const plan = launchPlan(args.provider, { baseUrl, home, workdir, semContinuacao: args.semContinuacao })
   const spec = spawnSpec(plan.command, plan.args)

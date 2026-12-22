@@ -23,6 +23,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { spawn, spawnSync } = require('node:child_process')
+const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const GPU_ENV_SANITIZED_FLAG = 'FELIXO_GPU_ENV_SANITIZED'
 const EXTRACT_AND_RUN_ADDED_FLAG = 'FELIXO_APPIMAGE_EXTRACT_AND_RUN_ADDED'
@@ -219,7 +220,7 @@ async function main() {
   const out = path.resolve(argumento('--out') ?? path.join(os.tmpdir(), 'linux-instalado-e2e'))
   const extractAndRun = process.argv.includes('--extract-and-run')
   fs.mkdirSync(out, { recursive: true })
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-linux-e2e-'))
+  const work = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-linux-e2e-')))
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'))
   const esperados = pkg.build.fileAssociations.map((associacao) => associacao.mimeType)
   const relatorio = []

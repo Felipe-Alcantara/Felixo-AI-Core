@@ -49,6 +49,7 @@ const { createStorageDatabase } = require('../electron/services/storage/sqlite-d
 const { createAgentUsageRepository } = require('../electron/services/storage/agent-usage-repository.cjs')
 const { REFRESH_MAX_CONCURRENCY, createAgentUsageService } = require('../electron/services/agent-usage-service.cjs')
 const { runBufferedCommand } = require('../electron/services/official-cli-service.cjs')
+const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const DEFAULT_ACCOUNTS = 50
 const MAX_ACCOUNTS = 200
@@ -238,7 +239,7 @@ async function run(options) {
     if (os.freemem() / 1_048_576 < REAL_MIN_FREE_MEMORY_MB) throw new Error(`Memória livre abaixo de ${REAL_MIN_FREE_MEMORY_MB} MB: o modo real não roda assim.`)
   }
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-usage-bench-'))
+  const dir = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-usage-bench-')))
   const database = createStorageDatabase({ databaseDir: path.join(dir, 'db') })
   const repository = createAgentUsageRepository(database)
   const plan = planAccounts(options)

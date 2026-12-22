@@ -20,6 +20,7 @@ const path = require('node:path')
 const os = require('node:os')
 const { spawnSync } = require('node:child_process')
 const { randomUUID } = require('node:crypto')
+const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const FELIXO_CLI = path.join(__dirname, '..', 'electron', 'cli', 'felixo.cjs')
 const DIA_MS = 24 * 60 * 60 * 1000
@@ -134,7 +135,7 @@ async function principal() {
   const { comLogin, naoExecutados } = escolherModo(process.env)
   fs.mkdirSync(out, { recursive: true })
 
-  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-retomada-'))
+  const raiz = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-retomada-')))
   const projeto = path.join(raiz, 'projeto')
   const movido = path.join(raiz, 'projeto-movido')
   fs.mkdirSync(projeto)

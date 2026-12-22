@@ -12,13 +12,14 @@ const path = require('node:path')
 const http = require('node:http')
 const https = require('node:https')
 const { spawn, execFileSync } = require('node:child_process')
+const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const EXE = process.argv[2]
 if (!EXE) {
   console.error('Uso: node scripts/validar-consulta-lenta.cjs <executavel>')
   process.exit(2)
 }
-const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-consulta-lenta-'))
+const raiz = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-consulta-lenta-')))
 const userData = path.join(raiz, 'perfil')
 const PACOTES = new Set(['/@anthropic-ai/claude-code', '/@openai/codex', '/@google/gemini-cli'])
 const presos = new Set()
@@ -80,7 +81,6 @@ proxy.listen(0, '127.0.0.1', () => {
       else process.kill(-app.pid, 'SIGKILL')
     } catch { /* já saiu */ }
     for (const e of eventos()) console.log(`  log ${e.createdAt.slice(11, 19)} ${e.level} ${e.message} | ${e.details?.id ?? ''} ${e.details?.durationMs ?? ''}`)
-    console.log('pasta da execução:', raiz)
     process.exit(codigo)
   }
   const vigia = setInterval(() => {

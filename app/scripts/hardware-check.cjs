@@ -495,7 +495,7 @@ async function preferenceScenario(options, preference) {
     else expectVendor(result, options.expectIntegrada, preference)
     return result
   } finally {
-    removeTreeSync(profile)
+    await removeProfile(profile)
   }
 }
 
@@ -528,7 +528,7 @@ async function pendingScenario(options) {
     expectVendor(result, options.expectIntegrada, 'pendente')
     return result
   } finally {
-    removeTreeSync(profile)
+    await removeProfile(profile)
   }
 }
 
@@ -554,7 +554,7 @@ async function disabledGpuScenario(options) {
     if (!result.avisos.voltouParaAutomatico) result.falhas.push('a tela não avisou')
     return result
   } finally {
-    removeTreeSync(profile)
+    await removeProfile(profile)
   }
 }
 
@@ -638,7 +638,7 @@ async function primeRunScenario(options) {
     expectVendor(result, options.expectIntegrada, 'integrada-prime-run')
     return result
   } finally {
-    removeTreeSync(profile)
+    await removeProfile(profile)
   }
 }
 
@@ -675,7 +675,7 @@ async function lostRelaunchScenario(options) {
     if (result.ambientesDosProcessos.includes('FELIXO_GPU_ENV_SANITIZED=1')) result.falhas.push('relançou de novo')
     return result
   } finally {
-    removeTreeSync(profile)
+    await removeProfile(profile)
   }
 }
 
@@ -713,7 +713,7 @@ async function relaunchInProgressScenario(options) {
     if (result.ambientesDosProcessos.includes('FELIXO_GPU_ENV_SANITIZED=1')) result.falhas.push('relançou de novo')
     return result
   } finally {
-    removeTreeSync(profile)
+    await removeProfile(profile)
   }
 }
 
@@ -750,7 +750,7 @@ async function savedChoiceCompatibleScenario(options) {
     if (result.arquivo?.preference !== 'auto') result.falhas.push('não deu para voltar para Automático')
     return result
   } finally {
-    removeTreeSync(profile)
+    await removeProfile(profile)
   }
 }
 
@@ -807,8 +807,8 @@ async function cpuSuggestionScenario(options) {
     if (liga.modoPerformance !== 'on' || liga.sugestaoVisivel) result.falhas.push('"Ligar" não ligou o modo ou a sugestão ficou')
     return result
   } finally {
-    removeTreeSync(dismissProfile)
-    removeTreeSync(enableProfile)
+    await removeProfile(dismissProfile)
+    await removeProfile(enableProfile)
   }
 }
 

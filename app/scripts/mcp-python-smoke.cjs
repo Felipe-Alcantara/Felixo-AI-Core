@@ -19,6 +19,7 @@ const { runCommand } = require('../electron/services/managed-cli-installer.cjs')
 const { createMcpInstallers } = require('../electron/services/mcp/mcp-installers.cjs')
 const { checkMcpHealth } = require('../electron/services/mcp/mcp-health.cjs')
 const { getBundledMcpCatalogDir } = require('../electron/services/mcp/mcp-catalog.cjs')
+const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const MARCA = 'ensaio de mcp em python'
 
@@ -60,7 +61,7 @@ async function cronometrar(rotulo, acao) {
 }
 
 async function main() {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), `${MARCA} á-`))
+  const base = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), `${MARCA} á-`)))
   console.log(`sistema: ${process.platform} ${process.arch}`)
   const uv = createManagedUv({ baseDir: path.join(base, 'ferramentas'), runCommand, spawn })
   await cronometrar('1) baixar, conferir e extrair o uv', () => uv.ensureUv())
