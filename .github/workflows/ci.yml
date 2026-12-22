@@ -602,15 +602,25 @@ jobs:
   # devtools` (Electron real, contra o Vite dev server) e confere hidratação,
   # oclusão, foco/teclado, handles, persistência e viewport mínimo. O PTY fake
   # não inicia CLI nem shell real. Job próprio, em paralelo aos testes: é o
-  # passo mais longo (~5 min). Roda no Linux; Windows e macOS rodam no `Nightly`.
+  # passo mais longo, dividido em dois runners (~11 min cada; num só ele encostava
+  # no limite de 25). `canvas-smoke-sessoes.test.cjs` reprova sessão que não esteja
+  # em nenhuma das partes. Roda no Linux; Windows e macOS rodam no `Nightly`.
   # Cada sessão pode repetir até 2 vezes; a que só passa na repetição sai como
   # "instável" no resumo da run e no relatório.
   canvas-smoke:
-    name: Canvas smoke (ubuntu-latest)
+    name: Canvas smoke (ubuntu-latest, ${{ matrix.parte }} de 2)
     needs: scope
     if: ${{ !cancelled() && needs.scope.outputs.app != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - parte: 1
+            sessoes: A,B,C,D,E,J,K,N,S
+          - parte: 2
+            sessoes: F,G,H,I,L,M,O,P,Q,R
     defaults:
       run:
         working-directory: app
@@ -636,6 +646,8 @@ jobs:
 
       - name: Test Canvas PR smoke (interações + oclusão + acessibilidade)
         timeout-minutes: 25
+        env:
+          FELIXO_SMOKE_SESSOES: ${{ matrix.sessoes }}
         run: xvfb-run -a npm run test:canvas-smoke
 
       # Sempre: relatório (versão, commit, sistema, tentativas por sessão e o
@@ -645,7 +657,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: canvas-smoke-evidencia-ubuntu-latest
+          name: canvas-smoke-evidencia-ubuntu-latest-${{ matrix.parte }}
           path: |
             app/build/canvas-smoke-evidencia/**
             app/build/canvas-reading-smoke/**
@@ -655,6 +667,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: canvas-visual-regression-ubuntu-latest
+          name: canvas-visual-regression-ubuntu-latest-${{ matrix.parte }}
           path: app/build/canvas-visual-regression/**
           if-no-files-found: warn
