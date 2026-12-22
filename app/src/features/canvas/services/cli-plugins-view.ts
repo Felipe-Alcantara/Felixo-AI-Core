@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { CliPluginEntry, CliPluginProvider } from '../../shared/types/cli-plugins'
 
 /** A lista do marketplace do Claude passa de 3.000 itens: a tela mostra um trecho e a busca afunila. */
@@ -59,51 +60,47 @@ export function describeConfirmation(params: {
 }): { title: string; body: string; confirmLabel: string } {
   const { action, providerId, accountLabel, target, origin } = params
   const where = `${PROVIDER_NAMES[providerId]}, ${accountLabel}`
-  const from = origin ? ` Origem: ${origin}.` : ' A CLI não informou a origem.'
+  const from = origin ? translate('plugins.origem', { origem: origin }) : translate('plugins.semOrigem')
   const code =
-    ' Plugins e extensões executam código de terceiros nesta máquina, podem ler os projetos abertos e registrar servidores MCP e hooks.'
+    translate('plugins.codigo')
   switch (action) {
     case 'install':
       return {
-        title: `Instalar ${target}?`,
-        body: `Vale só para ${where}.${from}${code}`,
-        confirmLabel: 'Instalar',
+        title: translate('plugins.instalar.titulo', { alvo: target }),
+        body: `${translate('plugins.soPara', { onde: where })}${from}${code}`,
+        confirmLabel: translate('plugins.instalar'),
       }
     case 'update':
       return {
-        title: `Atualizar ${target}?`,
-        body: `A versão nova também roda código de terceiros (${where}).${from}`,
-        confirmLabel: 'Atualizar',
+        title: translate('plugins.atualizar.titulo', { alvo: target }),
+        body: `${translate('plugins.atualizar.corpo', { onde: where })}${from}`,
+        confirmLabel: translate('conta.atualizar'),
       }
     case 'enable':
-      return { title: `Ligar ${target}?`, body: `Volta a rodar nos terminais novos de ${where}.`, confirmLabel: 'Ligar' }
+      return { title: translate('plugins.ligar.titulo', { alvo: target }), body: translate('plugins.ligar.corpo', { onde: where }), confirmLabel: translate('plugins.ligar') }
     case 'disable':
       return {
-        title: `Desligar ${target}?`,
-        body: `Deixa de valer nos terminais novos de ${where}; nada é apagado.`,
-        confirmLabel: 'Desligar',
+        title: translate('plugins.desligar.titulo', { alvo: target }),
+        body: translate('plugins.desligar.corpo', { onde: where }),
+        confirmLabel: translate('plugins.desligar'),
       }
     case 'remove':
       return {
-        title: `Remover ${target}?`,
-        body: `Desinstala de ${where}. Os terminais já abertos continuam como estão.`,
-        confirmLabel: 'Remover',
+        title: translate('plugins.remover.titulo', { alvo: target }),
+        body: translate('plugins.remover.corpo', { onde: where }),
+        confirmLabel: translate('conta.contas.remover'),
       }
     case 'add-marketplace':
       return {
-        title: `Adicionar o marketplace ${target}?`,
-        body: `Vale só para ${where}.${from} Um marketplace passa a oferecer código de terceiros a esta conta: adicione só de quem você confia. Nenhum plugin é instalado agora.`,
-        confirmLabel: 'Adicionar',
+        title: translate('plugins.addMarketplace.titulo', { alvo: target }),
+        body: `${translate('plugins.soPara', { onde: where })}${from} ${translate('plugins.addMarketplace.aviso')}`,
+        confirmLabel: translate('mcp.adicionar.botao'),
       }
     case 'remove-marketplace':
       return {
-        title: `Remover o marketplace ${target}?`,
-        body: `Sai de ${where}.${from} ${
-          providerId === 'claude'
-            ? 'O Claude Code também desinstala os plugins que vieram dele e apaga as opções e os dados deles.'
-            : 'Os plugins já instalados dele somem da lista, mas o Codex não os apaga: remova antes os que não quiser manter.'
-        }`,
-        confirmLabel: 'Remover',
+        title: translate('plugins.remMarketplace.titulo', { alvo: target }),
+        body: `${translate('plugins.remMarketplace.sai', { onde: where })}${from} ${translate(providerId === 'claude' ? 'plugins.remMarketplace.claude' : 'plugins.remMarketplace.codex')}`,
+        confirmLabel: translate('conta.contas.remover'),
       }
   }
 }

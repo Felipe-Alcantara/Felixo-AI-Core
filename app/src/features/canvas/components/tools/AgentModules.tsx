@@ -4,17 +4,19 @@ import { useMcpServers } from '../../hooks/useMcpServers'
 import { moduleMcpServers, moduleUrls, type AgentModule } from '../../services/agent-module'
 import { getAgent, type AgentId } from '../../services/agent-launch-options'
 import { defaultAutomations } from '../../../shared/data/automations'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 import type { CanvasSkill } from '../../types'
 
 const AREAS: Record<string, string> = {
-  programacao: 'Programação',
-  produtividade: 'Produtividade',
-  criativo: 'Criativo',
+  get programacao() { return translate('modulos.area.programacao') },
+  get produtividade() { return translate('modulos.area.produtividade') },
+  get criativo() { return translate('modulos.area.criativo') },
   social: 'Social media',
-  sistemas: 'Configuração de sistemas',
-  escritorio: 'Escritório',
-  video: 'Vídeo',
-  'audio-live': 'Áudio e live',
+  get sistemas() { return translate('modulos.area.sistemas') },
+  get escritorio() { return translate('modulos.area.escritorio') },
+  get video() { return translate('modulos.area.video') },
+  get 'audio-live'() { return translate('modulos.area.audio') },
 }
 
 function Block({ title, items }: { title: string; items: string[] }) {
@@ -48,6 +50,7 @@ export function ModuleInstallReview({
   onConfirm: () => void
   onCancel: () => void
 }) {
+  const { t } = useI18n()
   const { servers } = useMcpServers()
   // O foco vai ao título: quem instala lê de cima, e o botão no fim rolaria o painel até lá.
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -59,44 +62,44 @@ export function ModuleInstallReview({
   const folders = [...permissions.folders, ...module.presets.flatMap((preset) => preset.pedePastas ?? [])]
 
   return (
-    <section aria-label={`Instalar módulo ${module.name}`} className="space-y-3">
+    <section aria-label={t('modulos.instalarNome', { nome: module.name })} className="space-y-3">
       <div>
         <h3 ref={titleRef} tabIndex={-1} className="text-sm font-medium">{module.name}</h3>
         <p className="text-[11px] text-zinc-400">{module.description}</p>
         <p className="mt-1 text-[11px] text-zinc-500">
-          Versão {module.moduleVersion} · {module.author} · licença {module.license} ·{' '}
+          {t('modulos.versao', { versao: module.moduleVersion })} · {module.author} · {t('modulos.licenca', { licenca: module.license })} ·{' '}
           {module.areas.map((area) => AREAS[area] ?? area).join(', ')}
         </p>
         {module.publisher && (
           <p className="text-[11px] text-zinc-500">
             {/* A tela de presets só chega aqui com assinatura conferida. */}
-            {module.signature ? 'Assinatura do catálogo conferida. Publicador: ' : 'Publicador (não conferido): '}
+            {module.signature ? t('modulos.assinado') : t('modulos.naoAssinado')}
             {module.publisher}
           </p>
         )}
       </div>
       <p className="rounded-sm border border-amber-500/30 p-2 text-[11px] text-amber-400">
-        O texto de um módulo orienta agentes com acesso aos seus arquivos. Instale só o que veio de quem você confia.
-        {installedVersion ? ` Você já instalou a versão ${installedVersion}: os presets antigos ficam e entram novos.` : ''}
+        {t('modulos.aviso')}
+        {installedVersion ? t('modulos.jaInstalado', { versao: installedVersion }) : ''}
       </p>
 
-      <Block title="Custo" items={[cost.text, ...cost.paidServices.map((service) => `Serviço pago: ${service}`)]} />
+      <Block title={t('modulos.custo')} items={[cost.text, ...cost.paidServices.map((service) => t('modulos.servicoPago', { nome: service }))]} />
       <Block
-        title="Requisitos"
+        title={t('modulos.requisitos')}
         items={[
           ...requirements.clis.map((cli) => `CLI: ${cli}`),
-          ...tools.map((tool) => `Ferramenta: ${tool}`),
-          ...requirements.accounts.map((account) => `Conta: ${account}`),
-          ...requirements.keys.map((key) => `Chave ${key.name}: ${key.purpose}`),
-          ...(requirements.systems.length ? [`Sistemas: ${requirements.systems.join(', ')}`] : []),
+          ...tools.map((tool) => t('modulos.ferramenta', { nome: tool })),
+          ...requirements.accounts.map((account) => t('modulos.conta', { nome: account })),
+          ...requirements.keys.map((key) => t('modulos.chave', { nome: key.name, motivo: key.purpose })),
+          ...(requirements.systems.length ? [t('modulos.sistemas', { lista: requirements.systems.join(', ') })] : []),
         ]}
       />
       <Block
-        title="Permissões"
+        title={t('modulos.permissoes')}
         items={[
-          `Escreve em: ${permissions.writesTo.join(', ') || 'nada declarado'} (o app mostra, mas não limita)`,
-          folders.length ? `Pede pasta (${[...new Set(folders)].join(', ')}): você escolhe depois, no preset` : 'Não pede pasta',
-          'Yolo (acesso total): desligado',
+          t('modulos.escreveEm', { lista: permissions.writesTo.join(', ') || t('modulos.nadaDeclarado') }),
+          folders.length ? t('modulos.pedePasta', { lista: [...new Set(folders)].join(', ') }) : t('modulos.semPasta'),
+          t('modulos.yolo'),
         ]}
       />
 
@@ -111,7 +114,7 @@ export function ModuleInstallReview({
               </p>
               {preset.contextPrompt && (
                 <details>
-                  <summary className="cursor-pointer text-zinc-400">Ver a instrução</summary>
+                  <summary className="cursor-pointer text-zinc-400">{t('modulos.verInstrucao')}</summary>
                   <p className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-zinc-400">{preset.contextPrompt}</p>
                 </details>
               )}
@@ -124,23 +127,23 @@ export function ModuleInstallReview({
         title="Skills"
         items={skillIds.map((id) => {
           const skill = skills.find((item) => item.id === id)
-          return /^https?:/.test(skill?.path ?? '') ? `${skill?.name} (de terceiros: ${skill?.path})` : (skill?.name ?? id)
+          return /^https?:/.test(skill?.path ?? '') ? t('modulos.deTerceiros', { nome: String(skill?.name), caminho: String(skill?.path) }) : (skill?.name ?? id)
         })}
       />
       <Block
-        title="Servidores MCP"
+        title={t('modulos.servidoresMcp')}
         items={moduleMcpServers(module).map(
           (server) =>
-            `${server.id} (${server.required ? 'obrigatório' : 'opcional'}, ${servers.some((item) => item.id === server.id) ? 'cadastrado' : 'não cadastrado: o módulo não instala MCP'})`,
+            `${server.id} (${t(server.required ? 'modulos.obrigatorio' : 'modulos.opcional')}, ${t(servers.some((item) => item.id === server.id) ? 'modulos.cadastrado' : 'modulos.naoCadastrado')})`,
         )}
       />
       <Block title="Prompts" items={promptIds.map((id) => defaultAutomations.find((item) => item.id === id)?.name ?? id)} />
       <Block
-        title="Time (quem entrega a quem)"
+        title={t('modulos.time')}
         items={(module.team?.links ?? []).map(([from, to]) => `${module.presets[from].name} → ${module.presets[to].name}`)}
       />
-      <Block title="Endereços citados" items={moduleUrls(module)} />
-      {module.template && <p className="text-[11px] text-zinc-500">Traz um modelo de canvas, que esta versão ainda não abre.</p>}
+      <Block title={t('modulos.enderecos')} items={moduleUrls(module)} />
+      {module.template && <p className="text-[11px] text-zinc-500">{t('modulos.modeloCanvas')}</p>}
 
       <div className="flex items-center gap-2">
         <button
@@ -149,10 +152,10 @@ export function ModuleInstallReview({
           disabled={busy}
           className="felixo-btn flex flex-1 items-center justify-center gap-1 rounded-sm bg-zinc-100 px-3 py-1.5 text-sm font-medium text-zinc-950 hover:bg-white"
         >
-          <PackagePlus size={13} aria-hidden /> Instalar módulo
+          <PackagePlus size={13} aria-hidden /> {t('modulos.instalar')}
         </button>
         <button type="button" onClick={onCancel} disabled={busy} className="felixo-btn felixo-secondary-action rounded-sm px-3 py-1.5 text-sm">
-          Cancelar
+          {t('conta.cancelar')}
         </button>
       </div>
     </section>
@@ -171,20 +174,20 @@ export function InstalledModules({
   onExport: (module: AgentModule) => void
   onRemove: (module: AgentModule) => void
 }) {
+  const { t } = useI18n()
   if (!modules.length) return null
   return (
-    <section aria-label="Módulos instalados" className="mt-4">
-      <h3 className="felixo-field-label">Módulos instalados</h3>
+    <section aria-label={t('modulos.instalados')} className="mt-4">
+      <h3 className="felixo-field-label">{t('modulos.instalados')}</h3>
       <p className="mb-2 text-[11px] text-zinc-500">
-        Abrir time e Exportar usam o arquivo como foi instalado; o que você mudou nos presets não entra. O time
-        abre na pasta e nas contas do último agente que você abriu.
+        {t('modulos.instaladosAjuda')}
       </p>
       <ul className="space-y-2">
         {modules.map((module) => (
           <li key={module.id} className="rounded-sm border border-white/10 p-2">
             <p className="text-sm font-medium">{module.name}</p>
             <p className="text-[11px] text-zinc-500">
-              Versão {module.moduleVersion} · {module.author} · {module.presets.length} preset(s)
+              {t('modulos.versao', { versao: module.moduleVersion })} · {module.author} · {t(module.presets.length === 1 ? 'modulos.presets.um' : 'modulos.presets.varios', { total: module.presets.length })}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {module.team?.links.length ? (
@@ -193,7 +196,7 @@ export function InstalledModules({
                   onClick={() => onOpenTeam(module)}
                   className="felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]"
                 >
-                  <Users size={11} aria-hidden /> Abrir time
+                  <Users size={11} aria-hidden /> {t('modulos.abrirTime')}
                 </button>
               ) : null}
               <button
@@ -201,14 +204,14 @@ export function InstalledModules({
                 onClick={() => onExport(module)}
                 className="felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]"
               >
-                <Download size={11} aria-hidden /> Exportar módulo
+                <Download size={11} aria-hidden /> {t('modulos.exportar')}
               </button>
               <button
                 type="button"
                 onClick={() => onRemove(module)}
                 className="felixo-btn flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10"
               >
-                <Trash2 size={11} aria-hidden /> Tirar da lista
+                <Trash2 size={11} aria-hidden /> {t('modulos.tirar')}
               </button>
             </div>
           </li>

@@ -155,7 +155,7 @@ export function formatAgo(iso: string | null | undefined, nowMs: number): string
   const date = toDate(iso)
   if (!date) return ''
   const relative = formatRelativeTime(date.getTime(), nowMs)
-  return relative === 'agora' ? translate('conta.agora') : translate('conta.ha', { tempo: relative })
+  return relative === formatRelativeTime(nowMs, nowMs) ? translate('conta.agora') : translate('conta.ha', { tempo: relative })
 }
 
 const UNTIL_SOURCE_LABELS: Record<AccountCooldownUntilSource, string> = {

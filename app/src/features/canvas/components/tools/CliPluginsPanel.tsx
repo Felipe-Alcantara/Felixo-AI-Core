@@ -15,6 +15,8 @@ import {
   marketplaceOrigin,
   type PluginAction,
 } from '../../services/cli-plugins-view'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 
 type Props = { onClose: () => void; toolsMenuOpen?: boolean }
 
@@ -38,8 +40,8 @@ const SYSTEM_ACCOUNT = ''
 const CAMPO = 'felixo-control w-full text-sm'
 
 const TAB_LABELS: Record<Tab, string> = {
-  installed: 'Instalados',
-  available: 'Disponíveis',
+  get installed() { return translate('plugins.aba.instalados') },
+  get available() { return translate('plugins.aba.disponiveis') },
   marketplaces: 'Marketplaces',
 }
 
@@ -50,6 +52,7 @@ const TAB_LABELS: Record<Tab, string> = {
  * a origem à vista.
  */
 export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
+  const { t } = useI18n()
   const bridge = window.felixo?.cliPlugins
   const [providerId, setProviderId] = useState<CliPluginProvider>('claude')
   const [accounts, setAccounts] = useState<CliAccount[]>([])
@@ -65,7 +68,7 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
   const [reloadKey, setReloadKey] = useState(0)
 
   const wantsAvailable = tab === 'available'
-  const accountLabel = accounts.find((account) => account.id === accountId)?.label ?? 'Login do sistema'
+  const accountLabel = accounts.find((account) => account.id === accountId)?.label ?? t('conta.loginSistema')
 
   useEffect(() => {
     let cancelled = false
@@ -95,9 +98,9 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
     bridge
       .list({ providerId, accountId: accountId || undefined, includeAvailable: wantsAvailable })
       .then((result) =>
-        result.ok ? settle(result, null) : settle(null, result.message ?? 'A CLI não listou os plugins.'),
+        result.ok ? settle(result, null) : settle(null, result.message ?? translate('plugins.erro.naoListou')),
       )
-      .catch(() => settle(null, 'Não foi possível listar os plugins.'))
+      .catch(() => settle(null, translate('plugins.erro.listar')))
     return () => {
       cancelled = true
     }
@@ -141,10 +144,10 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
         enabled: action === 'enable',
         confirmed: true,
       })
-      setNotice({ ok: result.ok, text: result.message ?? (result.ok ? 'Concluído.' : 'A alteração falhou.') })
+      setNotice({ ok: result.ok, text: result.message ?? (translate(result.ok ? 'plugins.concluido' : 'plugins.falhou')) })
       if (result.ok && (action === 'install' || action === 'add-marketplace')) setSourceUrl('')
     } catch {
-      setNotice({ ok: false, text: 'Não foi possível concluir a alteração.' })
+      setNotice({ ok: false, text: translate('plugins.erro.concluir') })
     } finally {
       setBusy(false)
       setPending(null)
@@ -162,14 +165,14 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
     : null
 
   const actionsFor = (entry: CliPluginEntry) => {
-    if (!entry.installed) return [{ label: 'Instalar', action: 'install' as const }]
+    if (!entry.installed) return [{ label: t('plugins.instalar'), action: 'install' as const }]
     if (!canChangeEntry(entry)) return []
     return [
       ...(caps?.toggle && entry.enabled !== null
-        ? [{ label: entry.enabled ? 'Desligar' : 'Ligar', action: entry.enabled ? ('disable' as const) : ('enable' as const) }]
+        ? [{ label: t(entry.enabled ? 'plugins.desligar' : 'plugins.ligar'), action: entry.enabled ? ('disable' as const) : ('enable' as const) }]
         : []),
-      ...(caps?.update ? [{ label: 'Atualizar', action: 'update' as const }] : []),
-      { label: 'Remover', action: 'remove' as const },
+      ...(caps?.update ? [{ label: t('conta.atualizar'), action: 'update' as const }] : []),
+      { label: t('conta.contas.remover'), action: 'remove' as const },
     ]
   }
 
@@ -183,7 +186,7 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
       size="md"
     >
       {!bridge ? (
-        <p className="text-sm text-zinc-500">Esta versão do app não tem o gerenciador de plugins.</p>
+        <p className="text-sm text-zinc-500">{t('plugins.semGerenciador')}</p>
       ) : (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-2">
@@ -192,8 +195,8 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
               value={providerId}
               onChange={chooseProvider}
               options={PROVIDERS}
-              menuLabel="Agentes"
-              aria-label="Agente dos plugins"
+              menuLabel={t('plugins.agentes')}
+              aria-label={t('plugins.agenteRotulo')}
             />
             <FelixoSelect
               id="cli-plugins-account"
@@ -204,18 +207,18 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
                 setNotice(null)
               }}
               options={[
-                { value: SYSTEM_ACCOUNT, label: 'Login do sistema' },
+                { value: SYSTEM_ACCOUNT, label: t('conta.loginSistema') },
                 ...accounts.map((account) => ({ value: account.id, label: account.label })),
               ]}
-              menuLabel="Contas"
-              aria-label="Conta dos plugins"
+              menuLabel={t('plugins.contas')}
+              aria-label={t('plugins.contaRotulo')}
             />
           </div>
           <p className="text-xs text-zinc-500">
-            Cada conta tem os próprios plugins: o que você instala aqui vale só para a conta escolhida.
+            {t('plugins.porConta')}
           </p>
 
-          <div className="flex items-center gap-1" role="tablist" aria-label="Seções dos plugins">
+          <div className="flex items-center gap-1" role="tablist" aria-label={t('plugins.secoes')}>
             {tabs.map((item) => (
               <button
                 key={item}
@@ -230,8 +233,8 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
             ))}
             <button
               type="button"
-              aria-label="Atualizar a lista de plugins"
-              title="Atualizar a lista"
+              aria-label={t('plugins.atualizarLista')}
+              title={t('plugins.atualizarCurto')}
               onClick={() => setReloadKey((key) => key + 1)}
               disabled={loading || busy}
               className="felixo-btn-icon ml-auto rounded-sm p-1 text-zinc-400 hover:bg-white/10 disabled:opacity-40"
@@ -262,7 +265,7 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
                   disabled={busy}
                   className="rounded-sm bg-amber-500/20 px-2 py-1 text-xs text-amber-200 hover:bg-amber-500/30 disabled:opacity-50"
                 >
-                  {busy ? 'Aguarde…' : confirmation.confirmLabel}
+                  {busy ? t('plugins.aguarde') : confirmation.confirmLabel}
                 </button>
                 <button
                   type="button"
@@ -270,7 +273,7 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
                   disabled={busy}
                   className="rounded-sm px-2 py-1 text-xs text-zinc-400 hover:bg-white/10 disabled:opacity-50"
                 >
-                  Cancelar
+                  {t('conta.cancelar')}
                 </button>
               </div>
             </div>
@@ -281,7 +284,7 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
               {error}
             </p>
           )}
-          {loading && !data && <p className="text-sm text-zinc-500">Consultando a CLI da conta…</p>}
+          {loading && !data && <p className="text-sm text-zinc-500">{t('plugins.consultando')}</p>}
 
           {data && tab === 'marketplaces' && (
             <>
@@ -299,8 +302,8 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
                   type="text"
                   value={sourceUrl}
                   onChange={(event) => setSourceUrl(event.target.value)}
-                  placeholder="dono/repositório ou https://…"
-                  aria-label="Origem do marketplace"
+                  placeholder={t('plugins.origemDica')}
+                  aria-label={t('plugins.origemRotulo')}
                   aria-describedby="cli-plugins-marketplace-help"
                   className={CAMPO}
                 />
@@ -309,30 +312,30 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
                   disabled={!newMarketplaceOrigin || busy || pending !== null}
                   className="shrink-0 rounded-sm bg-white/10 px-2 py-1 text-xs text-zinc-100 hover:bg-white/15 disabled:opacity-40"
                 >
-                  Adicionar marketplace
+                  {t('plugins.adicionarMarketplace')}
                 </button>
               </form>
               <p id="cli-plugins-marketplace-help" className="text-xs text-zinc-500">
-                Repositório do GitHub (dono/repositório) ou endereço https. Pasta local não entra.
+                {t('plugins.origemAjuda')}
               </p>
               <ul className="flex flex-col gap-1">
-                {data.marketplaces.length === 0 && <li className="text-sm text-zinc-500">Nenhum marketplace configurado nesta conta.</li>}
+                {data.marketplaces.length === 0 && <li className="text-sm text-zinc-500">{t('plugins.semMarketplace')}</li>}
                 {data.marketplaces.map((marketplace) => (
                   <li key={marketplace.name} className="flex items-center gap-2 rounded-sm bg-zinc-800/60 px-2 py-1.5">
                     <div className="min-w-0 flex-1">
                       <div className="text-sm text-zinc-100">{marketplace.name}</div>
-                      <div className="break-all text-xs text-zinc-500">{marketplace.origin || 'origem não informada'}</div>
+                      <div className="break-all text-xs text-zinc-500">{marketplace.origin || t('plugins.origemDesconhecida')}</div>
                     </div>
                     <button
                       type="button"
-                      aria-label={`Remover o marketplace ${marketplace.name}`}
+                      aria-label={t('plugins.removerMarketplace', { nome: marketplace.name })}
                       onClick={() =>
                         ask({ action: 'remove-marketplace', target: marketplace.name, origin: marketplace.origin, marketplace: marketplace.name })
                       }
                       disabled={busy || pending !== null}
                       className="shrink-0 rounded-sm px-1.5 py-0.5 text-xs text-zinc-300 hover:bg-white/10 disabled:opacity-40"
                     >
-                      Remover
+                      {t('conta.contas.remover')}
                     </button>
                   </li>
                 ))}
@@ -347,8 +350,8 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Buscar por nome, descrição ou marketplace…"
-                  aria-label="Buscar plugins disponíveis"
+                  placeholder={t('plugins.buscarDica')}
+                  aria-label={t('plugins.buscar')}
                   className={CAMPO}
                 />
               )}
@@ -358,8 +361,8 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
                     type="url"
                     value={sourceUrl}
                     onChange={(event) => setSourceUrl(event.target.value)}
-                    placeholder="https://github.com/dono/extensao"
-                    aria-label="Endereço https da extensão"
+                    placeholder={t('plugins.exemploExtensao')}
+                    aria-label={t('plugins.enderecoExtensao')}
                     className={CAMPO}
                   />
                   <button
@@ -368,15 +371,15 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
                     disabled={!/^https:\/\/\S+$/.test(sourceUrl.trim()) || busy}
                     className="shrink-0 rounded-sm bg-white/10 px-2 py-1 text-xs text-zinc-100 hover:bg-white/15 disabled:opacity-40"
                   >
-                    Instalar por endereço
+                    {t('plugins.instalarEndereco')}
                   </button>
                 </div>
               )}
               {rows.length === 0 && (
                 <p className="text-sm text-zinc-500">
                   {tab === 'available'
-                    ? 'Nenhum plugin disponível com esse filtro nos marketplaces desta conta.'
-                    : 'Nada instalado nesta conta.'}
+                    ? t('plugins.nenhumDisponivel')
+                    : t('plugins.nada')}
                 </p>
               )}
               <ul className="flex flex-col gap-1">
@@ -387,14 +390,14 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
                         <div className="truncate text-sm text-zinc-100">
                           {entry.name}
                           {entry.version && <span className="ml-1 text-xs text-zinc-500">{entry.version}</span>}
-                          {entry.installed && entry.enabled === false && <span className="ml-1 text-xs text-amber-400">desligado</span>}
+                          {entry.installed && entry.enabled === false && <span className="ml-1 text-xs text-amber-400">{t('plugins.desligado')}</span>}
                           {entry.installed && entry.scope && entry.scope !== 'user' && (
-                            <span className="ml-1 text-xs text-zinc-500">escopo {entry.scope}</span>
+                            <span className="ml-1 text-xs text-zinc-500">{t('plugins.escopo', { escopo: entry.scope })}</span>
                           )}
                         </div>
                         {entry.description && <div className="line-clamp-2 text-xs text-zinc-400">{entry.description}</div>}
                         <div className="truncate text-xs text-zinc-500" title={entry.origin}>
-                          {[entry.marketplace, entry.origin].filter(Boolean).join(' · ') || 'origem não informada'}
+                          {[entry.marketplace, entry.origin].filter(Boolean).join(' · ') || t('plugins.origemDesconhecida')}
                         </div>
                       </div>
                       <div className="flex shrink-0 flex-wrap justify-end gap-1">
@@ -415,7 +418,7 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
                 ))}
               </ul>
               {total > rows.length && (
-                <p className="text-xs text-zinc-500">Mostrando {rows.length} de {total}. Use a busca para achar o resto.</p>
+                <p className="text-xs text-zinc-500">{t('plugins.mostrando', { visiveis: rows.length, total })}</p>
               )}
             </>
           )}

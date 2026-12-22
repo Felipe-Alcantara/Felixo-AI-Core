@@ -1,5 +1,6 @@
 import { formatRelativeTime } from '../components/notification-time'
 import { modelVersionLabel, type AgentDefinition, type EffortLevel } from './agent-launch-options'
+import { translate } from '../../i18n/i18n-store'
 
 /** Catálogo descoberto, como o processo principal o entrega. */
 export type AgentModelCatalog = Record<
@@ -34,6 +35,10 @@ export type AgentModelRefreshResult = {
   agents?: Record<string, AgentModelStatus>
 }
 
+/** " agora" ou " há X", para encaixar no fim da frase. */
+const quando = (idade: string, now: number) =>
+  idade === formatRelativeTime(now, now) ? ` ${translate('conta.agora')}` : ` ${translate('conta.ha', { tempo: idade })}`
+
 /**
  * A linha que fica sob o seletor de modelo: diz de onde vem a lista e, quando
  * não é a da CLI, por quê — em vez de deixar a lista fixa passar por atual.
@@ -48,23 +53,23 @@ export function describeModelListStatus(
 
   const motivo = status.motivo ? ` (${status.motivo.replace(/\.$/, '')})` : ''
   const data = status.discoveredAt ? Date.parse(status.discoveredAt) : Number.NaN
-  const idade = Number.isNaN(data) ? '' : ` há ${formatRelativeTime(data, now)}`
+  const idade = Number.isNaN(data) ? '' : formatRelativeTime(data, now)
 
   if (status.origem === 'descoberta') {
-    return `Lista da CLI, atualizada${idade === ' há agora' ? ' agora' : idade}.`
+    return translate('modelos.lista.cli', { quando: quando(idade, now) })
   }
   if (status.origem === 'cache') {
-    return `Lista guardada da última consulta${idade}${motivo}.`
+    return translate('modelos.lista.cache', { quando: idade ? quando(idade, now) : '', motivo })
   }
-  return `Lista fixa do app${motivo}.`
+  return translate('modelos.lista.fixa', { motivo })
 }
 
 /** A linha sob o seletor quando a lista é a da conta escolhida. */
 export function describeAccountListStatus(discoveredAt: string | undefined, now: number = Date.now()): string {
   const data = discoveredAt ? Date.parse(discoveredAt) : Number.NaN
-  if (Number.isNaN(data)) return 'Lista desta conta.'
+  if (Number.isNaN(data)) return translate('modelos.lista.conta')
   const idade = formatRelativeTime(data, now)
-  return `Lista desta conta, atualizada ${idade === 'agora' ? 'agora' : `há ${idade}`}.`
+  return translate('modelos.lista.contaAtualizada', { quando: quando(idade, now).trim() })
 }
 
 /**
@@ -135,8 +140,8 @@ export function modelOption(agent: AgentDefinition, model: string): { value: str
   if (!model) {
     return {
       value: '',
-      label: agent.defaultModelLabel ? `Padrão · ${agent.defaultModelLabel}` : 'Padrão',
-      description: 'O recomendado pela CLI; muda sozinho quando ela atualiza',
+      label: agent.defaultModelLabel ? translate('modelos.padraoDe', { modelo: agent.defaultModelLabel }) : translate('conta.dialogo.padrao'),
+      description: translate('modelos.recomendado'),
     }
   }
   const nome = agent.modelLabels?.[model]
