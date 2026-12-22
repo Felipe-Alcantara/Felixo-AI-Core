@@ -12,13 +12,21 @@ import {
   canChangeEntry,
   describeConfirmation,
   filterPlugins,
+  marketplaceOrigin,
   type PluginAction,
 } from '../../services/cli-plugins-view'
 
 type Props = { onClose: () => void; toolsMenuOpen?: boolean }
 
 type Tab = 'installed' | 'available' | 'marketplaces'
-type Pending = { action: PluginAction; target: string; origin: string; pluginId?: string; source?: string }
+type Pending = {
+  action: PluginAction
+  target: string
+  origin: string
+  pluginId?: string
+  source?: string
+  marketplace?: string
+}
 type Loaded = Extract<CliPluginListResult, { ok: true }>
 
 const PROVIDERS: Array<{ value: CliPluginProvider; label: string }> = [
@@ -37,8 +45,9 @@ const TAB_LABELS: Record<Tab, string> = {
 
 /**
  * Plugins (Claude e Codex) e extensões (Gemini) da conta escolhida. A lista é
- * a que a CLI daquela conta informa; instalar, ligar, atualizar e remover só
- * acontecem depois de a pessoa confirmar na própria tela, com a origem à vista.
+ * a que a CLI daquela conta informa; instalar, ligar, atualizar, remover e mexer
+ * em marketplace só acontecem depois de a pessoa confirmar na própria tela, com
+ * a origem à vista.
  */
 export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
   const bridge = window.felixo?.cliPlugins
@@ -98,6 +107,7 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
     setProviderId(value as CliPluginProvider)
     setAccountId(SYSTEM_ACCOUNT)
     setTab('installed')
+    setSourceUrl('')
     setPending(null)
     setNotice(null)
     setOutcome(null)
@@ -111,18 +121,28 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
   const confirm = async () => {
     if (!pending || !bridge) return
     setBusy(true)
-    const base = { providerId, accountId: accountId || undefined, pluginId: pending.pluginId, source: pending.source, confirmed: true }
+    const { action, pluginId, source, marketplace } = pending
+    const send = {
+      install: bridge.install,
+      remove: bridge.remove,
+      update: bridge.update,
+      enable: bridge.setEnabled,
+      disable: bridge.setEnabled,
+      'add-marketplace': bridge.addMarketplace,
+      'remove-marketplace': bridge.removeMarketplace,
+    }[action]
     try {
-      const result =
-        pending.action === 'install'
-          ? await bridge.install(base)
-          : pending.action === 'remove'
-            ? await bridge.remove(base)
-            : pending.action === 'update'
-              ? await bridge.update(base)
-              : await bridge.setEnabled({ ...base, enabled: pending.action === 'enable' })
+      const result = await send({
+        providerId,
+        accountId: accountId || undefined,
+        pluginId,
+        source,
+        marketplace,
+        enabled: action === 'enable',
+        confirmed: true,
+      })
       setNotice({ ok: result.ok, text: result.message ?? (result.ok ? 'Concluído.' : 'A alteração falhou.') })
-      if (result.ok && pending.action === 'install') setSourceUrl('')
+      if (result.ok && (action === 'install' || action === 'add-marketplace')) setSourceUrl('')
     } catch {
       setNotice({ ok: false, text: 'Não foi possível concluir a alteração.' })
     } finally {
@@ -136,6 +156,7 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
   const tabs: Tab[] = ['installed', ...(caps?.available ? (['available'] as const) : []), ...(caps?.marketplaces ? (['marketplaces'] as const) : [])]
   const entries = tab === 'available' ? (data?.available ?? []) : (data?.installed ?? [])
   const { rows, total } = filterPlugins(entries, query)
+  const newMarketplaceOrigin = marketplaceOrigin(sourceUrl)
   const confirmation = pending
     ? describeConfirmation({ action: pending.action, providerId, accountLabel, target: pending.target, origin: pending.origin })
     : null
@@ -263,15 +284,60 @@ export function CliPluginsPanel({ onClose, toolsMenuOpen }: Props) {
           {loading && !data && <p className="text-sm text-zinc-500">Consultando a CLI da conta…</p>}
 
           {data && tab === 'marketplaces' && (
-            <ul className="flex flex-col gap-1">
-              {data.marketplaces.length === 0 && <li className="text-sm text-zinc-500">Nenhum marketplace configurado nesta conta.</li>}
-              {data.marketplaces.map((marketplace) => (
-                <li key={marketplace.name} className="rounded-sm bg-zinc-800/60 px-2 py-1.5">
-                  <div className="text-sm text-zinc-100">{marketplace.name}</div>
-                  <div className="break-all text-xs text-zinc-500">{marketplace.origin || 'origem não informada'}</div>
-                </li>
-              ))}
-            </ul>
+            <>
+              <form
+                className="flex gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const source = sourceUrl.trim()
+                  if (newMarketplaceOrigin && !busy && !pending) {
+                    ask({ action: 'add-marketplace', target: source, origin: newMarketplaceOrigin, source })
+                  }
+                }}
+              >
+                <input
+                  type="text"
+                  value={sourceUrl}
+                  onChange={(event) => setSourceUrl(event.target.value)}
+                  placeholder="dono/repositório ou https://…"
+                  aria-label="Origem do marketplace"
+                  aria-describedby="cli-plugins-marketplace-help"
+                  className={CAMPO}
+                />
+                <button
+                  type="submit"
+                  disabled={!newMarketplaceOrigin || busy || pending !== null}
+                  className="shrink-0 rounded-sm bg-white/10 px-2 py-1 text-xs text-zinc-100 hover:bg-white/15 disabled:opacity-40"
+                >
+                  Adicionar marketplace
+                </button>
+              </form>
+              <p id="cli-plugins-marketplace-help" className="text-xs text-zinc-500">
+                Repositório do GitHub (dono/repositório) ou endereço https. Pasta local não entra.
+              </p>
+              <ul className="flex flex-col gap-1">
+                {data.marketplaces.length === 0 && <li className="text-sm text-zinc-500">Nenhum marketplace configurado nesta conta.</li>}
+                {data.marketplaces.map((marketplace) => (
+                  <li key={marketplace.name} className="flex items-center gap-2 rounded-sm bg-zinc-800/60 px-2 py-1.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm text-zinc-100">{marketplace.name}</div>
+                      <div className="break-all text-xs text-zinc-500">{marketplace.origin || 'origem não informada'}</div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Remover o marketplace ${marketplace.name}`}
+                      onClick={() =>
+                        ask({ action: 'remove-marketplace', target: marketplace.name, origin: marketplace.origin, marketplace: marketplace.name })
+                      }
+                      disabled={busy || pending !== null}
+                      className="shrink-0 rounded-sm px-1.5 py-0.5 text-xs text-zinc-300 hover:bg-white/10 disabled:opacity-40"
+                    >
+                      Remover
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
 
           {data && tab !== 'marketplaces' && (

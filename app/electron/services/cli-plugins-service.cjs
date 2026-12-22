@@ -18,6 +18,11 @@
  * plugin que instala rodando comando do marketplace é recusado, não aceito às
  * cegas); só age no escopo `user` da conta (o projeto aberto não é tocado); o
  * Gemini só instala por URL https; a chave de API da conta não vai no ambiente.
+ *
+ * Marketplaces (Claude e Codex): `plugin marketplace add <fonte>` e `remove
+ * <nome>`, com a fonte só em `dono/repo` (as duas CLIs leem como GitHub, mesmo
+ * havendo pasta de mesmo nome) ou URL https; caminho local não entra. Ao
+ * remover, o Claude desinstala os plugins do marketplace; o Codex não apaga.
  */
 
 const PROVIDERS = new Set(['claude', 'codex', 'gemini'])
@@ -152,7 +157,8 @@ function parseMarketplaces(stdout) {
     .filter((item) => item && typeof item === 'object' && typeof item.name === 'string')
     .map((item) => ({
       name: cleanText(item.name, MAX_TEXT.name),
-      origin: describeSource(item.repo ?? item.url ?? item.path ?? item.root ?? item.source),
+      // O Codex diz a origem em `marketplaceSource`; `root` é só a cópia em cache.
+      origin: describeSource(item.marketplaceSource ?? item.repo ?? item.url ?? item.path ?? item.root ?? item.source),
     }))
 }
 
@@ -164,7 +170,8 @@ function isValidPluginId(providerId, id) {
   return marketplace === '' || NAME_PATTERN.test(marketplace)
 }
 
-function validateGeminiSource(source) {
+/** URL https sem credencial nem espaço; devolve a URL normalizada ou `null`. */
+function validateHttpsSource(source) {
   if (typeof source !== 'string' || source.length > 300 || /[\s\u0000-\u001f]/.test(source)) return null
   try {
     const url = new URL(source)
@@ -172,6 +179,14 @@ function validateGeminiSource(source) {
   } catch {
     return null
   }
+}
+
+/** `dono/repo` (GitHub) ou URL https; caminho local não entra. */
+function validateMarketplaceSource(source) {
+  if (typeof source !== 'string') return null
+  const parts = source.split('/')
+  if (parts.length === 2 && parts.every((part) => NAME_PATTERN.test(part))) return source
+  return validateHttpsSource(source)
 }
 
 function firstMessage(result, fallback) {
@@ -260,6 +275,10 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
   }
 
   const invalidId = { message: 'Identificador de plugin inválido.' }
+  const noMarketplaces = { message: 'Esta CLI não tem marketplaces.' }
+  // Só o Claude tem escopo aqui; o Codex grava sempre na conta.
+  const marketplaceArgs = (providerId, verb, value) =>
+    ['plugin', 'marketplace', verb, value, ...(providerId === 'claude' ? ['--scope', 'user'] : []), '--json']
 
   return {
     list,
@@ -268,7 +287,7 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
     install: ({ pluginId, source, ...rest }) =>
       mutate(rest, (caps) => {
         if (caps.installBySource) {
-          const url = validateGeminiSource(source)
+          const url = validateHttpsSource(source)
           return url
             ? ['extensions', 'install', url, '--consent', '--skip-settings']
             : { message: 'Informe o endereço https do repositório da extensão.' }
@@ -277,6 +296,26 @@ function createCliPluginsService({ resolveAccountEnv, runCommand }) {
         return rest.providerId === 'claude'
           ? ['plugin', 'install', pluginId, '--scope', 'user', '--json']
           : ['plugin', 'add', pluginId, '--json']
+      }),
+
+    addMarketplace: async ({ source, ...rest }) => {
+      const result = await mutate(rest, (caps) => {
+        if (!caps.marketplaces) return noMarketplaces
+        const valid = validateMarketplaceSource(source)
+        return valid
+          ? marketplaceArgs(rest.providerId, 'add', valid)
+          : { message: 'Informe dono/repositório ou um endereço https.' }
+      })
+      // A mensagem do Claude é o log inteiro do clone; a lista relida já mostra o nome.
+      return result.ok ? { ok: true, message: 'Marketplace adicionado.' } : result
+    },
+
+    removeMarketplace: ({ marketplace, ...rest }) =>
+      mutate(rest, (caps) => {
+        if (!caps.marketplaces) return noMarketplaces
+        return typeof marketplace === 'string' && NAME_PATTERN.test(marketplace)
+          ? marketplaceArgs(rest.providerId, 'remove', marketplace)
+          : { message: 'Nome de marketplace inválido.' }
       }),
 
     remove: ({ pluginId, ...rest }) =>
@@ -315,5 +354,5 @@ module.exports = {
   isValidPluginId,
   parseGeminiList,
   parsePluginList,
-  validateGeminiSource,
+  validateHttpsSource,
 }
