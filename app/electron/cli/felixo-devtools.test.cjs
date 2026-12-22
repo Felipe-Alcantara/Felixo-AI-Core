@@ -229,6 +229,35 @@ test('relaunch remove perfil isolado encerrado e retoma Vite criado pela sessao 
   assert.equal(fs.existsSync(env.stateFile), false)
 })
 
+test('--reuse-profile reabre o perfil da sessão derrubada; sem sessão anterior, recusa', async () => {
+  const env = setup()
+  const derrubado = path.join(env.root, 'profile-derrubado')
+  fs.mkdirSync(derrubado)
+  fs.writeFileSync(path.join(derrubado, 'canvas'), 'ok')
+  fs.writeFileSync(env.stateFile, JSON.stringify({ pid: 999999, port: 9333, userData: derrubado, realProfile: false }))
+  let aberto = ''
+  const deps = launchDeps(env, {
+    // O app da sessão anterior morreu; no `setup`, todo pid responde como vivo.
+    kill: (pid) => { if (pid === 999999) throw new Error('ESRCH') },
+    spawn: (_c, _a, options) => {
+      aberto = options.env.FELIXO_USER_DATA_DIR
+      return { pid: 4321, unref() {}, once() {} }
+    },
+    waitForCdp: async () => {},
+    checkBridge: async () => true,
+  })
+
+  const result = await executarDevtools(['launch', '--reuse-profile', '--port', '9333'], deps)
+  assert.equal(result.codigo, 0, result.erro)
+  assert.equal(aberto, derrubado)
+  assert.equal(fs.existsSync(path.join(derrubado, 'canvas')), true)
+
+  fs.rmSync(env.stateFile)
+  const semSessao = await executarDevtools(['launch', '--reuse-profile', '--port', '9333'], deps)
+  assert.equal(semSessao.codigo, 1)
+  assert.match(semSessao.erro, /não há sessão isolada anterior/)
+})
+
 test('falha de CDP encerra a tentativa e descarta o perfil isolado', async () => {
   const env = setup()
   const result = await executarDevtools(['launch', '--port', '9333'], {
