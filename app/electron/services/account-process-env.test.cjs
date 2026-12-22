@@ -112,7 +112,13 @@ function assertSameEnv(actual, expected, label, extras = []) {
 
 test('conta com perfil: painel, uso ao vivo, /status e app-server nascem com o ambiente do terminal; o Login do sistema fica intacto', async (t) => {
   // Sem os IDs de um terminal do app: a suíte também roda dentro de um, e o terminal novo troca os dele.
-  const restore = withProcessEnv({ ...SENTINELAS, FELIXO_TERMINAL_ID: undefined, FELIXO_PTY_SESSION_ID: undefined })
+  // O SKIP_PROMPT_HISTORY é o único a mais do uso ao vivo: herdado da sessão, o terminal também o teria.
+  const restore = withProcessEnv({
+    ...SENTINELAS,
+    FELIXO_TERMINAL_ID: undefined,
+    FELIXO_PTY_SESSION_ID: undefined,
+    CLAUDE_CODE_SKIP_PROMPT_HISTORY: undefined,
+  })
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-ambiente-da-conta-'))
   t.after(() => {
     restore()
