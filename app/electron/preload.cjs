@@ -596,8 +596,8 @@ contextBridge.exposeInMainWorld('felixo', {
   mcpCatalog: {
     list: () => ipcRenderer.invoke('mcp-catalog:list'),
     prepare: (id) => ipcRenderer.invoke('mcp-catalog:prepare', id),
-    test: (id, secrets) => ipcRenderer.invoke('mcp-catalog:test', { id, secrets }),
-    finish: (id, secrets, emTodoAgente) => ipcRenderer.invoke('mcp-catalog:finish', { id, secrets, emTodoAgente }),
+    test: (id, secrets, usarSenhaDoObs) => ipcRenderer.invoke('mcp-catalog:test', { id, secrets, usarSenhaDoObs }),
+    finish: (id, secrets, emTodoAgente, usarSenhaDoObs) => ipcRenderer.invoke('mcp-catalog:finish', { id, secrets, emTodoAgente, usarSenhaDoObs }),
     discard: (id) => ipcRenderer.invoke('mcp-catalog:discard', id),
     uninstall: (id) => ipcRenderer.invoke('mcp-catalog:uninstall', id),
     // Registro oficial (não curado): o rascunho é lido de novo pelo nome no processo principal.
@@ -614,6 +614,10 @@ contextBridge.exposeInMainWorld('felixo', {
   githubMcp: {
     status: () => ipcRenderer.invoke('github-mcp:status'),
     setWrite: (ligar) => ipcRenderer.invoke('github-mcp:write', { ligar }),
+  },
+  // OBS MCP instalado: `check(true)` lê antes a senha atual no arquivo do OBS. Ela não volta à tela.
+  obsMcp: {
+    check: (lerSenha) => ipcRenderer.invoke('obs-mcp:check', { lerSenha }),
   },
   agentPresets: {
     list: () => ipcRenderer.invoke('agent-presets:list'),

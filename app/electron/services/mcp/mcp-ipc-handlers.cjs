@@ -6,7 +6,7 @@ const { toErrorResult } = require('../ipc-result.cjs')
  * Cadastro e catálogo de MCPs para a interface. O valor de um segredo só entra (em `save`):
  * nenhuma resposta o devolve, só os nomes dos que já estão guardados.
  */
-function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, saude = null, codexStatus = null }) {
+function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registry, catalog = null, cliSync = null, importer = null, codexLogin = null, githubMcp = null, obsMcp = null, saude = null, codexStatus = null }) {
   const responder = (canal, falha, acao) =>
     ipcMain.handle(canal, async (event, params) => {
       try {
@@ -61,13 +61,20 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
       },
     }),
   )
-  // O acesso do GitHub vem da conta conectada no app: o valor nunca passa pela tela.
-  const comAcesso = async (params) => (githubMcp ? githubMcp.completarSegredos(params?.id, params?.secrets) : params?.secrets)
-  responder('mcp-catalog:test', 'Não foi possível testar o MCP.', async (params) => ({
-    health: await catalog.testar(params?.id, await comAcesso(params)),
-  }))
+  // O acesso do GitHub vem da conta conectada no app, e a senha do OBS do arquivo dele (com a
+  // permissão da pessoa): nenhum dos dois passa pela tela.
+  const comAcesso = async (params) => {
+    const segredos = githubMcp ? await githubMcp.completarSegredos(params?.id, params?.secrets) : params?.secrets
+    return obsMcp ? obsMcp.completar(params?.id, segredos, params?.usarSenhaDoObs === true) : { segredos }
+  }
+  responder('mcp-catalog:test', 'Não foi possível testar o MCP.', async (params) => {
+    const acesso = await comAcesso(params)
+    const health = await catalog.testar(params?.id, acesso.segredos, acesso.ambiente)
+    return { health: obsMcp ? await obsMcp.explicar(params?.id, health, acesso) : health }
+  })
   responder('mcp-catalog:finish', 'Não foi possível concluir a instalação.', async (params) => {
-    const server = await catalog.concluir(params?.id, { segredos: await comAcesso(params), emTodoAgente: params?.emTodoAgente === true })
+    const { segredos, ambiente } = await comAcesso(params)
+    const server = await catalog.concluir(params?.id, { segredos, ambiente, emTodoAgente: params?.emTodoAgente === true })
     await githubMcp?.sincronizar(params?.id)
     return { server }
   })
@@ -86,6 +93,11 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
   if (githubMcp) {
     responder('github-mcp:status', 'Não foi possível ler o estado do GitHub MCP.', () => githubMcp.status())
     responder('github-mcp:write', 'Não foi possível mudar a escrita do GitHub MCP.', (params) => githubMcp.permitirEscrita(params?.ligar === true))
+  }
+  if (obsMcp) {
+    responder('obs-mcp:check', 'Não foi possível conferir o OBS.', async (params) => ({
+      health: await obsMcp.conexao(params?.lerSenha === true),
+    }))
   }
   responder('mcp-catalog:updates', 'Não foi possível procurar versões novas.', async () => ({
     updates: await catalog.novidades(),

@@ -45,6 +45,7 @@ const { createMcpSaude } = require('./services/mcp/saude.cjs')
 const { registerMcpIpcHandlers } = require('./services/mcp/mcp-ipc-handlers.cjs')
 const { createGithubMcp } = require('./services/mcp/github-mcp.cjs')
 const { createBundledMcpCatalog } = require('./services/mcp/mcp-catalog-app.cjs')
+const { createObsMcp } = require('./services/mcp/obs-mcp.cjs')
 const { createNotionAgentEnv } = require('./services/notion-agent-env.cjs')
 const { createCliAccountStore } = require('./services/cli-account-store.cjs')
 const { createAccountChainRepository } = require('./services/storage/account-chain-repository.cjs')
@@ -1311,6 +1312,8 @@ app.whenReady().then(async () => {
     resolveGhPath: () => ghPathCache ?? resolveGhCommandPath('gh', createCliEnv()),
     getEnv: () => createCliEnv(),
   })
+  // OBS MCP: a senha e a porta vêm do arquivo do próprio OBS, com a permissão da pessoa (obs-mcp.cjs).
+  const obsMcp = createObsMcp({ registry: mcpRegistry })
   // Estado dos MCPs e processo dos compartilhados (um só por servidor, para todos os agentes).
   mcpSaude = createMcpSaude({
     registry: mcpRegistry,
@@ -1330,7 +1333,7 @@ app.whenReady().then(async () => {
       return valid.ok ? { ok: true, env: accountId ? cliAccounts.buildEnv(accountId, 'codex') : {} } : valid
     },
   })
-  registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog, cliSync: mcpCliSync, importer: mcpImporter, codexLogin: mcpCodexLogin, githubMcp, saude: mcpSaude, codexStatus: mcpCodexStatus })
+  registerMcpIpcHandlers({ registry: mcpRegistry, catalog: mcpCatalog, cliSync: mcpCliSync, importer: mcpImporter, codexLogin: mcpCodexLogin, githubMcp, obsMcp, saude: mcpSaude, codexStatus: mcpCodexStatus })
   mcpSaude.iniciar()
   const resolveGhPathAsync = async () => ghPathCache ?? (await detectGhPath())
   githubLogin = createGithubLogin({

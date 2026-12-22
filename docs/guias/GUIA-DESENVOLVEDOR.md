@@ -1310,6 +1310,12 @@ campos com a versão 1 é erro:
 | `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
 | `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |
 
+O que o contrato genérico não faz para o OBS está em `obs-mcp.cjs`: com a
+permissão da pessoa, lê a senha e a porta no `config.json` do obs-websocket (só
+leitura; o app nunca o grava) e troca o resultado do teste por uma conversa direta
+com o obs-websocket v5 (`GetVersion` e `GetSceneList`): versão e número de cenas,
+ou a causa em português. `obs-mcp.test.cjs` usa um obs-websocket falso.
+
 `instalacao.tipo: "binario"` baixa um executável, ou um `.zip`/`.tar.gz` de release (o `github` usa o do `github/github-mcp-server`), confere o `sha256` e só então abre o pacote.
 
 `instalacao.tipo: "wheel"` instala um `.whl` fora do PyPI: endereço https,

@@ -64,15 +64,18 @@ test('preparar, testar e concluir: só no fim o MCP entra no registro, com o seg
   const [{ plano }] = chamadas.instalar
   assert.deepEqual([plano.pacote, plano.versao, plano.python, plano.arvoreTravada], ['obs-mcp', '0.2.0', '3.12', 'obs.requisitos.txt'])
 
-  await catalog.testar('obs', { ...SEGREDO, INTRUSO: 'x' })
+  // A porta que o app leu no arquivo do OBS vale no teste e no cadastro.
+  const porta = { OBS_PORT: '4460' }
+  await catalog.testar('obs', { ...SEGREDO, INTRUSO: 'x' }, porta)
   const [{ server, regra }] = chamadas.saude
   assert.deepEqual(server.secretValues, SEGREDO)
+  assert.equal(server.env.OBS_PORT, '4460')
   assert.equal(regra.ferramenta, 'get_version')
   assert.equal(registry.list().length, 0)
 
-  const salvo = await catalog.concluir('obs', { segredos: SEGREDO, emTodoAgente: true })
+  const salvo = await catalog.concluir('obs', { segredos: SEGREDO, ambiente: porta, emTodoAgente: true })
   assert.equal(salvo.origem, 'catalogo:obs')
-  assert.deepEqual(salvo.env, { OBS_HOST: '127.0.0.1', OBS_PORT: '4455' })
+  assert.deepEqual(salvo.env, { OBS_HOST: '127.0.0.1', OBS_PORT: '4460' })
   assert.deepEqual(salvo.segredosConfigurados, ['OBS_PASSWORD'])
   assert.equal(salvo.emTodoAgente, true)
   assert.ok(salvo.ferramentasQueAgemFora.includes('start_stream'))

@@ -56,7 +56,7 @@ describe('catálogo de MCPs (tela)', () => {
 
     await clicar('Ver e instalar OBS Studio')
     const tela = screen.getByRole('group', { name: 'Instalação de OBS Studio' }).textContent ?? ''
-    for (const trecho of ['De onde vem', 'xDarkzx', 'Riscos', 'transmissão ao vivo', 'agem fora', 'modo yolo', 'OBS Studio 28', 'get_stream_service_settings, que revela um segredo', 'com a senha em texto']) {
+    for (const trecho of ['De onde vem', 'xDarkzx', 'Riscos', 'transmissão ao vivo', 'agem fora', 'modo yolo', 'OBS Studio 28', 'get_stream_service_settings, que revela um segredo', 'só vai, em texto, para os arquivos das CLIs se você marcar']) {
       expect(tela).toContain(trecho)
     }
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Instalar' }).disabled).toBe(true)
@@ -75,12 +75,40 @@ describe('catálogo de MCPs (tela)', () => {
     fireEvent.change(screen.getByLabelText('Senha do WebSocket do OBS'), { target: { value: 's3nha' } })
     expect(screen.queryByRole('button', { name: 'Concluir' })).toBeNull()
     await clicar('Testar')
-    expect(api.test).toHaveBeenCalledWith('obs', { OBS_PASSWORD: 's3nha' })
+    expect(api.test).toHaveBeenCalledWith('obs', { OBS_PASSWORD: 's3nha' }, false)
     fireEvent.click(screen.getByRole('checkbox', { name: /todo agente/ }))
     await clicar('Concluir')
-    expect(api.finish).toHaveBeenCalledWith('obs', { OBS_PASSWORD: 's3nha' }, true)
+    expect(api.finish).toHaveBeenCalledWith('obs', { OBS_PASSWORD: 's3nha' }, true, false)
     await clicar('Voltar ao catálogo')
     expect(api.discard).not.toHaveBeenCalled()
+  })
+
+  it('OBS: com a permissão, não pede senha e manda ler do OBS; instalado, testa e lê a senha de novo', async () => {
+    const { api } = montar({}, ['obs'])
+    const check = vi.fn(async (lerSenha: boolean) => ({
+      ok: true,
+      health: lerSenha
+        ? { ok: true, message: 'Conectado ao OBS 32.2.2, 6 cenas.' }
+        : { ok: false, message: 'O OBS está fechado. Abra o OBS e teste de novo.' },
+    }))
+    window.felixo!.obsMcp = { check }
+    await act(async () => {})
+
+    await clicar('Testar conexão')
+    expect(screen.getByRole('status').textContent).toContain('O OBS está fechado')
+    await clicar('Ler a senha do OBS de novo')
+    expect(check.mock.calls).toEqual([[false], [true]])
+    expect(screen.getByRole('status').textContent).toContain('6 cenas')
+
+    await clicar('Ver e instalar OBS Studio')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Usar a senha que o OBS criou/ }))
+    expect(screen.queryByLabelText('Senha do WebSocket do OBS')).toBeNull()
+    await clicar('Testar')
+    expect(api.test).toHaveBeenCalledWith('obs', {}, true)
+    await clicar('Concluir')
+    expect(api.finish).toHaveBeenCalledWith('obs', {}, false, true)
   })
 
   it('cancelar ou fechar no meio descarta o que foi preparado', async () => {
@@ -132,7 +160,7 @@ describe('catálogo de MCPs (tela)', () => {
     expect(document.querySelector('input[type="password"]')).toBeNull()
     await clicar('Testar')
     await clicar('Concluir')
-    expect(api.finish).toHaveBeenCalledWith('zernio', {}, false)
+    expect(api.finish).toHaveBeenCalledWith('zernio', {}, false, false)
   })
 
   it('ElevenLabs: avisa o custo e o que fica de fora, sem chave, e ensina o login no Claude e no Codex', async () => {
@@ -318,9 +346,9 @@ describe('catálogo de MCPs (tela)', () => {
     expect(screen.getByText(/Nada para colar/)).toBeTruthy()
 
     await clicar('Testar')
-    expect(api.test).toHaveBeenCalledWith('github', {})
+    expect(api.test).toHaveBeenCalledWith('github', {}, false)
     await clicar('Concluir')
-    expect(api.finish).toHaveBeenCalledWith('github', {}, false)
+    expect(api.finish).toHaveBeenCalledWith('github', {}, false, false)
 
     const escrita = await screen.findByRole('switch', { name: /criem e comentem issues e pull requests/ })
     expect(escrita.getAttribute('aria-checked')).toBe('false')
