@@ -115,6 +115,16 @@ export function parseProgramStatus(data: string): ProgramStatusMessage | null {
 }
 
 /**
+ * Com o turno já encerrado, o Claude Code segue anunciando `working` com esta
+ * mensagem enquanto houver shell ou monitor em segundo plano (um `npm run dev`
+ * nunca acaba), e a própria tela dele diz "done". Agente, workflow ou qualquer
+ * outra coisa na lista continua sendo trabalho. Medido no 2.1.355 (22/12/2026).
+ */
+export function onlyBackgroundCommandsRunning(msg: string | undefined): boolean {
+  return /^\d+ (shells?|monitors?)(, \d+ (shells?|monitors?))* still running$/.test(msg ?? '')
+}
+
+/**
  * Assunto da conversa a partir do título da janela (OSC 0/2): tira o glifo de
  * estado do começo (`✳`, `◐`, braille do Codex), o nome da própria CLI e
  * qualquer controle ou invisível. Devolve `undefined` quando sobra só ruído.

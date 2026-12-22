@@ -1357,6 +1357,13 @@ falsa, contra `scripts/fake-anthropic-backend.cjs`, sem conta nem uso; só o tex
 do modelo é inventado. O passo F8 do smoke toca essa gravação e confere o selo do
 cartão e a pílula de aprovações.
 
+Com o turno encerrado e só shells ou monitores em segundo plano, o Claude
+segue anunciando `working` com a mensagem `2 shells still running` (ou
+`1 monitor still running`) até o último processo acabar; o selo trata esse
+anúncio como `done`, porque um `npm run dev` o prenderia em "trabalhando" para
+sempre. Agente ou workflow em segundo plano continua como trabalho. Medido em
+22/12/2026 no Claude Code 2.1.355, contra um backend local.
+
 No Windows esse estado ainda não chega no app. O ConPTY do sistema responde
 sozinho o `CSI c` que fecha a sondagem e descarta todo OSC escrito na entrada,
 então o Claude Code registra `programStatus=no` e o selo segue pelo título e pela

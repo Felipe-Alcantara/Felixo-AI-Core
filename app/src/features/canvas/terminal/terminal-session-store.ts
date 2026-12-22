@@ -86,6 +86,7 @@ import type { SessionMetadata } from './session-metadata'
 import { createTerminalSearch, type TerminalSearch } from './terminal-search'
 import {
   PROGRAM_STATUS_PROBE_REPLY,
+  onlyBackgroundCommandsRunning,
   parseProgramStatus,
   subjectFromTitle,
   titleSaysWorking,
@@ -3279,7 +3280,8 @@ export class TerminalSessionStore {
         if (!message.id) this.applyProgramStatus(session, undefined)
       } else if (message && !message.id && session.command !== 'codex' && message.app !== 'codex') {
         // O Codex segue pela tela, como antes: o 7501 dele só abre o chat (abaixo).
-        this.applyProgramStatus(session, message)
+        const turnEnded = message.state === 'working' && onlyBackgroundCommandsRunning(message.msg)
+        this.applyProgramStatus(session, turnEnded ? { ...message, state: 'done' } : message)
       }
       // `false`: o tratador do Codex (abertura do chat) também precisa ver o relato.
       return false

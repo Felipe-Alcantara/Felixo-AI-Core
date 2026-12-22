@@ -3599,6 +3599,28 @@ describe('TerminalSessionStore: estado que a CLI anuncia (OSC 7501 e título)', 
     expect(harness.store.getSnapshot(SESSION_ID)?.subject).toBe('Gravação do estado')
   })
 
+  // As três primeiras mensagens saíram do Claude Code 2.1.355, depois do fim do turno.
+  // Com agente em segundo plano ele não manda "still running"; o último caso é só a guarda.
+  it.each([
+    ['2 shells still running', 'idle'],
+    ['1 monitor still running', 'idle'],
+    ['2 shells, 1 monitor still running', 'idle'],
+    ['1 shell, 1 agent still running', 'working'],
+  ])('working com "%s": selo %s', async (msg, activity) => {
+    harness = createHarness('', 'claude')
+    await vi.advanceTimersByTimeAsync(0)
+    harness.feed(report('state=working:app=claude-code'))
+    harness.feed(report(`state=working:app=claude-code:msg=${btoa(msg)}`))
+    await vi.advanceTimersByTimeAsync(5_000)
+
+    // `silentIdle: false`: o turno acabou de verdade, e o aviso "Terminou" sai.
+    expect(harness.store.getSnapshot(SESSION_ID)).toMatchObject({
+      activity,
+      statusSource: 'osc7501',
+      silentIdle: false,
+    })
+  })
+
   it('o Codex segue pela tela: o 7501 dele não decide o estado', async () => {
     harness = createHarness('', 'codex')
     await vi.advanceTimersByTimeAsync(0)
