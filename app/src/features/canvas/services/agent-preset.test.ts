@@ -443,6 +443,17 @@ describe('Plantão do meu site (nativo)', () => {
   })
 })
 
+describe('Publicar meu site (nativo)', () => {
+  it('só abre com a Vercel do app instalada, publica prévia primeiro e pergunta nas ações de risco', () => {
+    const publicar = NATIVE_PRESETS.find((preset) => preset.id === 'native:publicar-site')!
+    expect(publicar.mcpIds).toEqual(['vercel'])
+    expect(publicar.requirements).toEqual(['mcp:vercel'])
+    expect(publicar.yolo).toBe(false)
+    expect(publicar.execution).toEqual({ confirmRisky: true })
+    expect(publicar.contextPrompt).toContain('create_deployment sem target')
+  })
+})
+
 describe('Escritor de tasks (nativo)', () => {
   const escritor = NATIVE_PRESETS.find((preset) => preset.id === 'native:escritor-tasks')!
 

@@ -551,6 +551,24 @@ test('Railway: OAuth sem segredo, e os três agentes recebem só a lista de leit
   assert.deepEqual(geminiServers([server]).mcpServers.railway.includeTools, lista)
 })
 
+test('Vercel: lê sem perguntar, muda só no Claude e com o sim, e compra, proteção e chaves ficam de fora', async () => {
+  const { catalog, registry } = montar()
+  assert.deepEqual(await catalog.preparar('vercel'), { ok: true })
+  await catalog.concluir('vercel')
+  const [server] = registry.resolve(['vercel'])
+  assert.equal(server.url, 'https://mcp.vercel.com/')
+  assert.equal(server.gravarNasClis, false)
+  assert.deepEqual([server.segredos, server.cabecalhos], [[], {}])
+  const { ferramentasLiberadas: leem, ferramentasComConfirmacao: pedemSim } = server
+  for (const nome of ['list_teams', 'list_projects', 'get_runtime_errors', 'list_deployment_events']) assert.ok(leem.includes(nome), nome)
+  for (const nome of ['create_deployment', 'request_promote', 'create_record', 'create_project_env', 'pause_project']) assert.ok(pedemSim.includes(nome), nome)
+  // O que lê não pode ter verbo que escreve.
+  assert.deepEqual(leem.filter((nome) => !/^(list|get|count|aggregate|search)_/.test(nome)), [])
+  const nunca = ['buy_domain', 'buy_credits', 'create_or_transfer_domain', 'replace_domain_dns_records', 'patch_url_protection_bypass',
+    'update_project_protection_bypass', 'revoke_kms_signing_key', 'get_access_to_vercel_url', 'get_project_env', 'get_shared_env_var']
+  for (const nome of nunca) assert.equal([...leem, ...pedemSim].includes(nome), false, nome)
+})
+
 test('Firecrawl: sem conta por padrão; a variante troca endereço, login e teste, e a chave nunca vai em texto', async () => {
   const { userData, registry, catalog, chamadas } = montar()
   assert.deepEqual(await catalog.preparar('firecrawl'), { ok: true })

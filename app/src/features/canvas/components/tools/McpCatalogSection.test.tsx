@@ -31,6 +31,7 @@ const HIGGSFIELD = require('../../../../../resources/mcp-catalogo/higgsfield.jso
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
 const RAILWAY = require('../../../../../resources/mcp-catalogo/railway.json') as McpCatalogEntry
+const VERCEL = require('../../../../../resources/mcp-catalogo/vercel.json') as McpCatalogEntry
 const GMAIL = require('../../../../../resources/mcp-catalogo/gmail.json') as McpCatalogEntry
 const DRIVE = require('../../../../../resources/mcp-catalogo/google-drive.json') as McpCatalogEntry
 const AGENDA = require('../../../../../resources/mcp-catalogo/google-agenda.json') as McpCatalogEntry
@@ -404,6 +405,21 @@ describe('catálogo de MCPs (tela)', () => {
     for (const trecho of ['só os projetos que o agente pode ver', '/mcp auth railway', 'escolha “railway” e Authenticate', 'Entrar pelo Codex']) {
       expect(depois).toContain(trecho)
     }
+  })
+
+  it('Vercel: diz o que pede o sim, o time a marcar e que o conector do claude.ai não é duplicado', async () => {
+    montar({ list: vi.fn(async () => ({ ok: true, items: [{ entrada: VERCEL, instalado: false, compativel: true, peloClaudeAi: true }] })) })
+    await act(async () => {})
+    expect(document.body.textContent).toContain('Já conectado pelo claude.ai: o Claude usa essa conexão')
+    await clicar('Ver e instalar Vercel')
+    const antes = screen.getByRole('group', { name: 'Instalação de Vercel' }).textContent ?? ''
+    for (const trecho of ['cada uma só com o seu sim; Codex e Gemini só consultam', 'o agente lê sem perguntar; no Claude, o que muda algo continua pedindo o seu sim']) {
+      expect(antes).toContain(trecho)
+    }
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    expect(document.querySelector('input[type="password"]')).toBeNull()
+    expect(screen.getByRole('group', { name: 'Instalação de Vercel' }).textContent).toContain('marque o time onde ficam os seus projetos')
   })
 
   it('Context7: liga sem conta, explica o login opcional e avisa quem já o tem por plugin', async () => {

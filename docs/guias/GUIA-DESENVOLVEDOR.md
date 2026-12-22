@@ -1321,7 +1321,7 @@ instalador. Hoje há as entradas `blender`, `blender-oficial`, `canva`,
 `chrome-devtools`, `context7`, `descript`, `elevenlabs`, `excel`, `figma`,
 `firecrawl`, `github`, `godaddy`, `higgsfield`, `microsoft-365`, `obs`, `office`,
 `playwright`, `porkbun`, `railway`, `shopify-dev`, `shopify-loja`, `stripe`,
-`youtube`, `zapier` e `zernio`; a `filesystem`, a `registro-br`, a `gmail`, a
+`vercel`, `youtube`, `zapier` e `zernio`; a `filesystem`, a `registro-br`, a `gmail`, a
 `google-agenda`, a `google-drive`, a `sistema` e a `storybook`, que levam a uma
 função do app
 (`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
@@ -1378,6 +1378,7 @@ campos com a versão 1 é erro:
 | `ferramentasLivres` | Lista fechada, exige `confirmacao` (a `higgsfield` usa): só estas rodam sem pergunta, e o que não está aqui nem em `confirmacao` não roda, inclusive o que o servidor criar depois. No Claude o hook recusa (sem como gravar as regras, o servidor inteiro sai do terminal); no Codex vira `enabled_tools` e no Gemini, `includeTools` |
 | `conectorClaude` | Nome do conector do claude.ai que já cobre o MCP (`claude.ai Descript`). O Claude cujo `.claude.json` diz já ter conectado, sem desligar em `/mcp`, não recebe a cópia do app; a `confirmacao` vale também para o conector (e para o plugin de mesmo nome, `mcp__plugin_<id>_<id>__`) |
 | `prazoFerramentaSeg` | Segundos que uma ferramenta pode levar (a `canva` usa 90, porque gerar design demora). Só vira `tool_timeout_sec` no Codex, cujo padrão é 60; o MCP gravado nas CLIs do sistema não o leva |
+| `ferramentasComConfirmacao` | não | Exige `ferramentasLiberadas`, sem repetir nome. Só o Claude recebe: o mesmo hook responde `ask`, que pergunta também no acesso total e por cima de regra `allow` (medido no 2.1.355). Codex e Gemini ficam só com as liberadas: o Codex 0.180 em acesso total executa mesmo com `approval_mode="prompt"` |
 | `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
 | `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |
 | `pasta` | O MCP só liga preso a uma pasta: `pergunta`, mais `argumento` (ex.: `--allow-dir`) ou `variavel` (nome da variável de ambiente), e, se houver, `somenteLeitura`. Só com `stdio` |
@@ -1490,6 +1491,10 @@ conta (opcional)**, e o segredo entra com `obrigatorio: false` (o `context7`).
 
 Servidor que a CLI também recebe por plugin ou extensão de mesmo nome entra em
 `TAMBEM_PLUGIN` (`mcp-injection.cjs`): a conta que já o tem não recebe o do app.
+Conector do claude.ai com o mesmo servidor entra em `CONECTORES` (a `vercel`),
+reconhecido por `claudeAiMcpEverConnected` no `.claude.json` da conta. Com lista
+de ferramentas, o Claude leva a trava mesmo assim, e o hook casa os três nomes
+(`mcp__vercel__`, `mcp__plugin_vercel_vercel__` e `mcp__claude_ai_Vercel__`).
 O uso da cota do Context7 é lido em `context7-cota.cjs` (`/api/v2/usage`, só com
 a chave guardada).
 
