@@ -3541,6 +3541,40 @@ describe('TerminalSessionStore: estado que a CLI anuncia (OSC 7501 e título)', 
     expect(harness.store.getSnapshot(SESSION_ID)?.activity).toBe('working')
   })
 
+  it('o Claude Code gravado (2.1.355): cada estado anunciado vira o selo certo', async () => {
+    const { chunks } = JSON.parse(
+      readFileSync(join(__dirname, '__fixtures__/terminal-output/claude-estado.json'), 'utf8'),
+    ) as TerminalFixture
+    harness = createHarness('', 'claude')
+    await vi.advanceTimersByTimeAsync(0)
+
+    const selos: string[] = []
+    const pedidos: Array<string | undefined> = []
+    for (const chunk of chunks) {
+      harness.feed(chunk.data)
+      await vi.advanceTimersByTimeAsync(10)
+      const snapshot = harness.store.getSnapshot(SESSION_ID)!
+      if (snapshot.statusSource !== 'osc7501') continue
+      const selo = [snapshot.activity, snapshot.blockKind].filter(Boolean).join(':')
+      if (selos.at(-1) === selo) continue
+      selos.push(selo)
+      if (snapshot.blockKind) pedidos.push(snapshot.blockMessage)
+    }
+
+    expect(selos).toEqual([
+      'idle', // abriu
+      'working', 'idle', // respondeu
+      'working', 'waiting_approval:permission', 'working', 'idle',
+      'working', 'waiting_approval:question', 'working', 'idle',
+      'working', 'idle', // o erro da API deixa em repouso, sem marcar o processo como morto
+    ])
+    expect(pedidos).toEqual([
+      expect.stringContaining('approve Write:'),
+      'answer: Qual cor você prefere? (Azul · Verde)',
+    ])
+    expect(harness.store.getSnapshot(SESSION_ID)?.subject).toBe('Gravação do estado')
+  })
+
   it('o Codex segue pela tela: o 7501 dele não decide o estado', async () => {
     harness = createHarness('', 'codex')
     await vi.advanceTimersByTimeAsync(0)
