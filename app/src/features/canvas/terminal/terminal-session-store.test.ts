@@ -1097,8 +1097,40 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     const segundoIndex = harness.writes.findIndex((data) => data.includes('segundo'))
     expect(primeiroIndex).toBeGreaterThanOrEqual(0)
     expect(segundoIndex).toBeGreaterThan(primeiroIndex)
-    // O Enter do primeiro sai antes do segundo texto: sem isso, os dois iriam num pedido só.
-    expect(harness.writes[primeiroIndex + 1]).toBe('\r')
+    // Texto, Enter, texto, Enter: sem o Enter do primeiro antes do segundo texto, os dois iriam num pedido só.
+    expect(segundoIndex).toBe(primeiroIndex + 2)
+    expect([harness.writes[primeiroIndex + 1], harness.writes[segundoIndex + 1]]).toEqual(['\r', '\r'])
+    expect(harness.writes).toHaveLength(segundoIndex + 2)
+  })
+
+  it('texto de várias linhas sai num envio só, também quando vai direto na entrada', async () => {
+    harness = createHarness('', 'codex', false)
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    harness.writes.length = 0
+
+    await entregue(harness.store.sendText(SESSION_ID, 'linha 1\r\nlinha 2\n\nlinha 4\r', { kind: 'manual-prompt' }))
+
+    expect(harness.writes).toHaveLength(2)
+    expect(harness.writes[0]).toContain('linha 1\nlinha 2\n\nlinha 4')
+    expect(harness.writes[0]).not.toContain('\r')
+    expect(harness.writes[1]).toBe('\r')
+  })
+
+  it('texto vazio com Enter não vai ao terminal: sozinho, o Enter responderia uma pergunta da CLI', async () => {
+    harness = createHarness('', 'codex')
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(CODEX_READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(400)
+    harness.writes.length = 0
+
+    for (const vazio of ['\r', ' \n\r']) {
+      expect(await entregue(harness.store.sendText(SESSION_ID, vazio, { kind: 'manual-prompt' }))).toMatchObject({ delivered: false })
+    }
+
+    expect(harness.writes).toEqual([])
+    expect(harness.contextFileNames).toEqual([])
   })
 
   it('retry após falha não apaga o artefato de outra entrega da mesma sessão', async () => {

@@ -1867,7 +1867,8 @@ export class TerminalSessionStore {
     options: SendTextInput = {},
   ): Promise<SendTextResult> {
     const session = this.sessions.get(id)
-    if (!session || session.disposed || !text) {
+    // Só um Enter também não vai: sem texto, ele responderia o que a CLI estiver perguntando.
+    if (!session || session.disposed || !text.trim()) {
       return { delivered: false, reason: 'no-session' }
     }
 

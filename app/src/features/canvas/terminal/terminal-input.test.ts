@@ -58,6 +58,12 @@ describe('writeWithSeparateEnter', () => {
     expect(write.mock.calls).toEqual([['linha 1\nlinha 2', false], ['\r', true]])
   })
 
+  it('texto de várias linhas é um envio só, mesmo com quebras do Windows no meio', async () => {
+    const write = accepts()
+    await writeWithSeparateEnter('linha 1\r\nlinha 2\rlinha 3\r\n', 0, () => false, write)
+    expect(write.mock.calls).toEqual([['linha 1\nlinha 2\nlinha 3', false], ['\r', true]])
+  })
+
   it('texto sem Enter, ou só o Enter, vai numa escrita', async () => {
     const write = accepts()
     await writeWithSeparateEnter('só digitado', 0, () => false, write)
