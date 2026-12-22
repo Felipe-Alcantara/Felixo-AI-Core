@@ -24,12 +24,12 @@ function isShellOpenFailureRequested({ env = {}, devtoolsPort } = {}) {
 }
 
 /**
- * O `shell` que o processo principal usa para abrir links: o do Electron
- * (`null` aqui) ou, só na automação que pediu, um que sempre falha como um
- * sistema sem navegador padrão.
+ * O `shell` que o processo principal usa para abrir links e a imagem do bloco:
+ * o do Electron (`null` aqui) ou, só na automação que pediu, um que sempre
+ * falha como um sistema sem programa padrão.
  *
  * @param {{ env?: Record<string, string | undefined>, devtoolsPort?: unknown }} [options]
- * @returns {{ openExternal: (url: string) => Promise<void> } | null}
+ * @returns {{ openExternal: (url: string) => Promise<void>, openPath: (target: string) => Promise<string> } | null}
  */
 function loadAutomationShellOpen(options = {}) {
   if (!isShellOpenFailureRequested(options)) return null
@@ -37,6 +37,8 @@ function loadAutomationShellOpen(options = {}) {
     openExternal: async () => {
       throw new Error('Nenhum navegador aceitou o endereço (automação: FELIXO_DEVTOOLS_SHELL_OPEN=falha).')
     },
+    // Como o do Electron, `openPath` não rejeita: devolve o texto da falha.
+    openPath: async () => 'Nenhum programa abriu o arquivo (automação: FELIXO_DEVTOOLS_SHELL_OPEN=falha).',
   }
 }
 

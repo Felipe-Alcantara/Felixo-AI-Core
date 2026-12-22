@@ -1457,7 +1457,13 @@ app.whenReady().then(async () => {
   registerGithubSessionsIpcHandlers({ cliAccounts, githubSessions, login: githubLogin, resolveGhPath: resolveGhPathAsync })
   // Sobra de instalação interrompida na última execução.
   void mcpCatalog.limpar().catch((error) => console.warn(`[felixo] limpeza de MCPs: ${error.message}`))
-  registerFileAttachmentIpcHandlers(appPaths, { getMainWindow })
+  registerFileAttachmentIpcHandlers(appPaths, {
+    getMainWindow,
+    // Só na automação que pediu (smoke do bloco de imagem): o arquivo combinado no lugar dos diálogos de salvar e de
+    // abrir, e o "Abrir no sistema" que falha sem abrir programa nenhum.
+    ...automationSaveDialog,
+    ...(automationShell ? { openPath: automationShell.openPath } : {}),
+  })
   // Geração de imagem: filho do Openia + arquivo de saída. Grava no MESMO diretório e pelo mesmo
   // caminho seguro das outras imagens geradas, e só depois avisa o canvas.
   openiaImageService = createOpeniaImageService({

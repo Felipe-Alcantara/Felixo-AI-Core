@@ -27,4 +27,5 @@ test('só a instância de automação que pediu troca o shell', () => {
 test('o shell da automação falha sempre, como um sistema sem navegador padrão', async () => {
   const shell = loadAutomationShellOpen({ env: { FELIXO_DEVTOOLS_SHELL_OPEN: 'falha' }, devtoolsPort: 9222 })
   await assert.rejects(shell.openExternal('https://example.com/'), /Nenhum navegador aceitou/)
+  assert.match(await shell.openPath('imagem.png'), /Nenhum programa abriu/)
 })

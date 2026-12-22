@@ -15,9 +15,10 @@ test('sem porta de automação o app normal nunca recebe o substituto', () => {
   assert.equal(loadAutomationSaveDialog({ env: { FELIXO_DEVTOOLS_SAVE_FILE: arquivo }, devtoolsPort: 70000 }), null)
 })
 
-test('na automação com pasta existente, o "Salvar como" devolve esse arquivo', async () => {
+test('na automação com pasta existente, salvar e abrir "escolhem" esse arquivo', async () => {
   const dialog = loadAutomationSaveDialog({ env: { FELIXO_DEVTOOLS_SAVE_FILE: arquivo }, devtoolsPort: 9333 })
   assert.deepEqual(await dialog.showSaveDialog(), { canceled: false, filePath: arquivo })
+  assert.deepEqual(await dialog.showOpenDialog(), { canceled: false, filePaths: [arquivo] })
 })
 
 test('caminho relativo, de pasta inexistente ou ausente não vira diálogo', () => {
