@@ -353,7 +353,7 @@ function criarSessaoDaCadeia(deps) {
     await page.getByRole('button', { name: 'Configurar novo agente' }).click()
 
     // Se a faixa não vier, a falha diz onde parou: `detectadas` vazio com a frase em `terminais` é a vigia; sem a frase, o
-    // gatilho não chegou inteiro à CLI (automação); com `detectadas`, o main viu e a tela não mostrou.
+    // gatilho não chegou inteiro à CLI (automação) ou ela ainda ecoa o que veio antes; com `detectadas`, o main viu e a tela não mostrou.
     await page.evaluate(() => {
       window.__saidaDosTerminais = {}
       window.felixo.pty.onData(({ sessionId, data }) => {
