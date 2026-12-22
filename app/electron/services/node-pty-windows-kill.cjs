@@ -35,6 +35,8 @@
  * it as the path without the DLL does: once the shell exits, after a quiet second.
  */
 
+const { readPausedOutputBeforeClose } = require('./node-pty-unix-exit.cjs')
+
 const WINDOWS = 'win32'
 const SHELL_END_LIMIT_MS = 500
 // Once the shell is dead, its watcher thread still has to take it off the list.
@@ -125,8 +127,8 @@ function answerConsoleListLocally(
 }
 
 /**
- * node-pty's `spawn` with the Windows kill path fixed on every session it
- * returns. `nodePty.spawn` is read on each call, so a test that swaps it keeps
+ * node-pty's `spawn` with the Windows kill path and the Unix paused exit fixed
+ * on every session it returns. `nodePty.spawn` is read on each call, so a test that swaps it keeps
  * working.
  *
  * @param {{ spawn: Function }} nodePty The loaded `node-pty` module.
@@ -137,6 +139,7 @@ function createNodePtySpawn(nodePty, { platformName = process.platform } = {}) {
   return (file, args, options) => {
     const session = nodePty.spawn(file, args, options)
     answerConsoleListLocally(session, { platformName })
+    readPausedOutputBeforeClose(session, { platformName })
     return session
   }
 }

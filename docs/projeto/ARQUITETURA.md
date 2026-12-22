@@ -1139,8 +1139,10 @@ React de desenvolvimento não pesar no número.
   marca d'água (`terminal-flow-control.ts`): o renderer pede `pty:flow` para
   pausar o socket do node-pty acima de 2 M caracteres ainda não processados pelo
   xterm e retomar abaixo de 500 K; o reanexo retoma sozinho. As marcas são altas
-  porque, pausado, o socket segura o `exit` no Windows e, no Linux e no macOS, é
-  destruído 200 ms depois do fim do processo. O `terminal.write` que lança
+  porque pausar freia o agente. Pausado, o socket segura o `exit` no Windows; no
+  Linux e no macOS o node-pty o destrói 200 ms depois do fim do processo, então,
+  se ele estiver pausado, o principal volta a ler antes de fechar
+  (`node-pty-unix-exit.cjs`). O `terminal.write` que lança
   ("write data discarded") vira aviso no snapshot em vez de perder o fim.
 - Arquivos `.md` do canvas vivem na área de dados do usuário e podem ser
   ligados a vários agentes. Eles são a memória compartilhada recomendada.
