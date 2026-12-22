@@ -380,9 +380,12 @@ export function AgentUsagePanel({
         <div className="mb-3 flex items-center gap-2">
           <button
             type="button"
-            onClick={() => void load(true)}
-            disabled={loading}
-            className="felixo-btn flex items-center gap-1.5 rounded-md bg-zinc-800 px-2 py-1 text-xs text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
+            // `aria-disabled`, não `disabled`: desabilitado, ele perderia o foco e o Esc deixaria de fechar o painel.
+            onClick={() => {
+              if (!loading) void load(true)
+            }}
+            aria-disabled={loading}
+            className="felixo-btn flex items-center gap-1.5 rounded-md bg-zinc-800 px-2 py-1 text-xs text-zinc-200 ring-1 ring-white/10 hover:bg-zinc-700 aria-disabled:opacity-50"
           >
             <RefreshCw size={12} className={loading ? 'animate-spin' : undefined} />
             Atualizar
