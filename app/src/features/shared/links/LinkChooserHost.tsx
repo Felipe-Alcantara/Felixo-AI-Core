@@ -439,6 +439,9 @@ function LinkChooserMenu({ request, onCopied, onCopyFailed }: MenuProps) {
             }}
             type="button"
             role="menuitem"
+            // O NVDA não lê a descrição do `menu` ao cair numa escolha: sem
+            // isto, a pessoa ouvia "Abrir no navegador" sem saber para onde.
+            aria-describedby={descriptionId}
             tabIndex={index === active ? 0 : -1}
             onClick={() => choose(entry.choice)}
             data-link-choice={entry.choice}

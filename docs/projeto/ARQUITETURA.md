@@ -1959,7 +1959,8 @@ Peças, quase todas em `src/features/shared/links/`:
   bloco Página Web, que devolve `{ id, cameraSettled }`. Sem canvas montado
   (tela do chat), o menu não oferece essa escolha.
 - `LinkChooserHost.tsx`, montado uma vez no `App`, desenha o menu:
-  - `role=menu` (com `aria-describedby` no resumo do destino), setas,
+  - `role=menu` e cada `menuitem` com `aria-describedby` no resumo do destino
+    (o NVDA não lê a descrição do menu ao cair numa escolha), setas,
     Home/End, Enter/Espaço, Esc e Tab. Enter ou Espaço repetidos pela tecla
     segurada não escolhem nada. O container tem `tabIndex=-1`, então clicar no
     resumo não solta o teclado para o que está atrás;
