@@ -186,7 +186,8 @@ function criarSessaoDaCadeia(deps) {
   async function escolherNoSelect(nomeDoSelect, opcao) {
     const grupo = page.locator('[role="group"][aria-label="Configurar novo agente"]')
     await grupo.getByRole('combobox', { name: nomeDoSelect, exact: true }).click()
-    await page.getByRole('option', { name: opcao }).first().click()
+    // Ancorado no começo: o nome acessível leva a descrição, e "a conta apta" (da cadeia) casava com "Conta A".
+    await page.getByRole('option', { name: new RegExp(`^${opcao.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }).first().click()
   }
 
   async function abrirConfiguracaoDoAgente() {
@@ -706,6 +707,147 @@ function criarSessaoDaCadeia(deps) {
     log('C11a "out of extra usage · resets" no bloco Claude: faixa com [Ver opções] e proposta de troca por limite, não por cobrança: ok')
   }
 
+  /**
+   * Fila do botão Agente com "Automática (cadeia)": enfileirar só guarda a prévia (nenhum ticket, que
+   * vence em 2 min) e "Iniciar" confirma cada item na conta que a fila mostrava. O item cuja conta saiu
+   * da cadeia fica na fila com o motivo e a conta nova, e os outros abrem.
+   */
+  async function checarFilaDaCadeia(contas) {
+    const passo = 'C11c fila da cadeia'
+    const grupo = page.locator('[role="group"][aria-label="Configurar novo agente"]')
+    const itens = grupo.locator('li').filter({ has: page.getByRole('button', { name: /^Remover ".+" da fila$/ }) })
+    const { accounts } = await page.evaluate(() => window.felixo.cliAccounts.list('codex'))
+    const idDe = (label) => accounts.find((conta) => conta.label === label)?.id
+    const previas = async () => (await estadoDaCadeia()).pendingProposals.filter((proposal) => proposal.kind === 'launch')
+    const anteriores = new Set((await previas()).map((proposal) => proposal.id))
+    const previasDaFila = async (total) => {
+      const limite = Date.now() + timeout
+      let novas = []
+      do {
+        novas = (await previas()).filter((proposal) => !anteriores.has(proposal.id))
+        if (novas.length === total) return novas
+        await pausa(100)
+      } while (Date.now() < limite)
+      return falhar(passo, `esperadas ${total} prévias abertas pela fila`, novas)
+    }
+    const trocas = async () => (await page.evaluate(() => window.felixo.accountChain.history({ limit: 50 }))).entries
+
+    /** Enfileira um agente Codex: na conta da cadeia mostrada em `mostrada`, ou na conta fixa `fixa`. */
+    async function enfileirar(nome, { mostrada, fixa }) {
+      await abrirConfiguracaoDoAgente()
+      const total = await itens.count()
+      await escolherNoSelect('Conta', fixa ?? 'Automática (cadeia)')
+      if (mostrada) {
+        await esperar(passo, `a prévia mostrar ${mostrada} antes de enfileirar ${nome}`, (conta) => {
+          const caixa = document.querySelector('[role="group"][aria-label="Configurar novo agente"]')
+          return [...(caixa?.querySelectorAll('[role="status"]') ?? [])]
+            .some((el) => el.textContent?.includes(`vai usar: ${conta}`) && el.textContent.includes('Abrir confirma essa conta.'))
+        }, mostrada)
+      }
+      await grupo.getByLabel('Nome (opcional)').fill(nome)
+      await grupo.getByRole('button', { name: 'Adicionar à fila de terminais' }).click()
+      await itens.nth(total).waitFor({ state: 'visible', timeout })
+    }
+
+    /** Troca as duas contas Codex de lugar na ordem, o que muda a conta que a próxima prévia mostra. */
+    async function inverterOrdem() {
+      // Sai de "Automática (cadeia)": na volta o configurador pede uma prévia nova, já na ordem nova.
+      await abrirConfiguracaoDoAgente()
+      await escolherNoSelect('Conta', contas.primeira)
+      await abrirCadeia(passo)
+      const primeiraLinha = page.locator('ol[aria-label="Ordem da cadeia de contas"] > li').first()
+      const nome = (await primeiraLinha.locator('.truncate').first().textContent())?.trim()
+      await primeiraLinha.focus()
+      await page.keyboard.press('Alt+ArrowDown')
+      await esperar(passo, `${nome} descer na ordem`, (texto) =>
+        document.querySelectorAll('ol[aria-label="Ordem da cadeia de contas"] > li')[1]?.querySelector('.truncate')?.textContent?.trim() === texto, nome)
+      await fecharConfiguracoes()
+    }
+
+    async function marcarNaCadeia(conta, marcada) {
+      await abrirCadeia(passo)
+      const caixa = page.locator('ol[aria-label="Ordem da cadeia de contas"] > li', { hasText: conta })
+        .getByRole('checkbox', { name: 'Habilitada na cadeia' })
+      await caixa.focus()
+      await page.keyboard.press('Space')
+      await esperar(passo, `${conta} ficar ${marcada ? 'habilitada' : 'fora'} na cadeia`, ({ texto, valor }) =>
+        [...document.querySelectorAll('ol[aria-label="Ordem da cadeia de contas"] > li')]
+          .find((li) => li.textContent?.includes(texto))?.querySelector('input[type="checkbox"]')?.checked === valor,
+      { texto: conta, valor: marcada })
+      await fecharConfiguracoes()
+    }
+
+    async function iniciar(total, abrem) {
+      await abrirConfiguracaoDoAgente()
+      const antes = await contadores()
+      await grupo.getByRole('button', { name: `Iniciar ${total} terminais` }).click()
+      await exigirSpawns(passo, `iniciar a fila de ${total}`, antes.spawn + abrem)
+    }
+
+    /** Cada prévia da fila virou um bloco aberto (ticket aceito pelo pty:spawn) na conta que a fila mostrava. */
+    async function exigirAbertosNasContas(esperados) {
+      const limite = Date.now() + timeout
+      let linhas = []
+      do {
+        const registro = await trocas()
+        linhas = esperados.map(([id, conta]) => ({ conta, linha: registro.find((item) => item.id === id) }))
+        if (linhas.every(({ conta, linha }) => linha?.state === 'spawned' && linha.to?.accountId === idDe(conta))) {
+          return linhas.map(({ conta, linha }) => `${conta}: prévia ${linha.proposedAt}, confirmada ${linha.decidedAt}`).join('; ')
+        }
+        await pausa(100)
+      } while (Date.now() < limite)
+      return falhar(passo, 'o bloco da cadeia não abriu na conta que a fila mostrava (ou o ticket falhou)', linhas)
+    }
+
+    // Os limites do C7 e do C11b deixam contas em espera: solta para haver duas contas aptas.
+    for (const conta of [contas.primeira, contas.segunda]) {
+      const solta = await page.evaluate((params) => window.felixo.accountChain.releaseCooldown(params), { accountId: idDe(conta), reason: 'manual' })
+      exigir(solta?.ok === true, passo, `soltar a espera de ${conta} falhou`, solta)
+    }
+    await abrirConfiguracaoDoAgente()
+    await escolherNoSelect('Agente', 'Codex')
+
+    await enfileirar('Fila A', { mostrada: contas.primeira })
+    await inverterOrdem()
+    await enfileirar('Fila B', { mostrada: contas.segunda })
+    await enfileirar('Fila fora', { mostrada: contas.segunda })
+    await enfileirar('Fila fixa', { fixa: contas.primeira })
+    const comSobra = await previasDaFila(3)
+    await grupo.getByRole('button', { name: 'Remover "Fila fora" da fila' }).click()
+    const guardadas = await previasDaFila(2)
+    const removida = comSobra.find((item) => !guardadas.some((outra) => outra.id === item.id))
+    const previaDe = (lista, conta) => lista.find((item) => item.recommendedAccountId === idDe(conta))?.id
+    const idsA = previaDe(guardadas, contas.primeira)
+    const idsB = previaDe(guardadas, contas.segunda)
+    exigir(idsA && idsB, passo, 'a fila não guardou uma prévia de cada conta', guardadas)
+    exigir(!(await trocas()).some((item) => guardadas.some((previa) => previa.id === item.id)), passo, 'a prévia enfileirada já aparece em Trocas')
+    await iniciar(3, 3)
+    const horarios = await exigirAbertosNasContas([[idsA, contas.primeira], [idsB, contas.segunda]])
+    exigir(!(await trocas()).some((item) => item.id === removida.id), passo, 'o item removido deixou linha em Trocas', removida)
+    log(`C11c fila com dois itens da cadeia e um fixo abre os três nas contas mostradas, sem erro de ticket; o item removido não deixa rastro: ok (${horarios})`)
+
+    await enfileirar('Fica B', { mostrada: contas.segunda })
+    await inverterOrdem()
+    await enfileirar('Sai A', { mostrada: contas.primeira })
+    await enfileirar('Fixa 2', { fixa: contas.segunda })
+    const segundaRodada = await previasDaFila(2)
+    await marcarNaCadeia(contas.primeira, false)
+    await iniciar(3, 2)
+    await exigirAbertosNasContas([[previaDe(segundaRodada, contas.segunda), contas.segunda]])
+    await itens.getByRole('alert').filter({ hasText: 'Não abriu:' }).waitFor({ state: 'visible', timeout })
+    exigir(await itens.count() === 1, passo, 'só o item da conta que saiu devia ficar na fila', await itens.allTextContents())
+    const ficou = (await itens.first().textContent()) ?? ''
+    exigir(await itens.first().locator('input').inputValue() === 'Sai A' && ficou.includes(`vai usar: ${contas.segunda}`),
+      passo, 'o item que ficou não mostra a conta nova', ficou)
+    const [nova] = await previasDaFila(1)
+    log(`C11c com ${contas.primeira} fora da cadeia, os outros abrem e o item fica na fila: ok (${ficou.trim()})`)
+
+    await iniciar(1, 1)
+    await exigirAbertosNasContas([[nova.id, contas.segunda]])
+    await marcarNaCadeia(contas.primeira, true)
+    log(`C11c o segundo "Iniciar" abre o item que ficou na conta nova sugerida (${contas.segunda}): ok`)
+  }
+
   async function checarNomesAcessiveis() {
     const passo = 'C12 nomes acessíveis'
     await abrirCadeia(passo)
@@ -784,6 +926,7 @@ function criarSessaoDaCadeia(deps) {
       await checarRedeSemItem(contas)
       await checarUsoExtraComHorario()
       if (comOpenia) await checarOpeniaRecarregada(contas)
+      await checarFilaDaCadeia(contas)
       await checarNomesAcessiveis()
       await checarCardDoOrquestrador()
     },
