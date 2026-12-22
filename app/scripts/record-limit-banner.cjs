@@ -307,4 +307,4 @@ if (require.main === module) {
     })
 }
 
-module.exports = { BACKENDS, BANNER_ON_SCREEN, cleanEnv, launchPlan, parseArgs }
+module.exports = { BACKENDS, BANNER_ON_SCREEN, cleanEnv, cliVersion, launchPlan, parseArgs, spawnSpec }

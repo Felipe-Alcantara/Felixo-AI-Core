@@ -19,6 +19,8 @@ name: Nightly
 # 6. Frases de falha das CLIs de agente (job `vocabulario-das-clis`). As CLIs
 #    publicam sem nenhum commit nosso, e a detecção de limite, login e retomada
 #    depende do texto delas.
+# 7. O que o app precisa do Claude Code no terminal, na versão publicada no dia
+#    (job `claude-terminal-modes`, só aviso).
 #
 # Nada aqui é check obrigatório de PR nem dispara Release.
 on:
@@ -480,3 +482,42 @@ jobs:
             app/build/canvas-reading-smoke/**
             app/build/canvas-visual-regression/**
           if-no-files-found: ignore
+
+  # 6. O que a barra de rolagem e o Modo clássico do terminal precisam do Claude Code (modos de
+  #    tela e mouse, teclas e roda, aviso), medido na versão publicada hoje: ele se atualiza
+  #    sozinho na máquina da pessoa. Sem login nem chave (token falso e servidor local). Aviso,
+  #    não bloqueio, enquanto o roteiro ganha histórico: o job fica vermelho, a noturna não.
+  claude-terminal-modes:
+    name: Claude Code no terminal (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # O roteiro roda no Node, não no Electron.
+      - name: node-pty para o Node
+        run: npm rebuild node-pty
+
+      - name: Instalar o Claude Code (npm install -g, como o app)
+        run: npm install -g @anthropic-ai/claude-code
+
+      # Saída 2: uma dependência mudou. Saída 1: o Claude não chegou à conversa (nada medido).
+      - name: Conferir modos, teclas e aviso
+        timeout-minutes: 8
+        run: node scripts/claude-terminal-modes.cjs
