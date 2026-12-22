@@ -23,7 +23,9 @@
  * Página Web em janela própria, com recarga) ficam em `canvas-smoke-janelas.cjs`
  * (sessão L, com a CLI roteirizada; só com FELIXO_SMOKE_SESSOES=L). O envio em
  * massa (só os marcados recebem) e a gaveta dividida (2 e 4 agentes: foco, zoom
- * e fechar painel) ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem).
+ * e fechar painel) ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem). A lista
+ * de conversas da faixa de retomada fica em `canvas-smoke-conversas.cjs`
+ * (sessão O, com a CLI roteirizada e um histórico de mentira do Codex).
  *
  * `FELIXO_SMOKE_SESSOES=D,E` roda só as sessões listadas, para quem estiver
  * mexendo numa delas; sem a variável, rodam todas (é o que a CI faz).
@@ -2521,15 +2523,9 @@ const SESSIONS = [
     // roteirizada; o app é morto sem aviso e reaberto no mesmo perfil isolado (`launch --reuse-profile`).
     letter: 'M',
     failureName: 'canvas-smoke-failure-retomada',
-    summary: 'retomada depois de uma queda: aviso na ordem das ligações, Retomar 4 por vez, Agora não e volta do chat sem aviso; lista de conversas da faixa de retomada no cartão e na gaveta',
-    env: { ...CONTAS_SESSION_ENV, CODEX_HOME: CONVERSAS_CODEX_HOME },
-    run: async (page, reabrir) => {
-      // A queda troca a página; a lista roda depois, na instância reaberta, para não mexer no que veio antes.
-      let atual = page
-      await checarRetomadaDepoisDaQueda({ page, reabrir: async () => (atual = await reabrir()), estadoDaSessao: readState, checarMontagem, timeoutMs: 30_000 })
-      const capturar = (nome) => atual.screenshot({ path: visualOutputPath(`conversas-${nome}.png`) })
-      await checarListaDeConversas({ page: atual, checarMontagem, capturar, timeoutMs: 30_000 })
-    },
+    summary: 'retomada depois de uma queda: aviso na ordem das ligações, Retomar 4 por vez, Agora não e volta do chat sem aviso',
+    env: CONTAS_SESSION_ENV,
+    run: (page, reabrir) => checarRetomadaDepoisDaQueda({ page, reabrir, estadoDaSessao: readState, checarMontagem, timeoutMs: 30_000 }),
   },
   {
     // A gaveta dividida, em canvas-smoke-gaveta.cjs, com a CLI roteirizada: o eco diz qual PTY recebeu a digitação.
@@ -2538,6 +2534,20 @@ const SESSIONS = [
     summary: 'envio em massa só aos marcados (N0) e gaveta dividida (N1–N7): 2 e 4 agentes por Ctrl+clique, foco, zoom e fechar painel',
     env: CONTAS_SESSION_ENV,
     run: (page) => criarSessaoDaGaveta({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: 30_000 }).executar(),
+  },
+  {
+    // A lista de "Escolher outra conversa…", em canvas-smoke-conversas.cjs: sessão própria porque o app
+    // precisa nascer com o CODEX_HOME de mentira.
+    letter: 'O',
+    failureName: 'canvas-smoke-failure-conversas',
+    summary: 'lista de conversas da faixa de retomada no cartão e na gaveta: grupos, confirmação, retomada pelo ID, legibilidade e foco',
+    env: { ...CONTAS_SESSION_ENV, CODEX_HOME: CONVERSAS_CODEX_HOME },
+    run: (page) => checarListaDeConversas({
+      page,
+      checarMontagem,
+      capturar: (nome) => page.screenshot({ path: visualOutputPath(`conversas-${nome}.png`) }),
+      timeoutMs: 30_000,
+    }),
   },
 ]
 

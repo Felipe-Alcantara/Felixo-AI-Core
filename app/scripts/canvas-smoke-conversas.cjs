@@ -1,8 +1,8 @@
 'use strict'
 
 /**
- * Sessão M do smoke do canvas, depois da queda: a lista de "Escolher outra
- * conversa…" no cartão e na gaveta. O histórico é de mentira (rollouts num
+ * Sessão N do smoke do canvas: a lista de "Escolher outra conversa…" no cartão
+ * e na gaveta. O histórico é de mentira (rollouts num
  * CODEX_HOME temporário) e a CLI é a roteirizada: nenhuma conversa real é lida.
  * A retomada pelo ID é conferida pelo `pty:session` que o processo principal
  * emite a partir dos argumentos com que o PTY nasceu.
@@ -188,6 +188,7 @@ async function checarListaDeConversas({ page, checarMontagem, capturar, timeoutM
     await capturar(`${onde}-detalhes`)
   }
 
+  await checarMontagem(page)
   await page.setViewportSize({ width: 1280, height: 800 })
 
   for (const tema of ['light', 'dark']) {
