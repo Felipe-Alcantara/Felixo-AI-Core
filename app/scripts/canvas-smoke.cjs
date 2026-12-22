@@ -426,7 +426,7 @@ async function checarNavegacaoPorTab(page) {
 }
 
 async function checarFocoAoAbrirFerramenta(page) {
-  await page.getByRole('button', { name: 'Buscar' }).click()
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
   const panel = page.locator('[data-felixo-canvas-panel="search"]')
   await panel.waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
   const focused = await page.evaluate(() => {
@@ -437,7 +437,7 @@ async function checarFocoAoAbrirFerramenta(page) {
   if (!focused) {
     throw new Error('[canvas-smoke] abrir Buscar nao moveu o foco para o campo')
   }
-  await page.getByRole('button', { name: 'Buscar' }).click()
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
 }
 
 /**
@@ -447,7 +447,7 @@ async function checarFocoAoAbrirFerramenta(page) {
  * da saída são curtos demais para ir e voltar pelo Playwright com folga.
  */
 async function checarReaberturaDuranteSaidaDoPainel(page) {
-  await page.getByRole('button', { name: 'Buscar' }).click()
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
   const panel = page.locator('[data-felixo-canvas-panel="search"]')
   await panel.waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
   const aindaAberto = await page.evaluate(async () => {
@@ -466,7 +466,7 @@ async function checarReaberturaDuranteSaidaDoPainel(page) {
   if (!aindaAberto) {
     throw new Error('[canvas-smoke] pedir Buscar de novo durante a saida do painel nao manteve o painel aberto')
   }
-  await page.getByRole('button', { name: 'Buscar' }).click()
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
 }
 
 async function prepararFixture(page) {
@@ -1271,7 +1271,7 @@ async function checarPainelNosDoisEixos(page) {
     const rotulo = `${viewport.width}x${viewport.height}`
     await page.setViewportSize(viewport)
     await waitForViewport(page, viewport)
-    await page.getByRole('button', { name: 'Buscar' }).click()
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click()
     await page.locator('[data-felixo-canvas-panel="search"]').waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
 
     const antes = await medirPainel(page, 'search')
@@ -1302,7 +1302,7 @@ async function checarPainelNosDoisEixos(page) {
       throw new Error(`[canvas-smoke] Home nao restaurou a altura em ${rotulo}: ${antes.height} vs ${restaurado.height}`)
     }
 
-    await page.getByRole('button', { name: 'Buscar' }).click()
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click()
     await page.locator('[data-felixo-canvas-panel="search"]').waitFor({ state: 'detached', timeout: INTERACTION_TIMEOUT_MS })
   }
 }
@@ -1903,7 +1903,7 @@ async function checarElementosAbertosEmViewportsCriticos(page) {
     // tools: o painel de Buscar já é exercitado em checarFocoAoAbrirFerramenta
     // (só o foco); aqui grava a evidência visual que faltava.
     //
-    await page.getByRole('button', { name: 'Buscar' }).click()
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click()
     const searchPanel = page.locator('[data-felixo-canvas-panel="search"]')
     await searchPanel.waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
     // offsetLeft/offsetWidth medem o layout final sem depender da animação de entrada.
@@ -1921,7 +1921,7 @@ async function checarElementosAbertosEmViewportsCriticos(page) {
       },
       { checkViewportBounds: viewport.width >= 768 },
     )
-    await page.getByRole('button', { name: 'Buscar' }).click()
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click()
     await searchPanel.waitFor({ state: 'hidden', timeout: INTERACTION_TIMEOUT_MS })
 
     // menu: clique direito num nó abre o NodeColorMenu (role="menu"),

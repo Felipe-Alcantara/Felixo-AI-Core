@@ -285,8 +285,9 @@ test('listagem, indexacao e texto rejeitam link simbolico para fora', async (t) 
 })
 
 test('projects:open-folder só abre a raiz registrada que é uma pasta', async (t) => {
-  const projectRoot = createTempDirectory('felixo-project-ipc-open-')
-  const outsideRoot = createTempDirectory('felixo-project-ipc-open-outside-')
+  // Caminho real: no macOS a pasta temporária é um link simbólico, e a raiz gravada não aceita link.
+  const projectRoot = fs.realpathSync(createTempDirectory('felixo-project-ipc-open-'))
+  const outsideRoot = fs.realpathSync(createTempDirectory('felixo-project-ipc-open-outside-'))
   t.after(() => {
     removeTreeSync(projectRoot)
     removeTreeSync(outsideRoot)

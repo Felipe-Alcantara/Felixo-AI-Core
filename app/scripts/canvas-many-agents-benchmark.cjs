@@ -430,7 +430,7 @@ async function writeToAgents(page, agentIds) {
 }
 
 async function openSearchPanel(page) {
-  await page.getByRole('button', { name: 'Buscar' }).first().click()
+  await page.getByRole('button', { name: 'Buscar', exact: true }).first().click()
   await page.locator('[data-felixo-canvas-panel="search"]').waitFor({ state: 'visible' })
 }
 
