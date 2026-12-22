@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { CaptureUpdateAction, Excalidraw, reconcileElements } from '@excalidraw/excalidraw'
+import '@excalidraw/excalidraw/index.css'
 import type { RemoteExcalidrawElement } from '@excalidraw/excalidraw/data/reconcile'
 import type { AppState, ExcalidrawImperativeAPI, ExcalidrawProps } from '@excalidraw/excalidraw/types'
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types'
