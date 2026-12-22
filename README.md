@@ -4,6 +4,12 @@ Times de agentes de IA para qualquer área, começando por código e tarefas no 
 
 > **Pare de trocar de IA. Comece a orquestrar.**
 
+**Página do produto:** [aicore.felixo.com.br](https://aicore.felixo.com.br)
+
+![No canvas do Felixo AI Core, dois agentes são criados e ligados, e um deles responde a um pedido](docs/midia/canvas.gif)
+
+<sub>Demonstração no app real; a resposta do agente é roteirizada, sem conta de IA.</sub>
+
 ---
 
 ## Índice
