@@ -5,7 +5,7 @@
  * recarregaria): ela fica onde está e sobe para a camada do topo, ancorada no
  * painel.
  */
-import { memo, useEffect, useLayoutEffect, useRef, type ComponentType } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, type ComponentType, type RefObject } from 'react'
 import { useUpdateNodeInternals, type NodeProps, type NodeTypes } from '@xyflow/react'
 import { FLOATING_LAYER_ATTRIBUTE, FLOATING_LAYER_SELECTOR } from '../../shared/focus/floating-layer'
 import { useSuperficie } from '../../shared/janelas/superficie-contexto'
@@ -69,64 +69,75 @@ function subirAoTopo(caixa: HTMLElement, lugar: HTMLElement, id: string): () => 
   }
 }
 
+/** O que um bloco só precisa enquanto está na mesa: levar a caixa ao painel e trazê-la de volta. */
+function NaMesa({ id, type, casaRef, caixaRef }: { id: string; type: string; casaRef: RefObject<HTMLDivElement | null>; caixaRef: RefObject<HTMLDivElement | null> }) {
+  // As telas extras montam o mesmo bloco de novo (dentro de uma superfície): lá fica só o aviso.
+  const telaExtra = useSuperficie() !== null
+  const lugar = useLugarNaMesa(id)
+  const atualizarLigacoes = useUpdateNodeInternals()
+
+  useLayoutEffect(() => {
+    // Guardadas aqui: quando o bloco é excluído, as referências somem antes desta limpeza.
+    const casa = casaRef.current
+    const caixa = caixaRef.current
+    if (!casa || !caixa) return undefined
+    const voltarAoCartao = () => {
+      caixa.className = ''
+      delete caixa.dataset.felixoMesaBloco
+      caixa.style.cssText = 'display:contents'
+    }
+    // Sem painel à vista (zoom em outro, gaveta recolhida), o conteúdo espera escondido.
+    if (telaExtra || !lugar) {
+      caixa.style.display = 'none'
+      return voltarAoCartao
+    }
+    caixa.style.cssText = ''
+    // nodrag/nopan/nowheel: o React Flow não arrasta nem dá zoom a partir da mesa.
+    // nokey: o conteúdo segue filho do nó na árvore do React; sem isto, Delete e as setas num
+    // botão do painel apagavam e moviam o cartão no canvas.
+    caixa.className = 'felixo-mesa-bloco nodrag nopan nowheel nokey'
+    caixa.dataset.felixoMesaBloco = id
+    const desligar = lugar.conectar(caixa)
+    let desfazer: () => void
+    if (type === 'webpage') {
+      desfazer = subirAoTopo(caixa, lugar.elemento, id)
+    } else {
+      mover(lugar.elemento, caixa)
+      const devolver = () => {
+        if (caixa.parentElement !== casa) mover(casa, caixa)
+      }
+      const esquecer = aoSairDaMesa(id, devolver)
+      desfazer = () => {
+        esquecer()
+        devolver()
+      }
+    }
+    return () => {
+      desligar()
+      desfazer()
+      voltarAoCartao()
+    }
+  }, [lugar, telaExtra, type, id, casaRef, caixaRef])
+
+  // Se o cartão foi medido sem o conteúdo, as ligações perderam os pontos: mede de novo na volta.
+  useEffect(() => () => atualizarLigacoes(id), [id, atualizarLigacoes])
+
+  return (
+    <div
+      data-felixo-na-mesa
+      className={`${NODE_DRAG_HANDLE_CLASS} flex h-full w-full cursor-grab flex-col items-center justify-center rounded-lg border border-dashed border-white/20 bg-(--f-core-graphite) p-3 text-center text-xs text-zinc-300`}
+    >
+      Na mesa
+    </div>
+  )
+}
+
 export function comMesa(Bloco: ComponentType<NodeProps>) {
+  // Todo bloco do canvas passa por aqui: fora da mesa, o custo é uma inscrição e duas caixas.
   function BlocoNaMesa(props: NodeProps) {
-    const { id, type } = props
-    // As telas extras montam o mesmo bloco de novo (dentro de uma superfície): lá fica só o aviso.
-    const telaExtra = useSuperficie() !== null
-    const naMesa = useEstaNaMesa(id)
-    const lugar = useLugarNaMesa(id)
-    const atualizarLigacoes = useUpdateNodeInternals()
+    const naMesa = useEstaNaMesa(props.id)
     const casaRef = useRef<HTMLDivElement>(null)
     const caixaRef = useRef<HTMLDivElement>(null)
-
-    useLayoutEffect(() => {
-      const caixa = caixaRef.current
-      if (!naMesa || !caixa) return undefined
-      const voltarAoCartao = () => {
-        caixa.className = ''
-        delete caixa.dataset.felixoMesaBloco
-        caixa.style.cssText = 'display:contents'
-      }
-      // Sem painel à vista (zoom em outro, gaveta recolhida), o conteúdo espera escondido.
-      if (telaExtra || !lugar) {
-        caixa.style.display = 'none'
-        return voltarAoCartao
-      }
-      caixa.style.cssText = ''
-      // nodrag/nopan/nowheel: o React Flow não arrasta nem dá zoom a partir da mesa.
-      // nokey: o conteúdo sobe os eventos até o nó, e o clique aqui o seleciona; sem isto,
-      // Delete e as setas num botão do painel apagavam e moviam o cartão no canvas.
-      caixa.className = 'felixo-mesa-bloco nodrag nopan nowheel nokey'
-      caixa.dataset.felixoMesaBloco = id
-      const desligar = lugar.conectar(caixa)
-      let desfazer: () => void
-      if (type === 'webpage') {
-        desfazer = subirAoTopo(caixa, lugar.elemento, id)
-      } else {
-        mover(lugar.elemento, caixa)
-        const devolver = () => {
-          if (casaRef.current && caixa.parentElement !== casaRef.current) mover(casaRef.current, caixa)
-        }
-        const esquecer = aoSairDaMesa(id, devolver)
-        desfazer = () => {
-          esquecer()
-          devolver()
-        }
-      }
-      return () => {
-        desligar()
-        desfazer()
-        voltarAoCartao()
-      }
-    }, [naMesa, lugar, telaExtra, type, id])
-
-    // Se o cartão foi medido sem o conteúdo, as ligações perderam os pontos: mede de novo na volta.
-    useEffect(() => {
-      if (!naMesa) return undefined
-      return () => atualizarLigacoes(id)
-    }, [naMesa, id, atualizarLigacoes])
-
     return (
       <>
         {/* A casa fica; a caixa vai ao painel e volta. Sem portal: o React liga mais de cem ouvintes em cada um. */}
@@ -135,14 +146,7 @@ export function comMesa(Bloco: ComponentType<NodeProps>) {
             <Bloco {...props} />
           </div>
         </div>
-        {naMesa && (
-          <div
-            data-felixo-na-mesa
-            className={`${NODE_DRAG_HANDLE_CLASS} flex h-full w-full cursor-grab flex-col items-center justify-center rounded-lg border border-dashed border-white/20 bg-(--f-core-graphite) p-3 text-center text-xs text-zinc-300`}
-          >
-            Na mesa
-          </div>
-        )}
+        {naMesa && <NaMesa id={props.id} type={props.type} casaRef={casaRef} caixaRef={caixaRef} />}
       </>
     )
   }
