@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 177 (12 blocos, 19 ferramentas, 146 outras superfícies)
-- **Controles:** 698, dos quais 136 com teste específico
+- **Elementos:** 179 (12 blocos, 19 ferramentas, 148 outras superfícies)
+- **Controles:** 703, dos quais 138 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 103 (alto 1, médio 58, baixo 44), em 69 tasks
 
@@ -1084,6 +1084,32 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `data-terminal-storybook={situacao.estado}` (button) | clique | Pergunta antes e abre um terminal comum com "npm run storybook" ou "npx storybook add @storybook/addon-mcp" na pasta do projeto. | O erro do comando fica no terminal aberto. | `src/features/canvas/components/StorybookBadge.test.tsx` |
 
+### Faixa da worktree (agente isolado)
+
+- **ID:** `terminal-faixa-da-worktree` · **Dono:** `src/features/canvas/components/TerminalWorktreeStrip.tsx`
+- **Persistência:** canvas salvo (data.worktree: repositório, pasta, branch e origem); worktreeRemoved é lido do disco e nunca gravado
+- **IPC:** `git:worktree-status`, `git:worktree-diff`, `git:worktree-merge`, `git:worktree-remove`, `pty:kill`
+- **Depende de:** `git-worktree-service (processo principal)`, `GitDiffView`
+- **Sobreposição:** Uma linha dentro do cartão do terminal (overflow-hidden); o diálogo é um <dialog> modal na camada de topo do navegador, acima de tudo.
+- **Testes:** `src/features/canvas/components/TerminalWorktreeStrip.test.tsx`, `electron/services/git-worktree-service.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Só no bloco isolado numa worktree (data.worktree com a mesma pasta do cwd): branch, "N por commitar · M commits à frente" ou "sem mudança" (relido a cada 10 s com a janela visível e quando a atividade do agente muda) e os três botões. |
+| loading | "lendo…" até a primeira resposta; bloco restaurado só sobe depois de saber se a pasta existe. |
+| empty | "sem mudança". |
+| error | Recusa ou falha do git na própria faixa em role="alert" (ex.: a branch de origem andou e pede merge no terminal). |
+| success | "Juntado em <branch>." em role="status". |
+| disabled | Botões desabilitados enquanto uma ação roda; com a pasta removida, a faixa diz "worktree removida" e os botões somem (a faixa de retomada oferece voltar ao repositório). |
+| denied | Descartar pede confirmação; com alteração por commitar ou commit que só existe na branch, pede outra; com terminal aberto na pasta, o processo principal recusa até ele ser encerrado. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label="Ver diferenças da worktree"` (button) | clique | git:worktree-diff: abre um diálogo modal com o diff da worktree desde o ponto em que saiu da branch de origem (commits e alterações) e a lista de arquivos novos. | Falha do git aparece na faixa; diff maior que 300 mil caracteres é cortado com aviso. | — |
+| `onClick={merge}` (button) | clique | Confirma e chama git:worktree-merge: git merge --ff-only na pasta que está com a branch de origem. | Sem commit novo, origem que andou ou nenhuma pasta na branch de origem: recusa com o motivo, sem mexer em nada. | `src/features/canvas/components/TerminalWorktreeStrip.test.tsx` |
+| `aria-label="Descartar worktree"` (button) | clique | Confirma e chama git:worktree-remove: apaga a pasta e a branch felixo/…; sujo ou com commit só ali pede outra confirmação; com o terminal deste bloco aberto, oferece encerrar (pty:kill) antes. | Outro terminal aberto na pasta: recusa. Falha do git aparece na faixa. | `src/features/canvas/components/TerminalWorktreeStrip.test.tsx` |
+| `onClick={() => setDiff(null)}` (button) | clique | Fechar: fecha o diálogo de diferenças (Esc também). | Sem falha própria. | — |
+
 ### Faixa de scripts do bloco Página Web
 
 - **ID:** `faixa-scripts-da-pagina-web` · **Dono:** `src/features/canvas/components/WebpageScriptsStrip.tsx`
@@ -1426,6 +1452,26 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | A fila (adicionar, renomear, remover, esvaziar, iniciar N) é exercitada; o descarte das propostas da cadeia dos itens que saem da fila (Remover, Esvaziar) e o Iniciar com itens "Automática (cadeia)" não têm teste. | baixo | `42291f95-497e-81b6-b811-f52c43831eb6` |
+
+### Isolar numa worktree (menu Agente)
+
+- **ID:** `agent-config-worktree` · **Dono:** `src/features/canvas/components/WorktreeFields.tsx`
+- **Persistência:** nenhuma: vale enquanto o menu está montado
+- **IPC:** `git:worktree-inspect`, `git:worktree-create`
+- **Depende de:** `useWorktreeChoice`, `git-worktree-service (processo principal)`
+- **Sobreposição:** Dentro do flyout inline da sidebar; o menu do FelixoSelect abre em portal.
+- **Testes:** `electron/services/git-worktree-service.test.cjs`, `src/features/canvas/services/worktree.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | No menu Agente, depois do Projeto, quando a pasta é um repositório git e o agente não é lançador: caixa "Isolar numa worktree"; marcada, nome da branch, base e o caminho que será criado. |
+| empty | Fora de um repositório git (ou antes da resposta) nada aparece. |
+| error | Falha ao criar aparece na barra de status e o bloco não nasce. |
+| pending | Caminho acima de 200 caracteres no Windows: aviso em role="alert"; a partir de 260 a criação é recusada. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label="Base da worktree"` (select) | clique | Escolhe de onde a branch felixo/… nasce: HEAD atual ou branch padrão. Só lista o que o repositório tem. | Sem branch atual e sem padrão, a criação recusa com o motivo. | — |
 
 ### Campos de configuração do agente
 
@@ -2716,14 +2762,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `tool-agent-modules` · **Dono:** `src/features/canvas/components/tools/AgentModules.tsx`
 - **Persistência:** renderer: localStorage felixo.agent-modules (o arquivo de cada módulo instalado); os presets instalados são presets da pessoa (SQLite agent_presets); arquivo .fxmodule onde a pessoa escolher, ao exportar
 - **IPC:** `canvas:list-available-skills`, `files:save-text`, `mcp:list`
-- **Depende de:** `agent-module (parseModuleFile, serializeModule)`, `useInstalledModules`, `useAgentPresets.installModule`, `useMcpServers`, `agent-team-template (buildModuleTeamLaunch)`
+- **Depende de:** `agent-module (parseModuleFile, serializeModule)`, `agent-module-signature (checkModuleSignature)`, `useInstalledModules`, `useAgentPresets.installModule`, `useMcpServers`, `agent-team-template (buildModuleTeamLaunch)`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Ocupa o corpo do painel de Presets de agente, que rola por inteiro
-- **Testes:** `src/features/canvas/services/agent-module.test.ts`, `src/features/canvas/services/agent-team-template.test.ts`, `src/features/canvas/components/tools/AgentPresetsPanel.test.tsx`
+- **Testes:** `src/features/canvas/services/agent-module.test.ts`, `src/features/canvas/services/agent-module-signature.test.ts`, `src/features/canvas/services/agent-team-template.test.ts`, `src/features/canvas/components/tools/AgentPresetsPanel.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
 | normal | Abaixo da lista de presets, "Módulos instalados" com versão, autor e número de presets; some sem nenhum |
-| error | Arquivo recusado (versão, skill desconhecida, Yolo, caminho, segredo): faixa vermelha do painel com o motivo, sem confirmação e sem gravar |
+| error | Arquivo recusado (versão, skill desconhecida, Yolo, caminho, segredo, assinatura que não confere): faixa vermelha do painel com o motivo, sem confirmação e sem gravar |
 | pending | Depois de Importar um .fxmodule válido, a confirmação toma o lugar da lista, com o foco no nome: custo, requisitos, permissões, presets com a instrução, skills, MCPs, prompts, time e endereços citados |
 | success | Faixa verde: módulo instalado, exportado ou tirado da lista; no time, os terminais nascem no canvas, ligados e com o plano |
 | disabled | Instalar módulo e Cancelar ficam desabilitados enquanto os presets são gravados |
@@ -2733,7 +2779,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `<PackagePlus size={13} aria-hidden /> Instalar módulo` (button) | clique | Grava um preset novo para cada preset do módulo (nunca sobrescreve; Yolo desligado e sem pasta) e guarda o arquivo no registro de módulos instalados (desabilitado: instalação em andamento) | Se um preset não salvar, os já criados são desfeitos e a faixa vermelha avisa; se só o registro falhar, avisa que não dá para exportar depois | — |
 | `onClick={onCancel}` (button) | clique | Fecha a confirmação sem gravar nada (desabilitado: instalação em andamento) | sem falha própria | — |
 | `<Users size={11} aria-hidden /> Abrir time` (button) | clique | Só em módulo com team.links: buildModuleTeamLaunch cria um terminal por preset ligado (CLI, modelo, contexto, skills, MCPs e cor do próprio preset, Yolo desligado), na pasta, na conta de cada CLI e na sessão do GitHub do último agente aberto; openAgentTeam liga-os entre si e ao bloco "Plano do time" | Conta lembrada "Automática (cadeia)": faixa vermelha e nada abre; preset com entradas ou ferramentas exigidas passa antes pelo diálogo de abertura, e cancelar um deixa os outros sem ligação | — |
-| `<Download size={11} aria-hidden /> Exportar módulo` (button) | clique | files:save-text grava serializeModule num .fxmodule, igual ao que foi instalado | Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada | — |
+| `<Download size={11} aria-hidden /> Exportar módulo` (button) | clique | files:save-text grava serializeModule num .fxmodule, igual ao que foi instalado (o assinado sai como o arquivo original) | Mensagem do main ou "Não foi possível salvar o arquivo." em vermelho; cancelar o diálogo não mostra nada | — |
 | `<Trash2 size={11} aria-hidden /> Tirar da lista` (button) | clique e confirmação em window.confirm | Apaga o registro do módulo; os presets dele ficam | "Não foi possível tirar o módulo da lista." em vermelho; cancelar o confirm não faz nada | — |
 
 ### Presets de agente: abertura
