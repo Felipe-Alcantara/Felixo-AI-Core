@@ -14,9 +14,9 @@ const VISUAL: Record<Tipo, { nome: string; Icone: LucideIcon; cor: FrameColor }>
   externo: { nome: 'Externo', Icone: Cloud, cor: 'rose' },
 }
 
-/** A paleta de molduras do app, puxada para a cor do texto: clareia no escuro e escurece no claro. */
+/** A paleta de molduras do app, puxada para a cor do texto: clareia no escuro e escurece no claro (`--tom`, na raiz). */
 const corDo = (tipo: Tipo) =>
-  ({ '--cor': `color-mix(in srgb, ${FRAME_COLOR_SWATCHES[VISUAL[tipo].cor]} 68%, var(--f-core-white))` }) as CSSProperties
+  ({ '--cor': `color-mix(in srgb, ${FRAME_COLOR_SWATCHES[VISUAL[tipo].cor]} var(--tom), var(--f-core-white))` }) as CSSProperties
 
 /** Cada grupo dentro de outro fica um degrau mais claro (ou mais escuro, no tema claro). */
 const fundoDoNivel = (nivel: number) => `color-mix(in srgb, var(--f-core-white) ${3 * (nivel + 1)}%, var(--f-surface-panel))`
@@ -95,9 +95,9 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
   const botao = 'felixo-btn-icon rounded-sm p-1 text-(--f-core-secondary) hover:bg-white/10 hover:text-(--f-core-white) disabled:opacity-40'
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-(--f-surface-panel)">
-      <div className="flex items-baseline gap-2 px-3 pt-2">
-        <h3 className="min-w-0 truncate text-sm font-semibold text-(--f-core-white)" title={diagrama.titulo}>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-(--f-surface-panel) [--tom:88%] [[data-theme=light]_&]:[--tom:62%]">
+      <div className="flex items-baseline gap-2 px-3 pt-2 pb-1">
+        <h3 className="min-w-0 truncate text-base font-semibold text-(--f-core-white)" title={diagrama.titulo}>
           {diagrama.titulo || 'Sem título'}
         </h3>
         <span className="shrink-0 text-[11px] text-(--f-core-secondary)">{resumo(diagrama)}</span>
@@ -107,7 +107,7 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
         ref={rolagem}
         data-diagrama-area
         // Inteiro no bloco, a roda e o arrasto são do canvas; ampliado, são do desenho.
-        style={{ containerType: 'size' }}
+        style={{ containerType: 'size', backgroundImage: 'radial-gradient(var(--f-canvas-dot) 1.2px, transparent 1.2px)', backgroundSize: '22px 22px' }}
         className={`grid min-h-0 flex-1 [place-content:safe_center] ${
           zoom > 1 ? 'nodrag nowheel nopan cursor-grab overflow-auto active:cursor-grabbing' : 'overflow-hidden'
         }`}
@@ -163,7 +163,7 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
           {diagrama.nos.map((no) => {
             const { Icone, nome } = VISUAL[no.tipo]
             return (
-              <foreignObject key={no.id} {...onde(no.id).area}>
+              <foreignObject key={no.id} {...onde(no.id).area} className="overflow-visible">
                 <button
                   type="button"
                   title={[no.nome, no.descricao].filter(Boolean).join('\n')}
@@ -171,17 +171,17 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
                   aria-pressed={foco === no.id}
                   onClick={() => setFoco(foco === no.id ? null : no.id)}
                   style={corDo(no.tipo)}
-                  className={`flex h-full w-full flex-col overflow-hidden border px-[13px] py-[11px] text-left text-[14px] outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-(--cor) ${
+                  className={`flex h-full w-full flex-col overflow-hidden border bg-[linear-gradient(160deg,color-mix(in_srgb,var(--cor)_15%,var(--f-surface-floating)),var(--f-surface-floating)_64%)] px-[13px] py-[11px] text-left text-[14px] outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-(--cor) ${
                     no.tipo === 'pessoa' ? 'rounded-[28px]' : 'rounded-[13px]'
                   } ${no.tipo === 'externo' ? 'border-dashed' : ''} ${
                     foco === no.id
-                      ? 'border-(--cor) bg-[color-mix(in_srgb,var(--cor)_18%,var(--f-surface-floating))]'
-                      : 'border-[color-mix(in_srgb,var(--cor)_38%,transparent)] bg-[color-mix(in_srgb,var(--cor)_7%,var(--f-surface-floating))]'
+                      ? 'border-(--cor) shadow-[0_0_0_2px_var(--cor)]'
+                      : 'border-[color-mix(in_srgb,var(--cor)_46%,var(--f-surface-floating))] shadow-[0_6px_18px_rgb(0_0_0/calc(0.32*var(--f-shade)))]'
                   }`}
                 >
                   <span className="flex h-8 w-full shrink-0 items-center gap-[9px]">
                     <span
-                      className={`grid h-[30px] w-[30px] shrink-0 place-items-center bg-[color-mix(in_srgb,var(--cor)_17%,transparent)] text-(--cor) ${
+                      className={`grid h-[30px] w-[30px] shrink-0 place-items-center bg-[color-mix(in_srgb,var(--cor)_20%,transparent)] text-(--cor) ${
                         no.tipo === 'pessoa' ? 'rounded-full' : 'rounded-[9px]'
                       }`}
                     >
