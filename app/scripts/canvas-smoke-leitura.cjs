@@ -424,8 +424,9 @@ function criarSessaoDaLeitura(deps) {
     await campo.waitFor({ state: 'detached', timeout }).catch(() => falhar(passo, 'o Esc não fechou a barra'))
     await esperar(passo, 'o foco voltar ao terminal', () =>
       document.activeElement?.classList.contains('xterm-helper-textarea') === true)
-    const fechadas = await marcas()
-    exigir(fechadas.selecao === 0 && fechadas.decoracoes === 0, passo, 'fechar a barra deixou seleção ou destaque', fechadas)
+    // O xterm só tira a seleção do DOM no quadro seguinte: ler uma vez falhava no macOS.
+    await esperar(passo, 'fechar a barra tirar a seleção e o destaque', () =>
+      document.querySelector('#canvas-terminal-output .xterm-selection div, #canvas-terminal-output .xterm-decoration') === null)
 
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+K' : 'Control+K')
     await page.getByPlaceholder('Buscar blocos por título, arquivo, nota ou comando…').fill('de 60')
