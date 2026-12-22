@@ -17,6 +17,24 @@ test('argumentos padrão medem o cenário Carregado da política', () => {
   assert.throws(() => bench.parseArgs(['--agentes=3']), /Opção desconhecida/)
 })
 
+test('a gaveta dividida mede 4 painéis por padrão e reprova painel sem saída', () => {
+  assert.equal(bench.parseArgs([]).panes, 4)
+  assert.equal(bench.parseArgs([]).performanceMode, false)
+  assert.equal(bench.parseArgs(['--panes=8', '--performance-mode']).performanceMode, true)
+  assert.throws(() => bench.parseArgs(['--panes=1']), /entre 2 e 8/)
+  assert.throws(() => bench.parseArgs(['--panes=9']), /entre 2 e 8/)
+
+  const drawerPanes = [{ width: 300, height: 400 }, { width: 300, height: 400 }]
+  const phase = bench.summarizePhase(
+    { phase: 'gaveta-dividida-2', elapsedMs: 1_000, frames: [16], longTasks: [], input: [], keyEcho: [], mounted: [], mountedOutside: [], outsideMutations: 0, insideMutations: 0, rss: [], drawerPanes, panesWithOutput: 2 },
+    { count: 20, budgetScenario: 'carregado' },
+    true,
+  )
+  assert.deepEqual(phase.drawerPanes, drawerPanes)
+  assert.deepEqual(bench.checkReport(phase), [])
+  assert.match(bench.checkReport({ ...phase, panesWithOutput: 1 }).join(), /só 1 de 2 painéis .*\[gaveta-dividida-2\]/)
+})
+
 test('o cenário segue as faixas da política e não tem meta acima do Carregado', () => {
   assert.equal(bench.budgetScenario(9, 300), 'leve')
   assert.equal(bench.budgetScenario(10, 300), 'carregado')

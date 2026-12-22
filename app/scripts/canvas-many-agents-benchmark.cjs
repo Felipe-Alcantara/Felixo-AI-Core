@@ -11,9 +11,12 @@
  * `ui-render-performance.cjs` e troca o `node-pty` pela CLI roteirizada do
  * processo principal (`FELIXO_DEVTOOLS_FAKE_CLI_PTY=1`): nenhuma CLI real
  * roda. Cada agente recebe o gatilho de streaming a cada 3 s e imprime
- * ~20 linhas/s, com o painel de busca aberto, em três fases de `--duration-ms`
+ * ~20 linhas/s, com o painel de busca aberto, em quatro fases de `--duration-ms`
  * cada: gaveta fechada (girando o zoom), gaveta de um agente aberta (girando o
- * zoom e digitando no xterm dela) e arrasto de um bloco com a gaveta fechada.
+ * zoom e digitando no xterm dela), arrasto de um bloco com a gaveta fechada e
+ * gaveta dividida com `--panes` agentes à vista (girando o zoom). A dividida vem
+ * por último, depois do ponto de controle `fim-da-carga`, para não mudar as
+ * métricas que já eram comparadas. `--performance-mode` liga o Modo Performance.
  *
  * Mede abertura, carga, refresh com os agentes vivos, queda do renderer, RSS
  * de todos os processos (`app.getAppMetrics`), heap, DOM, listeners e timers
@@ -42,6 +45,11 @@ const DEFAULT_NODES = 300
 const MAX_NODES = 1_000
 const DEFAULT_DURATION_MS = 15_000
 const DEFAULT_LAUNCH_TIMEOUT_MS = 90_000
+const DEFAULT_PANES = 4
+// `MAX_DRAWER_PANES` de `src/features/canvas/components/terminal-drawer-panes.ts`.
+const MAX_PANES = 8
+// A mesma chave que a tela de Configurações grava.
+const PERFORMANCE_MODE_STORAGE_KEY = 'felixo-ai-core.performance-mode.v1'
 // O gatilho imprime 60 linhas a cada 50 ms: um novo a cada 3 s mantém a saída contínua.
 const STREAM_INTERVAL_MS = 3_000
 const RSS_SAMPLE_INTERVAL_MS = 1_000
@@ -81,6 +89,8 @@ function parseArgs(argv) {
     agents: DEFAULT_AGENTS,
     nodes: DEFAULT_NODES,
     durationMs: DEFAULT_DURATION_MS,
+    panes: DEFAULT_PANES,
+    performanceMode: false,
     out: null,
     check: false,
     appDir: path.resolve(__dirname, '..'),
@@ -96,6 +106,8 @@ function parseArgs(argv) {
     else if (key === '--out') options.out = path.resolve(value)
     else if (key === '--app-dir') options.appDir = path.resolve(value)
     else if (key === '--check') options.check = true
+    else if (key === '--panes') options.panes = parseBoundedInteger(value, 2, MAX_PANES, '--panes')
+    else if (key === '--performance-mode') options.performanceMode = true
     else throw new Error(`Opção desconhecida: ${argument}`)
   }
   return options
@@ -169,6 +181,7 @@ function summarizePhase(phase, scenario, frameReliable) {
     // Controle: mutações nos blocos à vista. Sem elas, um zero fora da área não provaria nada.
     insideMutationsPerSecond: seconds > 0 ? Number((phase.insideMutations / seconds).toFixed(1)) : null,
     rendererWorkingSetMiB: stats(phase.rss.map((sample) => sample.rendererMiB)),
+    ...(phase.drawerPanes ? { drawerPanes: phase.drawerPanes, panesWithOutput: phase.panesWithOutput } : {}),
   }
 }
 
@@ -179,6 +192,10 @@ function checkReport(result) {
   if (result.crashed) failures.push(`o renderer caiu (${result.crashed})`)
   if (Number.isFinite(result.agentsWithOutput) && result.agentsWithOutput < result.count) {
     failures.push(`só ${result.agentsWithOutput} de ${result.count} agentes produziram saída`)
+  }
+  // Sem isto, um frame bom poderia ser de uma gaveta que não chegou a dividir ou a desenhar.
+  if (result.panesWithOutput < result.drawerPanes?.length) {
+    failures.push(`só ${result.panesWithOutput} de ${result.drawerPanes.length} painéis da gaveta mostraram saída${label}`)
   }
   const budget = BUDGETS[result.budgetScenario]
   if (!budget) return failures
@@ -444,6 +461,35 @@ async function openDrawer(page, agentId) {
 }
 
 /**
+ * Abre a gaveta no primeiro agente e vai dividindo o painel em foco, pelo mesmo
+ * menu que o usuário usa, até todos os `agentIds` estarem à vista.
+ */
+async function openSplitDrawer(page, agentIds) {
+  await openDrawer(page, agentIds[0])
+  const panes = page.locator('[data-canvas-terminal-drawer] [data-felixo-terminal-pane]')
+  for (let index = 1; index < agentIds.length; index += 1) {
+    await page.locator('[data-felixo-pane-focused="true"] [data-felixo-header-menu="dividir"]').click()
+    await page.locator(`[data-felixo-add-beside-option][title="Abrir Agente ${index} ao lado deste painel"]`).click()
+    await panes.nth(index).waitFor({ state: 'visible' })
+  }
+}
+
+/** Tamanho de cada painel da gaveta e quantos deles mostram a saída em streaming. */
+async function readDrawerPanes(page) {
+  return page.evaluate(() => {
+    const panes = [...document.querySelectorAll('[data-canvas-terminal-drawer] [data-felixo-terminal-pane]')]
+    return {
+      drawerPanes: panes.map((pane) => {
+        const { width, height } = pane.getBoundingClientRect()
+        return { width: Math.round(width), height: Math.round(height) }
+      }),
+      // Num painel estreito a linha quebra: o começo dela ("linha 12") basta.
+      panesWithOutput: panes.filter((pane) => /linha\s*\d/.test(pane.querySelector('.xterm-rows')?.textContent ?? '')).length,
+    }
+  })
+}
+
+/**
  * Fecha a gaveta e devolve quanto a virtualização levou para voltar: até sair
  * algum bloco montado (com o zoom de `zoomIn`, quase todos ficam fora da área).
  * Não "até o número da fase fechada": fechar a gaveta pode mover a vista e
@@ -613,7 +659,7 @@ async function run(options) {
     schemaVersion: 1,
     startedAt: new Date().toISOString(),
     host: { platform: process.platform, arch: process.arch, cpus: os.cpus().length, totalMemGiB: Number((os.totalmem() / 1024 ** 3).toFixed(1)) },
-    scenario: { agents: options.agents, nodes: nodes.length, edges: edges.length, durationMs: options.durationMs },
+    scenario: { agents: options.agents, nodes: nodes.length, edges: edges.length, durationMs: options.durationMs, panes: options.panes, performanceMode: options.performanceMode },
     results: [],
   }
   const startedAt = performance.now()
@@ -643,6 +689,7 @@ async function run(options) {
     const checkpoints = [await checkpoint(page, cdp, 'vazio')]
 
     await ui.populateCanvas(page, nodes, edges)
+    await page.evaluate(([key, value]) => window.localStorage.setItem(key, value), [PERFORMANCE_MODE_STORAGE_KEY, options.performanceMode ? 'on' : 'off'])
     await page.reload()
     const loadMs = await waitLoaded(page, nodeIds, options.launchTimeoutMs)
     await openSearchPanel(page)
@@ -666,6 +713,17 @@ async function run(options) {
     const agentsWithOutput = (await page.evaluate(() => window.__felixoManyAgents.sessionsWithOutput()))
       .filter((sessionId) => agentIds.includes(sessionId.replace(/^canvas:/, ''))).length
     checkpoints.push(await checkpoint(page, cdp, 'fim-da-carga'))
+
+    // Fora de `phases`: o RSS do resultado principal segue comparável com os relatórios antigos.
+    let split = null
+    const paneIds = agentIds.slice(0, options.panes)
+    if (paneIds.length > 1) {
+      await openSplitDrawer(page, paneIds)
+      split = await runPhase(page, `gaveta-dividida-${paneIds.length}`, { agentIds, durationMs: options.durationMs })
+      Object.assign(split, await readDrawerPanes(page))
+      // Fechada antes do refresh: aberta, ela voltaria dividida e mudaria o `resumeMs`.
+      await closeDrawer(page, nodes.length, DRAWER_CLOSE_TIMEOUT_MS)
+    }
 
     await page.reload()
     const resumeMs = await waitLoaded(page, nodeIds, options.launchTimeoutMs)
@@ -698,7 +756,7 @@ async function run(options) {
       checkpoints,
       crashed,
     })
-    for (const item of phases) report.results.push(summarizePhase(item, scenario, frameReliable))
+    for (const item of [...phases, split].filter(Boolean)) report.results.push(summarizePhase(item, scenario, frameReliable))
   } finally {
     await browser?.close().catch(() => {})
     ui.stopApp(app)
@@ -718,6 +776,7 @@ async function main(argv) {
   console.log(`[many-agents] ocioso ${result.idleFps} fps${result.frameReliable ? '' : ' (janela estrangulada: frame não conta)'}; zoom ${result.zoom.before} → ${result.zoom.after}; virtualização de volta ${result.virtualizationRestoreMs} ms depois de fechar a gaveta`)
   for (const phase of phases) {
     const echo = phase.keyEchoMs.count ? `, tecla → eco p95 ${phase.keyEchoMs.p95} ms (${phase.keyEchoMs.count})` : ''
+    if (phase.drawerPanes) console.log(`[many-agents] painéis (px): ${phase.drawerPanes.map((pane) => `${pane.width}×${pane.height}`).join(', ')}; com saída ${phase.panesWithOutput}/${phase.drawerPanes.length}`)
     console.log(`[many-agents] ${phase.phase.replace('canvas-many-agents:', '')}: frame p95 ${phase.frameMs.p95} ms, long task p95 ${phase.longTaskMs.p95} ms, entrada → quadro p95 ${phase.inputToFrameMs.p95} ms${echo}; montados ${phase.mountedNodes.max} (fora da área ${phase.mountedOutsideViewport.max}), mutações fora da área ${phase.outsideMutationsPerSecond}/s (à vista ${phase.insideMutationsPerSecond}/s)`)
   }
   console.log(`[many-agents] RSS p95: renderer ${result.rendererWorkingSetMiB.p95} MiB, app ${result.appWorkingSetMiB.p95} MiB; agentes com saída ${result.agentsWithOutput}/${result.count}`)

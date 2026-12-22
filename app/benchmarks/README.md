@@ -629,10 +629,16 @@ A escolha de GPU só existe no Linux. Nos outros SOs, use `--gpu=padrao`.
 As bancadas acima medem partes isoladas: terminal sem canvas, conexões sem
 terminais, UI sem agentes. `scripts/canvas-many-agents-benchmark.cjs` junta
 tudo no app de verdade: agentes vivos transmitindo saída, blocos, conexões, o
-painel Buscar aberto e refresh com os agentes de pé, em três fases de
+painel Buscar aberto e refresh com os agentes de pé, em quatro fases de
 `--duration-ms` cada (padrão 15 s): **gaveta fechada** (zoom girando),
 **gaveta aberta** no terminal de digitação (zoom girando e uma tecla por volta
-no xterm dela) e **arrasto** de um bloco com a gaveta fechada de novo.
+no xterm dela), **arrasto** de um bloco com a gaveta fechada de novo e **gaveta
+dividida** (`gaveta-dividida-<n>`), com `--panes` agentes transmitindo à vista
+(2 a 8, padrão 4), abertos pelo mesmo menu de dividir que o usuário usa. A
+dividida roda depois do ponto de controle `fim-da-carga` e fica fora do RSS do
+resultado principal, para as métricas antigas continuarem comparáveis; o
+`--check` também reprova painel sem saída. `--performance-mode` liga o Modo
+Performance na rodada inteira.
 
 ```bash
 npx vite build
