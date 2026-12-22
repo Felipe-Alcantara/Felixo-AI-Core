@@ -855,6 +855,17 @@ export const CHAT_PT = {
   'escopo.codigo': 'Código',
   'escopo.planejamento': 'Planejamento',
   'escopo.seguranca': 'Segurança',
+  'janela.alca.largura': 'Ajustar a largura do modal',
+  'janela.alca.altura': 'Ajustar a altura do modal',
+  'janela.alca.ambas': 'Ajustar a largura e a altura do modal',
+  'acesso.totalDetalhe': 'Os agentes sem terminal agem sem pedir confirmação. Mude no seletor de acesso do Chat ou em Configurações → Orquestrador.',
+  'acesso.projetoDetalhe': 'Os agentes gravam na pasta de trabalho (sem projeto aberto, a sua pasta pessoal); o resto pede o seu sim ou é negado.',
+  'acesso.leituraDetalhe': 'Os agentes leem e respondem, sem gravar nada. O que a CLI pedir é negado.',
+  'acesso.parcial': 'Confirma, menos o Claude',
+  'acesso.parcialDetalhe': 'Codex App Server e Gemini ACP pedem confirmação; o Claude segue com acesso total.',
+  'acesso.pede': 'Pede confirmação',
+  'acesso.pedeDetalhe': 'Ações sensíveis esperam o seu sim. O Codex de uma resposta só segue com acesso total.',
+  'janela.falhaAbrir': 'Não foi possível abrir a janela.',
 } as const
 
 export const CHAT_EN: Record<keyof typeof CHAT_PT, string> = {
@@ -1713,4 +1724,15 @@ export const CHAT_EN: Record<keyof typeof CHAT_PT, string> = {
   'escopo.codigo': 'Code',
   'escopo.planejamento': 'Planning',
   'escopo.seguranca': 'Security',
+  'janela.alca.largura': 'Resize the dialog width',
+  'janela.alca.altura': 'Resize the dialog height',
+  'janela.alca.ambas': 'Resize the dialog width and height',
+  'acesso.totalDetalhe': 'Agents without a terminal act without asking for confirmation. Change it in the Chat access selector or in Settings → Orchestrator.',
+  'acesso.projetoDetalhe': 'Agents write in the working folder (with no project open, your home folder); everything else asks for your approval or is denied.',
+  'acesso.leituraDetalhe': 'Agents read and reply without writing anything. Whatever the CLI asks for is denied.',
+  'acesso.parcial': 'Confirms, except Claude',
+  'acesso.parcialDetalhe': 'Codex App Server and Gemini ACP ask for confirmation; Claude keeps full access.',
+  'acesso.pede': 'Asks for confirmation',
+  'acesso.pedeDetalhe': 'Sensitive actions wait for your approval. Single-reply Codex keeps full access.',
+  'janela.falhaAbrir': "Couldn't open the window.",
 }

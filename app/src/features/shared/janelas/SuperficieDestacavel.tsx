@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { reportActionFailure } from '../../canvas/services/canvas-persistence-status'
@@ -109,7 +110,7 @@ export function SuperficieDestacavel({ id, titulo, aviso, marcador, aoVoltar, ch
       const janela = abrir(auxId)
       if (!janela) {
         devolverSuperficie(id)
-        reportActionFailure('janela-destacada', 'Não foi possível abrir a janela.')
+        reportActionFailure('janela-destacada', translate('janela.falhaAbrir'))
         return
       }
       const doc = janela.document
