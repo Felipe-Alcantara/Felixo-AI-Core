@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LayoutGrid } from 'lucide-react'
+import { Check, LayoutGrid, LoaderCircle } from 'lucide-react'
 import { useMcpCatalog } from '../../hooks/useMcpCatalog'
+import { SettingsHeader } from '../../../settings/SettingsSection'
 import { categoryLabel, describeAccess, type McpCatalogItem, type McpHealth } from '../../services/mcp-catalog'
 import { McpRegistrySearch } from './McpRegistrySearch'
 import { TOOL_LABELS } from './canvas-tool-labels'
@@ -10,8 +11,8 @@ import { GithubMcpEscrita } from './GithubMcpEscrita'
 import { closeSettings, openSettings } from '../../../settings/settings-events'
 
 const CAMPO = 'felixo-control w-full text-xs'
-const BOTAO = 'felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px] disabled:opacity-50'
-const TITULO = 'mt-2 text-[11px] font-medium text-zinc-300'
+const BOTAO = 'felixo-btn felixo-settings-btn'
+const TITULO = 'mt-4 text-xs font-semibold text-zinc-200'
 
 /**
  * Vitrine do catálogo curado: o que cada MCP faz, de onde vem e o que pode dar
@@ -43,16 +44,11 @@ export function McpCatalogSection() {
   }
 
   return (
-    <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
-      <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-        <LayoutGrid size={14} aria-hidden="true" />
-        Catálogo de MCPs
-      </div>
-      <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-        MCPs conferidos pela equipe do app, com instalação guiada. Nenhum é instalado sem você ver a origem
-        e os riscos.
-      </p>
-      {items.length === 0 && !error && <p className="mt-2 text-[11px] text-zinc-500">O catálogo está vazio.</p>}
+    <section>
+      <SettingsHeader icon={LayoutGrid} title="Catálogo de MCPs">
+        MCPs conferidos pela equipe do app, com instalação guiada. Nenhum é instalado sem você ver a origem e os riscos.
+      </SettingsHeader>
+      {items.length === 0 && !error && <p className="mt-2 text-xs text-zinc-500">O catálogo está vazio.</p>}
 
       {open ? (
         <McpInstallFlow
@@ -68,35 +64,35 @@ export function McpCatalogSection() {
         categories.map((category) => (
           <div key={category}>
             <p className={TITULO}>{category}</p>
-            <ul className="mt-1 space-y-1" aria-label={`Catálogo: ${category}`}>
+            <ul className="mt-2 space-y-1.5" aria-label={`Catálogo: ${category}`}>
               {items
                 .filter((item) => categoryLabel(item.entrada.felixo.categoria) === category)
                 .map((item) => {
                   const { felixo, description } = item.entrada
                   if (felixo.tipo && felixo.tipo !== 'servidor') return <McpInfoCard key={felixo.id} item={item} />
                   return (
-                    <li key={felixo.id} className="rounded-lg border border-white/8 px-2 py-1.5">
-                      <p className="text-[11px] text-zinc-200">
+                    <li key={felixo.id} className="felixo-settings-item">
+                      <p className="text-xs font-medium text-zinc-100">
                         {felixo.nome}
-                        <span className="text-zinc-500">
+                        <span className="font-normal text-zinc-500">
                           {' · '}
                           {felixo.origem.oficial ? 'oficial' : 'comunidade'}
                           {felixo.avancado ? ' · avançado' : ''}
                           {item.instalado ? ' · instalado' : ''}
                         </span>
                       </p>
-                      <p className="text-[11px] text-zinc-500">{description}</p>
+                      <p className="text-xs text-zinc-500">{description}</p>
                       {updates
                         .filter((update) => update.id === felixo.id)
                         .map((update) => (
-                          <p key={update.nova} className="text-[11px] text-amber-300/90">
+                          <p key={update.nova} className="text-xs text-(--color-warning)">
                             Há a versão {update.nova} (instalada: {update.atual}).{' '}
                             <a href={update.link} target="_blank" rel="noreferrer" className="underline decoration-dotted">
                               Ver o que mudou
                             </a>
                           </p>
                         ))}
-                      <div className="mt-1 flex gap-2">
+                      <div className="mt-2 flex flex-wrap gap-2">
                         <button
                           type="button"
                           disabled={!item.compativel}
@@ -114,7 +110,7 @@ export function McpCatalogSection() {
                             type="button"
                             onClick={() => void handleUninstall(item)}
                             aria-label={`Desinstalar ${felixo.nome}`}
-                            className={BOTAO}
+                            className={`${BOTAO} felixo-settings-btn-danger`}
                           >
                             Desinstalar
                           </button>
@@ -140,14 +136,14 @@ export function McpCatalogSection() {
       )}
 
       {notice && (
-        <ul role="status" className="mt-2 space-y-1 text-[11px] text-amber-300/90">
+        <ul role="status" className="felixo-settings-notice mt-3 space-y-1">
           {notice.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-[11px] text-red-300">
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-3">
           {error}
         </p>
       )}
@@ -162,14 +158,14 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
   const { felixo, description } = item.entrada
   const tipo = felixo.tipo as keyof typeof SEM_INSTALACAO
   return (
-    <li className="rounded-lg border border-white/8 px-2 py-1.5">
-      <p className="text-[11px] text-zinc-200">
+    <li className="felixo-settings-item">
+      <p className="text-xs font-medium text-zinc-100">
         {felixo.nome}
-        <span className="text-zinc-500"> · {SEM_INSTALACAO[tipo]}</span>
+        <span className="font-normal text-zinc-500"> · {SEM_INSTALACAO[tipo]}</span>
       </p>
-      <p className="text-[11px] text-zinc-500">{description}</p>
-      {felixo.motivo && <p className="text-[11px] text-amber-300/90">Por que não: {felixo.motivo}</p>}
-      {felixo.funcao && <p className="text-[11px] text-zinc-400">{felixo.funcao.descricao}</p>}
+      <p className="text-xs text-zinc-500">{description}</p>
+      {felixo.motivo && <p className="text-xs text-(--color-warning)">Por que não: {felixo.motivo}</p>}
+      {felixo.funcao && <p className="text-xs text-zinc-400">{felixo.funcao.descricao}</p>}
       {isCanvasTool(felixo.funcao?.abre) && (
         <button
           type="button"
@@ -183,20 +179,42 @@ function McpInfoCard({ item }: { item: McpCatalogItem }) {
           Abrir {TOOL_LABELS[felixo.funcao?.abre as CanvasTool]}
         </button>
       )}
-      {felixo.conteudo && <p className="text-[11px] text-zinc-400">Inclui: {felixo.conteudo.join(', ')}.</p>}
-      {felixo.riscos && <p className="text-[11px] text-amber-300/90">{felixo.riscos.join(' ')}</p>}
+      {felixo.conteudo && <p className="text-xs text-zinc-400">Inclui: {felixo.conteudo.join(', ')}.</p>}
+      {felixo.riscos && <p className="text-xs text-(--color-warning)">{felixo.riscos.join(' ')}</p>}
       {felixo.naoOferecidos && (
-        <p className="text-[11px] text-zinc-500">Não oferecidos: {felixo.naoOferecidos.join(', ')}.</p>
+        <p className="text-xs text-zinc-500">Não oferecidos: {felixo.naoOferecidos.join(', ')}.</p>
       )}
       <a
         href={felixo.fontes[0]}
         target="_blank"
         rel="noreferrer"
-        className="text-[11px] text-zinc-400 underline decoration-dotted hover:text-zinc-200"
+        className="text-xs text-zinc-400 underline decoration-dotted hover:text-zinc-200"
       >
         Ver a fonte
       </a>
     </li>
+  )
+}
+
+const INSTALL_STEPS = ['Conferir', 'Configurar e testar', 'Pronto']
+
+/** Em que ponto da instalação a pessoa está. */
+function InstallSteps({ current }: { current: number }) {
+  return (
+    <ol className="mt-3 flex flex-wrap gap-2 text-xs" aria-label="Etapas da instalação">
+      {INSTALL_STEPS.map((label, index) => {
+        const done = index < current || current === INSTALL_STEPS.length - 1
+        return (
+          <li
+            key={label}
+            aria-current={index === current ? 'step' : undefined}
+            className={`felixo-settings-pill aria-[current=step]:text-zinc-50 ${done ? 'text-(--color-success)' : ''}`}
+          >
+            {done ? <Check size={11} aria-hidden="true" /> : `${index + 1}.`} {label}
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -275,20 +293,21 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const configuring = step === 'configurar' || step === 'testando' || step === 'testado' || step === 'concluindo'
 
   return (
-    <div className="mt-2 rounded-lg border border-white/10 p-2" aria-label={`Instalação de ${felixo.nome}`} role="group">
-      <p className="text-xs text-zinc-200">{felixo.nome}</p>
-      <p className="text-[11px] text-zinc-500">{entrada.description}</p>
+    <div className="felixo-settings-item felixo-anim-settings-in mt-3 p-4" aria-label={`Instalação de ${felixo.nome}`} role="group">
+      <p className="text-sm font-semibold text-zinc-50">{felixo.nome}</p>
+      <p className="mt-0.5 text-xs text-zinc-400">{entrada.description}</p>
+      <InstallSteps current={configuring ? 1 : step === 'pronto' ? 2 : 0} />
 
       {(step === 'confianca' || step === 'instalando') && (
         <>
           {uncurated && (
-            <p role="note" className="mt-2 rounded-sm border border-red-400/40 p-2 text-[11px] text-red-300">
+            <p role="note" data-tone="error" className="felixo-settings-notice mt-3">
               Não curado: veio do registro oficial, onde qualquer pessoa publica. Ninguém da equipe do app conferiu o
               que ele faz.
             </p>
           )}
           <p className={TITULO}>De onde vem</p>
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-xs text-zinc-400">
             {uncurated ? 'Publicado por' : felixo.origem.oficial ? 'Feito pelo dono do serviço' : 'Feito pela comunidade'}:{' '}
             {felixo.origem.mantenedor}. Licença: {felixo.origem.licenca}. Versão {entrada.version}.{' '}
             {!uncurated && `Conferido em ${felixo.verificadoEm.split('-').reverse().join('/')}. `}
@@ -299,53 +318,53 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             )}
           </p>
           <p className={TITULO}>O que ele acessa</p>
-          <p className="text-[11px] text-zinc-400">{describeAccess(entrada)}</p>
+          <p className="text-xs text-zinc-400">{describeAccess(entrada)}</p>
           <p className={TITULO}>Riscos</p>
-          <ul className="list-disc pl-4 text-[11px] text-amber-300/90">
+          <ul data-tone="warn" className="felixo-settings-notice mt-1.5 list-disc space-y-1" style={{ paddingLeft: 28 }}>
             {felixo.riscos.map((risk) => (
               <li key={risk}>{risk}</li>
             ))}
           </ul>
           {felixo.ferramentasQueAgemFora.length > 0 && (
-            <details className="mt-2 text-[11px] text-zinc-400">
+            <details className="mt-2 text-xs text-zinc-400">
               <summary className="cursor-pointer">
                 {felixo.ferramentasQueAgemFora.length} ferramentas agem fora do app (publicam, gastam, apagam…)
               </summary>
               <p className="mt-1 break-words">{felixo.ferramentasQueAgemFora.join(', ')}</p>
             </details>
           )}
-          <p className="mt-2 text-[11px] text-amber-300/90">
+          <p className="mt-2 text-xs text-(--color-warning)">
             No modo yolo o agente usa todas as ferramentas sem perguntar.
           </p>
           {felixo.autorizacao.tipo === 'conta-github' && (
-            <p className="mt-1 text-[11px] text-zinc-400">
+            <p className="mt-1 text-xs text-zinc-400">
               Por padrão o agente só lê. Essas ferramentas só existem na sessão se você liberar a escrita depois de
               instalar, e mesclar, enviar arquivos e apagar nunca chegam ao agente.
             </p>
           )}
           {(felixo.ferramentasForaDaSessao?.length ?? 0) > 0 && (
-            <p className="mt-1 break-words text-[11px] text-amber-300/90">
+            <p className="mt-1 break-words text-xs text-(--color-warning)">
               Atenção: o agente também recebe {felixo.ferramentasForaDaSessao?.join(', ')}, que revela um segredo.
             </p>
           )}
-          <p className="mt-1 text-[11px] text-amber-300/90">
+          <p className="mt-1 text-xs text-(--color-warning)">
             {felixo.autorizacao.tipo === 'conta-github'
               ? 'O acesso fica no cofre do app e só chega ao agente pelo ambiente do terminal: não é gravado nos arquivos das CLIs nem aparece na linha de comando.'
               : 'Ao concluir, o app grava este MCP também na configuração das CLIs do login do sistema, com a senha em texto.'}
           </p>
           {felixo.avancado && (
-            <p className="mt-2 text-[11px] text-amber-300/90">Item avançado: pede conhecimento técnico.</p>
+            <p className="mt-2 text-xs text-(--color-warning)">Item avançado: pede conhecimento técnico.</p>
           )}
-          {felixo.jobLongo && <p className="mt-2 text-[11px] text-zinc-400">{felixo.jobLongo.descricao}</p>}
+          {felixo.jobLongo && <p className="mt-2 text-xs text-zinc-400">{felixo.jobLongo.descricao}</p>}
           {(felixo.preRequisitos?.length ?? 0) > 0 && (
             <>
               <p className={TITULO}>Antes de instalar, confira</p>
-              <ul className="list-disc pl-4 text-[11px] text-zinc-400">
+              <ul className="list-disc pl-4 text-xs text-zinc-400">
                 {felixo.preRequisitos?.map((need) => <li key={need}>{need}</li>)}
               </ul>
             </>
           )}
-          <label className="mt-2 flex items-start gap-2 text-[11px] text-zinc-300">
+          <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">
             <input
               type="checkbox"
               checked={accepted}
@@ -356,7 +375,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             <span>Li os riscos e conferi o que é preciso.</span>
           </label>
           {felixo.aceiteDeTermos && (
-            <label className="mt-1 flex items-start gap-2 text-[11px] text-zinc-300">
+            <label className="mt-1 flex items-start gap-2 text-xs text-zinc-300">
               <input
                 type="checkbox"
                 checked={acceptedTerms}
@@ -373,7 +392,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
             </label>
           )}
           {uncurated && (
-            <label className="mt-1 flex items-start gap-2 text-[11px] text-red-300">
+            <label className="mt-1 flex items-start gap-2 text-xs text-(--color-error)">
               <input
                 type="checkbox"
                 checked={acceptedUncurated}
@@ -393,9 +412,9 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
       {configuring && (
         <>
           {felixo.autorizacao.tipo === 'conta-github' && (
-            <div className="mt-2 rounded-lg border border-white/10 p-2">
-              <p className="text-[11px] text-zinc-300">O app usa a conta do GitHub que você já conectou. Nada para colar.</p>
-              <ol className="mt-1 list-decimal pl-4 text-[11px] text-zinc-400">
+            <div className="felixo-settings-notice mt-4">
+              <p className="font-medium text-zinc-100">O app usa a conta do GitHub que você já conectou. Nada para colar.</p>
+              <ol className="mt-1 list-decimal pl-4 text-xs text-zinc-400">
                 {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{passo}</li>)}
               </ol>
               <button type="button" onClick={() => openSettings('github')} className={`${BOTAO} mt-1`}>
@@ -422,20 +441,20 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
                 disabled={busy}
                 className={CAMPO}
               />
-              <p className="mt-1 text-[11px] text-zinc-500">Onde achar: {secret.comoObter}</p>
+              <p className="mt-1 text-xs text-zinc-500">Onde achar: {secret.comoObter}</p>
             </div>
           ))}
           {needsLogin && (
             <>
               <p className={TITULO}>Como entrar</p>
-              <ol className="list-decimal pl-4 text-[11px] text-zinc-400">
+              <ol className="list-decimal pl-4 text-xs text-zinc-400">
                 {felixo.autorizacao.passos?.map((passo) => <li key={passo}>{passo}</li>)}
                 <li>No Claude, digite /mcp no terminal do agente, escolha “{felixo.id}” e Authenticate.</li>
               </ol>
-              <p className="mt-1 text-[11px] text-zinc-500">No Codex, o app ainda não faz esse login.</p>
+              <p className="mt-1 text-xs text-zinc-500">No Codex, o app ainda não faz esse login.</p>
             </>
           )}
-          <label className="mt-2 flex items-start gap-2 text-[11px] text-zinc-300">
+          <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">
             <input
               type="checkbox"
               checked={everyAgent}
@@ -449,41 +468,42 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
       )}
 
       {health && (
-        <p role="status" className={`mt-2 text-[11px] ${health.ok ? 'text-emerald-300/90' : 'text-amber-300/90'}`}>
+        <p role="status" data-tone={health.ok ? 'ok' : 'warn'} className="felixo-settings-notice mt-3">
           {health.ok ? 'Teste aprovado: ' : health.precisaLogin ? '' : 'O teste falhou: '}
           {health.message}
         </p>
       )}
       {step === 'pronto' && (
-        <p role="status" className="mt-2 text-[11px] text-emerald-300/90">
+        <p role="status" data-tone="ok" className="felixo-settings-notice mt-4">
           Instalado. Vale para os agentes abertos a partir de agora.
         </p>
       )}
       {step === 'pronto' && felixo.id === 'github' && <GithubMcpEscrita />}
       {busy && (
-        <p className="mt-2 text-[11px] text-zinc-500" aria-live="polite">
+        <p className="mt-3 flex items-center gap-2 text-xs text-zinc-400" aria-live="polite">
+          <LoaderCircle size={13} aria-hidden="true" className="shrink-0 animate-spin" />
           {step === 'instalando' ? log || 'Instalando…' : step === 'testando' ? 'Testando…' : 'Concluindo…'}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-2 break-words text-[11px] text-red-300">
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-3 break-words">
           {error}
         </p>
       )}
 
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {(step === 'confianca' || step === 'instalando') && (
-          <button type="button" onClick={() => void install()} disabled={!accepted || (uncurated && !acceptedUncurated) || (!!felixo.aceiteDeTermos && !acceptedTerms) || busy} className={BOTAO}>
+          <button type="button" onClick={() => void install()} disabled={!accepted || (uncurated && !acceptedUncurated) || (!!felixo.aceiteDeTermos && !acceptedTerms) || busy} className={`${BOTAO} felixo-settings-btn-primary`}>
             Instalar
           </button>
         )}
         {configuring && (
           <>
-            <button type="button" onClick={() => void test()} disabled={busy} className={BOTAO}>
+            <button type="button" onClick={() => void test()} disabled={busy} className={step === 'testado' ? BOTAO : `${BOTAO} felixo-settings-btn-primary`}>
               {health ? 'Testar de novo' : 'Testar'}
             </button>
             {step === 'testado' && (
-              <button type="button" onClick={() => void finish()} disabled={busy} className={BOTAO}>
+              <button type="button" onClick={() => void finish()} disabled={busy} className={`${BOTAO} felixo-settings-btn-primary`}>
                 {health?.ok || health?.precisaLogin ? 'Concluir' : 'Cadastrar mesmo com a falha'}
               </button>
             )}

@@ -50,19 +50,19 @@ export function GithubMcpEscrita() {
 
   if (!estado?.conectado) return null
   return (
-    <div className="mt-2 rounded-lg border border-white/10 p-2" role="group" aria-label="Escrita no GitHub">
-      <div className="flex items-center gap-2 text-[11px] text-zinc-300">
-        <FelixoToggle checked={estado.escrita} disabled={ocupado} onChange={(ligar) => void mudar(ligar)} label={ROTULO} />
+    <div className="felixo-settings-item mt-3" role="group" aria-label="Escrita no GitHub">
+      <div className="flex items-center justify-between gap-3 text-xs font-medium text-zinc-100">
         <span>{ROTULO}</span>
+        <FelixoToggle checked={estado.escrita} disabled={ocupado} onChange={(ligar) => void mudar(ligar)} label={ROTULO} />
       </div>
-      <p className="mt-1 text-[11px] text-zinc-500">
+      <p className="mt-1 text-xs leading-relaxed text-zinc-400">
         {estado.escrita
           ? 'Escolha “GitHub (também criar issues e PRs)” ao abrir o agente ou no preset. O “GitHub” comum continua só leitura.'
           : 'Desligado: os agentes só leem repositórios, issues e pull requests.'}{' '}
         Mesclar pull requests, enviar arquivos e apagar não são entregues ao agente, em nenhum dos dois.
       </p>
       {erro && (
-        <p role="alert" className="mt-1 break-words text-[11px] text-red-300">
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-2 break-words">
           {erro}
         </p>
       )}

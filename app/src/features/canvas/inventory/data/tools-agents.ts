@@ -2233,7 +2233,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'panel',
     owner: `${TOOLS}/GithubSessionsSection.tsx`,
     states: {
-      normal: 'Lista as contas do GitHub conectadas ao mesmo tempo (avatar, login, nome), com o selo "Conta padrão" na padrão; cada conta é uma pasta do gh (GH_CONFIG_DIR) e o token nunca aparece.',
+      normal: 'No alto, o estado (conectado e com qual conta) e, no fim, o que os agentes podem fazer (ler, escrever pelo terminal e o GitHub MCP, por github-mcp:status). Lista as contas do GitHub conectadas ao mesmo tempo (avatar, login, nome), com o selo "Conta padrão" na padrão; cada conta é uma pasta do gh (GH_CONFIG_DIR) e o token nunca aparece.',
       loading: '"Carregando contas…" até o primeiro github-sessions:list.',
       pending: 'Diálogo "Entrar no GitHub" com o código de uso único (aria-live), "Aguardando autorização no navegador…", "Instalando…" e "Salvando…".',
       error: 'role="alert" com a recusa do processo principal (conta já conectada, login cancelado ou expirado, gh ausente).',
@@ -2255,9 +2255,11 @@ export const agentToolSurfaces: InventoryElement[] = [
       { locator: 'Copiar código', kind: 'button', effect: 'Copia o código de uso único; volta ao rótulo depois de 2,5 s.', failure: 'sem falha própria' },
       { locator: 'Abrir o GitHub', kind: 'button', effect: 'Abre github.com/login/device pela política de links externos do main.', failure: 'sem falha própria' },
       { locator: 'ref={cancelRef}', kind: 'button', effect: 'github-sessions:cancel-login mata o gh e remove a conta pela metade.', failure: 'sem falha própria' },
+      { locator: "{t('github.tentarDeNovo')}", kind: 'button', effect: 'Relê github-sessions:list quando a primeira leitura falhou; some quando ela dá certo.', failure: 'role="alert" com a mensagem.' },
+      { locator: "onClick={() => openSettings('integracoes', 'mcp-catalogo')}", kind: 'button', effect: 'Leva ao GitHub no catálogo de MCPs, onde se instala o GitHub MCP e se libera a escrita.', failure: 'sem falha própria' },
     ],
     persistence: ['processo principal: userData/config/cli-accounts.json (contas github, sem token), cli-profiles/github/<id>/hosts.yml (token, escrito pelo gh) e settings github.globalSessionId'],
-    ipc: ['github-sessions:list', 'github-sessions:login', 'github-sessions:login-code', 'github-sessions:cancel-login', 'github-sessions:set-global', 'github-sessions:update-commit-identity', 'github-sessions:logout', 'github-sessions:install-gh'],
+    ipc: ['github-sessions:list', 'github-sessions:login', 'github-sessions:login-code', 'github-sessions:cancel-login', 'github-sessions:set-global', 'github-sessions:update-commit-identity', 'github-sessions:logout', 'github-sessions:install-gh', 'github-mcp:status'],
     dependsOn: ['github-sessions', 'github-login', 'GithubSession'],
     tests: [
       { file: 'src/features/canvas/components/tools/GithubSessionsSection.test.tsx' },

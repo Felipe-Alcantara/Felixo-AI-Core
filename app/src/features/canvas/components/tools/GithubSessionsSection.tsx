@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
-import { Download, Ellipsis, GitBranch, Plus } from 'lucide-react'
+import type { KeyboardEvent, ReactNode } from 'react'
+import { BookOpen, Download, Ellipsis, GitBranch, LoaderCircle, Plug, Plus, RefreshCw, SquareTerminal, type LucideIcon } from 'lucide-react'
+import { openSettings } from '../../../settings/settings-events'
+import { SettingsHeader } from '../../../settings/SettingsSection'
+import { useI18n } from '../../../i18n/useI18n'
 import type { GithubSession } from '../../../shared/types/github-sessions'
 
 const CAMPO = 'felixo-control w-full text-xs'
-const BOTAO = 'felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-xs'
-const ITEM_MENU = 'rounded-sm px-2 py-1 text-left hover:bg-white/10 focus-visible:bg-white/10'
+const BOTAO = 'felixo-btn felixo-settings-btn'
+const PRIMARIO = `${BOTAO} felixo-settings-btn-primary`
+const ITEM_MENU = 'rounded-md px-2.5 py-1.5 text-left hover:bg-white/10 focus-visible:bg-white/10'
 
 type Vivos = { sessionId: string; cwd: string | null }[]
 const api = () => window.felixo?.githubSessions
@@ -16,8 +20,10 @@ const SELETOR_ITEM = '[role=menuitem]'
 
 /** Contas do GitHub logadas ao mesmo tempo; cada agente nasce numa delas (ou na padrão). Nunca mostra token. */
 export function GithubSessionsSection() {
+  const { t } = useI18n()
   const [sessions, setSessions] = useState<GithubSession[]>([])
   const [loaded, setLoaded] = useState(false)
+  const [listFailed, setListFailed] = useState(false)
   const [installed, setInstalled] = useState(true)
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -33,6 +39,7 @@ export function GithubSessionsSection() {
 
   const applyList = useCallback((result: Awaited<ReturnType<GithubSessionsApi['list']>> | undefined) => {
     setLoaded(true)
+    setListFailed(!result?.ok)
     if (!result?.ok) {
       setProblem(result && !result.ok ? result.message : 'Não foi possível carregar as contas do GitHub.')
       return
@@ -136,9 +143,23 @@ export function GithubSessionsSection() {
   }
 
   const tem = sessions.length > 0
+  const padrao = sessions.find((session) => session.isGlobal)
+  const algumaConectada = sessions.some((session) => session.loggedIn)
+  // Só a leitura da lista: um login que falhou não quer dizer que não se sabe quais contas existem.
+  const falhou = listFailed && !tem
+  const estado = falhou
+    ? { titulo: t('github.estado.falha'), ajuda: null, tom: 'warn' }
+    : padrao && !padrao.loggedIn
+      ? { titulo: t('github.estado.desconectado'), ajuda: t('github.estado.desconectadoAjuda'), tom: 'warn' }
+      : padrao
+        ? { titulo: t('github.estado.conectado', { conta: padrao.login ?? 'Conta sem nome' }), ajuda: t('github.estado.conectadoAjuda'), tom: 'ok' }
+        : algumaConectada
+          ? { titulo: t('github.estado.semPadrao'), ajuda: t('github.estado.semPadraoAjuda'), tom: 'ok' }
+          : { titulo: t('github.estado.semConta'), ajuda: t('github.estado.semContaAjuda'), tom: undefined }
   const botaoEntrar = !installed ? (
-    <button type="button" disabled={busy || installing} onClick={() => void instalar()} className={`${BOTAO} mt-2`}>
-      <Download size={12} aria-hidden="true" /> {installing ? 'Instalando…' : 'Instalar GitHub CLI'}
+    <button type="button" disabled={busy || installing} onClick={() => void instalar()} className={PRIMARIO}>
+      {installing ? <LoaderCircle size={13} aria-hidden="true" className="animate-spin" /> : <Download size={13} aria-hidden="true" />}
+      {installing ? 'Instalando…' : 'Instalar GitHub CLI'}
     </button>
   ) : (
     <button
@@ -146,46 +167,83 @@ export function GithubSessionsSection() {
       type="button"
       disabled={busy || login !== null}
       onClick={() => void entrar()}
-      className={`${BOTAO} mt-2 ${tem ? '' : 'px-3 py-1.5'}`}
+      className={tem ? BOTAO : PRIMARIO}
     >
-      {tem && <Plus size={12} aria-hidden="true" />}
+      {tem && <Plus size={13} aria-hidden="true" />}
       {tem ? 'Adicionar outra conta' : 'Entrar no GitHub.com'}
     </button>
   )
 
   return (
-    <section className="rounded-2xl border border-white/8 bg-black/10 p-3" aria-label="GitHub">
-      <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-        <GitBranch size={14} aria-hidden="true" />
-        GitHub.com
-      </div>
-      <p className="mt-2 text-xs leading-relaxed text-zinc-500">
+    <section aria-label="GitHub">
+      <SettingsHeader icon={GitBranch} title="GitHub.com">
         {tem
           ? 'Todas as contas ficam conectadas ao mesmo tempo. Cada agente usa a conta escolhida ao abrir, ou a conta padrão.'
           : 'Entre com sua conta do GitHub. Você pode entrar com várias e escolher qual cada agente usa.'}
-      </p>
+      </SettingsHeader>
+
+      {!loaded ? (
+        <div className="felixo-settings-item mt-3 flex items-center gap-3">
+          <span className="size-10 shrink-0 animate-pulse rounded-full bg-white/10" aria-hidden="true" />
+          <p role="status" className="text-xs text-zinc-400">Carregando contas…</p>
+        </div>
+      ) : (
+        <div className="felixo-settings-item felixo-anim-settings-in mt-3 flex flex-wrap items-center gap-3 p-4" data-github-estado={estado.tom ?? 'vazio'}>
+          <span className="relative shrink-0">
+            <Avatar session={padrao} grande />
+            {estado.tom && (
+              <span
+                className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 border-(--color-panel)"
+                style={{ background: estado.tom === 'ok' ? '#22cc3f' : 'var(--color-warning)' }}
+                aria-hidden="true"
+              />
+            )}
+          </span>
+          <div className="min-w-40 flex-1">
+            <p className="text-sm font-semibold break-words text-zinc-50">{estado.titulo}</p>
+            {estado.ajuda && <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">{estado.ajuda}</p>}
+          </div>
+          {falhou && (
+            <button
+              type="button"
+              onClick={() => {
+                setProblem(null)
+                void refresh()
+              }}
+              className={BOTAO}
+            >
+              <RefreshCw size={13} aria-hidden="true" /> {t('github.tentarDeNovo')}
+            </button>
+          )}
+          {!tem && !login && botaoEntrar}
+        </div>
+      )}
       {!installed && (
-        <p className="mt-1 text-xs text-amber-300/90">
+        <p data-tone="warn" className="felixo-settings-notice mt-2">
           Falta instalar o GitHub CLI (o programa que faz o login). Se a instalação falhar, rode{' '}
           <code className="select-all">winget install GitHub.cli</code>.
         </p>
       )}
-      {!loaded && <p role="status" className="mt-2 text-xs text-zinc-500">Carregando contas…</p>}
 
+      {login && <LoginDialog login={login} onCancel={cancelar} />}
+
+      {problem && (
+        <p role="alert" data-tone="error" className="felixo-settings-notice mt-2">
+          {problem}
+        </p>
+      )}
+
+      {tem && <h4 className="mt-4 text-xs font-semibold text-zinc-200">{t('github.contas')}</h4>}
       {tem && (
-        <ul className="mt-2 space-y-1" aria-label="Contas do GitHub">
+        <ul className="mt-2 space-y-1.5" aria-label="Contas do GitHub">
           {sessions.map((session) => {
             const nome = session.login ?? 'Conta sem nome'
             return (
-              <li key={session.id} className="relative flex items-center gap-2 rounded-lg border border-white/8 px-2 py-1.5">
-                {session.avatarUrl ? (
-                  <img src={session.avatarUrl} alt="" className="size-6 shrink-0 rounded-full" />
-                ) : (
-                  <span className="size-6 shrink-0 rounded-full bg-white/10" aria-hidden="true" />
-                )}
-                <span className="min-w-0 flex-1 text-xs text-zinc-300">
-                  <span className="block break-words">{nome}</span>
-                  <span className={`block break-words ${session.loggedIn ? 'text-zinc-500' : 'text-amber-300/90'}`}>
+              <li key={session.id} className="felixo-settings-item relative flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
+                <Avatar session={session} />
+                <span className="min-w-32 flex-1 text-xs text-zinc-100">
+                  <span className="block font-medium break-words">{nome}</span>
+                  <span className={`block break-words ${session.loggedIn ? 'text-zinc-500' : 'text-(--color-warning)'}`}>
                     {session.loggedIn ? session.name : 'Desconectada'}
                   </span>
                 </span>
@@ -194,7 +252,7 @@ export function GithubSessionsSection() {
                     Entrar de novo
                   </button>
                 ) : session.isGlobal ? (
-                  <span className="rounded-sm bg-white/10 px-1.5 py-0.5 text-[11px] text-zinc-200">Conta padrão</span>
+                  <span data-tone="ok" className="felixo-settings-pill">Conta padrão</span>
                 ) : (
                   <button
                     type="button"
@@ -216,7 +274,7 @@ export function GithubSessionsSection() {
                     menuButtonRef.current = event.currentTarget
                     setMenuId(menuId === session.id ? null : session.id)
                   }}
-                  className="rounded-sm p-2 text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
+                  className="felixo-btn-icon rounded-lg p-2 text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
                 >
                   <Ellipsis size={14} aria-hidden="true" />
                 </button>
@@ -227,7 +285,7 @@ export function GithubSessionsSection() {
                     role="menu"
                     aria-label={`Ações de ${nome}`}
                     onKeyDown={teclasDoMenu}
-                    className="absolute right-2 top-full z-10 mt-1 flex flex-col rounded-lg border border-white/10 bg-zinc-900 p-1 text-xs text-zinc-200 shadow-lg"
+                    className="felixo-anim-menu-in absolute right-2 top-full z-10 mt-1 flex flex-col rounded-xl border border-white/15 bg-(--color-panel) p-1 text-xs text-zinc-200 shadow-lg"
                   >
                     <button type="button" {...ITEM_DE_MENU} className={ITEM_MENU} onClick={() => { setEditing(session); setMenuId(null) }}>
                       Nome e e-mail dos commits
@@ -237,7 +295,7 @@ export function GithubSessionsSection() {
                         Não usar nenhuma conta por padrão
                       </button>
                     )}
-                    <button type="button" {...ITEM_DE_MENU} className={`${ITEM_MENU} text-red-300 hover:bg-red-500/10`} onClick={() => void sair(session)}>
+                    <button type="button" {...ITEM_DE_MENU} className={`${ITEM_MENU} text-(--color-error) hover:bg-red-500/10`} onClick={() => void sair(session)}>
                       Sair desta conta
                     </button>
                   </div>
@@ -263,14 +321,96 @@ export function GithubSessionsSection() {
         />
       )}
 
-      {login ? <LoginDialog login={login} onCancel={cancelar} /> : loaded && botaoEntrar}
+      {tem && !login && <div className="mt-2 flex">{botaoEntrar}</div>}
 
-      {problem && (
-        <p role="alert" className="mt-2 text-xs text-theme-error">
-          {problem}
-        </p>
-      )}
+      {loaded && !falhou && <OQueOsAgentesPodem conectado={algumaConectada} />}
     </section>
+  )
+}
+
+/** Foto da conta; sem foto, a inicial. O tamanho grande é o do estado, no alto da tela. */
+function Avatar({ session, grande = false }: { session: GithubSession | undefined; grande?: boolean }) {
+  const tamanho = grande ? 'size-10 text-sm' : 'size-7 text-xs'
+  if (session?.avatarUrl) return <img src={session.avatarUrl} alt="" className={`${tamanho} shrink-0 rounded-full`} />
+  return (
+    <span
+      className={`${tamanho} flex shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/8 font-semibold text-zinc-300 uppercase`}
+      aria-hidden="true"
+    >
+      {session?.login ? session.login[0] : <GitBranch size={grande ? 18 : 13} />}
+    </span>
+  )
+}
+
+/**
+ * O acesso dos agentes de relance. Ler e escrever pelo terminal vêm com a conta (o login do app pede os escopos
+ * padrão do `gh`); o que o GitHub MCP deixa fazer vem do estado dele. Só mostra: quem muda é o catálogo.
+ */
+function OQueOsAgentesPodem({ conectado }: { conectado: boolean }) {
+  const { t } = useI18n()
+  const [mcp, setMcp] = useState<'ausente' | 'leitura' | 'escrita' | null>(null)
+  useEffect(() => {
+    let vivo = true
+    const ler = () =>
+      void window.felixo?.githubMcp?.status().then(
+        (estado) => {
+          if (vivo && estado?.ok) setMcp(!estado.conectado ? 'ausente' : estado.escrita ? 'escrita' : 'leitura')
+        },
+        () => {},
+      )
+    ler()
+    // O tópico fica montado enquanto a pessoa instala ou libera a escrita no catálogo.
+    window.addEventListener('felixo:mcp-servers-changed', ler)
+    return () => {
+      vivo = false
+      window.removeEventListener('felixo:mcp-servers-changed', ler)
+    }
+  }, [])
+  const liberado = conectado && <span data-tone="ok" className="felixo-settings-pill">{t('github.podem.liberado')}</span>
+
+  return (
+    <>
+      <h4 className="mt-4 text-xs font-semibold text-zinc-200">
+        {t(conectado ? 'github.podem.titulo' : 'github.podem.tituloSemConta')}
+      </h4>
+      <ul className="mt-2 grid gap-2 md:grid-cols-2">
+        <Permissao icon={BookOpen} titulo={t('github.podem.ler')} ajuda={t('github.podem.lerAjuda')} selo={liberado} />
+        <Permissao icon={SquareTerminal} titulo={t('github.podem.escrever')} ajuda={t('github.podem.escreverAjuda')} selo={liberado} />
+        {mcp && (
+          <Permissao
+            icon={Plug}
+            titulo={t('github.podem.mcp')}
+            ajuda={t(mcp === 'escrita' ? 'github.podem.mcpEscritaAjuda' : mcp === 'leitura' ? 'github.podem.mcpSoLeituraAjuda' : 'github.podem.mcpAusenteAjuda')}
+            selo={
+              <span data-tone={mcp === 'ausente' ? undefined : 'ok'} className="felixo-settings-pill">
+                {t(mcp === 'escrita' ? 'github.podem.mcpEscrita' : mcp === 'leitura' ? 'github.podem.mcpSoLeitura' : 'github.podem.mcpAusente')}
+              </span>
+            }
+            className="md:col-span-2"
+          >
+            <button type="button" onClick={() => openSettings('integracoes', 'mcp-catalogo')} className={BOTAO}>
+              {t('github.podem.verCatalogo')}
+            </button>
+          </Permissao>
+        )}
+      </ul>
+    </>
+  )
+}
+
+function Permissao({ icon: Icon, titulo, ajuda, selo, className = '', children }: { icon: LucideIcon; titulo: string; ajuda: string; selo: ReactNode; className?: string; children?: ReactNode }) {
+  return (
+    <li className={`felixo-settings-item flex flex-wrap items-center gap-3 ${className}`}>
+      <Icon size={15} aria-hidden="true" className="mt-0.5 shrink-0 self-start text-zinc-400" />
+      <div className="min-w-40 flex-1">
+        <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-100">
+          {titulo}
+          {selo}
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-zinc-400">{ajuda}</p>
+      </div>
+      {children}
+    </li>
   )
 }
 
@@ -283,14 +423,14 @@ function ConfirmarSaida({ leaving, onConfirm, onCancel }: { leaving: { session: 
       role="alertdialog"
       aria-label={`Sair de ${session.login ?? 'esta conta'}`}
       onKeyDown={(event) => event.key === 'Escape' && onCancel()}
-      className="mt-2 rounded-lg border border-red-400/30 p-2 text-xs text-zinc-300"
+      className="felixo-settings-notice felixo-anim-settings-in mt-2"
     >
       <p>
         Sair de {session.login ?? 'esta conta'}? {vivos.length === 1 ? '1 terminal aberto nela perde' : `${vivos.length} terminais abertos nela perdem`} o acesso:{' '}
         {vivos.map((s) => s.cwd ?? s.sessionId).join(', ')}.
       </p>
       <div className="mt-2 flex items-center gap-2">
-        <button type="button" onClick={onConfirm} className={`${BOTAO} text-red-300`}>Sair da conta</button>
+        <button type="button" onClick={onConfirm} className={`${BOTAO} felixo-settings-btn-danger`}>Sair da conta</button>
         <button ref={keep} type="button" onClick={onCancel} className={BOTAO}>Manter</button>
       </div>
     </div>
@@ -305,7 +445,7 @@ function CommitIdentityForm({ session, busy, onSave, onCancel }: { session: Gith
   const [commitEmail, setEmail] = useState(session.commitEmail ?? '')
   return (
     <form
-      className="mt-2 space-y-2 rounded-lg border border-white/10 p-2"
+      className="felixo-settings-item felixo-anim-settings-in mt-2 space-y-3"
       aria-label={`Nome e e-mail dos commits de ${session.login ?? 'conta'}`}
       onKeyDown={(event) => event.key === 'Escape' && onCancel()}
       onSubmit={(event) => {
@@ -313,7 +453,7 @@ function CommitIdentityForm({ session, busy, onSave, onCancel }: { session: Gith
         onSave({ commitName: commitName.trim(), commitEmail: commitEmail.trim() })
       }}
     >
-      <p id={`${id}-ajuda`} className="text-[11px] text-zinc-500">Aparece como autor nos commits dos agentes que usam esta conta.</p>
+      <p id={`${id}-ajuda`} className="text-xs text-zinc-400">Aparece como autor nos commits dos agentes que usam esta conta.</p>
       <div>
         <label htmlFor={`${id}-nome`} className="felixo-field-label">Nome nos commits</label>
         <input ref={first} id={`${id}-nome`} aria-describedby={`${id}-ajuda`} value={commitName} onChange={(e) => setName(e.target.value)} className={CAMPO} />
@@ -323,7 +463,7 @@ function CommitIdentityForm({ session, busy, onSave, onCancel }: { session: Gith
         <input id={`${id}-email`} type="email" value={commitEmail} onChange={(e) => setEmail(e.target.value)} className={CAMPO} />
       </div>
       <div className="flex items-center gap-2">
-        <button type="submit" disabled={busy} className={BOTAO}>{busy ? 'Salvando…' : 'Salvar'}</button>
+        <button type="submit" disabled={busy} className={PRIMARIO}>{busy ? 'Salvando…' : 'Salvar'}</button>
         <button type="button" onClick={onCancel} className={BOTAO}>Cancelar</button>
       </div>
     </form>
@@ -350,25 +490,25 @@ function LoginDialog({ login, onCancel }: { login: { code: string | null; url: s
       role="dialog"
       aria-labelledby={titleId}
       onKeyDown={(event) => event.key === 'Escape' && onCancel()}
-      className="mt-2 rounded-lg border border-white/10 p-3 text-center"
+      className="felixo-settings-item felixo-anim-settings-in mt-2 p-5 text-center"
     >
-      <p id={titleId} className="text-xs font-medium text-zinc-200">Entrar no GitHub</p>
+      <p id={titleId} className="text-sm font-semibold text-zinc-50">Entrar no GitHub</p>
       <div aria-live="polite">
         {login.code ? (
           <>
-            <ol className="mt-1 space-y-0.5 text-xs text-zinc-400">
+            <ol className="mt-1.5 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-zinc-400">
               <li>1. Copie o código abaixo.</li>
               <li>2. Abra o GitHub e cole o código.</li>
               <li>3. Volte aqui: a conta aparece sozinha.</li>
             </ol>
-            <p aria-label={`Código de acesso: ${login.code.split('').join(' ')}`} className="my-2 select-all font-mono text-2xl tracking-widest text-zinc-100">
+            <p aria-label={`Código de acesso: ${login.code.split('').join(' ')}`} className="mx-auto my-4 w-fit select-all rounded-xl border border-white/15 bg-white/6 px-6 py-3 font-mono text-2xl font-semibold tracking-widest text-zinc-50">
               {login.code}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 ref={copyRef}
                 type="button"
-                className={BOTAO}
+                className={copied ? BOTAO : PRIMARIO}
                 onClick={() => {
                   void navigator.clipboard?.writeText(login.code!).then(() => setCopied(true))
                 }}
@@ -382,13 +522,19 @@ function LoginDialog({ login, onCancel }: { login: { code: string | null; url: s
                 </button>
               )}
             </div>
-            <p role="status" className="mt-2 text-xs text-zinc-500">Aguardando autorização no navegador…</p>
+            <p role="status" className="mt-4 flex items-center justify-center gap-2 text-xs text-zinc-400">
+              <LoaderCircle size={13} aria-hidden="true" className="animate-spin" />
+              <span>Aguardando autorização no navegador…</span>
+            </p>
           </>
         ) : (
-          <p role="status" className="mt-1 text-xs text-zinc-400">Preparando o login…</p>
+          <p role="status" className="mt-3 flex items-center justify-center gap-2 text-xs text-zinc-400">
+            <LoaderCircle size={13} aria-hidden="true" className="animate-spin" />
+            <span>Preparando o login…</span>
+          </p>
         )}
       </div>
-      <button ref={cancelRef} type="button" onClick={onCancel} className={`${BOTAO} mx-auto mt-2`}>
+      <button ref={cancelRef} type="button" onClick={onCancel} className={`${BOTAO} felixo-settings-btn-quiet mt-3`}>
         Cancelar
       </button>
     </div>

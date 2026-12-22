@@ -50,6 +50,62 @@ describe('GithubSessionsSection', () => {
     expect(screen.getByRole('button', { name: 'Adicionar outra conta' })).toBeTruthy()
   })
 
+  it.each([
+    ['com a conta padrão conectada', [FELIPE, TRABALHO], 'Conectado como felipe-a'],
+    ['com contas, mas nenhuma padrão', [TRABALHO], 'Conectado, sem conta padrão'],
+    ['com a conta padrão fora do login', [{ ...FELIPE, loggedIn: false }, TRABALHO], 'A conta padrão saiu do login'],
+    ['sem conta', [], 'Nenhuma conta conectada'],
+  ])('diz de relance o estado: %s', async (_nome, contas, titulo) => {
+    montar(contas)
+    expect(await screen.findByText(titulo)).toBeTruthy()
+  })
+
+  it('falha ao listar não vira "nenhuma conta": mostra o erro, e tentar de novo o tira da tela', async () => {
+    const { api } = montar([])
+    cleanup()
+    api.list.mockResolvedValueOnce({ ok: false, message: 'Sem acesso à lista.' } as never)
+    render(<GithubSessionsSection />)
+    expect((await screen.findByRole('alert')).textContent).toBe('Sem acesso à lista.')
+    expect(screen.queryByText('Nenhuma conta conectada')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByText('Nenhuma conta conectada')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each([
+    ['ausente', { conectado: false, escrita: false }, 'Não instalado'],
+    ['só leitura', { conectado: true, escrita: false }, 'Só leitura'],
+    ['com escrita', { conectado: true, escrita: true }, 'Lê e escreve'],
+  ])('mostra o que o GitHub MCP deixa fazer: %s', async (_nome, estado, selo) => {
+    montar([FELIPE])
+    cleanup()
+    window.felixo!.githubMcp = { status: vi.fn(async () => ({ ok: true, ...estado })), setWrite: vi.fn() } as never
+    render(<GithubSessionsSection />)
+    expect(await screen.findByText(selo)).toBeTruthy()
+    expect(screen.getAllByText('Liberado')).toHaveLength(2)
+  })
+
+  it('relê o GitHub MCP quando ele muda no catálogo, com o tópico ainda montado', async () => {
+    montar([FELIPE])
+    cleanup()
+    const status = vi.fn(async () => ({ ok: true, conectado: true, escrita: false }))
+    window.felixo!.githubMcp = { status, setWrite: vi.fn() } as never
+    render(<GithubSessionsSection />)
+    expect(await screen.findByText('Só leitura')).toBeTruthy()
+    status.mockResolvedValue({ ok: true, conectado: true, escrita: true })
+    act(() => void window.dispatchEvent(new Event('felixo:mcp-servers-changed')))
+    expect(await screen.findByText('Lê e escreve')).toBeTruthy()
+  })
+
+  it('o erro de uma ação continua na tela depois de a lista ser relida, sem virar falha da lista', async () => {
+    const { api } = montar([])
+    api.login.mockResolvedValueOnce({ ok: false, message: 'O código expirou.' } as never)
+    fireEvent.click(await screen.findByRole('button', { name: 'Entrar no GitHub.com' }))
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2))
+    expect((await screen.findByRole('alert')).textContent).toBe('O código expirou.')
+    expect(screen.getByText('Nenhuma conta conectada')).toBeTruthy()
+  })
+
   it('usar como global chama setGlobal com o id', async () => {
     const { api } = montar([FELIPE, TRABALHO])
     fireEvent.click(await screen.findByRole('button', { name: 'Usar felipe-trabalho como padrão' }))
