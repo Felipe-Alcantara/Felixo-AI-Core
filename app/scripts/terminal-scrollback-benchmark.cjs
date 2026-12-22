@@ -203,20 +203,8 @@ function validateReport(report, { platform = process.platform } = {}) {
           : `adaptive count=${result.count}: não reduziu o RSS p95 do renderer em pelo menos 5%`,
       )
     }
-
-    // Abaixo do limite adaptativo as duas políticas rodam com o mesmo
-    // scrollback: a diferença de resume entre elas é só a variação do runner
-    // (246–408 ms no macOS com o mesmo código), não efeito da política.
-    if (
-      baseline &&
-      result.count >= adaptiveThreshold &&
-      Number.isFinite(baseline.resumeMs) &&
-      baseline.resumeMs > 0 &&
-      Number.isFinite(result.resumeMs) &&
-      result.resumeMs > baseline.resumeMs * 1.25
-    ) {
-      failures.push(`adaptive count=${result.count}: resume regrediu mais de 25%`)
-    }
+    // O tempo de resume (`resumeMs`) fica só no relatório: com o mesmo commit ele
+    // varia 46% (mediana) entre noites, mais que o teto de 25% que havia aqui.
   }
 
   return failures
@@ -898,7 +886,7 @@ Opções:
   --native-lines=2000     linhas por PTY nativo (máx. ${MAX_NATIVE_LINES_PER_TERMINAL})
   --native-drain-ms=2000  janela para drenar dados após o processo sair
   --out=arquivo.json       salva o envelope JSON nesse caminho
-  --check                  falha se houver perda, resume vazio ou regressão
+  --check                  falha se houver perda, resume vazio ou sem ganho de memória
   --help                   mostra esta ajuda
 
 Em Linux, execute com xvfb: xvfb-run -a npm run benchmark:terminal

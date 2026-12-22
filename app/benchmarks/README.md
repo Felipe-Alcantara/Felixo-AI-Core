@@ -41,8 +41,12 @@ xvfb-run -a npm run benchmark:terminal -- \
 
 O `--check` padrão mede também a política adaptativa: compara o baseline fixo
 de 20.000 com o limite compacto nos cenários de 10 e 20 sessões. Além de
-contagem e resume, o check lê marcadores de identidade no xterm, verifica que o
-trecho final é contíguo e confirma que attach/detach não o modifica. Quando o
+contagem e resume não vazio, o check lê marcadores de identidade no xterm,
+verifica que o trecho final é contíguo e confirma que attach/detach não o
+modifica. O **tempo** de resume não reprova (decisão de 22/12/2026): o teto de
+25% era menor que o ruído do runner (ver "Ruído medido no `Nightly`" abaixo).
+Para ver uma regressão de resume, compare `resumeMs` entre `current` e
+`adaptive`, ou entre noites, no JSON do artefato. Quando o
 relatório contém `heapBefore` e `heapAfterStream`, o ganho de memória é
 validado pelo delta de heap durante o stream. Isso evita um falso negativo
 quando o working set do Chromium fica retido entre cenários no mesmo renderer;
@@ -109,8 +113,7 @@ MiB, ao custo de 3.105 linhas visuais por terminal. A política conserva os
 
 O aceite só considera a política válida quando o `--check` comprova, no
 runner de cada SO, saída final completa, suffix contíguo, attach/detach
-preservado, resume não vazio, ausência de regressão de resume e ganho de heap
-nos cenários de 10/20 sessões. O RSS continua publicado como evidência
+preservado, resume não vazio e ganho de heap nos cenários de 10/20 sessões. O RSS continua publicado como evidência
 observacional do custo do processo. Se um SO falhar esse contrato, o artefato
 adaptativo não deve ser habilitado naquele release.
 

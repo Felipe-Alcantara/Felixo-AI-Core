@@ -94,34 +94,36 @@ test('o modo check detecta perda de identidade e regressão da política adaptat
       'renderer count=10 scrollback=5000: identidade da saída perdida ou com lacuna inesperada',
       'renderer count=10 scrollback=5000: resume perdeu o trecho final',
       'adaptive count=10: não reduziu o RSS p95 do renderer em pelo menos 5%',
-      'adaptive count=10: resume regrediu mais de 25%',
     ],
   )
 })
 
-test('abaixo do limite adaptativo as duas políticas são a mesma configuração: resume diferente é ruído', () => {
-  // count=5 com limite 10: `adaptive` e `current` usam o mesmo scrollback, então
-  // a diferença entre as duas medidas só mostra a variação do runner (na main,
-  // 246–408 ms no macOS com o mesmo código). Reprovou o PR #107 duas vezes.
-  const base = {
+test('o tempo de resume não reprova o --check, nem no count=10 nem no count=20', () => {
+  // Com o mesmo commit o resume varia 46% (mediana) entre noites do Nightly:
+  // ele fica só no relatório (`resumeMs`), como no gate entre commits.
+  const cenario = (count, policy, scrollback, resumeMs) => ({
     phase: 'renderer-xterm',
-    policy: 'current',
-    count: 5,
-    scrollback: 20_000,
+    policy,
+    count,
+    scrollback,
     linesPerTerminal: 8_000,
     linesWritten: [8_000],
     resumedRows: [32],
     lineIntegrity: [{ outputComplete: true, unexpectedGap: false }],
     detachAttachPreserved: true,
     resumeIntegrity: [{ outputComplete: true, unexpectedGap: false }],
-    resumeMs: 136,
-  }
-  const adaptive = { ...base, policy: 'adaptive', resumeMs: 288 }
+    resumeMs,
+  })
 
   assert.deepEqual(
     benchmark.validateReport({
       scenario: { adaptiveScrollback: 5_000, adaptiveThreshold: 10 },
-      results: [base, adaptive],
+      results: [
+        cenario(10, 'current', 20_000, 100),
+        cenario(10, 'adaptive', 5_000, 140),
+        cenario(20, 'current', 20_000, 100),
+        cenario(20, 'adaptive', 5_000, 300),
+      ],
     }),
     [],
   )
