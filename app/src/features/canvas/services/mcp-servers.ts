@@ -27,6 +27,8 @@ export type McpServer = {
   agentesSemSuporte?: string[]
   versao: string
   emTodoAgente: boolean
+  /** Regras aceitas ao instalar; quem tem aceite não vai a todo agente. */
+  aceite?: { versao: number; em: string }
   /** Também gravado na configuração de cada CLI do login do sistema (segredos em texto lá). */
   gravarNasClis: boolean
 }

@@ -649,7 +649,7 @@ contextBridge.exposeInMainWorld('felixo', {
   },
   mcpCatalog: {
     list: () => ipcRenderer.invoke('mcp-catalog:list'),
-    prepare: (id, variante) => ipcRenderer.invoke('mcp-catalog:prepare', { id, variante }),
+    prepare: (id, opcoes) => ipcRenderer.invoke('mcp-catalog:prepare', { id, variante: opcoes?.variante, aceite: opcoes?.aceite }),
     pickFolder: (id) => ipcRenderer.invoke('mcp-catalog:pick-folder', id),
     login: (id, conta) => ipcRenderer.invoke('mcp-catalog:login', { id, conta }),
     cancelLogin: (id) => ipcRenderer.invoke('mcp-catalog:cancel-login', id),

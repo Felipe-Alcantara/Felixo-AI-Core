@@ -23,7 +23,7 @@ export type McpCatalogEntry = {
     conteudo?: string[]
     naoOferecidos?: string[]
     avancado?: boolean
-    aceiteDeTermos?: { texto: string; url: string }
+    aceiteDeTermos?: { versao: number; regras?: string[]; texto: string; url: string }
     jobLongo?: { descricao: string }
     nome: string
     categoria: string

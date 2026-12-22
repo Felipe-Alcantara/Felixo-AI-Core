@@ -2053,6 +2053,49 @@ não confere.
   que foi mudado.
 - Windows ARM não renderiza. Para narração, use a [ElevenLabs](#elevenlabs-voz-paga-por-crédito).
 
+#### REA (engenharia reversa), nas opções avançadas
+
+O [REA](https://github.com/morluto/rea) deixa o agente analisar um app ou programa
+sem ter o código-fonte. No catálogo ele fica atrás de **Mostrar itens avançados**
+e só é baixado depois que você lê e aceita as regras. O app grava a data e a
+versão do texto aceito.
+
+**As regras (as mesmas da tela; não é parecer jurídico):**
+
+- Engenharia reversa é descobrir como um programa funciona sem o código-fonte. O
+  REA recusa ajudar a quebrar DRM, checagem de licença ou anti-cheat e a copiar
+  código ou material de programa proprietário.
+- A licença de uso do programa costuma proibir engenharia reversa. Leia antes.
+- Lei 9.609/1998, art. 12: violar direito de autor de programa de computador dá
+  detenção de 6 meses a 2 anos ou multa; reproduzir para fins de comércio dá
+  reclusão de 1 a 4 anos e multa. O art. 6º lista o que não ofende o titular, e
+  descompilar não está lá.
+- Lei 9.610/1998, art. 107: quem retira ou burla a proteção contra cópia responde
+  por perdas e danos.
+- Código Penal, art. 154-A: invadir dispositivo de outra pessoa, sem autorização,
+  para obter, alterar ou apagar dados é crime.
+- Não redistribua código descompilado. Não analise sistema de terceiros sem
+  autorização por escrito. Programa suspeito só em máquina virtual.
+- Aceitar não transfere a responsabilidade: ela é sua.
+
+**O que funciona sem instalar mais nada:** JavaScript, apps Electron (`app.asar`),
+.NET, recursos de programas do Windows e capturas de rede salvas. Programa nativo
+pede Ghidra 12.1.x com Java 21 ou mais novo (grátis; no Windows é experimental e só
+lê) ou Hopper e IDA (pagos). O app não instala nem procura esses motores: o REA usa
+as variáveis `GHIDRA_INSTALL_DIR` e `JAVA_HOME`.
+
+**O que o agente não recebe, nem no modo yolo:** o que executa o programa analisado
+(depuradores, Frida, captura de processo, navegador), o que mexe no celular e o que
+altera as anotações da análise. Gravar arquivo e copiar coisas do celular pede a sua
+confirmação e, no yolo, sai da sessão.
+
+**Quem recebe:** só o agente em que você escolher o MCP ou o preset **Auditor do
+pacote**, que confere o `app.asar` e as proteções (*fuses*) de um app Electron seu.
+Não há a opção de entregar a todo agente, e o MCP não é gravado nas CLIs do sistema.
+
+**Desinstalar** apaga o que o app baixou. A pasta `.rea` da sua pasta pessoal só
+existe se você usou o REA por fora (`rea setup`) e fica como está.
+
 #### Fetch (ler páginas): não oferecido
 
 O catálogo mostra o **Fetch** só para explicar por que ele não entra: o seu agente

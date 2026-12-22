@@ -126,9 +126,15 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     return entrada
   }
 
-  /** Baixa e instala os arquivos. Falha ou cancelamento apagam a pasta. */
-  async function preparar(id, { onLog, variante } = {}) {
+  /**
+   * Baixa e instala os arquivos. Falha ou cancelamento apagam a pasta. `aceite` é a versão das
+   * regras que a pessoa marcou: sem ela, entrada que pede aceite não baixa nada.
+   */
+  async function preparar(id, { onLog, variante, aceite } = {}) {
     const entrada = comVariante(require_(id), variante)
+    const termos = entrada.felixo.aceiteDeTermos
+    if (termos && aceite !== termos.versao) throw new Error('Leia e aceite as regras antes de instalar.')
+    const aceito = termos ? { versao: termos.versao, em: new Date().toISOString() } : undefined
     if (running.has(id)) throw new Error('Esta instalação já está em andamento.')
     const { instalacao } = entrada.felixo
     const porSistema = instalacao.porSistema ?? {}
@@ -165,7 +171,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
       if (controller.signal.aborted) throw new Error('A instalação foi cancelada.')
       // Pasta de dados com o mesmo nome da instalação: trocar de conta ou desistir não mexe no login em uso.
       const dados = path.join(dadosDir, id, path.basename(pasta))
-      prepared.set(id, { definicao: toServer(entrada, plano, launch, dados), pasta, dados, entrada })
+      prepared.set(id, { definicao: toServer(entrada, plano, launch, dados), pasta, dados, entrada, aceito })
       return { ok: true }
     } catch (error) {
       await removeTree(pasta).catch(() => {})
@@ -259,7 +265,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     )
     if (faltando.length) throw new Error(`Preencha: ${faltando.map((segredo) => segredo.rotulo).join(', ')}.`)
     const definicao = comProjeto(comPasta(item, somenteLeitura), item.entrada, { projeto, alterar })
-    const server = await registry.save({ ...definicao, env: { ...definicao.env, ...ambiente }, emTodoAgente }, secretValues)
+    const server = await registry.save({ ...definicao, env: { ...definicao.env, ...ambiente }, emTodoAgente, aceite: item.aceito }, secretValues)
     prepared.delete(id)
     // A pasta da versão anterior sai na limpeza da próxima abertura: um agente ainda pode usá-la.
     return server

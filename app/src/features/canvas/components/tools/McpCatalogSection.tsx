@@ -390,8 +390,10 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
 
   async function install() {
     setStep('instalando')
+    // O nome não é `opcoes`: esse já é o das variantes da entrada.
+    const pedido = { ...(escolhida && { variante: escolhida.id }), ...(felixo.aceiteDeTermos && acceptedTerms && { aceite: felixo.aceiteDeTermos.versao }) }
     const result = await call(
-      () => (escolhida ? window.felixo?.mcpCatalog?.prepare(felixo.id, escolhida.id) : window.felixo?.mcpCatalog?.prepare(felixo.id)),
+      () => (Object.keys(pedido).length ? window.felixo?.mcpCatalog?.prepare(felixo.id, pedido) : window.felixo?.mcpCatalog?.prepare(felixo.id)),
       'Não foi possível instalar.',
     )
     if (aliveRef.current) setStep(result ? 'configurar' : 'confianca')
@@ -583,6 +585,14 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               <p className={TITULO}>Antes de instalar, confira</p>
               <ul className="list-disc pl-4 text-xs text-zinc-400">
                 {felixo.preRequisitos?.map((need) => <li key={need}>{need}</li>)}
+              </ul>
+            </>
+          )}
+          {felixo.aceiteDeTermos?.regras && (
+            <>
+              <p className={TITULO}>Regras antes de instalar</p>
+              <ul data-tone="warn" className="felixo-settings-notice mt-1.5 list-disc space-y-1" style={{ paddingLeft: 28 }}>
+                {felixo.aceiteDeTermos.regras.map((regra) => <li key={regra}>{regra}</li>)}
               </ul>
             </>
           )}
@@ -799,16 +809,20 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               </p>
             </>
           )}
-          <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">
-            <input
-              type="checkbox"
-              checked={everyAgent}
-              disabled={busy}
-              onChange={(event) => setEveryAgent(event.target.checked)}
-              className="mt-0.5"
-            />
-            <span>Entregar a todo agente. Sem marcar, escolha o MCP ao abrir o agente ou no preset.</span>
-          </label>
+          {felixo.aceiteDeTermos ? (
+            <p className="mt-2 text-xs text-zinc-400">Só chega ao agente em que você escolher este MCP, ou cujo preset já o pede.</p>
+          ) : (
+            <label className="mt-2 flex items-start gap-2 text-xs text-zinc-300">
+              <input
+                type="checkbox"
+                checked={everyAgent}
+                disabled={busy}
+                onChange={(event) => setEveryAgent(event.target.checked)}
+                className="mt-0.5"
+              />
+              <span>Entregar a todo agente. Sem marcar, escolha o MCP ao abrir o agente ou no preset.</span>
+            </label>
+          )}
         </>
       )}
 

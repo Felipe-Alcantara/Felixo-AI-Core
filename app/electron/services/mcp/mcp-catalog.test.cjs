@@ -953,6 +953,49 @@ test('Supabase: liberar alterações vale com o sim no Claude, tira o SQL do Cod
   assert.ok(depois.ferramentasLiberadas.includes('execute_sql'))
 })
 
+test('REA: só baixa depois do aceite, não vai a todo agente e as três CLIs ficam sem o que executa o alvo', async () => {
+  const { registry, catalog, chamadas, pastas } = montar()
+  const { felixo } = catalog.list().find((item) => item.entrada.felixo.id === 'rea').entrada
+  assert.equal(felixo.avancado, true)
+  // As listas de ferramentas foram conferidas com a tabela de efeitos da 6.5.0: subiu a versão, revise as duas.
+  assert.equal(felixo.instalacao.versao, '6.5.0')
+  assert.match(felixo.instalacao.integridade, /^sha512-/)
+
+  for (const aceite of [undefined, 0, 2]) await assert.rejects(catalog.preparar('rea', { aceite }), /aceite as regras/)
+  assert.deepEqual(chamadas.instalar, [])
+
+  assert.deepEqual(await catalog.preparar('rea', { aceite: 1 }), { ok: true })
+  await catalog.testar('rea')
+  const salvo = await catalog.concluir('rea', { emTodoAgente: true })
+  assert.deepEqual([salvo.comando, salvo.args.at(-1)], ['node-do-app', 'mcp'])
+  // ELECTRON_NO_ASAR: no Node do app o .asar vira pasta, e o REA precisa ler o arquivo que vai analisar.
+  assert.deepEqual(salvo.env, { REA_MCP_INPUT_SCHEMA_PROFILE: 'compact', ELECTRON_NO_ASAR: '1', ELECTRON_RUN_AS_NODE: '1' })
+  assert.deepEqual([salvo.emTodoAgente, salvo.gravarNasClis, salvo.prazoFerramentaSeg, salvo.aceite.versao], [false, false, 900, 1])
+  assert.ok(!Number.isNaN(Date.parse(salvo.aceite.em)))
+  assert.deepEqual(registry.resolve([]), [])
+
+  // Editar em "Meus MCPs" (o formulário não conhece aceite nem prazo) não solta nada.
+  const { id, nome, origem, transporte, comando, args, env } = salvo
+  const editado = await registry.save({ id, nome, origem, transporte, comando, args, env, emTodoAgente: true, gravarNasClis: true })
+  assert.deepEqual([editado.emTodoAgente, editado.gravarNasClis, editado.prazoFerramentaSeg, editado.aceite], [false, false, 900, salvo.aceite])
+
+  const servidores = registry.resolve(['rea'])
+  const claude = claudeInjection(servidores, 'sessao.json').args.find((arg) => arg.startsWith('--disallowedTools=')).split(/[=,]/)
+  const codex = codexInjection(servidores).args
+  const gemini = geminiServers(servidores).mcpServers.rea.excludeTools
+  const noCodex = codex.find((arg) => arg.startsWith('mcp_servers.rea.disabled_tools='))
+  for (const ferramenta of ['capture_process_scenario', 'capture_browser_scenario', 'start_frida_session', 'install_adb_package', 'push_adb_file']) {
+    assert.ok(claude.includes(`mcp__rea__${ferramenta}`), `Claude: ${ferramenta}`)
+    assert.ok(noCodex.includes(`"${ferramenta}"`), `Codex: ${ferramenta}`)
+    assert.ok(gemini.includes(ferramenta), `Gemini: ${ferramenta}`)
+  }
+  assert.ok(codex.includes('mcp_servers.rea.tool_timeout_sec=900'))
+
+  await catalog.desinstalar('rea')
+  assert.deepEqual(registry.list(), [])
+  assert.equal(pastas().some((pasta) => pasta.startsWith('rea')), false)
+})
+
 test('a limpeza da abertura apaga sobra de instalação e preserva a que está em uso', async () => {
   const { catalog, userData, pastas } = montar()
   await catalog.preparar('obs')

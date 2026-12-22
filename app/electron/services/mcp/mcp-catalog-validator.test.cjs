@@ -247,11 +247,17 @@ test('versão 2: avançado, aceite de termos e job longo entram no servidor; whe
   const completo = comDefeito((_, felixo) => {
     felixo.schemaVersao = 2
     felixo.avancado = true
-    felixo.aceiteDeTermos = { texto: 'Li as regras legais.', url: 'https://exemplo.org/termos' }
+    felixo.aceiteDeTermos = { versao: 1, regras: ['Leia a licença.'], texto: 'Li as regras legais.', url: 'https://exemplo.org/termos' }
+    felixo.prazoFerramentaSeg = 900
     felixo.jobLongo = { descricao: 'Narração em segundo plano.', estimativaAntes: true, cancelavel: true }
   })
   assert.equal(completo, '')
   assert.match(comDefeito((_, felixo) => (felixo.avancado = true)), /o valor deve ser 2/)
+  // Sem a versão do texto não há o que gravar no aceite.
+  assert.match(
+    comDefeito((_, felixo) => ((felixo.schemaVersao = 2), (felixo.aceiteDeTermos = { texto: 'Li.', url: 'https://exemplo.org' }))),
+    /falta o campo "versao"/,
+  )
   assert.match(comDefeito((_, felixo) => (felixo.ferramentasBloqueadas = ['apagar'])), /o valor deve ser 2/)
   assert.match(comDefeito((_, felixo) => (felixo.confirmacao = { ferramentas: ['publicar'], aviso: 'x' })), /o valor deve ser 2/)
   assert.match(comDefeito((_, felixo) => (felixo.conectorClaude = 'claude.ai X')), /o valor deve ser 2/)

@@ -1342,6 +1342,13 @@ pacote `@porkbunllc/mcp-server` 0.65.32 (`dist/profiles.js` diz o que cada
 endereço esconde). Ao subir a versão, confira ferramenta nova que mude DNS também
 em `claude-ask-risky-rules.cjs`. As quatro skills dela são de terceiros, na fonte,
 e só aparecem para quem recebe o MCP (`mcp` em `skills-catalog.cjs`).
+A `rea` (engenharia reversa) é `avancado`, pede aceite e fixa versão e
+integridade. As `ferramentasBloqueadas` dela são as que o próprio pacote marca
+com `executesForeignCode`, `mutatesDevice` ou `mutatesTarget`
+(`dist/contracts/toolEffects.js`); ao subir a versão, refaça a lista por essa
+tabela, porque ferramenta nova entraria liberada.
+O `motivo` da `google-flow` diz que o Higgsfield ainda não está no catálogo:
+ajuste quando entrar.
 O processo principal lê a pasta (`mcp-catalog.cjs`), instala por tipo
 (`mcp-installers.cjs`) e testa a saúde (`mcp-health.cjs`); a tela fica em
 Configurações (`McpCatalogSection.tsx`).
@@ -1388,7 +1395,7 @@ campos com a versão 1 é erro:
 | `conectorClaude` | Nome do conector do claude.ai que já cobre o MCP (`claude.ai Descript`). O Claude cujo `.claude.json` diz já ter conectado, sem desligar em `/mcp`, não recebe a cópia do app; a `confirmacao` vale também para o conector (e para o plugin de mesmo nome, `mcp__plugin_<id>_<id>__`) |
 | `prazoFerramentaSeg` | Segundos que uma ferramenta pode levar (a `canva` usa 90, porque gerar design demora). Só vira `tool_timeout_sec` no Codex, cujo padrão é 60; o MCP gravado nas CLIs do sistema não o leva |
 | `ferramentasComConfirmacao` | não | Exige `ferramentasLiberadas`, sem repetir nome. Só o Claude recebe: o mesmo hook responde `ask`, que pergunta também no acesso total e por cima de regra `allow` (medido no 2.1.355). Codex e Gemini ficam só com as liberadas: o Codex 0.180 em acesso total executa mesmo com `approval_mode="prompt"` |
-| `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
+| `avancado`, `aceiteDeTermos` | `avancado` deixa a entrada atrás de **Mostrar itens avançados** até ser instalada. `aceiteDeTermos` (`versao`, `regras`, `texto`, `url`) lista as regras e exige o aceite: o processo principal não baixa nada sem a versão atual, grava `aceite` (`versao`, `em`) no cadastro e não entrega o MCP a todo agente. Mudou a regra, suba a `versao` |
 | `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |
 | `pasta` | O MCP só liga preso a uma pasta: `pergunta`, mais `argumento` (ex.: `--allow-dir`) ou `variavel` (nome da variável de ambiente), e, se houver, `somenteLeitura`. Só com `stdio` |
 | `projeto` | O MCP remoto só liga preso a um projeto (`supabase`): `pergunta`, `exemplo`, `padrao` (o primeiro grupo é o código tirado do que a pessoa colou), `parametro` (onde o código vai na url) e `somenteLeitura` (parâmetro posto como `true`). `aoAlterar` (`pergunta`, `aviso`, `url`, `ferramentas`) é a escrita, desligada por padrão: troca a url, tira `ferramentas` das liberadas e as põe nas com confirmação, que só o Claude recebe. Só com `http` e `ferramentasLiberadas` (`comProjeto` em `mcp-catalog.cjs`) |

@@ -30,6 +30,7 @@ const PORKBUN = require('../../../../../resources/mcp-catalogo/porkbun.json') as
 const CANVA = require('../../../../../resources/mcp-catalogo/canva.json') as McpCatalogEntry
 const FIGMA = require('../../../../../resources/mcp-catalogo/figma.json') as McpCatalogEntry
 const HIGGSFIELD = require('../../../../../resources/mcp-catalogo/higgsfield.json') as McpCatalogEntry
+const REA = require('../../../../../resources/mcp-catalogo/rea.json') as McpCatalogEntry
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
 const RAILWAY = require('../../../../../resources/mcp-catalogo/railway.json') as McpCatalogEntry
@@ -688,7 +689,7 @@ describe('catálogo de MCPs (tela)', () => {
   })
 
   it('entrada recusada explica o motivo sem botão de instalar; termos bloqueiam a instalação até o aceite', async () => {
-    const comTermos = { ...ZERNIO, felixo: { ...ZERNIO.felixo, avancado: true, aceiteDeTermos: { texto: 'Li as regras legais.', url: 'https://exemplo.org' } } }
+    const comTermos = { ...ZERNIO, felixo: { ...ZERNIO.felixo, aceiteDeTermos: { versao: 1, texto: 'Li as regras legais.', url: 'https://exemplo.org' } } }
     const items = [GOOGLE_FLOW, FETCH, comTermos].map((entrada) => ({ entrada, instalado: false, compativel: true }))
     montar({ list: vi.fn(async () => ({ ok: true, items })) })
     await act(async () => {})
@@ -728,6 +729,23 @@ describe('catálogo de MCPs (tela)', () => {
     expect(screen.getByText(/administrador do HubSpot, peça que ele conecte primeiro/)).toBeTruthy()
     expect(screen.getByText(/Não oferecidos:.*Codex e Gemini/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /HubSpot/ })).toBeNull()
+  })
+
+  it('REA: fica nas opções avançadas, mostra as regras e só instala com o aceite, sem "todo agente"', async () => {
+    const { api } = montar({}, [], undefined, [REA])
+    await act(async () => {})
+    expect(screen.queryByRole('button', { name: 'Ver e instalar REA (engenharia reversa)' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mostrar itens avançados/ }))
+    await clicar('Ver e instalar REA (engenharia reversa)')
+    expect(screen.getByText(/Lei 9\.609\/1998, art\. 12/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    const instalar = screen.getByRole<HTMLButtonElement>('button', { name: 'Instalar' })
+    expect(instalar.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li as regras/ }))
+    await clicar('Instalar')
+    expect(api.prepare).toHaveBeenCalledWith('rea', { aceite: 1 })
+    expect(screen.queryByRole('checkbox', { name: /todo agente/ })).toBeNull()
   })
 
   it('item nativo abre a função do app que indica, sem instalar nada', async () => {

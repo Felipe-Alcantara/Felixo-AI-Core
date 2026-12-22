@@ -300,10 +300,14 @@ function McpServerForm({ form, onChange, onSave, onCancel }: FormProps) {
         <input
           type="checkbox"
           checked={form.emTodoAgente}
+          disabled={!!form.original?.aceite}
           onChange={(event) => set({ emTodoAgente: event.target.checked })}
           className="mt-0.5"
         />
-        <span>Entregar a todo agente (Claude, Codex e Gemini), sem precisar escolher</span>
+        <span>
+          Entregar a todo agente (Claude, Codex e Gemini), sem precisar escolher
+          {form.original?.aceite ? '. Este só vai ao agente que o pede.' : ''}
+        </span>
       </label>
 
       <label className="flex items-start gap-2 text-xs text-zinc-300">

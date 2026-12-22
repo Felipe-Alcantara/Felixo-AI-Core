@@ -867,16 +867,26 @@
           "$ref": "#/definitions/textos"
         },
         "avancado": {
+          "description": "A vitrine só mostra depois de \"Mostrar opções avançadas\".",
           "type": "boolean"
         },
         "aceiteDeTermos": {
+          "description": "Aceite exigido antes de baixar qualquer coisa. O app grava a versão e a data, e o MCP só vai ao agente que o pede. Mudou o texto ou as regras, sobe a versão.",
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "versao",
             "texto",
             "url"
           ],
           "properties": {
+            "versao": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "regras": {
+              "$ref": "#/definitions/textos"
+            },
             "texto": {
               "$ref": "#/definitions/texto"
             },
@@ -884,6 +894,12 @@
               "$ref": "#/definitions/enderecoSeguro"
             }
           }
+        },
+        "prazoFerramentaSeg": {
+          "description": "Quanto uma ferramenta pode demorar. Só o Codex precisa: o padrão dele é de 60 s.",
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 3600
         },
         "jobLongo": {
           "type": "object",
@@ -1029,6 +1045,11 @@
               {
                 "required": [
                   "aceiteDeTermos"
+                ]
+              },
+              {
+                "required": [
+                  "prazoFerramentaSeg"
                 ]
               },
               {

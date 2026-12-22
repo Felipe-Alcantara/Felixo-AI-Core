@@ -181,6 +181,9 @@ function createMcpRegistry({ userData, safeStorage, fileSystem = fs, onChange = 
         ? input.gravarNasClis
         : (anterior?.gravarNasClis ?? false)
     if (input.exigeConfirmacao === undefined && anterior?.exigeConfirmacao) server.exigeConfirmacao = true
+    if (input.aceite === undefined && anterior?.aceite) server.aceite = anterior.aceite
+    // Quem pediu aceite de regras só chega ao agente que o escolhe.
+    if (server.aceite) server.emTodoAgente = false
     // A trava e a confirmação só existem na sessão que o app abre; na configuração da CLI ninguém as aplicaria.
     if (server.ferramentasForaDaSessao.length > 0 || server.confirmacao || server.exigeConfirmacao || server.ferramentasLiberadas.length > 0) server.gravarNasClis = false
     const others = definitions.filter((existing) => existing.id !== server.id)
@@ -288,6 +291,9 @@ function normalize(input) {
     emTodoAgente: input.emTodoAgente === true,
     // Ferramentas que agem fora só em sessão que pede confirmação (ver `mcp-injection.cjs`).
     ...(input.exigeConfirmacao === true ? { exigeConfirmacao: true } : {}),
+    // Versão e data das regras que a pessoa aceitou ao instalar.
+    ...(Number.isInteger(input.aceite?.versao) ? { aceite: { versao: input.aceite.versao, em: String(input.aceite.em).slice(0, 40) } } : {}),
+    ...(Number.isInteger(input.prazoFerramentaSeg) && input.prazoFerramentaSeg > 0 ? { prazoFerramentaSeg: input.prazoFerramentaSeg } : {}),
     ...saudeDe(input.saude),
   }
 

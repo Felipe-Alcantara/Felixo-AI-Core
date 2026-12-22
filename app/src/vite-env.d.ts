@@ -1473,7 +1473,8 @@ declare global {
       /** Catálogo curado: `prepare` instala arquivos, `test` confere, `finish` cadastra; `discard` cancela. */
       mcpCatalog?: {
         list: () => Promise<CliInvokeResult & { items?: import('./features/canvas/services/mcp-catalog').McpCatalogItem[] }>
-        prepare: (id: string, variante?: string) => Promise<CliInvokeResult & { cancelled?: boolean }>
+        /** `aceite`: versão das regras que a pessoa marcou, nas entradas que pedem. */
+        prepare: (id: string, opcoes?: { variante?: string; aceite?: number }) => Promise<CliInvokeResult & { cancelled?: boolean }>
         /** Abre o seletor do sistema; `pasta` nula quando a pessoa fecha sem escolher. */
         pickFolder: (id: string) => Promise<CliInvokeResult & { pasta?: string | null }>
         /** Login por código: resolve quando a pessoa termina no site da Microsoft. */

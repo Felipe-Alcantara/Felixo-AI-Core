@@ -1,0 +1,135 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.morluto/rea",
+  "title": "REA (engenharia reversa)",
+  "description": "Analisar apps e programas que você tem direito de analisar.",
+  "version": "6.5.0",
+  "repository": { "url": "https://github.com/morluto/rea", "source": "github" },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "rea-agents",
+      "version": "6.5.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "REA_MCP_INPUT_SCHEMA_PROFILE", "value": "compact" },
+        { "name": "ELECTRON_NO_ASAR", "value": "1" }
+      ]
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "rea",
+    "nome": "REA (engenharia reversa)",
+    "categoria": "programacao/seguranca",
+    "avancado": true,
+    "aceiteDeTermos": {
+      "versao": 1,
+      "regras": [
+        "Engenharia reversa é descobrir como um programa funciona sem o código-fonte. O REA recusa ajudar a quebrar DRM, checagem de licença ou anti-cheat e a copiar código ou material de programa proprietário.",
+        "A licença de uso do programa costuma proibir engenharia reversa. Leia antes.",
+        "Lei 9.609/1998, art. 12: violar direito de autor de programa de computador dá detenção de 6 meses a 2 anos ou multa; reproduzir para fins de comércio dá reclusão de 1 a 4 anos e multa. O art. 6º lista o que não ofende o titular, e descompilar não está lá.",
+        "Lei 9.610/1998, art. 107: quem retira ou burla a proteção contra cópia responde por perdas e danos.",
+        "Código Penal, art. 154-A: invadir dispositivo de outra pessoa, sem autorização, para obter, alterar ou apagar dados é crime.",
+        "Não redistribua código descompilado. Não analise sistema de terceiros sem autorização por escrito. Programa suspeito só em máquina virtual.",
+        "Isto não é parecer jurídico, e aceitar não transfere a responsabilidade: ela é sua."
+      ],
+      "texto": "Li as regras: o software é meu ou tenho licença para analisá-lo, li a licença e o uso é para estudo, segurança ou interoperabilidade.",
+      "url": "https://github.com/morluto/rea/blob/rea-agents-6.5.0/DISCLAIMER.md"
+    },
+    "origem": {
+      "oficial": false,
+      "licenca": "MIT",
+      "mantenedor": "morluto",
+      "registroOficial": "io.github.morluto/rea"
+    },
+    "instalacao": {
+      "tipo": "npm",
+      "pacote": "rea-agents",
+      "versao": "6.5.0",
+      "integridade": "sha512-C6BG7LyrAdR74mSjertM6PrxJkcNZ2bfQNOJornPo9erDEp2tyPRVYPnV5Yodr+1RqewCQla68WulXlVnveD+A==",
+      "comando": "rea",
+      "args": ["mcp"]
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": { "tipo": "nenhuma" },
+    "segredos": [],
+    "preRequisitos": [
+      "Sem instalar mais nada, analisa JavaScript, apps Electron (app.asar), .NET, recursos de programas do Windows e capturas de rede salvas (HAR).",
+      "Programa nativo pede um motor que o app não instala: Ghidra 12.1.x com Java (JDK) 21 ou mais novo, grátis (no Windows é experimental e só lê), ou Hopper e IDA, pagos.",
+      "Para o Ghidra, o REA procura as variáveis GHIDRA_INSTALL_DIR e JAVA_HOME deste computador.",
+      "A captura de um programa rodando não existe no Windows e, de todo modo, fica desligada."
+    ],
+    "saude": { "tipo": "ferramenta", "ferramenta": "binary_session" },
+    "prazoFerramentaSeg": 900,
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável e depois do primeiro login." }
+    ],
+    "ferramentasQueAgemFora": [
+      "close_binary",
+      "export_evidence_bundle",
+      "extract_firmware",
+      "recover_javascript_sources",
+      "export_web_scripts",
+      "pull_adb_package",
+      "pull_adb_file",
+      "capture_adb_screen",
+      "collect_adb_bugreport"
+    ],
+    "ferramentasBloqueadas": [
+      "cutter_command",
+      "gdb_console",
+      "close_gdb_session",
+      "start_rizin_debug_session",
+      "close_rizin_debug_session",
+      "rizin_debug_command",
+      "execute_rizin_command",
+      "observe_web_execution",
+      "start_frida_session",
+      "load_frida_script",
+      "resume_frida_session",
+      "unload_frida_script",
+      "close_frida_session",
+      "instrument_with_frida",
+      "observe_native_calls",
+      "capture_native_ui_scenario",
+      "capture_browser_scenario",
+      "capture_electron_scenario",
+      "capture_process_scenario",
+      "push_adb_file",
+      "install_adb_package",
+      "uninstall_adb_package",
+      "start_adb_app",
+      "start_adb_activity",
+      "stop_adb_app",
+      "annotate_native_function",
+      "set_address_name",
+      "set_addresses_names",
+      "set_bookmark",
+      "set_comment",
+      "set_inline_comment",
+      "unset_bookmark"
+    ],
+    "exigeConfirmacao": true,
+    "riscos": [
+      "Engenharia reversa tem regra legal e a responsabilidade é sua.",
+      "O que está dentro do programa analisado pode trazer instruções para enganar o agente.",
+      "O código descompilado vai para o serviço de IA e não pode ser copiado para outro produto.",
+      "Há cópias com nome parecido por aí: o app só instala o pacote oficial, numa versão fixa e conferida.",
+      "Ele lê qualquer arquivo que o seu usuário alcança."
+    ],
+    "desinstalacao": {
+      "pastas": ["mcp/servidores/rea"],
+      "foraDoApp": ["Nada obrigatório. A pasta .rea da sua pasta pessoal só existe se você usou o REA por fora (rea setup): o app não a cria nem a apaga. Ghidra, Hopper e Java continuam instalados."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/morluto/rea",
+      "https://www.npmjs.com/package/rea-agents/v/6.5.0"
+    ]
+  }
+}
