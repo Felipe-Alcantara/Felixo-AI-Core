@@ -351,9 +351,11 @@ describe('managed-cli-installer', () => {
       spawn: (command, args) => {
         const atraso = atrasos[calls.length]
         calls.push(args)
+        const numero = calls.length
         const child = new EventEmitter()
         child.stdout = new EventEmitter()
         child.stderr = new EventEmitter()
+        process.nextTick(() => child.stderr.emit('data', `npm verbose consulta ${numero}\n`))
         if (atraso !== null) {
           setTimeout(() => {
             child.stdout.emit('data', args.includes('dist-tags') ? JSON.stringify(CANAIS_CLAUDE) : `${HASH}\n`)
@@ -375,15 +377,19 @@ describe('managed-cli-installer', () => {
     assert.equal(result.retried, true)
     assert.equal(calls.length, 3)
     assert.deepEqual(calls[1], calls[0])
+    // O que o npm morto dizia, e não o da repetição que respondeu.
+    assert.equal(result.stalledLog, 'npm verbose consulta 1')
   })
 
   it('não mistura o que o npm escreve no stderr com a resposta', async () => {
+    let loglevel
     const result = await resolveLatestManagedPackage({
       npmPackage: '@google/gemini-cli',
       npmCliPath: '/npm/bin/npm-cli.js',
       nodeExecutable: '/opt/app/felixo',
       layout: LAYOUT,
-      spawn: (command, args) => {
+      spawn: (command, args, options) => {
+        loglevel = options.env.npm_config_loglevel
         const child = createFakeChild({
           stdout: args.includes('dist-tags') ? JSON.stringify(CANAIS_CLAUDE) : `${HASH}\n`,
         })
@@ -394,6 +400,7 @@ describe('managed-cli-installer', () => {
 
     assert.equal(result.ok, true, result.message)
     assert.equal(result.integrity, HASH)
+    assert.equal(loglevel, 'verbose')
   })
 
   it('repete também a consulta do hash', async () => {

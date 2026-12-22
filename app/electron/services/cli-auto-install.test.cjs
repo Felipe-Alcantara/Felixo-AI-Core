@@ -23,6 +23,7 @@ const {
   hasManagedBinary,
 } = require('./cli-auto-install.cjs')
 Module._load = originalLoad
+const { __setDiskStoreForTests } = require('./qa-logger.cjs')
 const { getManagedCliLayout } = require('../core/managed-cli-paths.cjs')
 const { readSystemNpmInstall } = require('./system-cli-update.cjs')
 const {
@@ -970,6 +971,44 @@ test('uma falha ao consultar o registry agenda nova verificacao mesmo sem instal
     assert.match(status.message, /Registry indisponivel; nova verificacao em 5 min\./)
     assert.ok(timers.some((timer) => timer.delayMs === 5 * 60 * 1000), 'a nova verificacao nao foi agendada')
   } finally {
+    profile.cleanup()
+  }
+})
+
+test('o log guarda o fim do que o npm escreveu quando a consulta estoura, sem o caminho da pessoa', async () => {
+  const profile = createProfile()
+  const gravados = []
+  __setDiskStoreForTests({ append: async (entry) => gravados.push(entry) })
+  const npm = Array.from({ length: 20 }, (_, n) => `npm verbose linha ${n} C:\\Users\\Ana\\npm-cache`).join('\n')
+
+  try {
+    const { service } = createRunner(profile, {
+      detect: detectedOnly(['codex', 'claude', 'gemini']),
+      resolveLatestPackage: async ({ npmPackage }) =>
+        npmPackage === getManagedCliManifestEntry('codex').npmPackage
+          ? { ok: false, message: 'A instalacao passou do tempo limite.', stderr: npm }
+          : {
+              ok: true,
+              version: '9.9.9',
+              integrity: 'sha512-x',
+              retried: true,
+              stalledLog: npm,
+            },
+      installPackage: async () => ({ ok: true, message: 'instalado.', output: '' }),
+      verifyInstallation: () => ({ ok: true }),
+    })
+    await service.run('startup')
+    service.stop()
+
+    const consultas = gravados.filter((entry) => entry.message.startsWith('Registry '))
+    assert.equal(consultas.length, 3)
+    for (const { details } of consultas) {
+      assert.equal(details.npm.length, 12)
+      assert.match(details.npm.at(-1), /linha 19/)
+      assert.doesNotMatch(details.npm.join('\n'), /Ana/)
+    }
+  } finally {
+    __setDiskStoreForTests(null)
     profile.cleanup()
   }
 })
