@@ -725,7 +725,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
     layer: 'panel',
     owner: `${TOOLS}/ShortcutsEditor.tsx`,
     states: {
-      normal: 'Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) e uma para Abrir Prompts, com o atalho atual ou "Definir atalho"; depois as três de pular entre agentes (Abrir o agente #N, mostrado como Alt+1…9; Próximo agente que precisa de você; Mostrar o número dos agentes), o Ditado e a Pergunta rápida, que sempre têm tecla',
+      normal: 'Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) e uma para Abrir Prompts, com o atalho atual ou "Definir atalho"; depois as três de pular entre agentes (Abrir o agente #N, mostrado como Alt+1…9; Próximo agente que precisa de você; Mostrar o número dos agentes), as duas dos painéis da gaveta (Foco entre painéis, mostrado como Alt+Shift+setas; Ampliar o painel), o Ditado e a Pergunta rápida, que sempre têm tecla',
       empty: 'Sem atalho definido nenhuma ação tem tecla; o canvas não escuta nada',
       error: 'Combinação sem Ctrl/Cmd ou Alt é recusada com aviso. Conflito não bloqueia: aparece em âmbar "Conflito com o sistema" (Windows, macOS ou Linux, e AltGr no Windows) ou "Conflito no app" (atalho fixo, Perguntar, Ditado ou outra ação do painel)',
     },
@@ -735,7 +735,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         kind: 'button',
         trigger: 'clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela',
         effect: 'Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView)',
-        failure: 'Sem Ctrl/Cmd ou Alt: recusado com aviso; em "Abrir o agente #N", tecla que não é número de 1 a 9 também. Conflito: gravado com aviso',
+        failure: 'Sem Ctrl/Cmd ou Alt: recusado com aviso; em "Abrir o agente #N", tecla que não é número de 1 a 9 também, e em "Foco entre painéis da gaveta", tecla que não é seta. Conflito: gravado com aviso',
       },
       {
         locator: 'Remover',
@@ -751,7 +751,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         failure: 'sem localStorage a escolha vale só até fechar o app',
       },
     ],
-    persistence: ['localStorage felixo:sidebar-shortcuts (ação → atalho)', 'localStorage felixo:agent-shortcuts (jump, next-pending, show-numbers → atalho)'],
+    persistence: ['localStorage felixo:sidebar-shortcuts (ação → atalho)', 'localStorage felixo:agent-shortcuts (jump, next-pending, show-numbers, drawer-focus, drawer-zoom → atalho)'],
     ipc: [],
     dependsOn: ['sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)', 'dictation (shortcutFromEvent, formatShortcut)', 'canvas-shortcuts (physicalShortcutFromEvent)', 'useAgentShortcuts', 'useMatrixArrange'],
     tests: [{ file: 'src/features/canvas/services/sidebar-shortcuts.test.ts' }, { file: 'src/features/canvas/components/TerminalShortcutsLayer.test.tsx' }],

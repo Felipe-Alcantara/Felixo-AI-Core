@@ -11,6 +11,8 @@ import {
   CANVAS_SHORTCUTS,
   DEFAULT_AGENT_SHORTCUTS,
   agentShortcutKeys,
+  focusCombos,
+  formatShortcutKeys,
   jumpCombos,
   physicalShortcutFromEvent,
   shortcutLabel,
@@ -65,8 +67,12 @@ export function ShortcutsEditor() {
         value: agentShortcuts[id],
         sidebar: null,
         fallback: DEFAULT_AGENT_SHORTCUTS[id],
-        // "Abrir o agente #N" guarda a tecla do #1, qualquer que seja o número digitado.
-        set: (next: string | null) => setAgentShortcut(id, next && id === 'jump' ? next.replace(/.$/, '1') : next),
+        // "Abrir o agente #N" guarda a tecla do #1 e "Foco entre painéis" a da seta esquerda, quaisquer que sejam o número e a seta.
+        set: (next: string | null) =>
+          setAgentShortcut(
+            id,
+            next && (id === 'jump' ? next.replace(/.$/, '1') : id === 'drawer-focus' ? next.replace(/Arrow\w+$/, 'ArrowLeft') : next),
+          ),
       }
     }),
     {
@@ -102,6 +108,9 @@ export function ShortcutsEditor() {
       if (capturing === 'jump' && !/\+[1-9]$/.test(next)) {
         return setMessage('Use um número de 1 a 9 junto de Ctrl/Cmd ou Alt (ex.: Alt+1); vale para os nove agentes.')
       }
+      if (capturing === 'drawer-focus' && !/\+Arrow(Left|Right|Up|Down)$/.test(next)) {
+        return setMessage('Use uma seta junto de Ctrl/Cmd ou Alt (ex.: Alt+Shift+seta para a esquerda); vale para as quatro setas.')
+      }
       capture(next)
       setCapturing(null)
       setMessage(null)
@@ -110,7 +119,8 @@ export function ShortcutsEditor() {
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [capture, capturing, platform])
 
-  const combosOf = (row: Row) => (!row.value ? [] : row.id === 'jump' ? jumpCombos(row.value) : [row.value])
+  const combosOf = (row: Row) =>
+    !row.value ? [] : row.id === 'jump' ? jumpCombos(row.value) : row.id === 'drawer-focus' ? focusCombos(row.value) : [row.value]
   const conflictsOf = (row: Row) => {
     // Os que não são ações do canvas entram como atalhos do app.
     const extraApp = Object.fromEntries(
@@ -125,7 +135,7 @@ export function ShortcutsEditor() {
     <div className="flex flex-col gap-2" data-shortcuts-panel>
       <p className="text-xs leading-relaxed text-zinc-400">
         Clique e pressione a combinação (com Ctrl/⌘ ou Alt). Os atalhos valem fora do terminal e dos campos de texto (os
-        três de agentes valem também dentro do terminal) e ficam guardados neste computador.
+        de agentes e os de painéis da gaveta valem também dentro do terminal) e ficam guardados neste computador.
       </p>
       {rows.map((row) => (
         <div key={row.id} className="felixo-settings-item flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
@@ -144,7 +154,11 @@ export function ShortcutsEditor() {
               {capturing === row.id
                 ? 'Pressione as teclas… (Esc cancela)'
                 : row.value
-                  ? <ShortcutKeys shortcut={formatShortcut(row.id === 'jump' ? agentShortcutKeys('jump', agentShortcuts) : row.value, platform)} />
+                  ? <ShortcutKeys
+                      shortcut={row.id in DEFAULT_AGENT_SHORTCUTS
+                        ? formatShortcutKeys(agentShortcutKeys(row.id as AgentShortcutId, agentShortcuts), platform)
+                        : formatShortcut(row.value, platform)}
+                    />
                   : 'Definir atalho'}
             </button>
             {row.sidebar && row.value && (

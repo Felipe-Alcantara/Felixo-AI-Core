@@ -490,6 +490,18 @@ describe('TerminalDrawer (controles)', () => {
       expect(comZoom.onToggleZoom).toHaveBeenCalledTimes(1)
     })
 
+    it('o zoom e o foco obedecem à tecla trocada nas Configurações', () => {
+      localStorage.setItem('felixo:agent-shortcuts', JSON.stringify({ 'drawer-zoom': 'Alt+J', 'drawer-focus': 'Mod+Alt+ArrowLeft' }))
+      const props = montarMosaico(['a', 'b'])
+      const gaveta = document.querySelector('[data-felixo-pane-drag="a"]') as HTMLElement
+      fireEvent.keyDown(gaveta, { key: 'Z', code: 'KeyZ', altKey: true, shiftKey: true })
+      expect(props.onToggleZoom).not.toHaveBeenCalled()
+      fireEvent.keyDown(gaveta, { key: 'j', code: 'KeyJ', altKey: true })
+      expect(props.onToggleZoom).toHaveBeenCalledTimes(1)
+      fireEvent.keyDown(gaveta, { key: 'ArrowRight', code: 'ArrowRight', altKey: true, ctrlKey: true })
+      expect(props.onFocusPane).toHaveBeenLastCalledWith('b')
+    })
+
     it('estreita demais para o arranjo (painel abaixo do piso): empilha e avisa', () => {
       // A gaveta do teste tem 480 px: três colunas dariam 160 px cada.
       montarMosaico(['a', 'b', 'c'], 'colunas')

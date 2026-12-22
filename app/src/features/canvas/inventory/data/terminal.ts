@@ -102,7 +102,7 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'label="Zoom do painel"',
         kind: 'menu',
-        trigger: 'menu "⋯" do painel, grupo Visualização, ou Alt+Shift+Z; só com 2 ou mais painéis',
+        trigger: 'menu "⋯" do painel, grupo Visualização, ou a tecla de zoom do painel (Alt+Shift+Z de fábrica, trocável em Configurações → Atalhos); só com 2 ou mais painéis',
         effect: 'Zoom do painel: o painel em foco ocupa a gaveta inteira e os outros desmontam a tela (o agente segue vivo e o PTY não é redimensionado).',
         failure: 'Sem falha própria. Abrir outro agente durante o zoom leva o zoom para o painel que ficou em foco.',
         test: { file: 'src/features/canvas/components/terminal-drawer-panes.test.ts' },
@@ -110,7 +110,7 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'aria-label="Voltar do zoom do painel"',
         kind: 'button',
-        trigger: 'clique ou Alt+Shift+Z; só com o zoom ligado',
+        trigger: 'clique ou a tecla de zoom do painel (Alt+Shift+Z de fábrica); só com o zoom ligado',
         effect: 'Restaura o mesmo arranjo do mosaico.',
         failure: 'Sem falha própria.',
         test: { file: 'src/features/canvas/components/TerminalDrawer.test.tsx' },

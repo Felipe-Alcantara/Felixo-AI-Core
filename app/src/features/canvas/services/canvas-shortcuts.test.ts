@@ -11,6 +11,8 @@ import {
   shortcutAllowedOn,
   DEFAULT_AGENT_SHORTCUTS,
   readAgentShortcuts,
+  agentShortcutKeys,
+  focusCombos,
 } from './canvas-shortcuts'
 
 const key = (code: string, extra: Partial<KeyboardEvent> = {}) => ({
@@ -49,7 +51,7 @@ describe('shortcutActionFromEvent', () => {
 })
 
 describe('atalhos de agente trocados', () => {
-  const trocados = { jump: 'Mod+Alt+1', 'next-pending': 'Alt+J', 'show-numbers': 'Alt+Shift+K' }
+  const trocados = { ...DEFAULT_AGENT_SHORTCUTS, jump: 'Mod+Alt+1', 'next-pending': 'Alt+J', 'show-numbers': 'Alt+Shift+K' }
 
   it('a tecla nova vale e a antiga deixa de valer; o #N segue a combinação nos nove', () => {
     expect(shortcutActionFromEvent(key('Digit4', { ctrlKey: true, altKey: true }), trocados, 'win32')).toEqual({ type: 'jump', number: 4 })
@@ -71,6 +73,14 @@ describe('atalhos de agente trocados', () => {
   it('o que vem do armazenamento e não presta volta ao padrão', () => {
     expect(readAgentShortcuts('{"jump":"Alt+J","next-pending":"N","show-numbers":"Alt+K"}')).toEqual({ ...DEFAULT_AGENT_SHORTCUTS, 'show-numbers': 'Alt+K' })
     for (const ruim of [null, 'lixo', 'null', '7']) expect(readAgentShortcuts(ruim)).toEqual(DEFAULT_AGENT_SHORTCUTS)
+  })
+
+  it('foco e zoom dos painéis também se trocam, e o foco guarda uma combinação para as quatro setas', () => {
+    const lido = readAgentShortcuts('{"drawer-focus":"Mod+Alt+ArrowLeft","drawer-zoom":"Alt+J"}')
+    expect(lido).toMatchObject({ 'drawer-focus': 'Mod+Alt+ArrowLeft', 'drawer-zoom': 'Alt+J' })
+    expect(focusCombos(lido['drawer-focus'])).toEqual(['Mod+Alt+ArrowLeft', 'Mod+Alt+ArrowRight', 'Mod+Alt+ArrowUp', 'Mod+Alt+ArrowDown'])
+    expect(agentShortcutKeys('drawer-focus', lido)).toBe('Mod+Alt+setas')
+    expect(readAgentShortcuts('{"drawer-focus":"Alt+J"}')['drawer-focus']).toBe(DEFAULT_AGENT_SHORTCUTS['drawer-focus'])
   })
 
   it('a dica do selo #N ensina a tecla trocada', () => {
