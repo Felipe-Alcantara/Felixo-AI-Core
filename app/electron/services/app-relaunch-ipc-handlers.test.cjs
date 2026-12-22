@@ -19,6 +19,7 @@ function setup({ live = 0, outcome = { ok: true, method: 'app-relaunch', detail:
     quit: () => calls.push('quit'),
     relaunch: (options) => {
       assert.equal(options.app, app, 'o relaunchApp recebe o app do processo principal')
+      assert.equal(options.dropOpenedFile, true, 'o reinício não reabre o arquivo do sistema')
       calls.push('relaunch')
       return outcome
     },

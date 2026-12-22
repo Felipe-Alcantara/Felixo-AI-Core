@@ -31,7 +31,7 @@ function registerAppRelaunchIpcHandlers({ ipcMain, app, countLiveSessions, quit,
     // No AppImage o processo novo nasce antes deste sair: com a trava de
     // instância única ainda aqui, ele a perderia e fecharia (ver `gpu-launch.cjs`).
     app.releaseSingleInstanceLock?.()
-    const outcome = relaunch({ app })
+    const outcome = relaunch({ app, dropOpenedFile: true })
     if (!outcome.ok) {
       app.requestSingleInstanceLock?.()
       return { ok: false, message: 'Não foi possível reiniciar o Felixo. Feche e abra o app.' }

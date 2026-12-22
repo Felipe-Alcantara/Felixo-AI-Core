@@ -146,7 +146,10 @@ executado:
       continua no mesmo passo e, ao fechar, o foco volta ao botão do tour que o tinha.
       (O SA3 do smoke prova isso com a pergunta gravada na fila do perfil isolado, não
       com uma CLI de verdade.)
-- [ ] **Dois processos Electron no mesmo perfil** (abrir um `.fxai` com o app
+- [ ] **Duplo clique num `.fxcanvas`** no Windows, no macOS e no `.deb`, com o app
+      fechado e aberto: aparece a pergunta de importar com o nome do arquivo, e
+      cancelar não muda o canvas.
+- [ ] **Dois processos Electron no mesmo perfil** (abrir um `.fxcanvas` com o app
       aberto) no Windows e no macOS: o tutorial automático aparece uma vez só. Desde
       04/11/2026 há trava de instância única (`single-instance.cjs`): o esperado é o
       segundo processo sair na hora e o primeiro seguir com uma janela e um card.

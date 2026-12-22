@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useFocusRestore } from './features/shared/focus/useFocusRestore'
 import { ThemeProvider } from './features/shared/theme/ThemeProvider'
 import { PerformanceModeProvider } from './features/shared/performance/PerformanceModeProvider'
@@ -48,6 +48,9 @@ function App() {
   // ao PTY. Fica aqui, e não no drawer, porque o mesmo vale para os campos dos
   // menus — as duas telas do app são cobertas de uma vez.
   useFocusRestore()
+
+  // Arquivo aberto pelo sistema com o chat na tela: quem importa é o canvas.
+  useEffect(() => window.felixo?.fileOpen?.onOpened(() => setScreen('canvas')), [])
 
   return (
     // O tema e o Modo Performance envolvem as duas telas: quem escolhe é o

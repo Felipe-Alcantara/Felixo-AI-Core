@@ -4,7 +4,7 @@
  * @module single-instance
  * Uma instância do app por pasta de dados (`userData`).
  *
- * Sem trava, abrir o app de novo (ícone, atalho, autostart, um `.fxai` com o
+ * Sem trava, abrir o app de novo (ícone, atalho, autostart, um `.fxcanvas` com o
  * app aberto) subia um segundo processo que restaurava o mesmo canvas,
  * relançava as mesmas conversas e gravava no mesmo SQLite (task "impedir
  * segunda instância do app", 25/09/2026). A trava do Electron vale por

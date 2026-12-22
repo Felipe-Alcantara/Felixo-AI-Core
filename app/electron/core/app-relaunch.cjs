@@ -31,6 +31,7 @@
 const { spawn } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
+const { isOpenableFile } = require('./opened-file.cjs')
 
 /** Prefixo do diretório que o runtime do AppImage usa com `--appimage-extract-and-run` (conferido no runtime empacotado). */
 const EXTRACTED_APPDIR_PREFIX = 'appimage_extracted_'
@@ -168,6 +169,7 @@ function restoreRelaunchEnvironment(environment) {
  * @param {{ isPackaged: boolean, relaunch: () => unknown }} options.app
  * @param {Record<string, string | undefined>} [options.environment]
  * @param {string[]} [options.argv]
+ * @param {boolean} [options.dropOpenedFile] - Reinício pedido pela pessoa.
  * @param {string} [options.execPath]
  * @param {string} [options.platformName]
  * @param {typeof spawn} [options.spawnProcess]
@@ -185,7 +187,12 @@ function relaunchApp({
   platformName = process.platform,
   spawnProcess = spawn,
   fileSystem = fs,
+  dropOpenedFile = false,
 }) {
+  // Reinício pedido pela pessoa não leva o arquivo que o sistema mandou abrir: a
+  // janela nova perguntaria de novo, e um "OK" traria o canvas antigo por cima.
+  const args = argv.slice(1)
+  const kept = dropOpenedFile ? args.filter((arg) => !isOpenableFile(arg)) : args
   const running = describeRunningAppImage({
     environment,
     execPath,
@@ -197,7 +204,7 @@ function relaunchApp({
   if (running) {
     const { appImage } = running
     try {
-      const child = spawnProcess(appImage, argv.slice(1), {
+      const child = spawnProcess(appImage, kept, {
         detached: true,
         stdio: 'ignore',
         env: buildAppImageRelaunchEnv(environment, running),
@@ -221,7 +228,8 @@ function relaunchApp({
     // A tipagem diz `void`, mas a implementação (`App::Relaunch` em
     // `shell/browser/api/electron_api_app.cc`) devolve `false` quando o
     // relauncher não sobe.
-    const result = app.relaunch()
+    // Sem `args`, o Electron repete a linha de comando nativa: só troca quando há o que tirar.
+    const result = kept.length < args.length ? app.relaunch({ args: kept }) : app.relaunch()
     return result === false
       ? { ok: false, method: 'app-relaunch', detail: 'app.relaunch() não conseguiu iniciar o relauncher', pid: null }
       : { ok: true, method: 'app-relaunch', detail: null, pid: null }

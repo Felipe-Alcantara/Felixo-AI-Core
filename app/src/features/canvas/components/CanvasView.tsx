@@ -938,6 +938,7 @@ function CanvasInner({
     setNodes,
     setEdges,
     locked: canvasLocked,
+    ready: hydrated && edgesHydrated,
     onReset: () => {
       commitDrawerPanes('clear')
       // Limpar/importar descarta os blocos: não há gatilho para devolver foco

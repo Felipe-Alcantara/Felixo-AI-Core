@@ -844,7 +844,7 @@ contextBridge.exposeInMainWorld('felixo', {
   fileOpen: {
     getPending: () => ipcRenderer.invoke('file:get-pending'),
     onOpened: (callback) => {
-      const handler = (_event, data) => callback(data)
+      const handler = () => callback()
       ipcRenderer.on('file:opened', handler)
       return () => ipcRenderer.removeListener('file:opened', handler)
     },

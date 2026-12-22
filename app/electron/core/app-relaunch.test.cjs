@@ -118,6 +118,22 @@ test('no AppImage reabre o próprio .AppImage, destacado, com os mesmos argument
   assert.equal(calls[0].child.listenerCount('error'), 1)
 })
 
+test('o reinício pedido pela pessoa não repete o arquivo que o sistema mandou abrir', () => {
+  const argv = [fixture.execPath, '--no-sandbox', '/home/pessoa/backup.fxcanvas']
+  const spawn = fakeSpawn()
+  relaunchApp({
+    app: fakeApp(), environment: appRunEnvironment(fixture.mount), argv, execPath: fixture.execPath,
+    platformName: 'linux', spawnProcess: spawn.spawnProcess, dropOpenedFile: true,
+  })
+  assert.deepEqual(spawn.calls[0].args, ['--no-sandbox'])
+
+  const recebidos = []
+  const app = { isPackaged: true, relaunch: (options) => recebidos.push(options) }
+  relaunchApp({ app, environment: {}, argv, platformName: 'win32', dropOpenedFile: true })
+  relaunchApp({ app, environment: {}, argv, platformName: 'win32' })
+  assert.deepEqual(recebidos, [{ args: ['--no-sandbox'] }, undefined])
+})
+
 test('o relançado não herda os caminhos da montagem antiga, e o resto do ambiente chega igual', { skip: SO_EM_POSIX }, () => {
   // Medido em 26/09/2026: sem isso o PATH do relançado ficava com a montagem
   // nova, depois a antiga, e só então /usr/bin; e cada variável acumulava.

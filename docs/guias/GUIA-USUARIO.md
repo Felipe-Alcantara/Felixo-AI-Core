@@ -1940,6 +1940,13 @@ Para levar o canvas a outro computador:
 3. No Felixo do computador de destino, clique em **Importar** e selecione o manifesto.
 4. Confira o aviso e confirme a substituição do canvas atual.
 
+**Abrir pelo sistema.** No Felixo instalado, o duplo clique num arquivo `.fxcanvas`
+(ou **Abrir com → Felixo AI Core**) abre o app, ou traz a janela que já está aberta, e
+pergunta se você quer importar aquele canvas; a pergunta mostra o nome do arquivo e
+nada muda antes do seu OK. Com o canvas travado, o app avisa e não importa. Vale no
+Windows, no macOS e no Linux instalado pelo `.deb`; no AppImage, só se ele estiver
+integrado ao menu do sistema (pelo AppImageLauncher, por exemplo).
+
 A importação valida o manifesto antes da confirmação e recria os `.md` registrados na
 pasta local do Felixo. Arquivos registrados que estavam ausentes são recriados vazios.
 Caminhos de projeto, argumentos de terminal e comandos desconhecidos não são

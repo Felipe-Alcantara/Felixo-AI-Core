@@ -115,24 +115,10 @@
     ],
     "fileAssociations": [
       {
-        "ext": "fxai",
-        "name": "Felixo AI Project",
-        "description": "Arquivo de projeto do Felixo AI Core",
-        "mimeType": "application/x-felixo-project",
-        "role": "Editor"
-      },
-      {
-        "ext": "fxchat",
-        "name": "Felixo AI Chat",
-        "description": "Chat exportado do Felixo AI Core",
-        "mimeType": "application/x-felixo-chat",
-        "role": "Viewer"
-      },
-      {
-        "ext": "fxworkflow",
-        "name": "Felixo AI Workflow",
-        "description": "Workflow do Felixo AI Core",
-        "mimeType": "application/x-felixo-workflow",
+        "ext": "fxcanvas",
+        "name": "Felixo AI Canvas",
+        "description": "Canvas exportado do Felixo AI Core",
+        "mimeType": "application/x-felixo-canvas",
         "role": "Editor"
       }
     ],

@@ -126,9 +126,13 @@ depois de o `main.cjs` definir o `userData` (release smoke, `npm run dev` e
 (`performance-recovery/<pid>.json`). Sem a trava, a segunda abertura sai com
 `app.exit(0)`, e o resto do `main.cjs` não roda: ela não deixa marcador nem
 pedido de GPU na pasta da primeira. Com a trava, cada nova abertura chega em
-`second-instance`. Se o `argv` traz um `.fxai`, `.fxchat` ou `.fxworkflow`, o
-arquivo vai para o mesmo `handleFileOpen` do macOS; senão, a janela existente é
-restaurada e focada. A trava vale por pasta de dados: os perfis isolados (smoke,
+`second-instance`. Se o `argv` traz um `.fxcanvas` (o único tipo que o
+instalador associa, `core/opened-file.cjs`), o arquivo vai para o mesmo
+`handleFileOpen` do macOS; senão, a janela existente é restaurada e focada. O
+main guarda o caminho e só avisa (`file:opened`); o canvas, depois de carregar,
+pede o arquivo (`file:get-pending`), o main lê o disco e o canvas importa com a
+mesma confirmação do botão Importar. O reinício pedido pela pessoa não repete o
+arquivo na linha de comando. A trava vale por pasta de dados: os perfis isolados (smoke,
 `felixo devtools`, benchmarks) e o `npm run dev` seguem abrindo ao lado do app
 instalado. O release smoke não pede a trava.
 

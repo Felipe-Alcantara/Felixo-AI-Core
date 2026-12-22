@@ -1663,9 +1663,12 @@ declare global {
         >
         onStatus: (callback: (status: CliSetupStatus) => void) => () => void
       }
+      /** `.fxcanvas` aberto pelo sistema; o main lê o arquivo, o renderer não passa caminho. */
       fileOpen?: {
-        getPending: () => Promise<{ filePath: string; ext: string } | null>
-        onOpened: (callback: (data: { filePath: string; ext: string }) => void) => () => void
+        getPending: () => Promise<
+          ({ name: string } & ({ content: string } | { error: string })) | null
+        >
+        onOpened: (callback: () => void) => () => void
       }
       /** Pergunta rápida: `--pergunta` na linha de comando e a pasta onde a CLI roda. */
       quickQuestion?: {

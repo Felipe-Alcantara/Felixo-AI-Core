@@ -219,6 +219,7 @@ const { isReleaseSmokeProcess } = require('./core/release-smoke-mode.cjs')
 const { createSecretVault } = require('./services/secret-vault.cjs')
 const { createVaultMirror, resumoDoCofre } = require('./services/vault-mirror.cjs')
 const { claimSingleInstance, fileFromArgv } = require('./core/single-instance.cjs')
+const { OPENABLE_EXTENSIONS, isOpenableFile, readOpenedFile } = require('./core/opened-file.cjs')
 const { abrirInstalacaoNova, concluirMudancaDePasta } = require('./core/mudanca-de-pasta.cjs')
 const { wantsQuickQuestion, ensureQuickQuestionFolder } = require('./core/quick-question.cjs')
 const {
@@ -322,8 +323,9 @@ let agentLaunchWatching = null
 let agentScriptWatching = null
 let stopAccountChainSweeper = null
 
-const SUPPORTED_EXTENSIONS = new Set(['.fxai', '.fxchat', '.fxworkflow'])
-let pendingFilePath = null
+// Espera o renderer pedir com `file:get-pending`. Na primeira abertura o Windows e
+// o Linux entregam o arquivo no `argv`; o macOS, no evento `open-file`.
+let pendingFilePath = fileFromArgv(process.argv, process.cwd(), OPENABLE_EXTENSIONS)
 // `--pergunta` chegou antes de a janela carregar: o renderer pede com `quick-question:get-pending`.
 let pendingQuickQuestion = wantsQuickQuestion(process.argv)
 // Em apps empacotados no Windows, switches desconhecidos podem ser consumidos
@@ -426,14 +428,14 @@ if (devUserDataOverride) {
 if (!isReleaseSmoke) abrirInstalacaoNova({ app })
 
 // Uma instância por pasta de dados (`core/single-instance.cjs`): abrir de novo
-// foca a janela que já existe e entrega a ela o `.fxai` pedido. Vem logo depois
+// foca a janela que já existe e entrega a ela o `.fxcanvas` pedido. Vem logo depois
 // do `userData` e antes da GPU e do marcador de sessão, que a segunda abertura
 // não pode tocar. O release smoke usa a própria pasta e sai sozinho.
 if (!isReleaseSmoke) {
   claimSingleInstance({
     app,
     onSecondInstance: ({ argv, workingDirectory }) => {
-      const filePath = fileFromArgv(argv, workingDirectory, SUPPORTED_EXTENSIONS)
+      const filePath = fileFromArgv(argv, workingDirectory, OPENABLE_EXTENSIONS)
       if (filePath) handleFileOpen(filePath)
       else if (wantsQuickQuestion(argv)) openQuickQuestion()
       else mainWindowLifecycle.focus()
@@ -507,14 +509,12 @@ function graphicsStatus() {
   }
 }
 
+// Só avisa: o canvas carrega depois da janela, então o renderer pede o arquivo
+// quando puder importar.
 function handleFileOpen(filePath) {
-  if (!filePath || typeof filePath !== 'string') return
-  const ext = path.extname(filePath).toLowerCase()
-  if (!SUPPORTED_EXTENSIONS.has(ext)) return
-
-  const existing = mainWindowLifecycle.current()
-  if (existing) existing.webContents.send('file:opened', { filePath, ext })
-  else pendingFilePath = filePath
+  if (!isOpenableFile(filePath)) return
+  pendingFilePath = filePath
+  mainWindowLifecycle.current()?.webContents.send('file:opened')
   mainWindowLifecycle.focus()
 }
 
@@ -531,10 +531,6 @@ app.on('open-file', (event, filePath) => {
   event.preventDefault()
   handleFileOpen(filePath)
 })
-
-// Windows/Linux: file path passed as CLI argument
-const cliArg = process.argv.find((arg) => SUPPORTED_EXTENSIONS.has(path.extname(arg).toLowerCase()))
-if (cliArg) pendingFilePath = cliArg
 
 function resolveRuntimeAppVersion() {
   const developmentVersion = process.env.FELIXO_APP_VERSION?.trim()
@@ -875,7 +871,7 @@ app.whenReady().then(async () => {
     contarSessoesVivas,
     getCloseBehavior: () => readCloseBehavior(settingsRepository),
   })
-  // Uma receita só para a janela principal: guarda de fechamento, sonda e arquivo pendente.
+  // Uma receita só para a janela principal: guarda de fechamento e sonda.
   mainWindowLifecycle.start(() => {
     const mainWindow = createMainWindow({
       contarSessoesVivas,
@@ -887,11 +883,6 @@ app.whenReady().then(async () => {
     })
     watchBoot(mainWindow, { log: logQaEvent })
     agentUsageWatching?.watchWindow(mainWindow)
-    mainWindow.webContents.once('did-finish-load', () => {
-      const filePath = pendingFilePath
-      pendingFilePath = null
-      if (filePath) handleFileOpen(filePath)
-    })
     return mainWindow
   })
   // Nunca cai numa auxiliar: os handlers que usam isto assumem a janela do app.
@@ -1620,8 +1611,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('file:get-pending', () => {
     const filePath = pendingFilePath
     pendingFilePath = null
-    if (!filePath) return null
-    return { filePath, ext: path.extname(filePath).toLowerCase() }
+    return filePath ? readOpenedFile(filePath) : null
   })
 
   // A detecção roda `--version` de cada CLI: a instância roteirizada não roda nenhuma.

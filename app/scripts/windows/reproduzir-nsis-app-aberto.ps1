@@ -443,9 +443,7 @@ function Registro-Da-Instalacao([string]$modo) {
     UninstallString = $des.UninstallString
     QuietUninstallString = $des.QuietUninstallString
     DisplayIcon = $des.DisplayIcon
-    fxai = (Get-ItemProperty "$raiz\Software\Classes\Felixo AI Project\shell\open\command" -ErrorAction SilentlyContinue).'(default)'
-    fxchat = (Get-ItemProperty "$raiz\Software\Classes\Felixo AI Chat\shell\open\command" -ErrorAction SilentlyContinue).'(default)'
-    fxworkflow = (Get-ItemProperty "$raiz\Software\Classes\Felixo AI Workflow\shell\open\command" -ErrorAction SilentlyContinue).'(default)'
+    fxcanvas = (Get-ItemProperty "$raiz\Software\Classes\Felixo AI Canvas\shell\open\command" -ErrorAction SilentlyContinue).'(default)'
   }
 }
 

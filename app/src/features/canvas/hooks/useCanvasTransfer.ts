@@ -1,4 +1,4 @@
-import { useCallback, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import type { Edge, Node } from '@xyflow/react'
 import { toFlowNode, toPersistedNode } from './useCanvasPersistence'
 import {
@@ -20,6 +20,8 @@ function toFlowEdge(edge: PersistedCanvasEdge): Edge {
 
 type TerminalSessionsStore = { clear: () => void }
 
+type OpenedFile = { name: string } & ({ content: string } | { error: string })
+
 type UseCanvasTransferOptions = {
   nodes: Node[]
   edges: Edge[]
@@ -31,6 +33,8 @@ type UseCanvasTransferOptions = {
   onReset: () => void
   /** Canvas travado: Limpar e importar recusam (apagam todos os blocos). */
   locked?: boolean
+  /** Canvas carregado: só então dá para importar o arquivo aberto pelo sistema. */
+  ready?: boolean
 }
 
 /**
@@ -49,6 +53,7 @@ export function useCanvasTransfer({
   setEdges,
   onReset,
   locked = false,
+  ready = false,
 }: UseCanvasTransferOptions) {
   const [isClearing, setIsClearing] = useState(false)
   const [isTransferring, setIsTransferring] = useState(false)
@@ -112,6 +117,40 @@ export function useCanvasTransfer({
     }
   }, [edges, nodes])
 
+  const importContent = useCallback(
+    async (content: string, question: string) => {
+      setIsTransferring(true)
+      const validation = await validateCanvasBundle(content)
+      setIsTransferring(false)
+      if (!validation.ok) {
+        window.alert(validation.message ?? 'Arquivo .fxcanvas inválido.')
+        return
+      }
+      if (
+        !window.confirm(`${question} O canvas atual e seus arquivos .md serão substituídos permanentemente.`)
+      ) {
+        return
+      }
+
+      setIsTransferring(true)
+      cancelPendingSaves()
+      const result = await importCanvasBundle(content)
+      setIsTransferring(false)
+      if (!result.ok || !result.nodes || !result.edges) {
+        nodes.forEach(persistNode)
+        window.alert(result.message ?? 'Não foi possível importar o canvas.')
+        return
+      }
+
+      store.clear()
+      onReset()
+      setNodes(() => result.nodes!.map(toFlowNode))
+      setEdges(() => result.edges!.map(toFlowEdge))
+      setCanvasRevision((revision) => revision + 1)
+    },
+    [cancelPendingSaves, nodes, onReset, persistNode, setEdges, setNodes, store],
+  )
+
   const importFile = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0]
@@ -133,39 +172,31 @@ export function useCanvasTransfer({
         window.alert('Não foi possível ler o arquivo selecionado.')
         return
       }
-
-      const validation = await validateCanvasBundle(content)
-      setIsTransferring(false)
-      if (!validation.ok) {
-        window.alert(validation.message ?? 'Arquivo .fxcanvas inválido.')
-        return
-      }
-      if (
-        !window.confirm(
-          'Importar este canvas? O canvas atual e seus arquivos .md serão substituídos permanentemente.',
-        )
-      ) {
-        return
-      }
-
-      setIsTransferring(true)
-      cancelPendingSaves()
-      const result = await importCanvasBundle(content)
-      setIsTransferring(false)
-      if (!result.ok || !result.nodes || !result.edges) {
-        nodes.forEach(persistNode)
-        window.alert(result.message ?? 'Não foi possível importar o canvas.')
-        return
-      }
-
-      store.clear()
-      onReset()
-      setNodes(() => result.nodes!.map(toFlowNode))
-      setEdges(() => result.edges!.map(toFlowEdge))
-      setCanvasRevision((revision) => revision + 1)
+      await importContent(content, 'Importar este canvas?')
     },
-    [cancelPendingSaves, locked, nodes, onReset, persistNode, setEdges, setNodes, store],
+    [importContent, locked],
   )
+
+  // Duplo clique num `.fxcanvas`: o main guarda o arquivo até o canvas pedir.
+  const importOpenedRef = useRef<(opened: OpenedFile) => void>(() => {})
+  useEffect(() => {
+    importOpenedRef.current = (opened) => {
+      if (!allowWholeCanvasReplace(locked, (message) => window.alert(message))) return
+      if ('error' in opened) {
+        window.alert(opened.error)
+        return
+      }
+      void importContent(opened.content, `Importar o canvas do arquivo "${opened.name}"?`)
+    }
+  }, [importContent, locked])
+  useEffect(() => {
+    const bridge = window.felixo?.fileOpen
+    if (!ready || !bridge) return
+    const openPending = () =>
+      void bridge.getPending().then((opened) => opened && importOpenedRef.current(opened))
+    openPending()
+    return bridge.onOpened(openPending)
+  }, [ready])
 
   return {
     isClearing,
