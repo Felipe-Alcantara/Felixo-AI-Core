@@ -4,9 +4,9 @@ const path = require('path')
 
 /**
  * @param {Function|object} getMainWindow
- * @param {{ saveDialog?: Pick<import('electron').Dialog, 'showSaveDialog'> }} [options] - só a automação troca o diálogo nativo
+ * @param {{ saveDialog?: Pick<import('electron').Dialog, 'showSaveDialog'>, folderDialog?: Pick<import('electron').Dialog, 'showOpenDialog'> }} [options] - só a automação troca os diálogos nativos
  */
-function registerFileExportIpcHandlers(getMainWindow, { saveDialog = dialog } = {}) {
+function registerFileExportIpcHandlers(getMainWindow, { saveDialog = dialog, folderDialog = dialog } = {}) {
   ipcMain.handle('files:save-text', async (_event, params) => {
     const content = typeof params?.content === 'string' ? params.content : null
     const defaultPath =
@@ -64,8 +64,8 @@ function registerFileExportIpcHandlers(getMainWindow, { saveDialog = dialog } = 
       properties: ['openDirectory', 'createDirectory'],
     }
     const result = win && !win.isDestroyed()
-      ? await dialog.showOpenDialog(win, dialogOptions)
-      : await dialog.showOpenDialog(dialogOptions)
+      ? await folderDialog.showOpenDialog(win, dialogOptions)
+      : await folderDialog.showOpenDialog(dialogOptions)
 
     if (result.canceled || !result.filePaths?.[0]) {
       return { ok: false, canceled: true }

@@ -1352,6 +1352,124 @@ async function checarConfiguracoesNaoRecarregam(page) {
 }
 
 /**
+ * Prompts em .md, ida e volta: exporta um ("Salvar como") e vários (escolher pasta; os diálogos nativos são os da automação),
+ * edita os arquivos e traz de volta por "Importar .md" e "Importar pasta". A prévia não grava nada antes de confirmar; o mesmo
+ * arquivo sem mudança não duplica; Pular, Manter os dois e Sobrescrever fazem o que dizem; o inválido aparece com o motivo.
+ */
+async function checarPromptsEmMarkdown(page) {
+  await prepararJanela(page)
+  const painel = '[data-felixo-canvas-panel="prompts"]'
+  const previa = `${painel} section[aria-label="Prévia da importação de prompts"]`
+  const marca = Date.now() % 100000
+  const nome = `WORKFLOW ATUALIZADO 3.0 md ${marca}`
+  const outro = `Outro prompt md ${marca}`
+  const texto = `# Ciclo: ação e coração\n\n1. Ler "antes" de escrever.\n---\n\n\`\`\`bash\necho "---"\n\`\`\`\n\n${'linha longa. '.repeat(400)}fim`
+  const pasta = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-prompts-md-')))
+  // O "escolher pasta" da automação aponta o repositório de fixture: os .md exportados saem de lá no fim.
+  const destino = criarRepositorioDeFixture()
+  const arquivoUnico = arquivoDeExportacao()
+  const listarMd = () => fs.readdirSync(destino).filter((n) => n.endsWith('.md'))
+  const jaHavia = new Set(listarMd())
+  const meus = () => page.evaluate(async (m) => ((await window.felixo.automations.list()).automations ?? []).filter((a) => a.name.includes(m)), String(marca))
+  const esperarMeus = async (predicado, mensagem) => {
+    let lista = []
+    for (let k = 0; k < 60; k += 1) {
+      lista = await meus()
+      if (predicado(lista)) return lista
+      await page.waitForTimeout(150)
+    }
+    return falhar(mensagem, lista.map((a) => a.name))
+  }
+  const previaDiz = (trecho, mensagem) =>
+    esperar(page, ([sel, t]) => (document.querySelector(sel)?.textContent ?? '').includes(t), [previa, trecho], mensagem)
+  const escolher = async (arquivo, acao) => {
+    await exigirClique(page, previa, new RegExp(`^O que fazer com ${arquivo.replace(/[.]/g, '[.]')}$`), `ação de ${arquivo}`)
+    await exigirClique(page, '[role="listbox"]', new RegExp(`^${acao}$`), acao)
+  }
+  const importar = (arquivo) => page.locator('input[aria-label="Importar prompts de arquivos .md"]').setInputFiles(arquivo)
+  const semPrevia = () => esperar(page, (sel) => !document.querySelector(sel), previa, 'a prévia não fechou')
+  const gravarMd = (arquivo, conteudo) => {
+    const caminho = path.join(pasta, arquivo)
+    fs.mkdirSync(path.dirname(caminho), { recursive: true })
+    fs.writeFileSync(caminho, conteudo, 'utf8')
+    return caminho
+  }
+
+  try {
+    await page.evaluate(async (itens) => {
+      const agora = new Date().toISOString()
+      for (const item of itens) await window.felixo.automations.save({ ...item, scope: 'notion', createdAt: agora, updatedAt: agora })
+    }, [
+      { id: `automation-md-a-${marca}`, name: nome, description: 'Contrato com "aspas"', prompt: texto },
+      { id: `automation-md-b-${marca}`, name: outro, description: '', prompt: 'segundo texto' },
+    ])
+    await abrirFerramenta(page, 'Prompts', 'prompts')
+    const marcar = (n) => page.locator(`${painel} input[aria-label="Selecionar ${n}"]`).dispatchEvent('click')
+
+    removeTreeSync(arquivoUnico)
+    await marcar(nome)
+    await exigirClique(page, painel, /^Exportar 1$/, 'Exportar 1')
+    await esperar(page, (sel) => /exportado\./.test(document.querySelector(sel)?.textContent ?? ''), painel, 'exportar um prompt não avisou')
+    const exportado = fs.readFileSync(arquivoUnico, 'utf8')
+    if (!exportado.startsWith('---\n') || !exportado.includes(`name: "${nome}"`) || !exportado.endsWith(`${texto}\n`)) falhar('o .md exportado não traz o cabeçalho e o texto intacto', exportado.slice(0, 300))
+
+    await marcar(outro)
+    await exigirClique(page, painel, /^Exportar 2$/, 'Exportar 2')
+    await esperar(page, (sel) => /2 prompts exportados/.test(document.querySelector(sel)?.textContent ?? ''), painel, 'exportar vários não avisou')
+    const novos = listarMd().filter((n) => !jaHavia.has(n))
+    const conteudos = novos.map((n) => fs.readFileSync(path.join(destino, n), 'utf8'))
+    if (novos.length !== 2 || ![nome, outro].every((n) => conteudos.some((c) => c.includes(`name: "${n}"`)))) falhar('exportar vários não gravou um .md por prompt', novos)
+
+    // O arquivo como saiu: já existe, igual; nada a gravar.
+    await importar(gravarMd('workflow.md', exportado))
+    await previaDiz('já existe, igual', 'o arquivo sem mudança não apareceu como igual')
+    await previaDiz('Nada a importar', 'o arquivo sem mudança ofereceu gravar')
+    await exigirClique(page, previa, /^Cancelar$/, 'Cancelar a prévia')
+    await semPrevia()
+
+    const editado = gravarMd('workflow.md', `${exportado}linha editada à mão\n`)
+    await importar(editado)
+    await previaDiz('já existe, com mudanças', 'o arquivo editado não apareceu como mudado')
+    if ((await meus()).some((a) => a.prompt.includes('editada'))) falhar('a prévia gravou antes de confirmar')
+    await escolher('workflow.md', 'Pular')
+    await previaDiz('Nada a importar', 'Pular ainda ofereceu gravar')
+    await exigirClique(page, previa, /^Cancelar$/, 'Cancelar a prévia')
+    await semPrevia()
+
+    await importar(editado)
+    await previaDiz('já existe, com mudanças', 'a segunda prévia não abriu')
+    await escolher('workflow.md', 'Manter os dois')
+    await exigirClique(page, previa, /^Importar 1$/, 'Manter os dois')
+    let lista = await esperarMeus((l) => l.some((a) => a.name === `${nome} (importado)`), 'Manter os dois não criou a cópia')
+    if (lista.length !== 3 || lista.find((a) => a.name === nome).prompt !== texto) falhar('Manter os dois mexeu no original', lista.map((a) => a.name))
+
+    await importar(editado)
+    await previaDiz('já existe, com mudanças', 'a terceira prévia não abriu')
+    await exigirClique(page, previa, /^Importar 1$/, 'Sobrescrever')
+    lista = await esperarMeus((l) => l.some((a) => a.name === nome && a.prompt.includes('linha editada')), 'Sobrescrever não atualizou o prompt')
+    if (lista.length !== 3 || lista.filter((a) => a.name === nome).length !== 1) falhar('Sobrescrever duplicou', lista.map((a) => a.name))
+
+    // Pasta: um mudado (pulado), um novo sem cabeçalho, um com tópico inexistente e um arquivo que não é .md.
+    gravarMd('lote/mudado.md', `${conteudos.find((c) => c.includes(`name: "${outro}"`))}mudou na pasta\n`)
+    gravarMd(`lote/novo-${marca}.md`, 'texto solto, sem cabeçalho')
+    gravarMd('lote/invalido.md', '---\nname: "Ruim"\nscope: inexistente\n---\n\ntexto')
+    gravarMd('lote/leia.txt', 'não é prompt')
+    await page.locator('input[aria-label="Importar prompts de uma pasta"]').setInputFiles(path.join(pasta, 'lote'))
+    await previaDiz('3 arquivos lidos', 'a pasta não trouxe os três .md')
+    await previaDiz('Tópico "inexistente" não existe', 'o inválido não mostrou o motivo')
+    await escolher('mudado.md', 'Pular')
+    await exigirClique(page, previa, /^Importar 1$/, 'Importar a pasta')
+    lista = await esperarMeus((l) => l.some((a) => a.name === `novo-${marca}`), 'o arquivo novo da pasta não entrou')
+    if (lista.length !== 4 || lista.find((a) => a.name === outro).prompt !== 'segundo texto') falhar('a importação da pasta gravou o que devia pular', lista.map((a) => a.name))
+  } finally {
+    for (const n of listarMd().filter((x) => !jaHavia.has(x))) removeTreeSync(path.join(destino, n))
+    await page.evaluate(async (m) => {
+      for (const a of ((await window.felixo.automations.list()).automations ?? []).filter((x) => x.name.includes(m))) await window.felixo.automations.delete(a.id)
+    }, String(marca)).catch(() => {})
+  }
+}
+
+/**
  * Prompt criado à mão, editado pela linha: o texto digitado é gravado sozinho (autosave), a troca de escopo é gravada e o botão
  * Remover da linha apaga o prompt no main. O prompt é criado pelo painel e removido no fim.
  */
@@ -1916,6 +2034,7 @@ const CHECKS_DOS_PAINEIS = [
   checarPedidosDeEscrita,
   checarNotas,
   checarPrompts,
+  checarPromptsEmMarkdown,
   checarDetalheDoPrompt,
   checarSkills,
   checarPresetsDeAgente,
@@ -1984,6 +2103,7 @@ module.exports = {
   checarProjetos,
   checarPromptEditadoNaLinha,
   checarPrompts,
+  checarPromptsEmMarkdown,
   checarSkills,
   checarTemaEPadraoDeQualidade,
   checarConfiguracoesNaoRecarregam,

@@ -460,6 +460,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
     tests: [
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarPromptEditadoNaLinha' },
       { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarPrompts' },
+      { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarPromptsEmMarkdown' },
       { file: 'src/features/canvas/components/tools/PromptsPanel.test.tsx' },
       { file: 'src/features/shared/ipc/ipc-failures.test.ts' },
       { file: SMOKE_PROMPTS, check: 'catalogo' },
@@ -798,7 +799,10 @@ export const workspaceToolSurfaces: InventoryElement[] = [
     persistence: ['processo principal: automations:save (o mesmo dos prompts personalizados)', 'nenhuma para a prévia e as ações escolhidas'],
     ipc: ['automations:save'],
     dependsOn: ['prompt-markdown', 'FelixoSelect', 'PromptsPanel'],
-    tests: [{ file: 'src/features/canvas/services/prompt-markdown.test.ts' }],
+    tests: [
+      { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarPromptsEmMarkdown' },
+      { file: 'src/features/canvas/services/prompt-markdown.test.ts' },
+    ],
     gaps: [],
     overlap: `Dentro do painel Prompts (porte xl), acima da lista`,
   },

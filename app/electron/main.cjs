@@ -1483,7 +1483,10 @@ app.whenReady().then(async () => {
       notify: (artifact) => getMainWindow()?.webContents?.send('canvas:image-generated', artifact),
     }),
   })
-  registerFileExportIpcHandlers(getMainWindow, automationSaveDialog ? { saveDialog: automationSaveDialog } : {})
+  registerFileExportIpcHandlers(getMainWindow, {
+    ...(automationSaveDialog ? { saveDialog: automationSaveDialog } : {}),
+    ...(automationProjectDialog ? { folderDialog: automationProjectDialog } : {}),
+  })
   const projectsHandlers = registerProjectsIpcHandlers(getMainWindow, {
     database: storageDatabase,
     ...(automationProjectDialog ? { dialog: automationProjectDialog } : {}),
