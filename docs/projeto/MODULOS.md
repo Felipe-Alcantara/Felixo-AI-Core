@@ -159,7 +159,7 @@ Ids usados em `areas`. As três primeiras áreas são Programação, Produtivida
 | Configuração de sistemas (`sistemas`) | terminal comum ("Nenhum (shell)") | `terminal.run_allowlisted` (planejado) e receitas com desfazer | sem allowlist, o módulo daria terminal livre | depois da allowlist |
 | Escritório (`escritorio`) | registro de MCP no backend | tela para instalar o servidor e escolher a pasta; Excel MCP e Word/PowerPoint (planejados) | não existe tela de MCP | depois da tela |
 | Vídeo (`video`) | nada no código | Remotion e Higgsfield (planejados) | custo por crédito; licença do Remotion para empresas (relatado na task) | depois |
-| Áudio e live (`audio-live`) | nada no código | presets Narrador e Diretor de live (só tarefas); integrações OBS e yutu | credenciais de terceiros; MCP com segredo | depois |
+| Áudio e live (`audio-live`) | preset Diretor de live; OBS pelo catálogo de MCPs | preset Narrador (só tarefa); integração yutu; empacotar | credenciais de terceiros; MCP com segredo | depois |
 
 ## 5. Fichas dos três pilotos [PROPOSTA]
 
