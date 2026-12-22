@@ -128,6 +128,7 @@ function fromScript(request: CanvasAgentScriptRequest): ApprovalItem {
       request.mundo === 'pagina'
         ? 'Roda DENTRO da página (pode ler e mudar tudo o que ela faz, inclusive o que estiver logado).'
         : 'Roda isolado da página (mexe no que se vê, não nas variáveis dela).',
+      ...(request.noInicio ? ['Roda no início da carga, antes do código da própria página.'] : []),
       `Código (${linhas.length} linha(s)):`,
       ...linhas.slice(0, SCRIPT_LINHAS_VISIVEIS),
       ...(linhas.length > SCRIPT_LINHAS_VISIVEIS ? [`… mais ${linhas.length - SCRIPT_LINHAS_VISIVEIS} linha(s)`] : []),

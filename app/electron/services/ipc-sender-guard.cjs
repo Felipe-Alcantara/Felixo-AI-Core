@@ -4,7 +4,8 @@
  * Remetente conferido num lugar só, para todo canal IPC. Só o quadro principal
  * da janela principal fala com o processo principal: é o único que o app
  * programa com a ponte do preload (as auxiliares apenas hospedam o DOM que ele
- * desenha, e os blocos "Página Web" nascem sem preload). Pedido de outro
+ * desenha). O preload dos blocos "Página Web" fala só pelo `ipc` do próprio
+ * webContents do bloco, que este guarda não cobre. Pedido de outro
  * `webContents`, ou de um subquadro, é recusado antes de o handler rodar.
  *
  * Instalar antes do primeiro registro, para valer também para os canais futuros.

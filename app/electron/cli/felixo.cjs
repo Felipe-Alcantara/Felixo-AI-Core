@@ -306,7 +306,8 @@ async function executar(argumentos, dependencias = {}) {
         } catch {
           scripts = []
         }
-        if (opcoes.json === true) return { saida: JSON.stringify({ scripts }, null, 2), codigo: 0 }
+        // O que o script guardou pode vir de uma página logada: não vai para o contexto do agente.
+        if (opcoes.json === true) return { saida: JSON.stringify({ scripts: scripts.map(({ valores: _valores, ...s }) => s) }, null, 2), codigo: 0 }
         if (scripts.length === 0) return { saida: 'Nenhum script instalado.', codigo: 0 }
         return {
           saida: scripts

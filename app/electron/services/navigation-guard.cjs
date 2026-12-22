@@ -1,6 +1,11 @@
 'use strict'
 
+const path = require('node:path')
+
 const { EXTERNAL_WEB_SCHEMES, classifyExternalUrl } = require('./external-url-policy.cjs')
+
+/** Único preload dos blocos Página Web: os scripts de usuário. Não expõe nada ao mundo da página. */
+const PRELOAD_DO_WEBVIEW = path.join(__dirname, '..', 'webview-preload.cjs')
 
 /**
  * Barreiras de navegação que não dependem do renderer se comportar.
@@ -9,8 +14,8 @@ const { EXTERNAL_WEB_SCHEMES, classifyExternalUrl } = require('./external-url-po
  * (PTY, arquivos, IPC) a qualquer página carregada nela, então uma navegação
  * para fora — um `<a href>` sem `target`, um `location.href =` vindo de
  * conteúdo injetado — entregaria essa API a um site. Os webviews do bloco
- * "Página Web" nascem só em página web, e nunca com preload ou Node, não
- * importa o que o atributo `webpreferences` peça.
+ * "Página Web" nascem só em página web, sem Node e sem preload que não seja o
+ * do app, não importa o que o atributo `webpreferences` peça.
  *
  * O limite, dito com todas as letras: "nascem" é só o endereço inicial. Depois
  * do attach, o renderer principal ainda pode chamar `webview.loadURL('file:///...')`
@@ -88,8 +93,8 @@ function registerMainWindowNavigationGuard(webContents, { appUrl, openExternal }
 }
 
 /**
- * Força o isolamento de todo `<webview>` que o renderer tentar anexar, e
- * troca por `about:blank` o endereço inicial que não é página web. Sem isto
+ * Força o isolamento de todo `<webview>` que o renderer tentar anexar, fixa o
+ * preload do app e troca por `about:blank` o endereço inicial que não é página web. Sem isto
  * quem escreve no DOM do renderer escolhe `webpreferences="nodeIntegration=yes"`
  * ou um `preload`.
  *
@@ -106,8 +111,9 @@ function registerMainWindowNavigationGuard(webContents, { appUrl, openExternal }
  * @param {{ src?: unknown }} params - mutado no lugar: `src` recusado vira `about:blank`
  */
 function hardenWebviewAttach(webPreferences, params) {
-  delete webPreferences.preload
   delete webPreferences.preloadURL
+  // Só o preload do próprio app (scripts de usuário), nunca o que o renderer pedir.
+  webPreferences.preload = PRELOAD_DO_WEBVIEW
   webPreferences.nodeIntegration = false
   webPreferences.nodeIntegrationInSubFrames = false
   webPreferences.nodeIntegrationInWorker = false
@@ -152,6 +158,7 @@ function navigationUrl(event, url) {
 }
 
 module.exports = {
+  PRELOAD_DO_WEBVIEW,
   hardenWebviewAttach,
   isAppDocument,
   isWebviewDestination,

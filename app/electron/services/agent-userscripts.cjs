@@ -7,8 +7,11 @@
  *
  * Por que não o Tampermonkey de loja: ele depende da API `userScripts` do
  * Chrome, que o Electron não tem. Aqui o app guarda os scripts e injeta em
- * cada webview quando o DOM fica pronto (`dom-ready`), no mundo da página
- * (podem mexer nas variáveis dela, como no Tampermonkey) ou num mundo isolado.
+ * cada webview quando o DOM fica pronto (`dom-ready`) ou, com
+ * `// @run-at document-start`, antes do código da página (pelo preload do
+ * bloco, `webview-preload.cjs`), no mundo da página (podem mexer nas variáveis
+ * dela, como no Tampermonkey) ou num mundo isolado. Só o isolado guarda
+ * valores (`GM_setValue`): no da página, o site poderia ler e forjar.
  *
  * Um agente propõe o script (`felixo browser script add`); ele só é gravado e
  * só roda depois de a pessoa ler o código e aceitar. Roda com os dados da
@@ -26,6 +29,9 @@ const PADRAO_MAX = 200
 const MUNDOS = ['pagina', 'isolado']
 /** Mundo isolado dos scripts de usuário (distinto do da leitura de DOM e das ações). */
 const MUNDO_ISOLADO_SCRIPTS = 1158
+const RUN_AT_INICIO = /^[ \t]*\/\/[ \t]*@run-at[ \t]+document-start[ \t]*\r?$/m
+const CHAVE_MAX = 200
+const VALORES_MAX = 100_000
 
 /**
  * Padrão `@match` ao estilo do Tampermonkey: `esquema://host/caminho` com `*`
@@ -93,18 +99,21 @@ function normalizarScript(dados) {
   if (codigo.length > CODIGO_MAX) throw new Error(`Script grande demais (máximo ${CODIGO_MAX} caracteres).`)
   const mundo = dados?.mundo === undefined ? 'pagina' : String(dados.mundo)
   if (!MUNDOS.includes(mundo)) throw new Error(`Mundo inválido: "${mundo}". Aceitos: ${MUNDOS.join(', ')}.`)
-  return { nome, match, codigo, mundo }
+  return { nome, match, codigo, mundo, noInicio: RUN_AT_INICIO.test(codigo) }
 }
 
 /** Código que roda na página: erro do script vai ao console (aparece em `browser logs`), nunca derruba a página. */
 function embrulhar(script) {
   // O nome vem de um agente: entra no código só como literal JSON, nunca colado em um template.
   const rotulo = JSON.stringify(`[felixo-script ${script.nome}]`)
+  // `var` fora do try: o script pode redeclarar qualquer um destes nomes sem erro de sintaxe.
   return [
     '(function () {',
+    `  var GM_log = (...a) => console.log(${rotulo}, ...a)`,
+    // Em document-start o <html> pode ainda não existir: o estilo espera ele nascer.
+    "  var GM_addStyle = (css) => { const s = document.createElement('style'); s.textContent = css; const por = () => (document.head || document.documentElement)?.appendChild(s); if (!por()) new MutationObserver((_, o) => { if (por()) o.disconnect() }).observe(document, { childList: true }); return s }",
+    ...apiDeValores(script),
     '  try {',
-    `    const GM_log = (...a) => console.log(${rotulo}, ...a)`,
-    "    const GM_addStyle = (css) => { const s = document.createElement('style'); s.textContent = css; (document.head || document.documentElement).appendChild(s); return s }",
     script.codigo,
     '  } catch (erro) {',
     `    console.error(${rotulo}, 'erro:', erro)`,
@@ -112,6 +121,26 @@ function embrulhar(script) {
     '})()',
     `//# sourceURL=felixo-userscript-${script.id}`,
   ].join('\n')
+}
+
+/**
+ * `GM_getValue`/`GM_setValue`: leitura do retrato gravado até a injeção e
+ * escrita pela ponte `felixoGM`, que o preload expõe só no mundo isolado.
+ * shortcut: outra aba já aberta só vê o valor novo ao recarregar; avisar as abertas se algum script precisar.
+ */
+function apiDeValores(script) {
+  if (script.mundo !== 'isolado') {
+    const recusa = JSON.stringify('GM_getValue e GM_setValue só existem em scripts instalados com --mundo=isolado.')
+    return [`  var GM_getValue = () => { throw new Error(${recusa}) }`, '  var GM_setValue = GM_getValue']
+  }
+  const id = JSON.stringify(script.id)
+  // Duas codificações: uma chave "__proto__" num literal de objeto trocaria o protótipo.
+  const retrato = JSON.stringify(JSON.stringify(script.valores ?? {}))
+  return [
+    `  var __valores = new Map(Object.entries(JSON.parse(${retrato})))`,
+    '  var GM_getValue = (chave, padrao) => (__valores.has(String(chave)) ? __valores.get(String(chave)) : padrao)',
+    `  var GM_setValue = (chave, valor) => { __valores.set(String(chave), valor); globalThis.felixoGM?.set(${id}, String(chave), valor) }`,
+  ]
 }
 
 /**
@@ -129,7 +158,9 @@ function criarGerenciadorDeScripts({ arquivo, sistemaDeArquivos = fs }) {
 
   function gravar(scripts) {
     sistemaDeArquivos.mkdirSync(require('node:path').dirname(arquivo), { recursive: true })
-    sistemaDeArquivos.writeFileSync(arquivo, `${JSON.stringify({ scripts }, null, 2)}\n`, 'utf8')
+    // Grava num arquivo ao lado e troca: `GM_setValue` escreve com frequência, e um corte no meio apagaria a lista.
+    sistemaDeArquivos.writeFileSync(`${arquivo}.tmp`, `${JSON.stringify({ scripts }, null, 2)}\n`, 'utf8')
+    sistemaDeArquivos.renameSync(`${arquivo}.tmp`, arquivo)
   }
 
   return {
@@ -154,6 +185,17 @@ function criarGerenciadorDeScripts({ arquivo, sistemaDeArquivos = fs }) {
       gravar(scripts.map((s) => (s.id === id ? { ...s, ativo } : s)))
       return true
     },
+    /** Valor que um script guarda. Só vale para script isolado, ligado e cujo alcance casa com a página que pediu. */
+    definirValor(id, chave, valor, url) {
+      const scripts = ler()
+      const script = scripts.find((s) => s.id === id)
+      if (!script?.ativo || script.mundo !== 'isolado' || !casaUrl(script.match, url)) return false
+      if (typeof chave !== 'string' || chave.length > CHAVE_MAX) return false
+      const valores = { ...script.valores, [chave]: valor }
+      if (JSON.stringify(valores).length > VALORES_MAX) return false
+      gravar(scripts.map((s) => (s.id === id ? { ...s, valores } : s)))
+      return true
+    },
     paraUrl: (url) => ler().filter((s) => s.ativo && casaUrl(s.match, url)),
   }
 }
@@ -164,12 +206,29 @@ function definirGerenciador(gerenciador) {
   gerenciadorAtual = gerenciador
 }
 
+/** O que rodou no documento atual de cada bloco: é o que a faixa do bloco mostra. */
+const rodadosPorPagina = new WeakMap()
+let avisarPagina = () => {}
+function definirAvisoDePagina(aviso) {
+  avisarPagina = aviso
+}
+
+function rodadosDe(wc) {
+  return [...(rodadosPorPagina.get(wc)?.values() ?? [])]
+}
+
+function anotarRodado(wc, script, erro) {
+  const rodados = rodadosPorPagina.get(wc) ?? new Map()
+  rodadosPorPagina.set(wc, rodados.set(script.id, { id: script.id, nome: script.nome, falhou: Boolean(erro) }))
+  avisarPagina(wc, rodadosDe(wc))
+}
+
 /** Roda num webContents os scripts que casam com o endereço dele. Devolve quantos rodaram. */
-async function executarScriptsEm(wc, gerenciador = gerenciadorAtual, aoRodar = () => {}) {
+async function executarScriptsEm(wc, gerenciador = gerenciadorAtual, aoRodar = () => {}, filtro = () => true) {
   if (!gerenciador || !wc || wc.isDestroyed?.()) return 0
   const url = wc.getURL?.() ?? ''
   let rodados = 0
-  for (const script of gerenciador.paraUrl(url)) {
+  for (const script of gerenciador.paraUrl(url).filter(filtro)) {
     try {
       const codigo = embrulhar(script)
       if (script.mundo === 'isolado') await wc.executeJavaScriptInIsolatedWorld(MUNDO_ISOLADO_SCRIPTS, [{ code: codigo }])
@@ -183,23 +242,58 @@ async function executarScriptsEm(wc, gerenciador = gerenciadorAtual, aoRodar = (
   return rodados
 }
 
-/** Liga a injeção a um webview: roda os scripts quando o DOM da página fica pronto. */
-function observarScripts(wc, aoRodar) {
+/**
+ * Liga a injeção a um webview: `document-start` quando o preload pede (uma vez
+ * por documento novo, antes da página) e o resto quando o DOM fica pronto.
+ * Os canais são do próprio webContents (`wc.ipc`): o guarda de remetente do
+ * `ipcMain` recusa tudo que não vem da janela principal.
+ */
+function observarScripts(wc, aoRodar = () => {}) {
   if (!wc || typeof wc.on !== 'function') return
-  wc.on('dom-ready', () => void executarScriptsEm(wc, gerenciadorAtual, aoRodar))
+  const rodou = (alvo, script, erro) => {
+    anotarRodado(alvo, script, erro)
+    aoRodar(alvo, script, erro)
+  }
+  wc.ipc?.on('userscripts:document-start', (event) => {
+    // Documento novo: zera a lista da página anterior.
+    rodadosPorPagina.delete(wc)
+    avisarPagina(wc, [])
+    let lista = []
+    try {
+      const scripts = gerenciadorAtual?.paraUrl(event.senderFrame?.url ?? '').filter((s) => s.noInicio) ?? []
+      lista = scripts.map((script) => ({ mundo: script.mundo, codigo: embrulhar(script) }))
+      for (const script of scripts) rodou(wc, script)
+    } catch (erro) {
+      console.error('[felixo] scripts de document-start:', erro)
+    }
+    // Sempre responde: o preload espera parado por este valor.
+    event.returnValue = lista
+  })
+  wc.ipc?.on('userscripts:set-value', (event, pedido) => {
+    try {
+      gerenciadorAtual?.definirValor(pedido?.id, pedido?.chave, pedido?.valor, event.senderFrame?.url ?? '')
+    } catch (erro) {
+      console.error('[felixo] GM_setValue:', erro)
+    }
+  })
+  wc.on('dom-ready', () => void executarScriptsEm(wc, gerenciadorAtual, rodou, (s) => !s.noInicio))
 }
 
 module.exports = {
   CODIGO_MAX,
   MAX_SCRIPTS,
   MUNDOS,
+  MUNDO_ISOLADO_SCRIPTS,
+  anotarRodado,
   casaUrl,
   compilarPadrao,
   criarGerenciadorDeScripts,
+  definirAvisoDePagina,
   definirGerenciador,
   descreverAlcance,
   embrulhar,
   executarScriptsEm,
   normalizarScript,
   observarScripts,
+  rodadosDe,
 }

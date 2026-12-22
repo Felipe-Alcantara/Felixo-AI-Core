@@ -199,7 +199,8 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       e passe com --arquivo. "add" NUNCA instala sozinho: a pessoa lê o código e o alcance
       no painel de aprovações e aceita (acompanhe com "felixo browser status <id>"). O
       script roda dentro da página, com a sessão que ela tiver; --mundo=isolado limita a
-      mexer no que se vê. Disponíveis: GM_addStyle(css) e GM_log(...). Erros e execuções
+      mexer no que se vê. Disponíveis: GM_addStyle(css) e GM_log(...); isolados têm também
+      GM_getValue/GM_setValue. "// @run-at document-start" no código roda antes da página. Erros e execuções
       aparecem em "felixo browser logs". remove/enable/disable o app atende sozinho.
   felixo browser dom <id-do-bloco> [--seletor=<css>] [--profundidade=N] [--json]
       Olham um bloco Página Web (o id vem de "felixo canvas listar"): capture

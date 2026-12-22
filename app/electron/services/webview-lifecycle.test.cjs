@@ -1,6 +1,7 @@
 require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const { PRELOAD_DO_WEBVIEW } = require('./navigation-guard.cjs')
 const {
   applyWindowOpenPolicy,
   createPopupTracker,
@@ -194,7 +195,8 @@ test('registerWebviewLifecycle liga o attach guard e a política de janelas de t
   const webPreferences = { preload: 'C:\\malicioso.js', nodeIntegration: true }
   const params = { src: 'file:///C:/Users/pessoa/.ssh/id_ed25519' }
   mainWebContents.emit('will-attach-webview', attach, webPreferences, params)
-  assert.equal(webPreferences.preload, undefined)
+  // O preload pedido pelo renderer é trocado pelo único do app.
+  assert.equal(webPreferences.preload, PRELOAD_DO_WEBVIEW)
   assert.equal(webPreferences.nodeIntegration, false)
   assert.equal(params.src, 'about:blank')
   assert.equal(attach.defaultPrevented, false)

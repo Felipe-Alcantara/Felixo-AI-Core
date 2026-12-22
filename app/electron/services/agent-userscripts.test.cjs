@@ -7,6 +7,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const Module = require('node:module')
+const vm = require('node:vm')
 
 const originalLoad = Module._load
 const handlers = new Map()
@@ -19,6 +20,7 @@ Module._load = originalLoad
 
 const {
   MAX_SCRIPTS,
+  MUNDO_ISOLADO_SCRIPTS,
   casaUrl,
   compilarPadrao,
   criarGerenciadorDeScripts,
@@ -26,6 +28,9 @@ const {
   embrulhar,
   executarScriptsEm,
   normalizarScript,
+  observarScripts,
+  rodadosDe,
+  definirGerenciador,
 } = require('./agent-userscripts.cjs')
 const { VALIDADE_MS } = require('./fetch-all/agent-requests.cjs')
 
@@ -95,6 +100,109 @@ test('o gerenciador grava, lista, liga, desliga, remove e respeita o limite', ()
   } finally {
     for (const n of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, n))
     fs.rmdirSync(dir)
+  }
+})
+
+/** Executa o código embrulhado como a página faria e devolve o que o script deixou em `saida`. */
+function rodarNaPagina(script, ponte) {
+  const saida = {}
+  vm.runInNewContext(embrulhar(script), { saida, console: { log() {}, error: (...a) => (saida.erro = String(a.at(-1))) }, felixoGM: ponte })
+  return saida
+}
+
+test('GM_getValue/GM_setValue só no mundo isolado, com o valor gravado e a ponte para gravar', () => {
+  const codigo = "saida.antes = GM_getValue('n', 0); GM_setValue('n', saida.antes + 1); saida.depois = GM_getValue('n'); saida.outro = GM_getValue('__proto__', 'padrão')"
+  const gravados = []
+  const isolado = { id: 'us-v', ...normalizarScript({ ...base, codigo, mundo: 'isolado' }), valores: { n: 4 } }
+  assert.deepEqual(rodarNaPagina(isolado, { set: (...a) => gravados.push(a) }), { antes: 4, depois: 5, outro: 'padrão' })
+  assert.deepEqual(gravados, [['us-v', 'n', 5]])
+  // No mundo da página o site alcançaria a ponte: o script recebe o motivo em vez do valor.
+  assert.match(rodarNaPagina({ ...isolado, mundo: 'pagina' }).erro, /--mundo=isolado/)
+  // O script pode declarar os próprios nomes sem erro de sintaxe.
+  assert.equal(rodarNaPagina({ ...isolado, codigo: 'const GM_getValue = () => 7; saida.n = GM_getValue()' }).n, 7)
+})
+
+test('gravar valor exige script isolado, ligado, na página do alcance e dentro do limite', () => {
+  const dir = pasta()
+  try {
+    const g = criarGerenciadorDeScripts({ arquivo: path.join(dir, 'userscripts.json') })
+    const s = g.adicionar({ ...base, mundo: 'isolado' })
+    const daPagina = g.adicionar(base)
+    const url = 'https://a.exemplo.com/x'
+    assert.equal(g.definirValor(s.id, 'tema', 'escuro', url), true)
+    assert.deepEqual(g.listar()[0].valores, { tema: 'escuro' })
+    assert.equal(g.definirValor(s.id, 'tema', 'x', 'https://outro.test/'), false)
+    assert.equal(g.definirValor(daPagina.id, 'tema', 'x', url), false)
+    assert.equal(g.definirValor(s.id, 'k'.repeat(201), 'x', url), false)
+    assert.equal(g.definirValor(s.id, 'grande', 'x'.repeat(100_001), url), false)
+    g.definirAtivo(s.id, false)
+    assert.equal(g.definirValor(s.id, 'tema', 'x', url), false)
+    assert.deepEqual(g.listar()[0].valores, { tema: 'escuro' })
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('@run-at document-start sai pelo preload, o resto no dom-ready, e a lista é da página atual', async () => {
+  const inicio = { id: 'us-i', ativo: true, ...normalizarScript({ ...base, nome: 'cedo', codigo: '// @run-at document-start\nwindow.x = 1' }) }
+  const pronto = { id: 'us-p', ativo: true, ...normalizarScript({ ...base, nome: 'tarde' }) }
+  assert.equal(inicio.noInicio, true)
+  assert.equal(pronto.noInicio, false)
+  const ouvintes = {}
+  const executados = []
+  const wc = {
+    on: (nome, fn) => (ouvintes[nome] = fn),
+    ipc: { on: (nome, fn) => (ouvintes[nome] = fn) },
+    getURL: () => 'https://a.exemplo.com/',
+    executeJavaScript: async (codigo) => executados.push(codigo),
+  }
+  definirGerenciador({ paraUrl: (url) => (url.includes('exemplo.com') ? [inicio, pronto] : []) })
+  try {
+    observarScripts(wc)
+    const evento = { senderFrame: { url: 'https://a.exemplo.com/' } }
+    ouvintes['userscripts:document-start'](evento)
+    assert.deepEqual(evento.returnValue.map((s) => [s.mundo, s.codigo.includes('window.x = 1')]), [['pagina', true]])
+    ouvintes['dom-ready']()
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(executados.length, 1)
+    assert.deepEqual(rodadosDe(wc).map((s) => s.nome), ['cedo', 'tarde'])
+    const outra = { senderFrame: { url: 'https://outro.test/' } }
+    ouvintes['userscripts:document-start'](outra)
+    assert.deepEqual(outra.returnValue, [])
+    assert.deepEqual(rodadosDe(wc), [])
+  } finally {
+    definirGerenciador(null)
+  }
+})
+
+test('o preload do webview usa o mesmo mundo isolado do app', () => {
+  const preload = fs.readFileSync(path.join(__dirname, '..', 'webview-preload.cjs'), 'utf8')
+  assert.ok(preload.includes(`const MUNDO_ISOLADO_SCRIPTS = ${MUNDO_ISOLADO_SCRIPTS}\n`))
+})
+
+test('as Configurações listam sem os valores guardados, ligam, desligam e removem', async () => {
+  const dir = pasta()
+  handlers.clear()
+  const controller = registerAgentScriptIpcHandlers({
+    getMainWindow: () => undefined,
+    appPaths: { agentRequests: path.join(dir, 'pedidos'), config: dir },
+    dependencies: { ipcMain: { handle: (nome, fn) => handlers.set(nome, fn) }, observeRequests: () => ({ close() {} }), listarWebviews: () => [] },
+  })
+  try {
+    const { id } = controller.gerenciador.adicionar({ ...base, mundo: 'isolado' })
+    controller.gerenciador.definirValor(id, 'segredo', 'abc', 'https://a.exemplo.com/')
+    const chamar = (canal, params) => handlers.get(canal)({}, params)
+    const lista = await chamar('userscripts:list')
+    assert.equal(lista.scripts[0].alcance, 'https://*.exemplo.com/*')
+    assert.equal('valores' in lista.scripts[0], false)
+    assert.equal((await chamar('userscripts:set-active', { id, ativo: false })).scripts[0].ativo, false)
+    assert.equal((await chamar('userscripts:set-active', { id, ativo: 'sim' })).ok, false)
+    assert.deepEqual((await chamar('userscripts:remove', { id })).scripts, [])
+    assert.match((await chamar('userscripts:remove', { id })).message, /não encontrado/)
+    assert.deepEqual((await chamar('userscripts:ran-in', { webContentsId: 99 })).scripts, [])
+  } finally {
+    definirGerenciador(null)
+    fs.rmSync(dir, { recursive: true, force: true })
   }
 })
 
