@@ -3188,6 +3188,15 @@ o que não for reconhecido é ignorado, e sem texto aproveitável a passagem lev
 subagentes, raciocínio, resultados de ferramenta (menos as respostas às perguntas ao usuário) e o que a
 CLI injeta. O texto passa pela mesma redação de segredos antes de ir ao terminal novo.
 
+**Histórico arquivado nessa tela.** `TerminalArchivePanel` pede a mesma leitura e abre na conversa
+(sem redação, como a saída crua do arquivo), com a saída do terminal a um botão. Reproduzir os bytes não
+basta, e tratar a tela alternativa no visualizador não resolveria. Medido em 22/12/2026 com o Claude Code
+2.1.355 pelo ConPTY, contra um servidor falso, 110×36, 24 respostas de 100 linhas num bloco só: 97 KB de
+saída, 29% das linhas passaram pela tela alguma vez (o resto nunca chegou ao PTY), o xterm de leitura
+mostrou 1,2% (a última tela) com o Claude aberto e nada depois de um processo novo, e ignorar `?1049` deu o
+mesmo 1,2%. O arquivo da sessão trouxe as 2.400 linhas, uma vez cada. O disco cresce 3,8 KB por resposta e
+205 B/s enquanto o Claude trabalha (até cerca de 1 MB por hora).
+
 `terminal-scroll-preference.ts` guarda a opção do modo clássico do Claude (padrão desligado; só um `on` salvo liga). No spawn, o store envia
 `classicScreen` (booleano) e `PtyProcessManager` o traduz em
 `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` só para o executável `claude` (`isClaudeCommandName`).

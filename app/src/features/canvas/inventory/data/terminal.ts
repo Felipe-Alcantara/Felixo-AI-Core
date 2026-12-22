@@ -408,7 +408,7 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'terminal',
     owner: 'src/features/canvas/components/TerminalArchivePanel.tsx',
     states: {
-      normal: 'Painel por cima do xterm na gaveta: a cauda (256 KB) do arquivo em disco da saída do PTY num xterm só de leitura, com "Mostrando X de Y guardados". Cada processo novo do bloco começa com a marca "── [Felixo] novo processo em … ──".',
+      normal: 'Painel por cima do xterm na gaveta: a cauda (256 KB) do arquivo em disco da saída do PTY num xterm só de leitura, com "Mostrando X de Y guardados". Cada processo novo do bloco começa com a marca "── [Felixo] novo processo em … ──". No Claude, o painel abre na conversa atual lida do arquivo da sessão (texto puro, rolado para o fim), porque em tela cheia a saída crua só mostra a última tela.',
       loading: 'Antes da primeira página: "Lendo o Histórico arquivado…"; durante Carregar mais, o botão diz "Carregando…".',
       empty: 'Bloco sem saída gravada: "Nada arquivado ainda para este terminal."',
       error: 'Arquivo indisponível ou leitura recusada: a mensagem do main em faixa vermelha (role=alert); a janela já lida continua na tela.',
@@ -423,6 +423,12 @@ export const terminalSurfaces: InventoryElement[] = [
         disabledWhen: 'sem saída guardada antes da janela, ou enquanto carrega',
       },
       {
+        locator: 'Ver saída do terminal',
+        kind: 'button',
+        effect: 'Só no Claude com conversa lida (pty:read-conversation): troca entre a conversa e a saída crua no xterm; na saída, o rótulo vira "Ver conversa".',
+        failure: 'Sem falha própria: sem conversa legível o botão não aparece e o painel fica na saída do terminal.',
+      },
+      {
         locator: 'Voltar ao terminal',
         kind: 'button',
         effect: 'Fecha o painel e devolve o foco ao xterm vivo.',
@@ -433,9 +439,10 @@ export const terminalSurfaces: InventoryElement[] = [
       'processo principal: arquivo em disco userData/pty-output (segmentos de 8 MB, 64 MB por sessão, 1 GB no total, 14 dias sem escrita), saída crua',
       'nenhuma para a janela: relida a cada abertura',
     ],
-    ipc: ['pty:archive-read'],
+    ipc: ['pty:archive-read', 'pty:read-conversation'],
     dependsOn: [
       'terminal-output-archive (páginas e janela)',
+      'claude-conversation-transcript (processo principal)',
       'pty-session-id (canvas:<id>)',
       'TerminalDrawer (abre e fecha)',
     ],

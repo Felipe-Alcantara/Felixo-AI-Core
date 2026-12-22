@@ -39,9 +39,9 @@ instalarShimsDeLayout()
 
 type Leitura = { ok: boolean; text?: string; start?: number; end?: number; firstOffset?: number; total?: number; message?: string }
 
-function ponte(leituras: Leitura[]) {
+function ponte(leituras: Leitura[], readConversation?: () => Promise<{ ok: boolean; text?: string; truncated?: boolean }>) {
   const readArchive = vi.fn(async () => leituras.shift() ?? { ok: false, message: 'sem mais respostas' })
-  ;(window as unknown as { felixo: unknown }).felixo = { pty: { readArchive } }
+  ;(window as unknown as { felixo: unknown }).felixo = { pty: { readArchive, readConversation } }
   return readArchive
 }
 
@@ -77,6 +77,46 @@ describe('TerminalArchivePanel', () => {
     expect(readArchive).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'canvas:no-1' }))
     expect(screen.getByRole('status').textContent).toBe('Mostrando 2 KB de 4 KB guardados.')
     expect(xterm.instancias[0].writes.at(-1)).toBe('fim da saida\n')
+  })
+
+  it('no Claude abre na conversa do arquivo da sessão, com a saída do terminal a um botão', async () => {
+    const readConversation = vi.fn(async () => ({ ok: true, text: 'Usuário:\noi\n\nClaude:\nolá', truncated: false }))
+    ponte([{ ok: true, text: 'redesenho\n', start: 0, end: 10, firstOffset: 0, total: 10 }], readConversation)
+    await abrir()
+
+    expect(readConversation).toHaveBeenCalledWith({ sessionId: 'canvas:no-1' })
+    expect(screen.getByRole('region', { name: 'Conversa do Claude' }).textContent).toBe('Usuário:\noi\n\nClaude:\nolá')
+    expect(screen.getByRole('status').textContent).toBe('Conversa atual do Claude, lida do arquivo da sessão.')
+    expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull()
+
+    await clicar(screen.getByRole('button', { name: 'Ver saída do terminal' }))
+    expect(screen.queryByRole('region', { name: 'Conversa do Claude' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Carregar mais' })).toBeTruthy()
+    expect(xterm.instancias[0].writes.at(-1)).toBe('redesenho\n')
+
+    await clicar(screen.getByRole('button', { name: 'Ver conversa' }))
+    expect(screen.getByRole('region', { name: 'Conversa do Claude' })).toBeTruthy()
+  })
+
+  it('conversa cortada por tamanho avisa que o meio ficou de fora', async () => {
+    ponte([], async () => ({ ok: true, text: 'começo e fim', truncated: true }))
+    await abrir()
+
+    expect(screen.getByRole('status').textContent).toContain('o meio foi omitido por tamanho')
+    // A falha de leitura da saída só aparece na tela da saída.
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each([
+    ['sem conversa (outra CLI)', async () => ({ ok: false })],
+    ['com a leitura da conversa falhando', async () => Promise.reject(new Error('sumiu'))],
+  ])('%s, fica na saída do terminal sem botão a mais', async (_caso, readConversation) => {
+    ponte([{ ok: true, text: 'x', start: 0, end: 1, firstOffset: 0, total: 1 }], readConversation)
+    await abrir()
+
+    expect(screen.queryByRole('button', { name: /Ver / })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Carregar mais' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('"Carregar mais" lê a página anterior, junta na frente e rola para o topo; sem mais nada, o botão para', async () => {

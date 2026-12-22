@@ -22,6 +22,11 @@ type TerminalArchivePanelProps = {
  * rodando e recebendo tudo por baixo). Um xterm, e não texto puro, porque a
  * saída é crua: só ele aplica os retornos de carro, as cores e os redesenhos
  * das CLIs do jeito que a pessoa viu.
+ *
+ * No Claude em tela cheia isso não basta: ele redesenha no lugar, numa tela sem
+ * histórico, e o xterm de leitura fica só com a última (medido em 22/12/2026:
+ * 1% da conversa à vista). Por isso o painel abre na conversa lida do arquivo
+ * da sessão dele, e a saída do terminal fica a um botão.
  */
 export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchivePanelProps) {
   const mountRef = useRef<HTMLDivElement>(null)
@@ -31,6 +36,30 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
   const [error, setError] = useState<string | null>(null)
   // Depois de "Carregar mais" a pessoa quer ver o trecho que chegou, no topo.
   const scrollToTopRef = useRef(false)
+  const [conversation, setConversation] = useState<{ text: string; truncated: boolean } | null>(null)
+  const [showOutput, setShowOutput] = useState(false)
+  const showConversation = conversation !== null && !showOutput
+  // A conversa abre no fim, como o terminal.
+  const scrollToEnd = useCallback((element: HTMLPreElement | null) => {
+    if (element) element.scrollTop = element.scrollHeight
+  }, [])
+
+  // Só o Claude tem a conversa em arquivo; nos outros o main responde `ok: false`.
+  useEffect(() => {
+    let cancelled = false
+    window.felixo?.pty?.readConversation?.({ sessionId: ptySessionId }).then(
+      (read) => {
+        if (!cancelled && read.ok && read.text) {
+          setConversation({ text: read.text, truncated: Boolean(read.truncated) })
+        }
+      },
+      // Sem a conversa, o painel fica na saída do terminal.
+      () => {},
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [ptySessionId])
 
   useEffect(() => {
     const mount = mountRef.current
@@ -127,16 +156,29 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
     >
       <div className="flex items-center gap-2 border-b border-white/10 px-3 py-1.5 text-[11px] text-zinc-400">
         <p className="mr-auto leading-relaxed" role="status">
-          {describeArchiveView(view)}
+          {showConversation
+            ? `Conversa atual do Claude, lida do arquivo da sessão${conversation.truncated ? '; o meio foi omitido por tamanho' : ''}.`
+            : describeArchiveView(view)}
         </p>
-        <button
-          type="button"
-          disabled={!hasMore || loading}
-          onClick={() => void loadMore()}
-          className="felixo-btn rounded-sm px-2 py-0.5 text-xs text-zinc-200 hover:bg-white/10 disabled:opacity-50"
-        >
-          {loading ? 'Carregando…' : 'Carregar mais'}
-        </button>
+        {conversation && (
+          <button
+            type="button"
+            onClick={() => setShowOutput(showConversation)}
+            className="felixo-btn rounded-sm px-2 py-0.5 text-xs text-zinc-200 hover:bg-white/10"
+          >
+            {showConversation ? 'Ver saída do terminal' : 'Ver conversa'}
+          </button>
+        )}
+        {!showConversation && (
+          <button
+            type="button"
+            disabled={!hasMore || loading}
+            onClick={() => void loadMore()}
+            className="felixo-btn rounded-sm px-2 py-0.5 text-xs text-zinc-200 hover:bg-white/10 disabled:opacity-50"
+          >
+            {loading ? 'Carregando…' : 'Carregar mais'}
+          </button>
+        )}
         <button
           type="button"
           onClick={onClose}
@@ -145,12 +187,23 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
           Voltar ao terminal
         </button>
       </div>
-      {error && (
+      {error && !showConversation && (
         <p role="alert" className="border-b border-white/10 px-3 py-1.5 text-xs text-theme-error">
           {error}
         </p>
       )}
-      <div ref={mountRef} className="min-h-0 flex-1 overflow-hidden px-1 pb-2 pt-1" />
+      {showConversation && (
+        <pre
+          ref={scrollToEnd}
+          role="region"
+          aria-label="Conversa do Claude"
+          tabIndex={0}
+          className="m-0 min-h-0 flex-1 overflow-auto whitespace-pre-wrap wrap-break-word px-3 py-2 font-mono text-xs leading-relaxed text-zinc-200"
+        >
+          {conversation.text}
+        </pre>
+      )}
+      <div ref={mountRef} className={showConversation ? 'hidden' : 'min-h-0 flex-1 overflow-hidden px-1 pb-2 pt-1'} />
     </div>
   )
 }
