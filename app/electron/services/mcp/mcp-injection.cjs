@@ -6,6 +6,7 @@ const path = require('node:path')
 const smolToml = require('smol-toml')
 
 const { buildGeminiHome, cleanupGeminiHomes } = require('./gemini-home.cjs')
+const { comConfirmacao } = require('./github-mcp.cjs')
 const { secretVariable } = require('./mcp-registry.cjs')
 
 const BARE_KEY = /^[A-Za-z0-9_-]+$/
@@ -118,6 +119,8 @@ function codexInjection(servers) {
       if (secretNames.length > 0) set(server.id, 'env_http_headers', toml(viaEnv))
     }
     if (server.ferramentasForaDaSessao?.length > 0) set(server.id, 'disabled_tools', toml(server.ferramentasForaDaSessao))
+    // Inteiro no TOML: o padrão do Codex é 60 s, curto para quem espera um clique ou gera um design.
+    if (server.prazoFerramentaSeg) set(server.id, 'tool_timeout_sec', server.prazoFerramentaSeg)
   }
   return { args, env, files: [] }
 }
@@ -165,6 +168,8 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
       .filter((server) => temPlugin(providerId, server.id, { env: terminalEnv, cwd, fileSystem }))
       .map((server) => server.id)
     pedidos = pedidos.filter((server) => !peloPlugin.includes(server.id))
+    // Só aqui, na sessão: o cadastro gravado segue sem as ferramentas que esperam confirmação.
+    pedidos = pedidos.map((server) => comConfirmacao(server, { userData }))
     const semNada = { args: [], env: {}, ignorados: peloPlugin, dispose: () => {} }
     if (pedidos.length === 0) return peloPlugin.length > 0 ? semNada : null
 

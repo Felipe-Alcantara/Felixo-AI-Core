@@ -9,12 +9,14 @@
  * - quem entra: o acesso é o da conta do GitHub que a pessoa já conectou em Configurações > GitHub
  *   (`gh auth token`). Nada de criar token pessoal nem colar nada;
  * - o padrão é só leitura (`github`). Escrever é um segundo passo explícito (`github-edicao`), no
- *   mesmo molde do n8n, e mesmo então mesclar, enviar arquivos e apagar não chegam ao agente;
+ *   mesmo molde do n8n. Mesmo então apagar não chega ao agente, e mesclar e enviar arquivos só
+ *   chegam atrás de uma confirmação no app (`github-mcp-confirm.cjs`);
  * - nada disso passa pelo `~/.claude.json`, `config.toml` nem `settings.json`: o token vai para o
  *   cofre do registro e dali só para o ambiente do terminal (ver `mcp-injection.cjs`).
  */
 
 const { execFile } = require('node:child_process')
+const path = require('node:path')
 
 const { applyGithubSessionEnv } = require('../github-session-env.cjs')
 
@@ -27,13 +29,16 @@ const PRAZO_GH_MS = 15_000
 
 /** Nunca chegam ao agente, em nenhum dos dois cadastros. `delete_repository` nem existe na v2.4.1; a trava vale para uma versão que o traga de volta. */
 const SEMPRE_FORA = ['delete_repository', 'delete_file']
+/** Mudam o código que está no GitHub: na sessão do agente, cada chamada espera "Permitir" no app. */
+const COM_CONFIRMACAO = ['merge_pull_request', 'push_files', 'create_or_update_file', 'update_pull_request_branch']
+
 /**
- * Escrita que também fica fora da sessão: mesclar e enviar arquivos esperam a confirmação pelo app
- * (task de Segurança, ainda aberta), e criar repositório ou acionar o Copilot gasta algo da pessoa.
+ * O que o cadastro de edição tira do servidor e da sessão. As de `COM_CONFIRMACAO` só voltam por
+ * `comConfirmacao`; criar repositório ou acionar o Copilot gasta algo da pessoa e não volta.
  */
 const FORA_NA_EDICAO = [
   ...SEMPRE_FORA,
-  'merge_pull_request', 'push_files', 'create_or_update_file',
+  ...COM_CONFIRMACAO,
   'create_repository', 'fork_repository', 'assign_copilot_to_issue', 'request_copilot_review',
 ]
 
@@ -49,6 +54,30 @@ function argsDeEdicao(args) {
     saida.push(args[i])
   }
   return [...saida, '--exclude-tools', FORA_NA_EDICAO.join(',')]
+}
+
+/**
+ * A edição como vai para a sessão do agente: atrás da ponte de confirmação, que é o único caminho
+ * em que mesclar e enviar arquivos existem. Os outros MCPs passam como vieram.
+ *
+ * @param {object} server definição do registro (`resolve`).
+ * @param {{ userData: string, execPath?: string }} opcoes
+ */
+function comConfirmacao(server, { userData, execPath = process.execPath }) {
+  if (server.id !== GITHUB_MCP_EDICAO_ID || server.origem !== ORIGEM_EDICAO) return server
+  const volta = (ferramenta) => !COM_CONFIRMACAO.includes(ferramenta)
+  const args = [...server.args]
+  const lista = args.indexOf('--exclude-tools') + 1
+  if (lista > 0) args[lista] = args[lista].split(',').filter(volta).join(',')
+  return {
+    ...server,
+    comando: execPath,
+    args: [path.join(__dirname, 'github-mcp-confirm.cjs'), path.join(userData, 'agent-requests'), COM_CONFIRMACAO.join(','), server.comando, ...args],
+    env: { ...server.env, ELECTRON_RUN_AS_NODE: '1' },
+    ferramentasForaDaSessao: server.ferramentasForaDaSessao.filter(volta),
+    // A pessoa demora mais que o prazo padrão de ferramenta do Codex.
+    prazoFerramentaSeg: 360,
+  }
 }
 
 function rodarGh({ ghPath, env }) {
@@ -146,4 +175,4 @@ function createGithubMcp({ registry, githubSessions, resolveGhPath, runGh = roda
   return { completarSegredos, sincronizar, permitirEscrita, aoDesinstalar, status }
 }
 
-module.exports = { createGithubMcp, argsDeEdicao, FORA_NA_EDICAO, GITHUB_MCP_EDICAO_ID, GITHUB_MCP_ID, SEMPRE_FORA }
+module.exports = { createGithubMcp, argsDeEdicao, comConfirmacao, COM_CONFIRMACAO, FORA_NA_EDICAO, GITHUB_MCP_EDICAO_ID, GITHUB_MCP_ID, SEMPRE_FORA }

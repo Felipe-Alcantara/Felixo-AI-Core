@@ -1067,8 +1067,13 @@ ambiente do terminal; não é gravado nos arquivos das CLIs.
 - **Escrever é um segundo passo.** Depois de instalar, ligue **Também permitir que
   os agentes criem e comentem issues e pull requests**. Isso cria um cadastro à
   parte, **GitHub (também criar issues e PRs)**, que só vale para quem o escolher.
-- **Nunca chegam ao agente**, nem com a escrita ligada: mesclar pull request,
-  enviar arquivos, criar ou apagar repositório. Isso vale mesmo no modo yolo.
+- **Mesclar e enviar arquivos pedem o seu sim.** Com a escrita ligada, cada vez que
+  o agente vai mesclar um pull request, atualizar o branch dele ou gravar arquivos,
+  o app pergunta e mostra o repositório; sem **Permitir** em 5 minutos, nada é
+  feito. Vale mesmo no modo yolo. É uma trava deste MCP, não do terminal: um agente
+  que rode `gh` ou `git push` por comando não passa por ela.
+- **Nunca chegam ao agente**, nem com a escrita ligada: apagar arquivo ou
+  repositório, criar ou copiar (fork) repositório e acionar o Copilot.
 - **Limite:** o agente enxerga **todos** os repositórios da conta conectada,
   inclusive os privados; escolher só alguns exige um GitHub App do Felixo AI Core,
   que ainda não existe. O texto de issues e pull requests de outras pessoas pode

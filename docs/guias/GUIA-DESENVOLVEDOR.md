@@ -1373,6 +1373,11 @@ leitura; o app nunca o grava) e troca o resultado do teste por uma conversa dire
 com o obs-websocket v5 (`GetVersion` e `GetSceneList`): versão e número de cenas,
 ou a causa em português. `obs-mcp.test.cjs` usa um obs-websocket falso.
 
+O `github-edicao` gravado no registro exclui mesclar e enviar arquivos, no servidor e na sessão. Só ao abrir o
+terminal, `comConfirmacao` (`github-mcp.cjs`) os devolve, com o programa atrás de `github-mcp-confirm.cjs`: uma ponte
+stdio que segura a chamada até a pessoa clicar em **Permitir** na pergunta do app (a fila do `felixo perguntar`).
+Qualquer outro caminho que use o cadastro continua sem essas ferramentas.
+
 `instalacao.tipo: "binario"` baixa um executável, ou um `.zip`/`.tar.gz` de release (o `github` usa o do `github/github-mcp-server`), confere o `sha256` e só então abre o pacote.
 
 `instalacao.tipo: "wheel"` instala um `.whl` fora do PyPI: endereço https,

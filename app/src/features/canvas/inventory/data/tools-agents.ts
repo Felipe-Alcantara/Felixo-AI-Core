@@ -2373,7 +2373,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: 'label={ROTULO}',
         kind: 'toggle',
-        effect: 'Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com mesclar, enviar arquivos, criar repositório e apagar fora da sessão. O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset.',
+        effect: 'Liga ou desliga o cadastro "GitHub (também criar issues e PRs)", ao lado do "GitHub" só leitura: sem --read-only, com apagar e criar repositório fora da sessão. Mesclar e enviar arquivos só existem atrás de uma confirmação no app, pedida a cada chamada (a mesma pergunta do felixo perguntar). O agente só o recebe se a pessoa o escolher ao abrir o terminal ou no preset.',
         failure: 'role="alert"; o cadastro não muda.',
       },
     ],
@@ -2386,7 +2386,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     gaps: [
       {
-        what: 'Escolher quais repositórios o agente enxerga e pedir confirmação do app antes de mesclar ou enviar arquivos: dependem de um GitHub App "Felixo AI Core" registrado pelo dono e da política de confirmação de ferramentas que agem fora.',
+        what: 'Escolher quais repositórios o agente enxerga depende de um GitHub App "Felixo AI Core" registrado pelo dono.',
         risk: 'médio',
         task: '3fa91f95-497e-8180-8cf2-ff91cae92ab5',
       },
