@@ -357,15 +357,22 @@ function launchDeps(env, extra = {}) {
   }
 }
 
-test('sem FELIXO_DEVTOOLS_DEBUG_LOG o Electron continua silencioso (stdio ignore)', async () => {
+test('sem FELIXO_DEVTOOLS_DEBUG_LOG a saída do Electron vai para electron.log da worktree, só do último launch', async () => {
   const env = setup()
-  let stdio
+  const log = path.join(stateDir({ appDir: env.root }), 'electron.log')
+  fs.mkdirSync(path.dirname(log), { recursive: true })
+  fs.writeFileSync(log, 'sobra do launch anterior\n')
   const result = await executarDevtools(['launch', '--port', '9333'], launchDeps(env, {
-    spawn: (_c, _a, options) => { stdio = options.stdio; return { pid: 4321, unref() {} } },
-    waitForCdp: async () => {},
+    spawn: (_c, _a, options) => {
+      fs.writeSync(options.stdio[2], 'FATAL: GPU process isn\'t usable.\n')
+      return { pid: 4321, unref() {}, once() {} }
+    },
+    waitForCdp: async () => { throw new Error('O Electron não abriu CDP na porta 9333. fetch failed') },
   }))
-  assert.equal(result.codigo, 0)
-  assert.equal(stdio, 'ignore')
+  assert.equal(result.codigo, 1)
+  assert.match(result.erro, /GPU process isn't usable/)
+  assert.match(result.erro, /electron\.log/)
+  assert.doesNotMatch(result.erro, /sobra do launch anterior/)
 })
 
 test('FELIXO_DEVTOOLS_VITE_LOG manda a saída do Vite para o arquivo; sem ele o Vite fica silencioso', async () => {
@@ -379,9 +386,9 @@ test('FELIXO_DEVTOOLS_VITE_LOG manda a saída do Vite para o arquivo; sem ele o 
       spawn: (_c, _a, options) => { stdios.push(options.stdio); return { pid: 4321, unref() {}, once() {} } },
       waitForCdp: async () => {},
     }))
-    // 1ª chamada = Vite, 2ª = Electron (sem log de Electron neste teste).
+    // 1ª chamada = Vite, 2ª = Electron (que sempre tem log).
     assert.equal(Array.isArray(stdios[0]), comLog)
-    assert.equal(stdios[1], 'ignore')
+    assert.equal(Array.isArray(stdios[1]), true)
   }
 })
 

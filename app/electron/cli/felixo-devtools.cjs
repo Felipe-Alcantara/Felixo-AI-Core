@@ -56,6 +56,9 @@ deliberadamente excepcional e é recusado se o perfil aparentar estar em uso.
 o Vite já respondeu — não mexe no prazo do Vite em si (esse é fixo, 60s). Útil quando o
 boot do Electron sob Xvfb é mais lento que o padrão, como em runners de CI Linux.
 
+A saída do Electron vai sempre para \`electron.log\`, na pasta de estado da worktree
+(FELIXO_DEVTOOLS_DEBUG_LOG troca o arquivo).
+
 --packaged <executável> dirige o BINÁRIO EMPACOTADO no lugar da fonte — sem servidor
 Vite, carregando o \`dist\` real do instalador/CI. É o que prova UI clicada dentro do
 artefato que a pessoa de fato instala, não de uma aproximação de desenvolvimento.`
@@ -164,9 +167,8 @@ async function waitForCdp(port, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT
   throw new Error(`O Electron não abriu CDP na porta ${port}. ${lastError?.message ?? ''}`.trim())
 }
 function createDetached(command, args, options, deps = {}) {
-  // `debugLog`: caminho de um arquivo que recebe stdout+stderr do processo. Só o
-  // launch do Electron liga isso (FELIXO_DEVTOOLS_DEBUG_LOG); sem ele o processo
-  // continua silencioso (`stdio: 'ignore'`), como sempre foi.
+  // `debugLog`: caminho de um arquivo que recebe stdout+stderr do processo. O Electron
+  // sempre tem um; o Vite só com FELIXO_DEVTOOLS_VITE_LOG (sem ele, `stdio: 'ignore'`).
   const { debugLog, ...spawnOptions } = options
   const fileSystem = deps.fs ?? fs
   const logFd = debugLog ? fileSystem.openSync(debugLog, 'a') : null
@@ -278,7 +280,14 @@ async function launch(options, deps = {}) {
   // monta recebe o ajuste; o app instalado da pessoa nunca é tocado. Windows não usa locale.
   const semUtf8 = (deps.platform ?? process.platform) !== 'win32' && !/utf-?8/i.test(env.LC_ALL || env.LC_CTYPE || env.LANG || '')
   if (semUtf8) { env.LC_ALL = 'C.UTF-8'; env.LANG = 'C.UTF-8' }
-  const debugLog = env.FELIXO_DEVTOOLS_DEBUG_LOG || ''
+  // A saída do Electron é capturada desde o início: sem isso um launch que falha não deixa
+  // pista. O arquivo padrão guarda só o último launch; o escolhido por variável acumula.
+  let debugLog = env.FELIXO_DEVTOOLS_DEBUG_LOG
+  if (!debugLog) {
+    debugLog = path.join(stateDir(deps), 'electron.log')
+    fs.mkdirSync(path.dirname(debugLog), { recursive: true })
+    fs.writeFileSync(debugLog, '')
+  }
   // Linux: o Chromium checa o sandbox SUID ao iniciar o processo do navegador, ANTES
   // do main.cjs — sem `chrome-sandbox` root/4755 (contêiner, CI, AppImage) ele aborta com
   // "SUID sandbox helper binary was found, but is not configured correctly" e o CDP nunca
@@ -302,7 +311,7 @@ async function launch(options, deps = {}) {
     const tail = readLogTail(debugLog, deps)
     const detalhes = [
       exited ? `O processo do Electron ENCERROU antes de abrir o CDP (código ${exited.code ?? 'nenhum'}, sinal ${exited.signal ?? 'nenhum'}).` : (child.once ? 'O processo do Electron seguia vivo, mas não abriu o CDP.' : ''),
-      tail ? `Saída do Electron (${debugLog}):\n${tail}` : (debugLog ? `Log do Electron vazio (${debugLog}).` : ''),
+      tail ? `Saída do Electron (${debugLog}):\n${tail}` : `Log do Electron vazio (${debugLog}).`,
     ].filter(Boolean)
     if (detalhes.length) error.message = `${error.message}\n${detalhes.join('\n')}`
     killTree(child.pid, deps)
