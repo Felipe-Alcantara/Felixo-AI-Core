@@ -92,7 +92,7 @@ process.stdin.on('data', (data) => fs.appendFileSync(log, 'stdin ' + JSON.string
   } else {
     fs.writeFileSync(path.join(bin, 'claude'), [
       '#!/bin/sh',
-      'PATH=$(printf %s "$PATH" | tr : "\\n" | while IFS= read -r d; do case "$d" in /usr/bin|/bin) echo "$d";; *) [ -x "$d/node" ] && ! grep -q Felixo "$d/node" 2>/dev/null || echo "$d";; esac; done | paste -sd: -)',
+      'PATH=$(printf %s "$PATH" | tr : "\\n" | while IFS= read -r d || [ -n "$d" ]; do case "$d" in /usr/bin|/bin) echo "$d";; *) [ -x "$d/node" ] && ! grep -q Felixo "$d/node" 2>/dev/null || echo "$d";; esac; done | paste -sd: -)',
       'exec node "$(dirname "$0")/agente.cjs" "$@"',
       '',
     ].join('\n'), { mode: 0o755 })
