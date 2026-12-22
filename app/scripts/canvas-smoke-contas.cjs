@@ -350,8 +350,25 @@ function criarSessaoDaCadeia(deps) {
     exigir(previas.length === 0, passo, 'a prévia da cadeia continuou aberta depois de escolher a conta fixa', previas.map((proposal) => proposal.id))
     await page.getByRole('button', { name: 'Configurar novo agente' }).click()
 
+    // Se a faixa não vier, a falha diz onde parou: `detectadas` vazio com a frase em `terminais` é a vigia; sem a frase, o
+    // gatilho não chegou inteiro à CLI (automação); com `detectadas`, o main viu e a tela não mostrou.
+    await page.evaluate(() => {
+      window.__saidaDosTerminais = {}
+      window.felixo.pty.onData(({ sessionId, data }) => {
+        window.__saidaDosTerminais[sessionId] = `${window.__saidaDosTerminais[sessionId] ?? ''}${data}`.slice(-400)
+      })
+    })
     await digitarNoBloco(passo, fixo, GATILHO_LIMITE)
-    await fixo.locator('[data-terminal-chain-banner]', { hasText: 'bloco fixo: nada troca sozinho' }).waitFor({ state: 'visible', timeout })
+    try {
+      await fixo.locator('[data-terminal-chain-banner]', { hasText: 'bloco fixo: nada troca sozinho' }).waitFor({ state: 'visible', timeout })
+    } catch {
+      falhar(passo, `a faixa "bloco fixo" não apareceu em ${timeout} ms`, {
+        detectadas: (await estadoDaCadeia()).detections,
+        blocoMontado: await fixo.count(),
+        faixas: await page.locator('[data-terminal-chain-banner]').allTextContents(),
+        terminais: await page.evaluate(() => window.__saidaDosTerminais),
+      })
+    }
     await pausa(JANELA_DE_SILENCIO_MS)
     const propostas = await propostasDeTroca()
     exigir(propostas.length === 0, passo, 'o bloco fixo gerou proposta de troca', propostas)
