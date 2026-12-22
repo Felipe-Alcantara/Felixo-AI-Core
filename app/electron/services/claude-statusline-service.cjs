@@ -43,7 +43,8 @@ const SESSION_SETTINGS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
 /**
  * O que o preset "Ajustes do PC" pode rodar: o `felixo sistema`, a leitura do contexto que o app
- * entrega em arquivo e a ajuda. Com `dontAsk`, o resto que pediria permissão é negado sem perguntar.
+ * entrega em arquivo e a ajuda. Com `dontAsk`, o resto que pediria permissão é negado sem perguntar
+ * (o que o Claude trata como só leitura não pede e segue liberado).
  * O começo do comando é fixo: um curinga antes de "felixo" deixaria passar `Remove-Item … felixo sistema`.
  */
 function regrasSoAjustes(agentCommandPath) {

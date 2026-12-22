@@ -3390,9 +3390,12 @@ administrador nem mexer em segurança, contas ou instalação: o canal de hoje �
 
 O preset "Ajustes do PC" (`execution.systemRecipesOnly`) limita o Claude ao canal: o `--settings` do terminal
 leva `defaultMode: dontAsk` e `allow` só para `felixo sistema`, a leitura do contexto (`context read`, pelo
-caminho do comando do app) e `--help` (`claude-statusline-service.cjs`). Sem conseguir gravar as regras, o
+caminho do comando do app) e `--help` (`claude-statusline-service.cjs`). O que o Claude trata como só leitura
+(Read, `ls` na pasta de trabalho) segue liberado; escrita, Monitor e subagentes são negados. Sem conseguir gravar as regras, o
 Claude não abre. A marca fica no bloco, então reiniciar, retomar e trocar de conta a mantêm. Codex e Gemini
 não têm lista por comando equivalente ligada aqui: neles vale a instrução do preset e a confirmação do app.
+No Windows, o app instala o comando como `felixo.cmd` e como `felixo` sem extensão, porque o Git Bash (o
+shell do Claude Code) não acha o `.cmd` pelo nome curto.
 
 ## Canvas em várias telas
 

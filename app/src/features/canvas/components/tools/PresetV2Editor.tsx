@@ -180,7 +180,7 @@ export function PresetV2Editor({ draft, onChange, prompts }: Props) {
               label="Mexer no computador só pelo app"
               meta={
                 draft.agentId === 'claude'
-                  ? 'O Claude só roda "felixo sistema"; outros comandos e edições são negados.'
+                  ? 'Mudanças só por "felixo sistema"; outros comandos e edições são negados. Ler arquivos segue liberado.'
                   : 'Só o Claude tem essa trava: com outra CLI vale apenas a instrução do preset.'
               }
               checked
