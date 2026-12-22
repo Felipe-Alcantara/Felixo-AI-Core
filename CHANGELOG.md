@@ -18,6 +18,15 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Pergunta rápida:** a caixa Perguntar consulta uma IA sem abrir terminal.
 - **Tarefas Notion:** o Painel ganhou o botão "Abrir pasta" nos repositórios que têm pasta local.
 - **Cofre:** chaves e tokens ganharam uma cópia no cofre do sistema operacional.
+- **Agente em horário marcado:** defina os horários e um pedido fixo nos detalhes do bloco. Na hora, o app avisa e só envia quando você clica em Rodar.
+- **Orquestrador:** o teto de custo vale também para os agentes Claude abertos em terminal, "Agentes no total" conta os últimos "Minutos de execução", e as tasks que esperam vaga podem abrir sozinhas. O campo "Tokens de contexto" saiu, porque não limitava nada.
+- **Relatórios:** em Limites e uso, a aba Resumo mostra dia, semana, mês, ano ou um intervalo, o modelo e o esforço usados e o que cada agente entregou. Dá para gerar o relatório da sessão e exportar o registro em CSV ou JSON.
+- **Limites do Claude:** com a tela aberta, as contas se atualizam sozinhas a cada 5 minutos.
+- **Aprovações:** ao recusar um pedido, você pode escrever o motivo, e o agente o recebe.
+- **Conversas:** "Escolher outra conversa" mostra o nome de cada uma e esconde as vazias. A busca do Chat acha também as antigas e as arquivadas.
+- **Canvas:** "Tirar do grupo" no botão direito do bloco, e atalhos e gestos visíveis nos próprios controles.
+- **Notion:** um interruptor em Configurações > Agentes entrega aos agentes novos as instruções de registro no Notion (desligado por padrão).
+- **Catálogo de MCPs:** explica por que o Fetch e o Google Flow não são oferecidos.
 - **Também:** áudio e vídeo tocam no bloco de arquivo, um gerador monta prompts a partir do objetivo e do contexto, e a mesma mensagem pode ir para vários agentes de uma vez.
 
 ### Correções
@@ -35,6 +44,19 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - Um preset recebido de outra pessoa chega sempre com o acesso total desligado, e o app avisa quais prompts faltam.
 - Exportar um prompt em .md leva os campos do gerador, e ele continua com "Editar no gerador" depois de importado.
 - O painel de aprovações mostra quando o Claude Code para pedindo permissão no terminal, com um botão para ir até ele, e os avisos de horário agendado.
+- O app volta a perceber o limite de 5 horas do Claude mais novo e a oferecer a troca de conta.
+- Passar responsabilidade ou trocar de conta com o Claude em tela cheia leva a conversa inteira, com senhas e chaves mascaradas.
+- A pergunta de um agente aparece também no Chat e fica por cima das outras janelas.
+- O que o orquestrador do Chat abre sozinho não usa mais ferramentas nem acesso total, e pedir "sem abrir agentes" é respeitado. O Chat avisa quando a mensagem vai usar outro modelo.
+- Um aviso antigo sem ler não faz mais você perder o pedido de permissão seguinte. O "Terminou" do sistema só aparece depois de 60 segundos de trabalho (ajustável).
+- Os avisos de baixo ficam empilhados no canto direito, e os painéis não se cobrem mais com a gaveta do terminal aberta.
+- Arrastar a borda de um painel deixa os blocos parados e ajusta a vista ao soltar. Com o Modo Performance ou "reduzir movimento", o zoom não tem animação.
+- "Workflow interrompido" mostra também os agentes sem conversa associada, com um atalho para cada bloco.
+- No Mac, fechar a janela encerra o app e os agentes, perguntando antes se houver terminal ativo.
+- O Fetch All ajusta sempre ao processador quantos repositórios analisa ao mesmo tempo.
+- O leitor de tela lê os passos do tutorial e os avisos do cartão do terminal.
+- No Painel de Tarefas Notion, a marca "pasta local" muda na hora.
+- O erro ao abrir um arquivo de contexto não mostra mais o caminho da sua pasta de usuário.
 
 Ficaram de fora os ajustes internos de testes, de integração contínua e de release. Estão no `git log`.
 
