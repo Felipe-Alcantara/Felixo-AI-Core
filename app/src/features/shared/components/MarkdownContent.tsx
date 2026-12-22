@@ -486,13 +486,13 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
 
   return (
     <div className="max-w-full overflow-hidden rounded-xl border border-white/8 bg-black/25">
-      <div className="flex h-7 items-center justify-between border-b border-white/6 px-3 font-mono text-[10px] uppercase text-zinc-500">
+      <div className="flex h-7 items-center justify-between border-b border-white/6 px-3 font-mono text-[10px] uppercase text-zinc-400">
         <span>{language || 'código'}</span>
         <button
           type="button"
           title="Copiar código"
           onClick={handleCopy}
-          className="felixo-btn flex items-center gap-1 hover:text-zinc-300"
+          className="felixo-btn flex items-center gap-1 hover:text-zinc-200"
         >
           {copied ? (
             <>

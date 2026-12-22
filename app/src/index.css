@@ -263,7 +263,7 @@
     --control-border: rgba(20, 20, 22, 0.14);
     --control-border-focus: rgba(20, 20, 22, 0.42);
     --control-text: #1b1b1d;
-    --control-placeholder: #7b7b77;
+    --control-placeholder: #6e6e6a;
     --control-disabled: #9a9a96;
     --popover-bg: #ffffff;
     --popover-border: rgba(20, 20, 22, 0.12);
@@ -281,8 +281,8 @@
     --color-input: #ffffff;
     --color-border: rgba(20, 20, 22, 0.1);
     --color-error: #a33a3a;
-    --color-success: #2f7449;
-    --color-warning: #85600f;
+    --color-success: #2a6a42;
+    --color-warning: #7a580d;
     --shadow-base: 0 8px 24px rgba(0, 0, 0, 0.1);
     --shadow-shell: 0 22px 70px rgba(0, 0, 0, 0.14);
     --shadow-soft: 0 14px 36px rgba(0, 0, 0, 0.08);
@@ -6480,6 +6480,12 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
 
 :root[data-theme='light'] .felixo-field-label {
   color: #626266;
+}
+
+/* Diálogo flutua: no claro é o topo da escada de superfícies. No zinc-200 que o espelho daria a
+   `bg-zinc-800`, o texto apagado fica em 3,8:1. */
+:root[data-theme='light'] [role='dialog'].bg-zinc-800 {
+  background-color: var(--f-surface-floating);
 }
 
 :root[data-theme='light'] .felixo-select-chevron {

@@ -292,7 +292,7 @@ function ImageLightbox({
             <div className="truncate text-[12px] font-medium text-zinc-100">
               {image.name}
             </div>
-            <div className="font-mono text-[10px] text-zinc-600">
+            <div className="font-mono text-[10px] text-zinc-500">
               {formatFileSize(image.size)}
             </div>
           </div>
@@ -312,7 +312,7 @@ function ImageLightbox({
           </div>
         </header>
 
-        <div className="flex min-h-0 flex-1 items-center justify-center bg-black p-3">
+        <div className="flex min-h-0 flex-1 items-center justify-center bg-black/20 p-3">
           {image.src ? (
             <img
               src={image.src}
@@ -320,7 +320,7 @@ function ImageLightbox({
               className="max-h-[78vh] max-w-full object-contain"
             />
           ) : (
-            <span className="text-[12px] text-zinc-500">
+            <span className="text-[12px] text-zinc-400">
               {image.isLoadingOriginal
                 ? 'Carregando imagem...'
                 : 'Prévia indisponível para este caminho.'}

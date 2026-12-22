@@ -177,7 +177,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
         </div>
 
         <section aria-label="Conta de origem" className="mb-3 rounded-sm border border-white/10 bg-black/20 p-2.5 text-[12px]">
-          <p className="text-[10px] uppercase tracking-wide text-zinc-500">De</p>
+          <p className="text-[10px] uppercase tracking-wide text-zinc-400">De</p>
           <p className="mt-0.5 text-zinc-100">{model.from.name}</p>
           <p className="text-[11px] text-zinc-400">
             {model.from.billing}
@@ -224,7 +224,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
           </div>
         ) : (
           <fieldset className="mb-3">
-            <legend className="mb-1 flex w-full items-center justify-between text-[10px] uppercase tracking-wide text-zinc-500">
+            <legend className="mb-1 flex w-full items-center justify-between text-[10px] uppercase tracking-wide text-zinc-400">
               <span>Para</span>
               {proposal.strategy === 'most_capacity' && (
                 <button
