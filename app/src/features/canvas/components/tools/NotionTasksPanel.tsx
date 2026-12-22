@@ -279,6 +279,7 @@ export function NotionTasksPanel({
   // O texto do último aviso de "snapshot salvo, rede indisponível": uma sincronização que dá certo o apaga (o aviso nunca era limpo).
   const staleNoticeRef = useRef<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [installingCli, setInstallingCli] = useState(false)
 
   const selectedDatabase = databases.find((database) => database.id === dataSourceId) || null
 
@@ -1063,6 +1064,29 @@ export function NotionTasksPanel({
     }))
   }, [api, connectionId])
 
+  /** Confere a CLI antes de enviar; ausente ou antiga, instala pelo pipx com o sim da pessoa. `ready: false` já deixou o motivo na tela. */
+  async function prepareNotionCli() {
+    const status = await api?.cliStatus()
+    const cli = status?.ok ? status.cli : undefined
+    const problem = cli?.installed === false
+      ? 'A CLI notion-tasks não está instalada neste computador.'
+      : cli?.outdated ? `A CLI notion-tasks está na versão ${cli.version}; o app precisa da ${cli.minVersion} ou mais nova.` : ''
+    if (!cli || !problem) return { ready: true, cli }
+    if (!window.confirm(`${problem} Instalar agora? O app vai rodar "pipx install" do pacote notion-automacoes (PyPI) e depois continuar o envio.`)) {
+      setError(`${problem} Instale com "${cli.installHint}" e envie de novo.`)
+      return { ready: false }
+    }
+    setInstallingCli(true)
+    try {
+      const result = await api?.installCli()
+      if (result?.ok) return { ready: true, cli: result.cli }
+      setError(result?.message || 'Não foi possível instalar a CLI do Notion.')
+      return { ready: false }
+    } finally {
+      setInstallingCli(false)
+    }
+  }
+
   /**
    * Confere a CLI (sem token), lê o corpo atual e abre o agente do preset
    * "Tasks do Notion" com a conexão do app: o token nunca passa por aqui.
@@ -1072,12 +1096,8 @@ export function NotionTasksPanel({
     setError(null)
     setBatchBusy(true)
     try {
-      const status = await api.cliStatus()
-      const cli = status.ok ? status.cli : undefined
-      if (cli?.installed === false) {
-        setError(`A CLI notion-tasks não está instalada neste computador. Instale com "${cli.installHint}" e envie de novo.`)
-        return
-      }
+      const { ready, cli } = await prepareNotionCli()
+      if (!ready) return
       const batch: CanvasAgentLaunchTask[] = []
       // Uma leitura por vez: o Notion limita os pedidos por segundo.
       for (const task of batchTasks) {
@@ -1110,12 +1130,8 @@ export function NotionTasksPanel({
     setError(null)
     setBusyTaskId(task.id)
     try {
-      const status = await api.cliStatus()
-      const cli = status.ok ? status.cli : undefined
-      if (cli?.installed === false) {
-        setError(`A CLI notion-tasks não está instalada neste computador. Instale com "${cli.installHint}" e envie de novo.`)
-        return
-      }
+      const { ready, cli } = await prepareNotionCli()
+      if (!ready) return
       const content = await api.getTaskContent({ connectionId, pageId: task.id })
       const options = buildNotionTaskAgentOptions({ task, body: content.ok ? content.content : undefined, connectionId })
       if (!options) {
@@ -1281,8 +1297,9 @@ export function NotionTasksPanel({
         {secureStorage && !secureStorage.ok && !showWorkspaceSettings && (
           <p className="mt-3 rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 py-2 text-[11px] text-(--color-warning)">{secureStorage.reason}</p>
         )}
-        {(error || hasMoreTasks) && (
+        {(error || hasMoreTasks || installingCli) && (
           <div className="mt-3 space-y-1.5">
+            {installingCli && <p className="rounded-sm bg-white/5 px-2.5 py-2 text-[11px] text-zinc-300" role="status">Instalando a CLI do Notion pelo pipx… pode levar alguns minutos.</p>}
             {error && <p className="rounded-sm bg-[color-mix(in_srgb,var(--color-error)_14%,transparent)] px-2.5 py-2 text-[11px] text-theme-error" role="alert">{error}</p>}
             {hasMoreTasks && (
               <p className="rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 py-2 text-[11px] text-(--color-warning)" role="status">

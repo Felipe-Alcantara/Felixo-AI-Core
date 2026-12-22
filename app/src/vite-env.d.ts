@@ -157,6 +157,16 @@ type ChatAccountSelection =
   | { mode: 'chain' }
   | { mode: 'pinned'; accountId: string }
 
+/** Diagnóstico da CLI `notion-tasks` (ver electron/services/notion-agent-env.cjs). `installed: null` = existe, mas não rodou. */
+type NotionCliStatus = {
+  installed: boolean | null
+  activeProfile: string | null
+  version: string | null
+  minVersion: string
+  outdated: boolean
+  installHint: string
+}
+
 type CliInvokeResult = {
   ok: boolean
   message?: string
@@ -892,12 +902,10 @@ declare global {
           databaseId?: string
           dataSourceId?: string
         }) => Promise<CliInvokeResult & { id?: string; archived?: boolean; dataSourceId?: string }>
-        /** Diagnóstico da CLI `notion-tasks` (sem token): instalada? perfil ativo vence o token do app. */
-        cliStatus: () => Promise<
-          CliInvokeResult & {
-            cli?: { installed: boolean | null; activeProfile: string | null; installHint: string }
-          }
-        >
+        /** Diagnóstico da CLI `notion-tasks` (sem token): instalada? antiga? perfil ativo vence o token do app. */
+        cliStatus: () => Promise<CliInvokeResult & { cli?: NotionCliStatus }>
+        /** Instala ou atualiza a CLI pelo pipx; só chamar depois de a pessoa confirmar. */
+        installCli: () => Promise<CliInvokeResult & { cli?: NotionCliStatus }>
       }
       canvas?: {
         list: () => Promise<CliInvokeResult & { nodes?: PersistedCanvasNode[] }>

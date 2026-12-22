@@ -273,6 +273,7 @@ contextBridge.exposeInMainWorld('felixo', {
     updateTask: (input) => ipcRenderer.invoke('notion:tasks:update', input),
     archiveTask: (input) => ipcRenderer.invoke('notion:tasks:archive', input),
     cliStatus: () => ipcRenderer.invoke('notion:cli:status'),
+    installCli: () => ipcRenderer.invoke('notion:cli:install'),
   },
   canvas: {
     list: () => ipcRenderer.invoke('canvas:list'),

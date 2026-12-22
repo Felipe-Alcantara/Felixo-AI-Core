@@ -130,6 +130,8 @@ function getUserCliPaths(home) {
   }
 
   candidates.push(path.join(home, 'AppData', 'Roaming', 'npm'))
+  // Onde o pipx grava (como no Linux e no macOS): um app já aberto não vê o PATH que ele muda.
+  candidates.push(path.join(home, '.local', 'bin'))
 
   return candidates
 }

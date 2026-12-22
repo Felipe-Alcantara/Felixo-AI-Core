@@ -2,7 +2,7 @@
 
 const { ipcMain, safeStorage } = require('electron')
 const { createNotionConnectionStore } = require('./notion-connection-store.cjs')
-const { checkNotionCli } = require('./notion-agent-env.cjs')
+const { checkNotionCli, installNotionCli } = require('./notion-agent-env.cjs')
 const { createNotionService } = require('./notion-service.cjs')
 const { createNotionCacheRepository } = require('./storage/notion-cache-repository.cjs')
 
@@ -61,6 +61,8 @@ function registerNotionIpcHandlers({
 
   // Diagnostico da CLI `notion-tasks` para o botao "Enviar para agente" (sem token).
   ipc.handle('notion:cli:status', () => guard(async () => ({ cli: await checkNotionCli() })))
+  // Sem argumento do renderer: o pacote e o comando sao fixos. A confirmacao e da tela.
+  ipc.handle('notion:cli:install', () => guard(async () => ({ cli: await installNotionCli() })))
 
   return { cacheRepository, connectionStore, service }
 }
