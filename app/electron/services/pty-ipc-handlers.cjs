@@ -25,6 +25,7 @@ const {
   PTY_SESSION_ACCOUNT_MISMATCH,
   PtyProcessManager,
   scanSubmittedInput,
+  isOpenCodeCommand,
 } = require('./pty-process-manager.cjs')
 const { validatePtyAccountSelection } = require('./pty-account-validation.cjs')
 const { createPtyDataBatcher } = require('./pty-data-batcher.cjs')
@@ -209,14 +210,19 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
         ? null
         : manager.codexProfileFor?.({ command: params.command, accountId: params.accountId, providerId: accountValidation.providerId })
       const waitMs = profile ? launchGate.reserve(profile) : 0
-      if (waitMs <= 0) {
+      // As flags do OpenCode dependem da versão (`openCodeArgs`): um bloco
+      // restaurado na abertura do app espera ela ser lida.
+      const versionRead = !reused && isOpenCodeCommand(params.command) ? dependencies.cliVersions?.get?.('opencode') : null
+      if (waitMs <= 0 && !versionRead) {
         return open()
       }
       const waiting = { cancelled: false }
       const previous = waitingSpawns.get(sessionId)
       if (previous) previous.cancelled = true
       waitingSpawns.set(sessionId, waiting)
-      return new Promise((resolve) => setTimeout(resolve, waitMs))
+      const waited = waitMs > 0 ? new Promise((resolve) => setTimeout(resolve, waitMs)) : null
+      // Sem versão lida o OpenCode abre sem as flags, o que serve a qualquer versão.
+      return Promise.all([waited, versionRead?.catch(() => null)])
         .then(() => {
           if (waitingSpawns.get(sessionId) === waiting) waitingSpawns.delete(sessionId)
           if (waiting.cancelled) {

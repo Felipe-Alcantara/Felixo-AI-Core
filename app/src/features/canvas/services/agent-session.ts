@@ -267,6 +267,8 @@ const PROVIDER_LABELS: Record<AgentId, string> = {
   codex: 'Codex',
   gemini: 'Gemini CLI',
   antigravity: 'Antigravity CLI',
+  opencode: 'OpenCode',
+  hermes: 'Hermes Agent',
   openia: 'Openia',
 }
 

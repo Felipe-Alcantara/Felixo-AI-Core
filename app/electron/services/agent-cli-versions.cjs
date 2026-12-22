@@ -28,8 +28,8 @@
 
 const { SUPPORTED_CLIS, detectCli } = require('../core/cli-detector.cjs')
 
-/** As CLIs cuja retomada o canvas decide pela versão. */
-const AGENT_CLI_PROVIDERS = Object.freeze(['claude', 'codex', 'gemini'])
+/** As CLIs que o app trata pela versão: a retomada no canvas e, no OpenCode, as flags da 2.x. */
+const AGENT_CLI_PROVIDERS = Object.freeze(['claude', 'codex', 'gemini', 'opencode'])
 
 /** Quanto tempo uma leitura de versão vale antes de ser refeita. */
 const VERSION_TTL_MS = 10 * 60 * 1000

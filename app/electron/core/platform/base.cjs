@@ -71,6 +71,8 @@ function getSystemCliPaths() {
 function getUserCliPaths(home) {
   return [
     path.join(home, '.local', 'bin'),
+    // O script oficial do OpenCode instala aqui e só ajusta o PATH do shell.
+    path.join(home, '.opencode', 'bin'),
     path.join(home, '.npm-global', 'bin'),
     path.join(home, '.volta', 'bin'),
     path.join(home, '.asdf', 'shims'),

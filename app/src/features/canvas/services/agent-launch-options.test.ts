@@ -9,7 +9,9 @@ import {
   getEffortLevels,
   isDirectOpeniaLaunch,
   isKnownAgentCommand,
+  normalizeSavedModelChoice,
   supportsFastMode,
+  supportsResume,
   fastModeUnavailableNote,
   withoutCodexYoloFlags,
 } from './agent-launch-options'
@@ -118,6 +120,28 @@ describe('Antigravity CLI (agy)', () => {
 
   it('é agente nativo: recebe a instrução padrão depois de subir', () => {
     expect(isKnownAgentCommand('agy')).toBe(true)
+  })
+})
+
+describe('OpenCode e Hermes: só terminal', () => {
+  it('não levam modelo (nem o de um preset importado); o Yolo vira a flag de cada um', () => {
+    expect(buildAgentArgs({ agentId: 'opencode', model: 'gpt-x', effort: 'high', fast: true, yolo: true })).toEqual(['--auto'])
+    expect(buildAgentArgs({ agentId: 'hermes', model: 'gpt-x', yolo: true })).toEqual(['--yolo'])
+    expect(buildAgentArgs({ agentId: 'hermes' })).toEqual([])
+    expect(normalizeSavedModelChoice(getAgent('hermes'), { model: 'gpt-x', effort: 'high', fast: true })).toEqual({
+      model: '',
+      effort: '',
+      fast: false,
+    })
+  })
+
+  it('recebem a instrução padrão, mas o app não os retoma', () => {
+    for (const command of ['opencode', 'hermes']) {
+      expect(isKnownAgentCommand(command)).toBe(true)
+      expect(supportsResume(command)).toBe(false)
+    }
+    expect(supportsResume('agy')).toBe(true)
+    expect(supportsResume('openia')).toBe(false)
   })
 })
 

@@ -56,6 +56,12 @@ const CONFIRMATION_PHRASE =
 const BUSY_INDICATOR =
   /esc to interrupt|\(\s*(?:\d+\s*m\s*)?\d+\s*s\s*[·•]\s*[\d.,]+\s*k?\s*tokens?\b/i
 
+/**
+ * Primeira execução do Hermes sem provedor: um Enter sobre o texto de contexto
+ * responderia "não" e encerraria o programa. Só vale enquanto não respondida.
+ */
+const HERMES_SETUP_PROMPT = /run setup now\? \[y\/n\][ \t]*$/im
+
 /** Remove ANSI e colapsa espaços, para comparação de texto renderizado. */
 export function cleanPrompt(text: string): string {
   return text.replace(ANSI_ESCAPE, '').replace(/\s+/g, ' ').trim()
@@ -80,6 +86,7 @@ export function isBusyScreen(viewport: string): boolean {
  */
 export function looksLikeApprovalPrompt(text: string): boolean {
   return (
+    HERMES_SETUP_PROMPT.test(text) ||
     APPROVAL_OPTION_LINE.test(text) ||
     (NUMBERED_OPTION_LIST.test(text) && CONFIRMATION_PHRASE.test(text)) ||
     isCodexTrustPrompt(text)

@@ -10,6 +10,8 @@ describe('provider identity', () => {
     expect(providerIdentity('codex')).toMatchObject({ id: 'codex', asset: 'openai-color' })
     expect(providerIdentity('gemini.exe')).toMatchObject({ id: 'gemini', asset: 'gemini-color' })
     expect(providerIdentity('openia')).toMatchObject({ id: 'openia', asset: 'openrouter-color' })
+    expect(providerIdentity('opencode.cmd')).toEqual({ id: 'opencode', label: 'OpenCode', asset: 'opencode-color' })
+    expect(providerIdentity('hermes')).toEqual({ id: 'hermes', label: 'Hermes', asset: 'hermes-color' })
     // Sem SVG próprio: rótulo certo, ícone de terminal.
     expect(providerIdentity('agy.exe')).toEqual({ id: 'antigravity', label: 'Antigravity', asset: null })
   })

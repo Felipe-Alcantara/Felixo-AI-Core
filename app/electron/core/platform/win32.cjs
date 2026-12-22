@@ -127,7 +127,12 @@ function getUserCliPaths(home) {
     // Antigravity CLI: o instalador oficial grava o `agy.exe` aqui e só põe a
     // pasta no PATH do usuário, que um app já aberto não enxerga.
     candidates.push(path.join(env.LOCALAPPDATA, 'agy', 'bin'))
+    // Hermes Agent: o `install.ps1` põe o comando aqui, também só no PATH do usuário.
+    candidates.push(path.join(env.LOCALAPPDATA, 'hermes', 'bin'))
   }
+
+  // OpenCode instalado pelo script (Git Bash); o do npm já está em `APPDATA\npm`.
+  candidates.push(path.join(home, '.opencode', 'bin'))
 
   candidates.push(path.join(home, 'AppData', 'Roaming', 'npm'))
   // Onde o pipx grava (como no Linux e no macOS): um app já aberto não vê o PATH que ele muda.

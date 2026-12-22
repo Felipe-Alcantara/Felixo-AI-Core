@@ -143,6 +143,8 @@ Perfis padrão atuais:
   Credenciais), não numa pasta, então vale para o usuário inteiro: a
   Antigravity não tem conta com pasta de login própria nem entra na cadeia de
   contas.
+- `OpenCode` (comando `opencode`) e `Hermes Agent` (comando `hermes`), para quem
+  já os usa. Ver [OpenCode e Hermes](#opencode-e-hermes).
 
 Cerca de quatro segundos depois de abrir, o Felixo confere as CLIs oficiais em
 cada abertura e as leva para a versão mais nova publicada, **inclusive
@@ -175,7 +177,7 @@ termina, e ligar de novo começa uma na hora.
 
 CLIs e ferramentas detectadas pelo app:
 
-- `claude`, `codex`, `gemini` e `ollama`, como providers de IA.
+- `claude`, `codex`, `gemini`, `opencode`, `hermes` e `ollama`, como providers de IA.
 - `git`, para operações Git e contexto de repositório.
 - `node` e `python3`, para runtimes auxiliares quando algum fluxo precisar deles.
 
@@ -197,6 +199,8 @@ Links oficiais úteis:
 - Codex CLI: https://developers.openai.com/codex/cli
 - Gemini CLI: https://google-gemini.github.io/gemini-cli/docs/get-started/
 - Antigravity CLI: https://antigravity.google
+- OpenCode: https://opencode.ai/docs/
+- Hermes Agent: https://hermesagent.com/docs/getting-started/installation
 - Git: https://git-scm.com/downloads
 - Ollama: https://ollama.com/
 
@@ -210,6 +214,35 @@ git --version
 ```
 
 Se o comando funcionar no terminal, mas não no app, reinicie o Felixo. Em instalações fora do `PATH` padrão, defina `FELIXO_CLI_PATHS` com uma ou mais pastas extras onde os executáveis ficam instalados. Para ver em quais pastas o app procura, use o diagnóstico de CLIs: a lista **PATH que o app enxerga** fica no fim dele (veja "Uma CLI não foi detectada" em [Solução de problemas](#7-solução-de-problemas)).
+
+### OpenCode e Hermes
+
+Os dois aparecem no menu **Agente**, abrem num terminal na pasta do projeto e
+recebem o texto de contexto como os outros agentes. O Felixo **não instala** nem
+atualiza nenhum deles: se o comando não for encontrado, o bloco não abre e mostra
+o comando oficial (no macOS o aviso sai no próprio terminal).
+
+| | OpenCode | Hermes Agent |
+| --- | --- | --- |
+| Instalar no Windows (PowerShell) | `npm install -g @opencode/cli` | `iex (irm https://hermesagent.com/install.ps1)` |
+| Instalar no macOS e Linux | `curl -fsSL https://opencode.ai/v2/install \| bash` | `curl -fsSL https://hermesagent.com/install.sh \| bash` |
+| Login e modelo | dentro dele (`/connect`) | `hermes setup` e `hermes model` |
+| Yolo | `--auto`, só na 2.0 ou mais nova | `--yolo` |
+| Licença | MIT | MIT |
+| Telemetria | a documentação não declara; confira antes de usar com dado sensível | a documentação diz que não coleta |
+
+- **OpenCode age sem pedir confirmação por padrão**, com o Yolo ligado ou
+  desligado. Para ele perguntar, configure as permissões no `opencode.jsonc`.
+  Na 2.0 ou mais nova, cada bloco abre com servidor próprio (`--standalone`),
+  para o comando `felixo` e o ambiente do bloco chegarem às ferramentas dele;
+  isso gasta mais memória por bloco.
+- **Fechar o bloco do Hermes não interrompe o trabalho**: ele roda num serviço do
+  próprio Hermes. Use `/stop` antes de fechar. Pelo mesmo motivo, o comando
+  `felixo` e o ambiente do bloco podem não chegar às ferramentas dele.
+- **Ainda ficam de fora** nos dois: instalação e atualização pelo app, contas com
+  login separado e cadeia, limites e consumo, escolha de modelo no menu,
+  retomada de conversa (o bloco reaberto começa uma conversa nova), Leitura
+  formatada e os MCPs cadastrados no app.
 
 ### Cadeia de contas: seguir em outra conta com a sua confirmação
 
@@ -1618,7 +1651,7 @@ As CLIs de agente desenham a resposta no terminal: título em negrito, código c
 - Com a Leitura ligada, o cartão do bloco no canvas também mostra o fim da última resposta já formatado.
 - Os links da Leitura seguem a mesma regra de todo o app (ver [Links: escolher onde abrir](#links-escolher-onde-abrir)).
 
-A Leitura reconhece o Claude Code, o Codex e o Gemini CLI. Para outros programas (Antigravity, Openia, o terminal comum), ela mostra o texto como veio, sem formatação nova, e avisa isso no topo. Os limites estão em [Limitações conhecidas](#6-limitações-conhecidas).
+A Leitura reconhece o Claude Code, o Codex e o Gemini CLI. Para outros programas (Antigravity, OpenCode, Hermes, Openia, o terminal comum), ela mostra o texto como veio, sem formatação nova, e avisa isso no topo. Os limites estão em [Limitações conhecidas](#6-limitações-conhecidas).
 
 ### Links: escolher onde abrir
 

@@ -17,7 +17,7 @@ import {
   explainAgentResume,
   isAgentSessionReference,
 } from '../services/agent-session'
-import { isKnownAgentCommand } from '../services/agent-launch-options'
+import { supportsResume } from '../services/agent-launch-options'
 import { isSchedulableAgent } from '../services/agent-schedule'
 import { AgentScheduleDetails } from './AgentScheduleDetails'
 import { useGithubSessions } from '../hooks/useGithubSessions'
@@ -69,8 +69,8 @@ export function TerminalDetailsPanel({
   // O que acontece ao reabrir este bloco, pelo mesmo plano que decide o spawn
   // (`explainAgentResume`): a linha nunca promete uma retomada exata que o
   // resolver não faria, e usa os mesmos títulos da tabela do guia. Só para
-  // agentes — um shell não tem conversa.
-  const resumePlan = isKnownAgentCommand(data.command)
+  // agentes que o app retoma — um shell não tem conversa.
+  const resumePlan = supportsResume(data.command)
     ? explainAgentResume({
         command: data.command,
         cwd: data.cwd,
