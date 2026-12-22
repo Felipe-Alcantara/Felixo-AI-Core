@@ -84,7 +84,15 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         test: smoke('checarBotoesDoTerminal'),
         kind: 'button',
         effect: 'A prévia inteira é um botão: onExpand abre a gaveta do terminal, como o Expandir (Ctrl/Cmd+clique abre ao lado). Mostra selo de atividade, último prompt, aviso de contexto (data-felixo-context-warning), aviso de scrollback cortado e as últimas linhas.',
-        failure: 'Sem falha própria. No bloco mínimo (200×120), faixas de retomada e da cadeia espremem a prévia até ela sumir.',
+        failure: 'Sem falha própria. Faixas do cartão que não cabem rolam dentro dele e a prévia encolhe; no bloco baixo a faixa de retomada vira uma linha para ela sobrar.',
+      },
+      {
+        locator: 'title="Abrir a gaveta com as opções da retomada"',
+        kind: 'button',
+        effect: 'Ver opções: no bloco com menos de 240 px de altura a faixa de retomada vira título e este botão, que chama onExpand e abre a gaveta, onde a faixa espelhada tem todas as ações.',
+        failure: 'Sem falha própria.',
+        disabledWhen: 'some sem retomada pendente e no bloco com 240 px ou mais, que mostra as ações no próprio cartão',
+        test: { file: 'src/features/canvas/components/TerminalNode.faixas.test.tsx' },
       },
     ],
     persistence: [
@@ -153,11 +161,6 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
         what: 'Selo "trabalhando" grudado com o terminal parado (ActivityBadge lê snapshot.activity).',
         risk: 'médio',
         task: '3d791f95-497e-8190-84e0-df5328591a14',
-      },
-      {
-        what: 'Medido (checarTerminalMinimoComRetomada, 200×120 com a retomada pendente): a prévia fica com altura 0 e as quatro ações da faixa passam da borda de baixo do cartão overflow-hidden (131 a 213 px num cartão de 120). Defeito conhecido.',
-        risk: 'baixo',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
       },
     ],
     overlap: `${NODE_OVERLAP_BASE} Faixas de retomada e da cadeia vivem dentro do cartão (nodrag nowheel nopan). A gaveta do terminal (coluna à direita) e a dock de terminais recolhidos cobrem o bloco quando ele cai embaixo delas.`,

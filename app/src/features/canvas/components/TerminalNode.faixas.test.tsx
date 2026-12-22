@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { NodeProps } from '@xyflow/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TerminalResumeBanner } from '../services/terminal-resume-banner'
@@ -47,8 +47,8 @@ const retomada: TerminalResumeBanner = {
   failure: false,
 }
 
-function cartao(data: Record<string, unknown>) {
-  const props = { id: 'no-1', data: { initialTextReady: false, ...data } } as unknown as NodeProps
+function cartao(data: Record<string, unknown>, height?: number) {
+  const props = { id: 'no-1', height, data: { initialTextReady: false, ...data } } as unknown as NodeProps
   return <TerminalNode {...props} />
 }
 
@@ -76,6 +76,21 @@ describe('faixas do cartão do terminal na região viva', () => {
     expect(lidas()).toEqual(['A conversa anterior é de outra pasta. Nada foi iniciado. Codex · /outra-pasta'])
     const faixa = container.querySelector('[data-terminal-resume-banner]')!
     expect(faixa.closest('[role="status"], [aria-live]')).toBeNull()
+  })
+
+  // jsdom não calcula layout: aqui se prova a escolha pela altura do bloco; o que cabe, o smoke de sobreposições mede.
+  it('no cartão baixo a retomada vira uma linha que leva à gaveta; no alto, as ações ficam no cartão', () => {
+    const onExpand = vi.fn()
+    const { rerender, container } = render(cartao({ resumeBanner: retomada, onExpand }, 120))
+
+    expect(screen.queryByRole('button', { name: 'Abrir conversa nova' })).toBeNull()
+    expect(container.querySelector('[data-terminal-resume-banner]')!.textContent).toContain(retomada.title)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver opções' }))
+    expect(onExpand).toHaveBeenCalledWith('no-1', { sideBySide: false })
+
+    rerender(cartao({ resumeBanner: retomada, onExpand }, 360))
+    expect(screen.getByRole('button', { name: 'Abrir conversa nova' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ver opções' })).toBeNull()
   })
 
   it('o bloco da conta pergunta pelo uso extra quando a espera vence; o de outra conta não', () => {

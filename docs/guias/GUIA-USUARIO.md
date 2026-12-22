@@ -1363,6 +1363,8 @@ lugar: o cartão do bloco mostra o motivo e você escolhe.
    - **Dispensar aviso**: aparece quando o aviso de falha está sobre um agente
      que continua aberto (por exemplo, você fez login no próprio terminal e a
      conversa seguiu). Tira o aviso sem reiniciar nada.
+   Num bloco baixo demais para isso tudo, o cartão mostra só o título do motivo e
+   o botão **Ver opções**, que abre a gaveta do terminal com os mesmos botões.
 4. **Deixar para depois.** Não clicar em nada também vale: o bloco fica parado,
    sem abrir o agente, e o canvas continua como estava. Nada é apagado e os
    outros blocos seguem funcionando. Você escolhe quando quiser.

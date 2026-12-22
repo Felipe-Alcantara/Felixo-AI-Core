@@ -1480,7 +1480,7 @@ export const terminalSurfaces: InventoryElement[] = [
     owner: 'src/features/canvas/services/terminal-resume-banner.ts',
     states: {
       normal: 'Sem faixa: plano exato, lista automática sem conversa associada, conversa nova ou escolha já feita (buildTerminalResumeBanner devolve null).',
-      pending: 'Plano "pending" (pasta, conta ou agente divergente; CLI sem retomada por ID, como o Gemini anterior à 0.57) com bloco sem processo, processo encerrado ou Reiniciar revelado: "aguardando escolha" e Escolher outra conversa… (só com CLI que retoma pelo ID e bloco com pasta), Escolher na lista (/resume) ou Abrir conversa nova.',
+      pending: 'Plano "pending" (pasta, conta ou agente divergente; CLI sem retomada por ID, como o Gemini anterior à 0.57) com bloco sem processo, processo encerrado ou Reiniciar revelado: "aguardando escolha" e Escolher outra conversa… (só com CLI que retoma pelo ID e bloco com pasta), Escolher na lista (/resume) ou Abrir conversa nova. No cartão com menos de 240 px de altura a faixa é uma linha (título e Ver opções, que abre a gaveta com as ações) e o selo "aguardando escolha" sai da prévia.',
       error: 'A CLI recusou a conversa (expired ou auth): failure, aparece mesmo com o agente de pé; ganha Tentar retomar de novo quando a falha é o único obstáculo e Dispensar aviso com o processo vivo.',
       empty: 'Registro de conversa ilegível: a faixa sai sem o alvo (agente · pasta · quando · conta).',
       success: 'Escolha gravada: a faixa some e o bloco (re)sobe com /resume, conversa nova ou a retomada exata.',
@@ -1509,6 +1509,7 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/services/agent-resume-capability.test.ts' },
       { file: 'src/features/canvas/services/agent-cli-versions.test.ts' },
       { file: 'src/features/canvas/services/terminal-run-registry.test.ts' },
+      { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarTerminalMinimoComRetomada' },
     ],
     gaps: [
       {

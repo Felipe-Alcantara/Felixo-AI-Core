@@ -99,13 +99,16 @@ type TerminalNodeDataWithHandlers = TerminalNodeData & {
   onRenameCommit?: (nodeId: string, label: string) => void
 }
 
+/** Abaixo desta altura do bloco a faixa de retomada inteira não cabe: vira uma linha. */
+const RESUME_BANNER_FULL_MIN_HEIGHT = 240
+
 /**
  * Collapsed terminal block: a small, calm card that shows what the session is
  * doing (working / idle / exited) and a preview of its last output. The live,
  * interactive terminal opens in a side drawer when expanded — the PTY keeps
  * running in the background via the session store regardless.
  */
-function TerminalNodeComponent({ id, data, selected }: NodeProps) {
+function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
   const nodeData = (data ?? {}) as TerminalNodeDataWithHandlers
   const store = useTerminalSessions()
   const { performanceMode } = usePerformanceMode()
@@ -305,6 +308,9 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
   // Retomada pendente e nenhum processo: o bloco espera a pessoa, e diz isso
   // em vez de um "iniciando…" que nunca termina.
   const awaitingResumeChoice = resumeBanner !== null && snapshot === undefined
+  // No bloco baixo as ações ficam na gaveta, que espelha a faixa: aqui elas
+  // passariam da borda do cartão.
+  const resumeBannerCollapsed = resumeBanner !== null && (height ?? Infinity) < RESUME_BANNER_FULL_MIN_HEIGHT
   // O que a região viva do bloco anuncia: as faixas visíveis nascem preenchidas e,
   // como regiões vivas, não seriam lidas.
   const announcements = [
@@ -486,7 +492,7 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
       )}
 
       {(resumeBanner || keyRefusedBanner || accountRefusedBanner || chainBanners.length > 0 || chainError) && (
-        <div className="nodrag nowheel nopan flex shrink-0 flex-col gap-1 px-2 pt-2">
+        <div className={`nodrag nowheel nopan flex min-h-0 flex-col gap-1 overflow-y-auto px-2 ${resumeBannerCollapsed ? 'pt-1' : 'pt-2'}`}>
           {keyRefusedBanner && (
             <div
               data-terminal-key-refused-banner
@@ -512,7 +518,26 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
           {/* Retomada pendente: o alvo e o motivo ANTES do spawn. Nenhum
               botão apaga a conversa gravada; não clicar em nada ("agora não")
               deixa o bloco parado, sem processo, e o canvas intacto. */}
-          {resumeBanner && (
+          {resumeBanner && resumeBannerCollapsed && (
+            <div
+              ref={resumeBannerRef}
+              data-terminal-resume-banner
+              className="flex shrink-0 items-center gap-1 rounded-sm border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-1.5 text-[10px] leading-snug text-(--color-warning)"
+            >
+              <p className="min-w-0 flex-1 truncate font-semibold" title={`${resumeBanner.title}. ${resumeBanner.detail}`}>
+                {resumeBanner.title}
+              </p>
+              <button
+                type="button"
+                onClick={(event) => nodeData.onExpand?.(id, { sideBySide: event.ctrlKey || event.metaKey })}
+                title="Abrir a gaveta com as opções da retomada"
+                className="felixo-btn my-px shrink-0 rounded-sm bg-black/25 px-1.5 py-0.5 text-[10px] text-zinc-100 hover:bg-black/40"
+              >
+                Ver opções
+              </button>
+            </div>
+          )}
+          {resumeBanner && !resumeBannerCollapsed && (
             <div
               ref={resumeBannerRef}
               data-terminal-resume-banner
@@ -602,15 +627,18 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
         onClick={(event) => nodeData.onExpand?.(id, { sideBySide: event.ctrlKey || event.metaKey })}
         data-terminal-expand-trigger={id}
         title="Ctrl/Cmd+clique abre ao lado dos outros agentes"
-        className="felixo-node-preview felixo-paleta-escura nodrag nowheel nopan flex min-h-0 flex-1 flex-col gap-1 p-2 text-left"
+        className={`felixo-node-preview felixo-paleta-escura nodrag nowheel nopan flex min-h-0 flex-1 flex-col text-left ${resumeBannerCollapsed ? 'gap-0.5 px-2 py-0.5' : 'gap-1 p-2'}`}
         aria-label={`Abrir ${nodeData.label || provider.label}`}
       >
-        <ActivityBadge
-          activity={activity}
-          exitCode={snapshot?.exitCode}
-          blockKind={snapshot?.blockKind}
-          awaitingResumeChoice={awaitingResumeChoice}
-        />
+        {/* No bloco baixo a linha da faixa já diz que ele espera a escolha: o selo tomaria a altura da prévia. */}
+        {!(resumeBannerCollapsed && awaitingResumeChoice) && (
+          <ActivityBadge
+            activity={activity}
+            exitCode={snapshot?.exitCode}
+            blockKind={snapshot?.blockKind}
+            awaitingResumeChoice={awaitingResumeChoice}
+          />
+        )}
         {promptDisplay && (
           <div
             data-felixo-last-prompt={promptDisplay.named ? 'nome' : 'texto'}
@@ -654,7 +682,9 @@ function TerminalNodeComponent({ id, data, selected }: NodeProps) {
               </div>
             ))
           ) : awaitingResumeChoice ? (
-            <span className="text-zinc-500">Nada foi iniciado: escolha acima como abrir a conversa.</span>
+            <span className="text-zinc-500">
+              {resumeBannerCollapsed ? 'Nada foi iniciado.' : 'Nada foi iniciado: escolha acima como abrir a conversa.'}
+            </span>
           ) : (
             <span className="text-zinc-600">{resumeStartText ?? 'Sem saída ainda…'}</span>
           )}

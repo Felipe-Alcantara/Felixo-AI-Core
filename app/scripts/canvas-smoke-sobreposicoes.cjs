@@ -47,10 +47,7 @@ const VIEWPORTS_DOS_RISCOS = [
  * diz exatamente qual caso medido já está confirmado como defeito.
  */
 const DEFEITOS_CONHECIDOS = [
-  // Medido em 20/11/2026 (320 a 1280 px, janela escondida): o bloco de terminal mínimo corta a prévia e as ações da retomada e o menu do
-  // Excalidraw sai do cartão de 360x280.
-  { risco: 'terminal-minimo-com-retomada', tipo: 'previa-sem-altura', task: TASK_SOBREPOSICOES },
-  { risco: 'terminal-minimo-com-retomada', tipo: 'acoes-cortadas-pela-borda-do-cartao', task: TASK_SOBREPOSICOES },
+  // Medido em 20/11/2026 (320 a 1280 px, janela escondida): o menu do Excalidraw sai do cartão de 360x280.
   { risco: 'excalidraw-popover-em-bloco-pequeno', tipo: 'popover-cortado-pelo-cartao', task: TASK_SOBREPOSICOES },
   { risco: 'excalidraw-popover-em-bloco-pequeno', tipo: 'botao-do-editor-fora-do-cartao', task: TASK_SOBREPOSICOES },
 ]
@@ -1002,10 +999,10 @@ function naoMedido(risco, caso, motivo) {
 }
 
 /**
- * Risco: `terminal.ts` → no bloco de terminal mínimo (200×120) a faixa de retomada, as ações e a faixa de atividade
- * empurram a prévia para fora do cartão `overflow-hidden`. Grava um bloco com a retomada pendente no tamanho mínimo
- * (o registro da conversa é ilegível de propósito: o app mostra a faixa e segura o bloco sem processo) e mede a
- * altura que sobra à prévia e o que passa da borda de baixo.
+ * Risco: `terminal.ts` → no bloco de terminal mínimo (200×120) a faixa de retomada inteira empurraria a prévia e as
+ * ações para fora do cartão `overflow-hidden`; ali ela vira uma linha com "Ver opções". Grava um bloco com a retomada
+ * pendente no tamanho mínimo (o registro da conversa é ilegível de propósito: o app mostra a faixa e segura o bloco
+ * sem processo) e mede a altura que sobra à prévia, o que passa da borda de baixo e se a faixa ainda tem saída.
  */
 async function checarTerminalMinimoComRetomada(page) {
   const caso = { width: 1280, height: 800 }
@@ -1030,7 +1027,7 @@ async function checarTerminalMinimoComRetomada(page) {
   const apagar = await adicionarBlocoTemporario(page, no)
   try {
     const apareceu = await page
-      .waitForFunction(() => /Abrir conversa nova/.test(document.querySelector('[data-id="sob-terminal-min"]')?.innerText ?? ''), null, { timeout: INTERACTION_TIMEOUT_MS * 2, polling: POLLING_MS })
+      .waitForFunction(() => Boolean(document.querySelector('[data-id="sob-terminal-min"] [data-terminal-resume-banner] button')), null, { timeout: INTERACTION_TIMEOUT_MS * 2, polling: POLLING_MS })
       .then(() => true, () => false)
     if (!apareceu) return [naoMedido('terminal-minimo-com-retomada', caso, 'a faixa de retomada não apareceu no bloco mínimo')]
     const medidas = await page.evaluate(() => {
