@@ -200,9 +200,9 @@ UI, preferências comuns, registro de configurações, esquema e migração (o `
 
 ## 5. Fases
 
-**Situação em 22/12/2026:** Fases 0 a 4 completas, inclusive o estado do cofre em Privacidade e as opções avançadas de Voz; do cofre, R1 a R4 (medições na seção 4.2). Falta o R5 (deixado para depois) e, da Fase 5, a volta pelo app empacotado.
+**Situação em 22/12/2026:** Fases 0 a 5 completas, inclusive o estado do cofre em Privacidade, as opções avançadas de Voz e a volta pelo app empacotado; do cofre, R1 a R4 (medições na seção 4.2). Fica para depois só o R5.
 
-**Conferido em 22/12/2026 no app isolado, rodando da fonte (não no empacotado):** os 14 tópicos nos temas escuro e claro, sem rolagem lateral, texto cortado, controle sem nome nem erro no console; mudar tema, acesso total e modo gráfico não recarregou a janela nem encerrou o terminal aberto; Tab e Shift+Tab não saíram do diálogo. Falta repetir no pacote e ver o modo gráfico salvo valer depois do "Reiniciar agora".
+**Conferido em 22/12/2026 no app isolado, rodando da fonte e depois no empacotado (Windows e Linux):** os 14 tópicos nos temas escuro e claro, sem rolagem lateral, texto cortado, controle sem nome nem erro no console; mudar tema, acesso total e modo gráfico não recarregou a janela nem encerrou o terminal aberto; Tab e Shift+Tab não saíram do diálogo.
 
 Quadro de dependências:
 
@@ -283,7 +283,7 @@ Merge da branch na `main` depois de R3, com CI e release verdes; R4 e R5 na `mai
 
 ### Fase 5 — Validação no app real (1 agente)
 
-- [ ] Abrir o app empacotado; percorrer todos os tópicos; mudar uma configuração de cada tipo de `quandoVale`; conferir que nenhum terminal reinicia e nada recarrega; "Reiniciar agora" do modo gráfico; teclado só (Tab, Esc). Registrar com capturas.
+- [x] Abrir o app empacotado; percorrer todos os tópicos; mudar uma configuração de cada tipo de `quandoVale`; conferir que nenhum terminal reinicia e nada recarrega; "Reiniciar agora" do modo gráfico; teclado só (Tab, Esc). Registrar com capturas. Feito em 22/12/2026 no Windows e no Linux com `app/scripts/validar-configuracoes.cjs` (nas máquinas do GitHub; macOS não rodou). No app publicado (v0.1.701) reprovaram quatro passos, corrigidos em seguida: o Tab voltava ao começo num `<summary>`; a confirmação do reinício perdia o foco e o Esc fechava as Configurações inteiras; e "Agentes nascem com acesso total" não chegava ao formulário de agente já aberto.
 
 ---
 
