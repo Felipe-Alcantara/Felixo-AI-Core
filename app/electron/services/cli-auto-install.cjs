@@ -861,7 +861,7 @@ async function resolveLatestPackages({
               level: 'warn',
               scope: 'cli:auto-install',
               message: 'Registry respondeu so na segunda consulta.',
-              details: { id: cli.id, durationMs: Date.now() - startedAt },
+              details: { id: cli.id, durationMs: Date.now() - startedAt, npm: npmLogTail(latest.stalledLog) },
             })
           }
           // O fabricante ainda está publicando: é esperado e passa sozinho, então fica só no log.
@@ -883,7 +883,7 @@ async function resolveLatestPackages({
           }
         }
 
-        logLatestFallback(cli.id, latest?.message, Date.now() - startedAt)
+        logLatestFallback(cli.id, latest?.message, Date.now() - startedAt, latest?.stderr)
       } catch (error) {
         logLatestFallback(cli.id, getErrorMessage(error, 'erro desconhecido'), Date.now() - startedAt)
       }
@@ -899,7 +899,16 @@ async function resolveLatestPackages({
   )
 }
 
-function logLatestFallback(id, reason, durationMs) {
+/** Últimas linhas do npm, redigidas uma a uma para nenhum caminho sair cortado. */
+function npmLogTail(log) {
+  return String(log ?? '')
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .slice(-12)
+    .map((line) => redactDiagnosticText(line, { homeDir: os.homedir() }))
+}
+
+function logLatestFallback(id, reason, durationMs, npmLog) {
   logQaEvent({
     level: 'warn',
     scope: 'cli:auto-install',
@@ -908,6 +917,7 @@ function logLatestFallback(id, reason, durationMs) {
       id,
       durationMs,
       reason: redactDiagnosticText(reason ?? 'motivo desconhecido', { homeDir: os.homedir() }),
+      npm: npmLogTail(npmLog),
     },
   })
 }
