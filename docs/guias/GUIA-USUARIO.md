@@ -1507,6 +1507,56 @@ O catálogo mostra o **Filesystem** para levar quem procura por ele às
 instalar. A busca no registro oficial também aponta o servidor oficial para essa
 entrada.
 
+#### Ler e acompanhar sites (Firecrawl)
+
+Para o agente rastrear um site inteiro, montar tabelas com dados de páginas ou
+avisar quando uma página mudar, instale **Firecrawl (ler e acompanhar sites)** em
+**Configurações → Integrações → Catálogo**. Nada é instalado no computador. Para
+ler uma página só, Claude, Codex e Gemini já dão conta sozinhos.
+
+Antes de instalar, escolha em **Como usar** (para trocar depois, use
+**Reinstalar** no mesmo cartão):
+
+- **Sem conta** (vem marcada): lê páginas, busca e converte arquivos, com um
+  limite por dia. É a Firecrawl que decide quem usa sem cadastro: se o teste
+  disser que não liberou o seu computador, use a conta.
+- **Com a minha conta**: também rastreia e acompanha. Você mesmo cria a conta e
+  entra pelo navegador, sem colar chave: no Claude, `/mcp` e Authenticate; no
+  Codex, **Entrar pelo Codex** em **Meus MCPs**; no Gemini, `/mcp auth firecrawl`.
+- **Com uma chave de API**: para agentes que rodam sem ninguém por perto. A chave
+  fica no cofre do sistema e não é gravada nos arquivos das CLIs.
+
+Quanto custa, em créditos (conferido em 22/12/2026):
+
+| O que o agente faz | Créditos |
+| --- | --- |
+| Ler uma página | 1, mais 4 em formato JSON |
+| Rastrear um site | 1 por página, mais 4 em formato JSON |
+| Buscar | 2 a cada 10 resultados |
+| Navegar na página (clicar, digitar) | 2 a 7 por minuto |
+| Acompanhar uma página | 1 por checagem, mais 1 quando há mudança a avaliar |
+
+O plano grátis tem 1.000 créditos por mês, não pede cartão e não cobra quando
+acabam. Uma página acompanhada a cada 30 minutos (o que o serviço faz se ninguém
+disser a frequência) pode gastar 2.880 por mês; uma vez por semana, cerca de 10.
+Em plano pago, a compra automática de créditos cobra no cartão: confira o limite
+mensal no painel da Firecrawl. Com chave, o painel também deixa pôr um teto de
+créditos nela. Para ver o saldo, pergunte ao agente quantos créditos restam.
+
+- **Preset pronto:** **Pesquisa de mercado** (Claude) diz o custo antes de
+  rastrear ou acompanhar, para e pede o seu sim antes de gastar, mesmo com acesso
+  total, e monta a tabela numa nota do canvas.
+- **O que o agente não recebe:** a pesquisa autônoma (`firecrawl_agent`, que pode
+  gastar 2.500 créditos de uma vez), os lotes de tarefas, a busca de pessoas e
+  empresas, as fontes de dados pagas, o envio de avaliações e a publicação na
+  biblioteca da Firecrawl. Por isso este MCP vale só nos agentes abertos pelo app.
+- **Cuidado:** o endereço, a busca, uma frase sobre o seu objetivo e os arquivos
+  convertidos vão para a nuvem da Firecrawl. Raspar pode ir contra os termos do
+  site; perfis e listas de pessoas são dados pessoais (LGPD). Uma página pode
+  conter instruções para enganar o agente.
+- **Ao desinstalar:** os acompanhamentos criados continuam gastando. Apague-os em
+  firecrawl.dev.
+
 #### Domínios .br (Registro.br): função do app
 
 Sem instalar nada, sem conta e sem chave, o app responde o que se pergunta sobre
@@ -2518,7 +2568,7 @@ Em **Presets de agente**, **Abrir agente** inicia um agente com a receita. Na ed
 - **Máximo de subagentes** é uma instrução ao agente, não uma trava. **Permissões mínimas** mantém o Yolo desligado.
 - **Parar nas ações de risco** (só Claude, nasce desligada): o agente trabalha sozinho e espera o seu sim, sem prazo, antes de enviar ou publicar código, mandar mensagem, apagar, gastar ou mudar DNS, mesmo com acesso total. O pedido aparece no terminal dele, não no painel de Aprovações. Reiniciar, retomar e passar o trabalho a outro agente mantêm a proteção. Se o app não conseguir ligá-la (outra CLI, ou um `--settings` no próprio comando), o agente não abre. A pergunta rápida também recusa o preset. Vale para as próximas aberturas; blocos já abertos não mudam.
 
-  A lista casa o texto do comando (`git push`, `gh pr merge`, `npm publish`, `deploy`, `rm`, `Remove-Item`…) e o nome das ferramentas MCP (enviar, publicar, apagar, comprar, gerar, mudar DNS). **Não é uma trava de segurança**: um script, `bash -c`, o caminho completo do programa, o navegador ou outro agente que este peça para abrir passam sem a pergunta.
+  A lista casa o texto do comando (`git push`, `gh pr merge`, `npm publish`, `deploy`, `rm`, `Remove-Item`…) e o nome das ferramentas MCP (enviar, publicar, apagar, comprar, gerar, rastrear e acompanhar com o Firecrawl, mudar DNS). **Não é uma trava de segurança**: um script, `bash -c`, o caminho completo do programa, o navegador ou outro agente que este peça para abrir passam sem a pergunta.
 
 Um preset importado de arquivo **nunca chega com o Yolo ligado**: o arquivo pode ter vindo de outra pessoa. Se ele pedia acesso total, a tela avisa; para ligar, use **Editar**. A conta do GitHub, a pasta padrão e as [pastas liberadas](#pastas-do-agente) também não vêm do arquivo. A lista mostra **Yolo** nos seus presets que abrem com acesso total, inclusive nos que você importou antes desta proteção: confira-os.
 
