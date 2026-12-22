@@ -1794,6 +1794,32 @@ use o preset **Assistente do Notion**.
 - O texto das páginas chega ao modelo: uma página de outra pessoa pode tentar dar
   ordens ao agente.
 
+#### WhatsApp Business (conta comercial, oficial da Meta)
+
+É o [servidor da própria Meta](https://developers.facebook.com/documentation/mcp/whatsapp-business-tools-mcp),
+em beta, para cuidar da **conta comercial**: números, modelos de mensagem,
+webhooks, pagamento e envios pela Cloud API. **Ele não lê nem responde as suas
+conversas pessoais.**
+
+Antes de instalar você precisa de: conta de desenvolvedor da Meta, acesso de
+gestão à empresa no portfólio, ser administrador de um app com o WhatsApp ligado a
+ela e ter aceitado os termos da Cloud API. O login é no navegador, feito pelo
+próprio agente (Claude: `/mcp`; Codex: **Entrar pelo Codex**). A Meta não lista o
+Gemini entre os programas aceitos.
+
+- Quem pede a confirmação de cada ação é o próprio agente (Claude, Codex ou
+  Gemini), na pergunta que ele faz antes de usar uma ferramenta: confira o
+  destinatário e o texto antes de aceitar, e não mande ele parar de perguntar.
+- **Em modo yolo o agente só consulta a conta:** enviar, mexer em modelos, números
+  e webhooks, pagamento e token ficam de fora. Se você mandar gravar este MCP nas
+  configurações das CLIs, essa trava não vale por lá.
+- O envio sai em nome da empresa e pode ser cobrado pela Meta.
+
+O **WhatsApp pessoal** (ler grupos, responder contatos) ainda não está no
+catálogo. Ele só existe por pontes não oficiais, o WhatsApp pode restringir ou
+banir o número que as usa, e o agente passaria a ler mensagens de qualquer pessoa,
+que podem tentar dar ordens a ele.
+
 #### Controle da tela do Windows (avançado)
 
 O agente vê a tela e usa o seu mouse e o seu teclado em programas que não têm

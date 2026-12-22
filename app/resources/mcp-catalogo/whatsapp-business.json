@@ -1,0 +1,76 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/whatsapp-business",
+  "title": "WhatsApp Business (conta comercial)",
+  "description": "Cuidar da conta comercial do WhatsApp: números, modelos e envios. Não lê conversas pessoais.",
+  "version": "1",
+  "websiteUrl": "https://developers.facebook.com/documentation/mcp/whatsapp-business-tools-mcp",
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.facebook.com/whatsapp_business_tools" }],
+  "felixo": {
+    "schemaVersao": 1,
+    "id": "whatsapp-business",
+    "nome": "WhatsApp Business (oficial da Meta)",
+    "categoria": "comunicacao/mensagens",
+    "origem": {
+      "oficial": true,
+      "licenca": "Serviço da Meta, em fase beta, sem código publicado",
+      "mantenedor": "Meta"
+    },
+    "instalacao": { "tipo": "remoto" },
+    "transporte": "http",
+    "execucao": "remoto",
+    "autorizacao": {
+      "tipo": "oauth",
+      "escopos": ["business_management", "whatsapp_business_management", "whatsapp_business_messaging"],
+      "passos": [
+        "O login é no navegador, com a sua conta de desenvolvedor da Meta, e não pede chave. Ele acontece depois de concluir aqui, pelo próprio agente.",
+        "Na tela da Meta, marque só a empresa que o agente deve cuidar.",
+        "No Gemini, digite /mcp auth whatsapp-business no terminal do agente. A Meta não lista o Gemini entre os programas aceitos: se o login falhar, use o Claude ou o Codex."
+      ]
+    },
+    "preRequisitos": [
+      "Conta de desenvolvedor da Meta.",
+      "Ser administrador (acesso de gestão) da empresa no portfólio da Meta.",
+      "Ser administrador de um app com o WhatsApp ligado a essa empresa.",
+      "Ter aceitado os termos da Cloud API do WhatsApp Business."
+    ],
+    "saude": { "tipo": "ferramenta", "ferramenta": "whatsapp_biz_businesses" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "A Meta não lista o Gemini CLI entre os clientes aceitos." }
+    ],
+    "ferramentasQueAgemFora": [
+      "whatsapp_biz_send_message",
+      "whatsapp_biz_send_verification_code",
+      "whatsapp_biz_add_phone_number",
+      "whatsapp_biz_verify_phone_number",
+      "whatsapp_biz_register_phone_number",
+      "whatsapp_biz_create_template",
+      "whatsapp_biz_update_template",
+      "whatsapp_biz_delete_template",
+      "whatsapp_biz_configure_webhooks",
+      "whatsapp_biz_subscribe_webhook",
+      "whatsapp_biz_configure_payments",
+      "whatsapp_biz_verify_business",
+      "whatsapp_biz_system_user_token"
+    ],
+    "riscos": [
+      "É a conta comercial: este MCP não lê nem responde as suas conversas pessoais do WhatsApp.",
+      "O envio sai em nome da empresa, e mensagem de modelo pode ser cobrada pela Meta.",
+      "Mexe em números, modelos, webhooks e forma de pagamento da conta.",
+      "Nome, modelo ou texto vindo de fora que o agente lê pode tentar dar ordens a ele.",
+      "O serviço está em beta e a Meta libera aos poucos: a sua conta pode ainda não ter acesso."
+    ],
+    "desinstalacao": {
+      "pastas": [],
+      "foraDoApp": ["Revogar o acesso no Facebook, em Configurações > Sua atividade > Integrações comerciais."]
+    },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://developers.facebook.com/documentation/mcp/whatsapp-business-tools-mcp",
+      "https://mcp.facebook.com/.well-known/oauth-protected-resource/whatsapp_business_tools"
+    ]
+  }
+}

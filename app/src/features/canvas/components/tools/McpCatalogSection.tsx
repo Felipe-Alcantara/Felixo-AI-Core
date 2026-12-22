@@ -302,6 +302,14 @@ function comLinks(texto: string) {
   )
 }
 
+// Nestes o yolo tira o que age fora (mcp-injection.cjs).
+const SO_LEITURA_NOTION = 'No modo yolo o agente só lê o Notion: o que cria, edita ou comenta fica de fora.'
+const SO_LEITURA_NO_YOLO: Record<string, string> = {
+  notion: SO_LEITURA_NOTION,
+  'notion-oauth': SO_LEITURA_NOTION,
+  'whatsapp-business': 'No modo yolo o agente só consulta a conta: não envia mensagem nem muda nada nela.',
+}
+
 function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () => void }) {
   // Variante com endereço muda o login e os segredos: a tela inteira passa a ler a entrada escolhida.
   const opcoes = item.entrada.felixo.variantes?.filter((opcao) => opcao.url) ?? []
@@ -332,8 +340,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
     : []
   // O processo principal não entrega o controle da tela a agente em yolo (mcp-injection.cjs).
   const semYolo = felixo.id === 'controle-da-tela' && !uncurated
-  // No Notion o yolo tira o que escreve (mcp-injection.cjs).
-  const soLeituraNoYolo = (felixo.id === 'notion' || felixo.id === 'notion-oauth') && !uncurated
+  const soLeituraNoYolo = uncurated ? undefined : SO_LEITURA_NO_YOLO[felixo.id]
   const [chaveNotion, setChaveNotion] = useState<ChaveDoNotion>({ conexaoNotion: '', podeEscrever: false })
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const page = [entrada.repository?.url, entrada.websiteUrl].find((url) => url?.startsWith('https://'))
@@ -544,9 +551,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               ? `${pedemSim.length > 8 ? `${pedemSim.length} das ferramentas que agem fora` : pedemSim.join(', ')} ${pedemSim.length > 1 ? 'sempre pedem a sua confirmação no Claude, até no modo yolo, e não são entregues' : 'sempre pede a sua confirmação no Claude, até no modo yolo, e não é entregue'} ao Codex nem ao Gemini. ${felixo.ferramentasLivres ? `Só ${felixo.ferramentasLivres.length} ferramentas de consulta rodam sem perguntar; as que o app não conferiu não rodam.` : 'No modo yolo o agente usa as outras ferramentas sem perguntar.'}`
               : confirmadas.length > 0
               ? 'No modo yolo o agente lê sem perguntar; no Claude, o que muda algo continua pedindo o seu sim.'
-              : soLeituraNoYolo
-              ? 'No modo yolo o agente só lê o Notion: o que cria, edita ou comenta fica de fora.'
-              : `No modo yolo o agente usa ${liberadas.length > 0 ? 'essas' : bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`}
+              : (soLeituraNoYolo ?? `No modo yolo o agente usa ${liberadas.length > 0 ? 'essas' : bloqueadas.length > 0 ? 'as demais' : 'todas as'} ferramentas sem perguntar.`)}
           </p>
           {felixo.autorizacao.tipo === 'conta-github' && (
             <p className="mt-1 text-xs text-zinc-400">

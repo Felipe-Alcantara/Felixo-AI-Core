@@ -48,6 +48,15 @@ const JA_TEM_NOTION = {
   proprio: 'Notion: o Claude desta conta já tem um servidor "notion" na configuração, e o app não ligou um segundo.',
 }
 
+/** Sem tela ninguém confirma: em yolo, nestes MCPs só sobra a consulta. Devolve o aviso, ou `null`. */
+function avisoDeSoLeitura(server) {
+  if (ehNotion(server)) return 'Notion só para leitura neste terminal (modo yolo): criar, editar e comentar ficam de fora.'
+  if (server.origem === 'catalogo:whatsapp-business') {
+    return 'WhatsApp Business só para consulta neste terminal (modo yolo): enviar e mudar a conta ficam de fora.'
+  }
+  return null
+}
+
 /** Sem tela ninguém confirma: tudo o que escreve sai da sessão. */
 const soLeitura = (server) => ({
   ...server,
@@ -316,9 +325,9 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
     pedidos = pedidos
       .filter((server) => !peloPlugin.includes(server.id))
       .map((server) => (soTrava(server) ? { ...server, soTrava: porFora.get(server.id) } : server))
-    if (yolo && pedidos.some(ehNotion)) {
-      pedidos = pedidos.map((server) => (ehNotion(server) ? soLeitura(server) : server))
-      recusa.push('Notion só para leitura neste terminal (modo yolo): criar, editar e comentar ficam de fora.')
+    if (yolo) {
+      recusa.push(...new Set(pedidos.map(avisoDeSoLeitura).filter(Boolean)))
+      pedidos = pedidos.map((server) => (avisoDeSoLeitura(server) ? soLeitura(server) : server))
     }
     // Só aqui, na sessão: o cadastro gravado segue sem as ferramentas que esperam confirmação.
     pedidos = pedidos.map((server) => comConfirmacao(server, { userData }))

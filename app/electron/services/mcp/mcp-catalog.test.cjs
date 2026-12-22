@@ -649,6 +649,30 @@ test('Porkbun: só o endereço sem compras, nada de compra nem segredo na sessã
   }
 })
 
+test('WhatsApp Business: entra sem segredo, a CLI confirma cada ação e em yolo o agente só consulta', async () => {
+  const { catalog, registry, userData } = montar()
+  assert.deepEqual(await catalog.preparar('whatsapp-business'), { ok: true })
+  await catalog.concluir('whatsapp-business')
+  const [server] = registry.resolve(['whatsapp-business'])
+  assert.equal(server.url, 'https://mcp.facebook.com/whatsapp_business_tools')
+  assert.deepEqual(server.segredos, [])
+
+  const build = createMcpInjection({ registry, userData })
+  const abrir = (providerId, args) => build({ ids: ['whatsapp-business'], providerId, sessionId: `${providerId}-${args.length}`, args })
+  const AGEM = ['send_message', 'create_template', 'delete_template', 'configure_payments', 'system_user_token']
+  for (const providerId of ['claude', 'codex']) {
+    // Com confirmação da própria CLI: nada é cortado.
+    const normal = abrir(providerId, [])
+    assert.equal(normal.args.join(' ').includes('whatsapp_biz_'), false, providerId)
+    assert.equal(normal.aviso, undefined)
+    const yolo = abrir(providerId, [providerId === 'claude' ? '--dangerously-skip-permissions' : '--yolo'])
+    const cortadas = yolo.args.join(' ')
+    for (const nome of AGEM) assert.ok(cortadas.includes(`whatsapp_biz_${nome}`), `${providerId}: ${nome}`)
+    assert.equal(/whatsapp_biz_(businesses|list_templates|get_template)/.test(cortadas), false)
+    assert.match(yolo.aviso, /WhatsApp Business só para consulta/)
+  }
+})
+
 test('GoDaddy: instala sem login, chega às três CLIs e sai sem tocar no login do sistema', async () => {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mcp-godaddy-'))
   const home = path.join(userData, 'casa')
