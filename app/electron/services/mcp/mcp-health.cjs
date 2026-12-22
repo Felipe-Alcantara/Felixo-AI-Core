@@ -5,6 +5,8 @@
  * Teste de saúde de um MCP: fala o protocolo (initialize e, quando a entrada
  * pede, uma ferramenta de leitura). "Conectado" não basta: há servidor que
  * conecta com o programa dele fechado e só falha na primeira ferramenta.
+ * Onde cada chamada gasta o limite do serviço, a entrada pede só `tools/list`
+ * (`saude.tipo: "lista"`).
  */
 
 const http = require('node:http')
@@ -22,6 +24,8 @@ const INITIALIZE = {
 }
 const INITIALIZED = { jsonrpc: '2.0', method: 'notifications/initialized' }
 const toolCall = (name, args = {}) => ({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } })
+const TOOL_LIST = { jsonrpc: '2.0', id: 2, method: 'tools/list' }
+const LIMITE = 'Muitas buscas seguidas; tente em alguns minutos.'
 
 const TITULO_DE_TESTE = 'Teste do Felixo AI Core'
 
@@ -70,13 +74,14 @@ async function checkMcpHealth({ server, saude, spawn, fetchImpl = fetch, signal,
       return await comPaginaDeTeste((url) =>
         stdioSession({
           server: { ...server, args: [...server.args, ...(saude.args ?? [])] },
-          ferramenta: saude.ferramenta, argumentos: { url }, esperado: TITULO_DE_TESTE,
+          depois: toolCall(saude.ferramenta, { url }), ferramenta: saude.ferramenta, esperado: TITULO_DE_TESTE,
           spawn, signal: combined, platformName, env, killTree, limpar,
         }),
       )
     }
     const call = server.transporte === 'stdio' ? stdioSession : httpSession
-    const resultado = await call({ server, ferramenta: saude.ferramenta, argumentos: saude.argumentos, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
+    const depois = saude.tipo === 'lista' ? TOOL_LIST : saude.ferramenta ? toolCall(saude.ferramenta, saude.argumentos) : null
+    const resultado = await call({ server, depois, ferramenta: saude.ferramenta, spawn, fetchImpl, signal: combined, platformName, env, killTree, limpar })
     return saude.cotaMensal && !resultado.ok && (resultado.cota || COTA.test(resultado.message))
       ? semCota(server.nome, saude.cotaMensal, resultado.retryAfter)
       : resultado
@@ -102,7 +107,7 @@ function judge(answer, ferramenta, limpar, esperado) {
   return { ok: true, message: ferramenta ? `A ferramenta ${ferramenta} respondeu.` : 'O MCP respondeu.' }
 }
 
-function stdioSession({ server, ferramenta, argumentos, esperado, spawn, signal, platformName, env, killTree, limpar }) {
+function stdioSession({ server, depois, ferramenta, esperado, spawn, signal, platformName, env, killTree, limpar }) {
   return new Promise((resolve, reject) => {
     const child = spawn(server.comando, server.args, {
       env: { ...env, ...server.env, ...server.secretValues },
@@ -138,9 +143,9 @@ function stdioSession({ server, ferramenta, argumentos, esperado, spawn, signal,
       buffer = lines.pop()
       for (const line of lines) {
         const answer = parse(line)
-        if (answer?.id === 1 && !answer.error && ferramenta) {
+        if (answer?.id === 1 && !answer.error && depois) {
           send(INITIALIZED)
-          send(toolCall(ferramenta, argumentos))
+          send(depois)
         } else if (answer?.id === 1 || answer?.id === 2) {
           void finish(resolve, judge(answer, ferramenta, limpar, esperado))
         }
@@ -150,7 +155,7 @@ function stdioSession({ server, ferramenta, argumentos, esperado, spawn, signal,
   })
 }
 
-async function httpSession({ server, ferramenta, argumentos, fetchImpl, signal, limpar }) {
+async function httpSession({ server, depois, ferramenta, fetchImpl, signal, limpar }) {
   const base = {
     'content-type': 'application/json',
     accept: 'application/json, text/event-stream',
@@ -196,11 +201,16 @@ async function httpSession({ server, ferramenta, argumentos, fetchImpl, signal, 
     if (first.status === 401 || first.status === 403) {
       return { ok: false, precisaLogin: true, message: 'O servidor pede login. Ele é feito pelo próprio agente, no navegador.', ...marcaDeCota(first) }
     }
-    if (!first.answer) return { ok: false, message: `O servidor respondeu ${first.status} sem uma resposta MCP.`, ...marcaDeCota(first) }
-    if (first.answer.error || !ferramenta) return judge(first.answer, null, limpar)
+    if (!first.answer) {
+      return { ok: false, message: first.status === 429 ? LIMITE : `O servidor respondeu ${first.status} sem uma resposta MCP.`, ...marcaDeCota(first) }
+    }
+    if (first.answer.error || !depois) return judge(first.answer, null, limpar)
     await post(INITIALIZED)
-    const second = await post(toolCall(ferramenta, argumentos))
-    if (!second.answer) return { ok: false, message: `O servidor respondeu ${second.status} ao chamar ${ferramenta}.`, ...marcaDeCota(second) }
+    const second = await post(depois)
+    if (!second.answer) {
+      const pedido = ferramenta ? `chamar ${ferramenta}` : 'listar as ferramentas'
+      return { ok: false, message: second.status === 429 ? LIMITE : `O servidor respondeu ${second.status} ao ${pedido}.`, ...marcaDeCota(second) }
+    }
     return judge(second.answer, ferramenta, limpar)
   }
 }
