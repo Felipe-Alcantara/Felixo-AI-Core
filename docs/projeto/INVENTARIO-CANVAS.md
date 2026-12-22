@@ -29,10 +29,10 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 154 (11 blocos, 18 ferramentas, 125 outras superfícies)
-- **Controles:** 621, dos quais 125 com teste específico
+- **Elementos:** 156 (11 blocos, 18 ferramentas, 127 outras superfícies)
+- **Controles:** 627, dos quais 127 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 104 (alto 1, médio 56, baixo 47), em 68 tasks
+- **Lacunas:** 103 (alto 1, médio 56, baixo 46), em 68 tasks
 
 ## Moldura do canvas
 
@@ -82,7 +82,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `felixo-sidebar-collapse-button` (button) | clique | Botão ao lado da marca: toggleSidebar recolhe a coluna (o mesmo efeito do trilho) e grava felixo:canvas-sidebar-collapsed. (desabilitado: some com a sidebar recolhida (conteúdo inert)) | Sem localStorage a escolha vale só nesta sessão. | — |
-| `onClick={onClear}` (button) | clique | Limpar: clearAll pede window.confirm, cancela saves pendentes e chama canvas:clear (apaga nós, arestas e os .md do canvas no processo principal); depois limpa o store de terminais, fecha gaveta e ferramenta e zera nós e arestas na tela. (desabilitado: isBusy (limpando, exportando ou importando)) | Recusa do processo principal vira window.alert com a mensagem ("Não foi possível limpar o canvas."); cancelar o confirm não muda nada. | — |
+| `onClick={onClear}` (button) | clique | Limpar: requestClear abre a confirmação (ClearCanvasDialog). Confirmada, clearAll cancela saves pendentes e chama canvas:clear (apaga nós, arestas e os .md do canvas no processo principal); depois limpa o store de terminais, fecha gaveta e ferramenta e zera nós e arestas na tela. (desabilitado: isBusy (limpando, exportando ou importando)) | Recusa do processo principal vira window.alert com a mensagem ("Não foi possível limpar o canvas."); cancelar a confirmação não muda nada. | — |
 
 ### Seção Criar da sidebar
 
@@ -618,14 +618,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Expandir terminal"` (button) | clique | onExpand → openTerminal: abre a gaveta TerminalDrawer com o xterm vivo deste bloco e foca o terminal (troca o painel em foco); com Ctrl/Cmd+clique abre ao lado dos agentes já na gaveta (até 4 painéis); ao fechar a gaveta o foco volta a este botão (data-terminal-expand-trigger). | Sem falha própria: o PTY segue no store com ou sem a gaveta. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
 | `onClick={() => runResumeAction(action.id)}` (button) | clique | Botões da faixa de retomada ("Escolher outra conversa…" (abre a lista, não relança), "Escolher na lista (/resume)", "Abrir conversa nova", "Tentar retomar de novo", "Dispensar aviso"). Os que relançam pedem confirm com processo vivo; onResumeAction → handleResumeAction grava resumeChoice (transitória, só no registro da execução) ou limpa resumeFailure (persistida) e relança pelo mesmo plano do Reiniciar. "Dispensar aviso" só limpa a falha, o agente de pé continua. (desabilitado: Só existe com a faixa de retomada visível.) | Cancelar o confirm não faz nada. Se a CLI recusar de novo, onResumeFailure grava a falha e a faixa volta com o motivo. | — |
 | `chainActions.onBannerAction({` (button) | clique | Ações das faixas da cadeia de contas (BANNER_ACTION_LABELS, via useAccountContinuation.onBannerAction): "Ver opções" abre o diálogo de troca de conta; "Não era limite" recusa a proposta ou solta a espera (account-chain:decline / release-cooldown); "Sim, tratar como limite" e "Ignorar" resolvem a detecção ambígua (account-chain:resolve-ambiguous); "Trocar de conta", na faixa do mesmo limite depois de "Agora não", pede a proposta (account-chain:request-switch, vale uma vez por aviso) e abre o diálogo dela; "Dispensar" tira a faixa e avisa o main (account-chain:dismiss-detection), que não a devolve depois de um reload; "Refazer login neste terminal" abre a gaveta; "Passar responsabilidade…" abre o Handoff; "Ir para o bloco novo" foca o sucessor; na pergunta "Pode usar o uso extra?" (espera de uso extra vencida), "Sim, pode usar" tira a conta da espera (release-cooldown com manual) e "Agora não" esconde a pergunta nesta janela, sem liberar. (desabilitado: Só existe com AccountChainActionsContext e uma faixa com ações.) | A mensagem de erro da ação aparece no cartão em role="alert" (chainActions.errorFor). Sem o contexto da cadeia os botões não aparecem. | `scripts/canvas-smoke-contas.cjs` → `confirmarTroca` |
-| `aria-label={`Abrir ${nodeData.label \|\| provider.label}`}` (button) | clique | A prévia inteira é um botão: onExpand abre a gaveta do terminal, como o Expandir (Ctrl/Cmd+clique abre ao lado). Mostra selo de atividade, último prompt, aviso de contexto (data-felixo-context-warning), aviso de scrollback cortado e as últimas linhas. | Sem falha própria. No bloco mínimo (200×120), faixas de retomada e da cadeia espremem a prévia até ela sumir. | `scripts/canvas-smoke.cjs` → `checarBotoesDoTerminal` |
+| `aria-label={`Abrir ${nodeData.label \|\| provider.label}`}` (button) | clique | A prévia inteira é um botão: onExpand abre a gaveta do terminal, como o Expandir (Ctrl/Cmd+clique abre ao lado). Mostra selo de atividade, último prompt, aviso de contexto (data-felixo-context-warning), aviso de scrollback cortado e as últimas linhas. | Sem falha própria. Faixas do cartão que não cabem rolam dentro dele e a prévia encolhe; no bloco baixo a faixa de retomada vira uma linha para ela sobrar. | `scripts/canvas-smoke.cjs` → `checarBotoesDoTerminal` |
+| `title="Abrir a gaveta com as opções da retomada"` (button) | clique | Ver opções: no bloco com menos de 240 px de altura a faixa de retomada vira título e este botão, que chama onExpand e abre a gaveta, onde a faixa espelhada tem todas as ações. (desabilitado: some sem retomada pendente e no bloco com 240 px ou mais, que mostra as ações no próprio cartão) | Sem falha própria. | `src/features/canvas/components/TerminalNode.faixas.test.tsx` |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | A faixa de retomada (data-terminal-resume-banner) e os botões dela só têm teste da lógica (terminal-resume-banner.test.ts); nenhum smoke clica neles. | médio | `3eb91f95-497e-811b-8eb0-e620c6f37e21` |
 | O relançamento automático do Codex não respeita a escolha feita na faixa de retomada. | médio | `3eb91f95-497e-8178-bc58-cd545a4f4cc8` |
 | Selo "trabalhando" grudado com o terminal parado (ActivityBadge lê snapshot.activity). | médio | `3d791f95-497e-8190-84e0-df5328591a14` |
-| Medido (checarTerminalMinimoComRetomada, 200×120 com a retomada pendente): a prévia fica com altura 0 e as quatro ações da faixa passam da borda de baixo do cartão overflow-hidden (131 a 213 px num cartão de 120). Defeito conhecido. | baixo | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Bloco Nota (markdown)
 
@@ -1430,14 +1430,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `pty:cli-versions`, `pty:list-sessions`, `pty:session`, `pty:spawn`
 - **Depende de:** `explainAgentResume`, `describeAgentResumeForPerson`, `chosenSessionPatch`, `CanvasView.handleChooseResumeSession`, `resolveTerminalRelaunch`, `CanvasView.handleResumeAction`, `CanvasView.relaunchTerminal`, `terminal-run-registry`, `TerminalNode e TerminalDrawer (renderizam os botões)`
 - **Sobreposição:** Sem camada própria: faixa amarela no cartão do bloco e abaixo do cabeçalho da gaveta, no fluxo do conteúdo; quem a anuncia ao leitor de tela é a região viva invisível do cartão.
-- **Testes:** `src/features/canvas/services/terminal-resume-banner.test.ts`, `src/features/canvas/components/TerminalNode.faixas.test.tsx`, `src/features/canvas/services/agent-session.test.ts`, `src/features/canvas/services/agent-resume-capability.test.ts`, `src/features/canvas/services/agent-cli-versions.test.ts`, `src/features/canvas/services/terminal-run-registry.test.ts`
+- **Testes:** `src/features/canvas/services/terminal-resume-banner.test.ts`, `src/features/canvas/components/TerminalNode.faixas.test.tsx`, `src/features/canvas/services/agent-session.test.ts`, `src/features/canvas/services/agent-resume-capability.test.ts`, `src/features/canvas/services/agent-cli-versions.test.ts`, `src/features/canvas/services/terminal-run-registry.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarTerminalMinimoComRetomada`
 
 | Estado | Quando |
 | --- | --- |
 | normal | Sem faixa: plano exato, lista automática sem conversa associada, conversa nova ou escolha já feita (buildTerminalResumeBanner devolve null). |
 | empty | Registro de conversa ilegível: a faixa sai sem o alvo (agente · pasta · quando · conta). |
 | error | A CLI recusou a conversa (expired ou auth): failure, aparece mesmo com o agente de pé; ganha Tentar retomar de novo quando a falha é o único obstáculo e Dispensar aviso com o processo vivo. |
-| pending | Plano "pending" (pasta, conta ou agente divergente; CLI sem retomada por ID, como o Gemini anterior à 0.57) com bloco sem processo, processo encerrado ou Reiniciar revelado: "aguardando escolha" e Escolher outra conversa… (só com CLI que retoma pelo ID e bloco com pasta), Escolher na lista (/resume) ou Abrir conversa nova. |
+| pending | Plano "pending" (pasta, conta ou agente divergente; CLI sem retomada por ID, como o Gemini anterior à 0.57) com bloco sem processo, processo encerrado ou Reiniciar revelado: "aguardando escolha" e Escolher outra conversa… (só com CLI que retoma pelo ID e bloco com pasta), Escolher na lista (/resume) ou Abrir conversa nova. No cartão com menos de 240 px de altura a faixa é uma linha (título e Ver opções, que abre a gaveta com as ações) e o selo "aguardando escolha" sai da prévia. |
 | success | Escolha gravada: a faixa some e o bloco (re)sobe com /resume, conversa nova ou a retomada exata. |
 
 Sem controle próprio: as ações vêm de outros elementos.
@@ -1885,7 +1885,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Selo com o modo de permissão ativo dos agentes sem terminal ("Acesso total", "Confirma, menos o Claude" ou "Pede confirmação"), execução ao vivo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, cinco limites por execução, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais |
+| normal | Selo com o modo de permissão ativo dos agentes sem terminal ("Acesso total", "Editar no projeto", "Só leitura", "Confirma, menos o Claude" ou "Pede confirmação"), execução ao vivo (runs, agentes por run com status e fallbacks, modelos que bateram limite) e o formulário: modo, cinco limites por execução, acesso dos agentes, confirmação de ações sensíveis, modelos preferidos/bloqueados, contexto fixo e memórias globais |
 | loading | Até loadOrchestratorSettings resolver, "Carregando configurações…" ocupa o lugar do formulário |
 | empty | "Nenhuma orquestração ativa…" sem runs nem modelos limitados; "Nenhum modelo configurado para orquestração." sem modelo com cliType conhecido |
 | error | Agente com status error ganha selo vermelho "erro"; modelo que bateu limite aparece em faixa âmbar com o reset previsto |
@@ -2877,13 +2877,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Modo, workflow padrão, limites por execução, confirmação em ações sensíveis, modelos preferidos e bloqueados, contexto fixo e memórias; nas Configurações grava a cada mudança, no painel espera o Salvar. Caixa "Pedir confirmação também no Claude": aparece com a confirmação em ações sensíveis ligada; marcada, o Claude do chat e do orquestrador abre em --permission-mode default com --permission-prompt-tool stdio e cada pedido vira o card Permitir?; o que a configuração do próprio Claude já libera não gera pedido; sem resposta em 10 min a permissão é negada. |
+| normal | Modo, workflow padrão, limites por execução, acesso dos agentes, confirmação em ações sensíveis, modelos preferidos e bloqueados, contexto fixo e memórias; nas Configurações grava a cada mudança, no painel espera o Salvar. Caixa "Pedir confirmação também no Claude": aparece com a confirmação em ações sensíveis ligada; marcada, o Claude do chat e do orquestrador abre em --permission-mode default com --permission-prompt-tool stdio e cada pedido vira o card Permitir?; o que a configuração do próprio Claude já libera não gera pedido; sem resposta em 10 min a permissão é negada. |
 | loading | "Carregando configurações…" |
 | empty | "Nenhum modelo configurado para orquestração." |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `Modo do orquestrador` (select) | clique | escolhe o modo; nas Configurações grava na hora (publishOrchestratorSettings, que avisa o Chat) | sem a ponte do app, grava no localStorage | — |
+| `aria-label="Acesso dos agentes"` (select) | clique | Acesso total (padrão), Editar no projeto ou Só leitura para o Chat e os sub-agentes que ele abre (accessLevel no cli:send); o mesmo seletor fica no compositor do Chat. Em Editar no projeto o que sair da pasta de trabalho pede o sim (Claude acceptEdits, Codex workspace-write, Gemini sem --yolo); em Só leitura o pedido é negado sozinho. | sem a ponte do app, grava no localStorage | — |
 
 ### Modo clássico do terminal do Claude Code (Configurações)
 
@@ -3193,6 +3194,24 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => nodeId && onFocusNode?.(nodeId)}` (button) | clique | Foca no canvas o bloco do agente escolhido. (desabilitado: no Chat, onde não há bloco para focar) | sem falha própria | `src/features/shared/agent-usage/UsageLimits.test.tsx` |
 
 ## Modais
+
+### Confirmação do Limpar
+
+- **ID:** `clear-canvas-dialog` · **Dono:** `src/features/canvas/components/ClearCanvasDialog.tsx`
+- **Persistência:** userData/pty-output (apagado só com a caixa marcada); a marcação não é lembrada
+- **IPC:** `canvas:clear`, `pty:archive-clear`
+- **Depende de:** `useCanvasTransfer`, `terminal-output-archive (clearArchivedOutput)`
+- **Sobreposição:** <dialog> modal na camada de topo do navegador (max-w-md, rola por dentro); clique no fundo não fecha
+- **Testes:** `src/features/canvas/components/ClearCanvasDialog.test.tsx`, `src/features/canvas/hooks/useCanvasTransfer.limpar.test.tsx`, `electron/services/pty-output-archive.test.cjs`, `scripts/canvas-smoke-moldura.cjs` → `checarLimparComOverlay`
+
+| Estado | Quando |
+| --- | --- |
+| normal | <dialog> modal aberto pelo "Limpar": o que será excluído, a caixa "Apagar também o histórico salvo dos terminais" (sempre desmarcada ao abrir) e a explicação dela. O foco começa em Cancelar. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Cancelar` (button) | clique ou Esc | Fecha sem mudar nada | sem falha própria | — |
+| `Limpar canvas` (button) | clique | clearAll: limpa o canvas e, com a caixa marcada, pede pty:archive-clear depois de encerrar os terminais, apagando o Histórico arquivado de todos eles, inclusive o de blocos já removidos | Canvas que não pôde ser limpo não apaga o histórico; histórico que não pôde ser apagado vira window.alert | — |
 
 ### Pergunta de agente (felixo perguntar)
 
@@ -3504,6 +3523,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Revogar as permissões de um site no perfil não é clicado por teste: o smoke não cria um pedido de permissão de site para responder antes. Pendência. Trocar, criar e excluir perfil agora são cobertos por checarPerfilDoNavegador. | médio | `41c91f95-497e-8195-9b3b-e40145bef07e` |
+
+### Painel de revisões produtor × checador
+
+- **ID:** `revisoes-de-agentes` · **Dono:** `src/features/canvas/components/AgentReviewsPanel.tsx`
+- **Persistência:** userData/agent-reviews/<id>/review.json (main); no renderer, nada
+- **IPC:** `canvas:list-reviews`, `canvas:release-review`, `canvas:agent-reviews`
+- **Depende de:** `useAgentReviews`, `agent-review-store (emAberto, liberarNovaRodada)`, `ApprovalPanel (camada flutuante onde a pílula é empilhada)`, `window.felixo.canvas`
+- **Sobreposição:** Empilhado acima das aprovações pendentes, na mesma camada (fixed bottom-12, z 40).
+- **Testes:** `src/features/canvas/components/AgentReviewsPanel.test.tsx`, `electron/services/agent-review-ipc-handlers.test.cjs`, `electron/cli/review-command.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Pílula "N revisões de agentes" (com "M esperando você" na escalada); aberta, a última revisão de cada arquivo não aprovado com nome, situação, rodada, quem produziu e o motivo. O bloco cujo nome tem "Checador" ganha a faixa com o que espera o checador e o que está parado. |
+| empty | Sem revisão em aberto: não renderiza nada. Pendente, recusada e liberada saem da lista depois de 7 dias; a escalada fica até a pessoa liberar. |
+| error | Liberação recusada ou IPC que falhou: mensagem em vermelho (role="alert") presa à revisão. |
+| pending | Liberando: os botões "Liberar nova rodada" ficam com aria-disabled. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => setOpen((current) => !current)}` (button) | clique | Abre e recolhe a lista de revisões (aria-expanded). | sem falha própria (estado local) | — |
+| `onClick={() => void release(review.id)}` (button) | clique | "Liberar nova rodada", só na revisão parada depois de 3 recusas: chama canvas:release-review { id }; o próximo envio do arquivo volta à rodada 1 e o foco volta à pílula. (desabilitado: liberando (aria-disabled)) | Revisão que já não está parada ou IPC que falhou: mensagem no item, o botão fica. | `src/features/canvas/components/AgentReviewsPanel.test.tsx` |
 
 ### Painel de aprovações pendentes
 
@@ -3919,7 +3959,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3eb91f95-497e-8178-bc58-cd545a4f4cc8` — 2 lacunas
 - `3eb91f95-497e-817d-baf1-fbf8f400f399` — 1 lacuna
 - `3eb91f95-497e-81b8-a70f-dfce2a446a3e` — 2 lacunas
-- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 5 lacunas
+- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 4 lacunas
 - `3ec91f95-497e-8122-a08b-d26d4991acca` — 1 lacuna
 - `3ec91f95-497e-818f-b9f2-f9710605c303` — 2 lacunas
 - `3ec91f95-497e-81ca-8319-ee657b0b6492` — 7 lacunas
