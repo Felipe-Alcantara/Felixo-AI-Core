@@ -7,6 +7,7 @@ import {
   freeCanvasArea,
   miniMapSize,
   panelWidthLimit,
+  pendingStackInsets,
   splitHorizontalSpace,
 } from './canvas-surfaces'
 
@@ -102,6 +103,21 @@ describe('área livre do canvas', () => {
     )
 
     expect(recolhido.width).toBe(expandido.width + 288)
+  })
+})
+
+describe('coluna das aprovações pendentes', () => {
+  const ocupado = { toolbar: 240, panel: 0, drawer: 0, inspector: 288 }
+
+  it('fica entre a sidebar e o Elementos, sem entrar no painel de ferramenta', () => {
+    expect(pendingStackInsets(1280, ocupado)).toEqual({ left: 240, right: 288 })
+    expect(pendingStackInsets(1280, { ...ocupado, panel: 300 })).toEqual({ left: 556, right: 288 })
+    expect(pendingStackInsets(1280, { ...ocupado, drawer: 512 })).toEqual({ left: 240, right: 800 })
+  })
+
+  it('passa por cima do Elementos antes da gaveta, e usa a janela quando nem assim cabe', () => {
+    expect(pendingStackInsets(1024, { ...ocupado, drawer: 444 })).toEqual({ left: 240, right: 444 })
+    expect(pendingStackInsets(1280, { ...ocupado, drawer: 1160 })).toEqual({ left: 0, right: 0 })
   })
 })
 

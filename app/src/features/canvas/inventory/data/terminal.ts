@@ -1280,7 +1280,7 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'electron/cli/review-command.test.cjs' },
     ],
     gaps: [],
-    overlap: 'Empilhado acima das aprovações pendentes, na mesma camada (fixed bottom-12, z 40).',
+    overlap: 'Empilhado acima das aprovações pendentes, na mesma camada (fixed top-14, z 40, na área livre do canvas).',
   },
   {
     id: 'approval-panel',
@@ -1288,7 +1288,7 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'overlay',
     owner: 'src/features/canvas/components/ApprovalPanel.tsx',
     states: {
-      normal: 'Pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos para criar ou remover uma rotina do sistema (felixo rotina propor/remover: o item diz o que faz, quando e até quando, com Criar ou Remover e Recusar; no aceite de abrir programa o main abre o diálogo de arquivo), ajustes do sistema propostos por um agente (felixo sistema propor/desfazer: o item diz o valor de agora e o novo, como "Tema: claro → escuro", com Aplicar ou Desfazer e Recusar), pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes; com "Teto de custo" ligado o item mostra o gasto informado ou avisa que aquela CLI fica sem teto, e no teto o botão vira "Abrir N agentes acima do teto"), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes.',
+      normal: 'No alto da área livre do canvas (pendingStackInsets): pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos para criar ou remover uma rotina do sistema (felixo rotina propor/remover: o item diz o que faz, quando e até quando, com Criar ou Remover e Recusar; no aceite de abrir programa o main abre o diálogo de arquivo), ajustes do sistema propostos por um agente (felixo sistema propor/desfazer: o item diz o valor de agora e o novo, como "Tema: claro → escuro", com Aplicar ou Desfazer e Recusar), pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes; com "Teto de custo" ligado o item mostra o gasto informado ou avisa que aquela CLI fica sem teto, e no teto o botão vira "Abrir N agentes acima do teto"), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes.',
       empty: 'Sem pedido pendente: não renderiza nada.',
       pending: 'busyKey enquanto responde: os botões de todos os pedidos ficam com aria-disabled (o clique é ignorado).',
       error: 'Resposta recusada (pedido que o main já não tem, CLI que parou, pergunta inválida): mensagem em vermelho (role="alert") presa ao pedido que falhou.',
@@ -1302,7 +1302,7 @@ export const terminalSurfaces: InventoryElement[] = [
         failure: 'sem falha própria (estado local)',
       },
       {
-        locator: 'onClick={() => onAct(item, action.id, reasons[item.key])}',
+        locator: 'onAct(item, action.id, reasons[item.key])',
         kind: 'button',
         effect: 'Botão repetido por ação do pedido: decisão (Permitir/Negar, Continuar/Parar, Trocar/Não trocar) chama cli:provider-switch:respond { decisionId, accept } e, na recusa com o campo Motivo preenchido, reason; na permissão, quando o main oferece, "Aprovar tudo desta sessão" manda accept=true e forSession=true, e os próximos pedidos daquela sessão da CLI passam sem perguntar até ela encerrar; pergunta chama canvas:answer-question { id, indice } (índice nulo em Dispensar); pedido de agentes chama canvas:decide-agent-launch { id, aceitar } e, no aceite, o canvas abre um terminal por task que o main autorizou (buildOrchestratedAgentOptions + addTerminalNodes, com as escolhas do launcher Agente e a pasta do coordenador); permissão no terminal (Ir ao terminal) centraliza o bloco, abre a gaveta, devolve o teclado ao terminal e recolhe a lista, sem responder pela pessoa; aviso do agendador: Rodar chama agent-schedule:confirm e envia o prompt devolvido ao terminal do agente com Enter, Dispensar chama agent-schedule:dismiss. O pedido sai da fila quando a fonte avisa a resolução.',
         failure: 'Recusa do main: mensagem em vermelho no pedido; pedido que o main já não tem (DECISION_NOT_PENDING, RUN_FINISHED) é tirado da fila. Rejeição de IPC vira "Não foi possível responder.". Rodar com o terminal parado, subindo ou esperando resposta não consome o aviso e diz o motivo; texto que não chegou ao terminal depois do confirm vai para a barra de status.',
@@ -1316,6 +1316,7 @@ export const terminalSurfaces: InventoryElement[] = [
     tests: [
       { file: 'src/features/canvas/services/approval-queue.test.ts' },
       { file: 'src/features/canvas/components/ApprovalPanel.test.tsx' },
+      { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarPainelDeAprovacoes' },
       { file: 'electron/services/agent-schedule-service.test.cjs' },
       { file: 'electron/services/approval-window-reminder.test.cjs' },
       { file: 'electron/services/agent-launch-ipc-handlers.test.cjs' },

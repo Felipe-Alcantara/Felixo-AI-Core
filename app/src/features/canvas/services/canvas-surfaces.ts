@@ -227,6 +227,22 @@ export function freeCanvasArea(
   }
 }
 
+/** Menor coluna em que a pilha do que espera a pessoa ainda se lê. */
+export const PENDING_STACK_MIN_WIDTH = 240
+
+/**
+ * Distância das bordas da pilha de aprovações e revisões: ela fica na área livre
+ * do canvas. Sem coluna legível ali, passa por cima do Elementos, nunca da gaveta
+ * (onde se digita); nem assim (gaveta maximizada), usa a janela toda.
+ */
+export function pendingStackInsets(viewportWidth: number, occupancy: SurfaceOccupancy): { left: number; right: number } {
+  const left = occupancy.toolbar + (occupancy.panel > 0 ? occupancy.panel + WORKSPACE_SIDE_GAP : 0)
+  for (const right of [occupancy.drawer + occupancy.inspector, occupancy.drawer]) {
+    if (viewportWidth - left - right >= PENDING_STACK_MIN_WIDTH) return { left, right }
+  }
+  return { left: 0, right: 0 }
+}
+
 /**
  * Tamanho do Mini Map para a largura livre atual.
  *

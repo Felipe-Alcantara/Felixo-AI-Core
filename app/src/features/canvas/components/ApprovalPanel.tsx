@@ -3,7 +3,10 @@ import type { Node } from '@xyflow/react'
 import { ClipboardCheck } from 'lucide-react'
 
 import { useApprovalQueue } from '../hooks/useApprovalQueue'
+import { useCanvasSurfaces } from '../hooks/canvas-surfaces-context'
 import type { ApprovalItem } from '../services/approval-queue'
+import { pendingStackInsets } from '../services/canvas-surfaces'
+import { focusWasLost } from '../services/keyboard-focus'
 import type { CanvasAgentLaunchTask, CanvasNodeData } from '../types'
 
 const TONE_CLASS = {
@@ -19,21 +22,34 @@ export type ApprovalPanelViewProps = {
   error: { key: string; message: string } | null
   onToggle: () => void
   onAct: (item: ApprovalItem, actionId: string, reason?: string) => void
+  /** Quanto as superfícies de cada lado do canvas ocupam: a pilha fica entre elas. */
+  insets?: { left: number; right: number }
   /** O que mais espera a pessoa, empilhado acima na mesma camada (ex.: revisões dos agentes). */
   children?: ReactNode
 }
 
 /** Parte visual do painel (sem IPC): a lista do que espera a pessoa e os botões de cada pedido. */
-export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct, children }: ApprovalPanelViewProps) {
+export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct, insets, children }: ApprovalPanelViewProps) {
   // Por pedido: recolher a lista ou outro pedido chegar não apaga o que foi escrito.
   const [reasons, setReasons] = useState<Record<string, string>>({})
+  // O pedido respondido sai da lista junto com o botão focado: o foco volta ao cabeçalho,
+  // senão cai no `body` e o Delete apaga o bloco selecionado.
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const answeredRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (answeredRef.current === null || items.some((item) => item.key === answeredRef.current)) return
+    answeredRef.current = null
+    if (focusWasLost(document.activeElement, document.body)) toggleRef.current?.focus()
+  }, [items])
   if (items.length === 0 && !children) return null
 
   return (
     // Camada flutuante: clicar aqui não é "clicar fora" da gaveta do terminal.
     <div
       data-felixo-floating-layer
-      className="pointer-events-none fixed inset-x-0 bottom-12 z-40 flex flex-col items-center gap-2 px-4"
+      // No alto: embaixo ficam o zoom, o Mini Map e a linha de entrada do terminal.
+      className="pointer-events-none fixed top-14 z-40 flex flex-col items-center gap-2 px-2"
+      style={insets ?? { left: 0, right: 0 }}
     >
       {children}
       {items.length > 0 && (
@@ -42,10 +58,11 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
           className="pointer-events-auto w-full max-w-md rounded-xl border border-white/10 bg-(--f-surface-panel) text-(--f-core-white-soft) shadow-2xl"
         >
           <button
+            ref={toggleRef}
             type="button"
             aria-expanded={open}
             onClick={onToggle}
-            className="felixo-btn flex w-full items-center gap-2 px-3 py-2 text-left text-sm"
+            className="felixo-btn flex w-full flex-wrap items-center gap-x-2 px-3 py-2 text-left text-sm"
           >
             <ClipboardCheck size={15} aria-hidden />
             <span className="font-medium">
@@ -93,7 +110,10 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
                         type="button"
                         title={action.hint}
                         aria-disabled={busyKey !== null}
-                        onClick={() => onAct(item, action.id, reasons[item.key])}
+                        onClick={() => {
+                          answeredRef.current = item.key
+                          onAct(item, action.id, reasons[item.key])
+                        }}
                         className={`felixo-btn rounded-sm border px-3 py-1.5 text-left text-xs aria-disabled:opacity-50 ${TONE_CLASS[action.tone]}`}
                       >
                         {action.label}
@@ -148,6 +168,7 @@ export function ApprovalPanel({
   const [open, setOpen] = useState(false)
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [error, setError] = useState<{ key: string; message: string } | null>(null)
+  const { occupancy, viewport } = useCanvasSurfaces()
   const countRef = useRef(items.length)
   useEffect(() => {
     countRef.current = items.length
@@ -183,6 +204,7 @@ export function ApprovalPanel({
       error={error}
       onToggle={() => setOpen((current) => !current)}
       onAct={(item, actionId, reason) => void onAct(item, actionId, reason)}
+      insets={pendingStackInsets(viewport.width, occupancy)}
     >
       {children}
     </ApprovalPanelView>

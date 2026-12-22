@@ -857,6 +857,68 @@ async function checarAvisosFlutuantesJuntos(page) {
   return resultados
 }
 
+/**
+ * Risco: `terminal.ts` → o painel de aprovações cobrir o zoom, o Mini Map, o Elementos, a barra de status ou a gaveta, e o
+ * lembrete das 12h e 18h tirar o teclado do terminal. Os dois pedidos são o evento que o Codex emite com "Confirmar ações
+ * sensíveis", enviado pelo processo principal; a recarga de cada cenário os descarta.
+ */
+async function checarPainelDeAprovacoes(page) {
+  const risco = 'painel-de-aprovacoes'
+  const painel = 'section[aria-label="Aprovações pendentes"]'
+  const cabecalho = `${painel} button[aria-expanded]`
+  const resultados = []
+  for (const caso of [{ width: 1280, height: 800 }, { width: 768, height: 900 }]) {
+    for (const comGaveta of [false, true]) {
+      await fecharGavetaDoTerminal(page)
+      await page.reload()
+      await page.waitForSelector('.felixo-zoom-pill', { timeout: HYDRATION_TIMEOUT_MS })
+      await definirJanela(page, caso)
+      await enquadrarTodos(page)
+      if (comGaveta && !(await abrirGavetaDoTerminal(page))) {
+        resultados.push(naoMedido(risco, caso, 'a gaveta do terminal não abriu'))
+        continue
+      }
+      await page.waitForTimeout(500)
+      for (const id of ['smoke-1', 'smoke-2']) {
+        await mainEval(page, `mainWindow.webContents.send('cli:stream', { type: 'provider_switch_request', kind: 'permission', decisionId: '${id}', runId: '', agentId: 'conversa', parentThreadId: 't', sessionId: 't', fromCliType: 'codex', toCliType: 'codex', toModelId: null, toModelName: 'Codex', rule: 'cli-permission', reason: 'Rodar um comando', permissionDetail: 'npm run build', requestedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 600000).toISOString() })`)
+      }
+      await page.locator(cabecalho).waitFor({ state: 'visible', timeout: INTERACTION_TIMEOUT_MS })
+      // O lembrete chega com o teclado no terminal: a lista abre e o foco fica onde estava.
+      if (comGaveta) await page.locator('[data-canvas-terminal-drawer] .xterm-helper-textarea').first().focus()
+      await mainEval(page, `mainWindow.webContents.send('approvals:window', { slotAt: Date.now() })`)
+      await page.waitForSelector(`${cabecalho}[aria-expanded="true"]`, { timeout: INTERACTION_TIMEOUT_MS })
+      const focoNoTerminal = await page.evaluate(() => document.activeElement?.classList.contains('xterm-helper-textarea') ?? false)
+      const medidas = await lerCaixas(page, {
+        painel,
+        barra: '.felixo-canvas-statusbar',
+        zoom: '.felixo-zoom-pill-panel',
+        minimapa: '.react-flow__minimap',
+        elementos: '.felixo-elements-inspector',
+        gaveta: '[data-canvas-terminal-drawer]',
+      })
+      const problemas = [...cortesDaJanela(medidas.painel, caso)]
+      for (const alvo of ['barra', 'zoom', 'minimapa', 'elementos', 'gaveta']) {
+        const area = sobreposicao(medidas.painel, medidas[alvo])
+        if (area) problemas.push({ tipo: `aprovacoes-cobrem-${alvo}`, area })
+      }
+      if (comGaveta && !focoNoTerminal) problemas.push({ tipo: 'lembrete-tirou-o-foco-do-terminal' })
+      // Teclado: Tab sai do cabeçalho para um controle do painel, e Enter no cabeçalho recolhe.
+      await page.locator(cabecalho).focus()
+      await page.keyboard.press('Tab')
+      if (!(await page.evaluate((s) => document.querySelector(s)?.contains(document.activeElement) ?? false, painel))) {
+        problemas.push({ tipo: 'tab-nao-entra-na-lista' })
+      }
+      await page.locator(cabecalho).focus()
+      await page.keyboard.press('Enter')
+      const recolheu = await page.waitForSelector(`${cabecalho}[aria-expanded="false"]`, { timeout: INTERACTION_TIMEOUT_MS }).then(() => true, () => false)
+      if (!recolheu) problemas.push({ tipo: 'enter-nao-aciona-o-cabecalho' })
+      resultados.push({ ...resultado(risco, caso, { ...medidas, comGaveta, focoNoTerminal }, problemas), rotulo: `${caso.width}x${caso.height}${comGaveta ? ' com gaveta' : ''}` })
+    }
+  }
+  await fecharGavetaDoTerminal(page)
+  return resultados
+}
+
 /** "Ligar o Modo Performance?" desenhada num app rodando: o × só dispensa, "Ligar Modo Performance" liga, e respondida não volta. */
 async function checarSugestaoDoModoPerformance(page) {
   // O canvas carregado tem uma sugestão própria com o mesmo título; a de hardware é a que fala deste computador.
@@ -1307,6 +1369,7 @@ const CENARIOS = [
   { risco: 'alcas-mouse-e-setas', inventario: 'overlays.ts (Alças de redimensionar)', medir: checarAlcasComMouseESetas },
   { risco: 'menu-perfil-acompanha-zoom', inventario: 'nodes.ts (Menu de perfil da Página Web)', medir: checarMenuDoPerfilAcompanhaOZoom },
   { risco: 'avisos-flutuantes-juntos', inventario: 'overlays.ts (avisos de baixo)', medir: checarAvisosFlutuantesJuntos },
+  { risco: 'painel-de-aprovacoes', inventario: 'terminal.ts (Painel de aprovações pendentes)', medir: checarPainelDeAprovacoes },
   { risco: 'sugestao-modo-performance', inventario: 'overlays.ts (Avisos de hardware)', medir: checarSugestaoDoModoPerformance },
   { risco: 'tela-de-recuperacao', inventario: 'overlays.ts (Tela de recuperação)', medir: checarTelaDeRecuperacao },
   { risco: 'pedido-de-navegador-do-agente', inventario: 'terminal.ts (Pedido de agente para abrir página)', medir: checarPedidoDeNavegadorDoAgente },
@@ -1380,6 +1443,7 @@ module.exports = {
   checarAlcasComMouseESetas,
   checarAlcasDoDialogoSobBotoes,
   checarAvisosFlutuantesJuntos,
+  checarPainelDeAprovacoes,
   checarSugestaoDoModoPerformance,
   checarTelaDeRecuperacao,
   checarDetalhesDoTerminalComFerramenta,

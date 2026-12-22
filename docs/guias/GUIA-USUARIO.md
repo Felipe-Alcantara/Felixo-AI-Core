@@ -742,7 +742,7 @@ quando a sua mensagem pede para não usar ferramentas ou agentes ("sem abrir age
 ferramentas", "não delegue"). Os sub-agentes continuam com o acesso escolhido no seletor.
 
 **Painel de aprovações.** Quando algum agente espera por você (permissão, teto de custo,
-troca de provedor ou de conta, ou uma pergunta com opções), aparece embaixo do canvas a
+troca de provedor ou de conta, ou uma pergunta com opções), aparece no alto do canvas a
 pílula **N aprovações pendentes**. Clique para ver todos juntos, do mais antigo ao mais novo,
 e responda ali mesmo; o pedido some da lista quando o agente recebe a resposta. Às **12h e
 às 18h** (fuso do computador), se houver pedido esperando, o painel abre sozinho para lembrar.

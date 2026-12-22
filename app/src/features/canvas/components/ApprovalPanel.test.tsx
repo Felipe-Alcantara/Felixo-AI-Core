@@ -64,6 +64,17 @@ describe('ApprovalPanel: terminal parado em permissão e aviso do agendador', ()
     expect(screen.queryByRole('button', { name: 'Ir ao terminal' })).toBeNull()
   })
 
+  it('o pedido respondido leva o botão junto: o foco volta ao cabeçalho, não ao body', async () => {
+    montar()
+    await abrir()
+
+    const rodar = screen.getByRole('button', { name: 'Rodar' })
+    rodar.focus()
+    await act(async () => void fireEvent.click(rodar))
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /1 aprovação pendente/ }))
+  })
+
   it('Rodar confirma o aviso, envia o texto com Enter e tira o item da fila', async () => {
     const { agentSchedule, sendText } = montar()
     await abrir()
