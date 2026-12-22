@@ -567,7 +567,19 @@
     .felixo-agentes-ligados {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 0.375rem;
       align-items: center;
+    }
+
+    /* Na largura mínima o rótulo encurta com reticências, em vez de encostar no botão. */
+    .felixo-agentes-ligados > div:first-child > :not(:nth-child(2)) {
+      flex-shrink: 0;
+    }
+
+    .felixo-agentes-ligados > div:first-child > :nth-child(2) {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .felixo-agentes-ligados > div {
