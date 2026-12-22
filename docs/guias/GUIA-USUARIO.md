@@ -2074,7 +2074,8 @@ não confere.
 1. **Configurações → Integrações → Catálogo → Remotion**: responda a pergunta da
    licença e clique em **Escolher pasta e criar projeto**. O app cria a pasta
    `video-remotion` no lugar escolhido, baixa os pacotes e um navegador próprio
-   (precisa de internet e leva alguns minutos) e testa 1 segundo de vídeo.
+   (cerca de 200 MB, e perto de 1 GB no disco; precisa de internet e leva alguns
+   minutos) e testa 1 segundo de vídeo.
 2. **Abrir prévia no canvas** abre o Studio num bloco Página Web. Remover o bloco
    (ou fechar o app) encerra o Studio.
 3. Abra o preset **Vídeo com código** na pasta `video-remotion` e peça, por exemplo,

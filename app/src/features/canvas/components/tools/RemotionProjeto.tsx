@@ -122,7 +122,10 @@ export function RemotionProjeto() {
       <button type="button" disabled={empresaGrande === null || criando || ocupado !== null} onClick={() => void criar()} className={`${BOTAO} mt-2`}>
         Escolher pasta e criar projeto
       </button>
-      <p className="mt-1 text-xs text-zinc-500">Baixa pacotes e um navegador próprio. Precisa de internet e leva alguns minutos.</p>
+      <p className="mt-1 text-xs text-zinc-500">
+        Baixa cerca de 200 MB (pacotes e um navegador próprio) e ocupa perto de 1 GB no disco. Precisa de internet e
+        leva alguns minutos.
+      </p>
     </>
   )
 
