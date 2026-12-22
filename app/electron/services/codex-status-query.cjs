@@ -54,6 +54,8 @@ function createCodexStatusQuery({
     env = {},
     timeoutMs = DEFAULT_TIMEOUT_MS,
     scheduled = false,
+    // A rodada de todas as contas dispensa a tela (~11 s e um PTY por conta).
+    readScreen: wantsScreen = true,
     // Teto da rodada ou "Reconectar": as duas leituras param na hora.
     signal = null,
   } = {}) {
@@ -68,7 +70,7 @@ function createCodexStatusQuery({
         timeoutMessage: 'A consulta de limites do Codex excedeu o tempo limite.',
         signal,
       }),
-      scheduled
+      scheduled || !wantsScreen
         ? null
         : readStatusScreen(readScreen, {
             env,

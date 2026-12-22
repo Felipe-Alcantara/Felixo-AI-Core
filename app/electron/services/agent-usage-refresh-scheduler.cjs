@@ -260,17 +260,10 @@ function createAgentUsageRefreshScheduler({
   function manualRefreshFinished(dashboard, { startedAt = null, accountId = null } = {}) {
     const startedMs = Number(startedAt)
     const minimumCollectedAt = Number.isFinite(startedMs) ? startedMs - 2_000 : null
-    const target = accountId
-      ? (dashboard?.accounts ?? []).find((account) => account.id === accountId)
-      : null
 
     for (const account of dashboard?.accounts ?? []) {
       if (accountId) {
-        if (target?.ownLogin) {
-          if (account.id !== target.id) continue
-        } else if (target && (account.ownLogin || account.providerId !== target.providerId)) {
-          continue
-        }
+        if (!hasLogin(account, accountId)) continue
       } else if (minimumCollectedAt !== null) {
         const collectedAt = Date.parse(account.latestSample?.collectedAt ?? '')
         if (!Number.isFinite(collectedAt) || collectedAt < minimumCollectedAt) continue
@@ -384,9 +377,7 @@ function createAgentUsageRefreshScheduler({
         } catch {
           if (!controller.signal.aborted) {
             metrics.details.failed += 1
-            for (const account of candidate.dueAccounts) {
-              recordFailure(account, now(), accountBackoff)
-            }
+            recordFailure(candidate.account, now(), accountBackoff)
           }
           return
         } finally {
@@ -397,22 +388,14 @@ function createAgentUsageRefreshScheduler({
           return
         }
 
-        const refreshed = new Map(
-          (result.accounts ?? []).map((account) => [account.id, account]),
+        const refreshed = (result.accounts ?? []).find((account) =>
+          hasLogin(account, candidate.account.id),
         )
-        const observedAccountIds = new Set()
         let succeeded = false
-        for (const groupAccount of candidate.groupAccounts) {
-          const account = refreshed.get(groupAccount.id)
-          if (!account) continue
-          observedAccountIds.add(account.id)
-          const ok = updateBackoff(account, now(), accountBackoff, getIntervalMs())
-          succeeded ||= ok
-        }
-        for (const account of candidate.dueAccounts) {
-          if (!observedAccountIds.has(account.id)) {
-            recordFailure(account, now(), accountBackoff)
-          }
+        if (refreshed) {
+          succeeded = updateBackoff(refreshed, now(), accountBackoff, getIntervalMs())
+        } else {
+          recordFailure(candidate.account, now(), accountBackoff)
         }
         if (succeeded) {
           metrics.details.succeeded += 1
@@ -480,24 +463,25 @@ function buildScheduledCandidates({
   now,
   intervalMs,
 }) {
-  const grouped = new Map()
+  const candidates = []
   let skippedBackoff = 0
 
   for (const account of accounts) {
     const provider = providerById.get(account.providerId)
     const scheduledRefresh = provider?.usageSource?.scheduledRefresh
     if (
+      account.logins.length === 0 ||
       provider?.usageSource?.capability !== 'available' ||
       !SCHEDULED_REFRESH_TYPES.has(scheduledRefresh)
     ) {
       continue
     }
 
-    const key = account.ownLogin ? account.id : `system:${account.providerId}`
-    const current = grouped.get(key)
-    const active = sessions.some((session) =>
-      sessionMatchesAccount(session, account),
-    )
+    if (getNextAttemptAt(account, backoff, intervalMs) > now) {
+      skippedBackoff += 1
+      continue
+    }
+
     const sample = account.latestSample
     const measuredAt = Date.parse(
       sample?.metadata?.measuredAt ?? sample?.collectedAt ?? '',
@@ -505,42 +489,12 @@ function buildScheduledCandidates({
     const ageMs = Number.isFinite(measuredAt)
       ? Math.max(0, now - measuredAt)
       : Number.POSITIVE_INFINITY
-    const stale = sample?.status === 'stale' || ageMs >= intervalMs
-    const member = {
+    candidates.push({
       account,
       scheduledRefresh,
-      active,
-      stale,
+      active: sessions.some((session) => sessionMatchesAccount(session, account)),
+      stale: sample?.status === 'stale' || ageMs >= intervalMs,
       ageMs,
-    }
-
-    if (!current) {
-      grouped.set(key, { members: [member] })
-    } else {
-      current.members.push(member)
-    }
-  }
-
-  const candidates = []
-  for (const group of grouped.values()) {
-    const dueMembers = group.members.filter(
-      ({ account }) => getNextAttemptAt(account, backoff, intervalMs) <= now,
-    )
-    if (dueMembers.length === 0) {
-      skippedBackoff += 1
-      continue
-    }
-
-    dueMembers.sort(compareScheduledCandidates)
-    const selected = dueMembers[0]
-    candidates.push({
-      account: selected.account,
-      dueAccounts: dueMembers.map((member) => member.account),
-      groupAccounts: group.members.map((member) => member.account),
-      scheduledRefresh: selected.scheduledRefresh,
-      active: group.members.some((member) => member.active),
-      stale: group.members.some((member) => member.stale),
-      ageMs: Math.max(...group.members.map((member) => member.ageMs)),
     })
   }
 
@@ -581,9 +535,14 @@ function sessionMatchesAccount(session, account) {
     return false
   }
   if (typeof session.accountId === 'string' && session.accountId) {
-    return session.accountId === account.id
+    return hasLogin(account, session.accountId)
   }
-  return !account.ownLogin
+  return account.logins.some((login) => !login.ownLogin)
+}
+
+/** Uma conta real pode ter mais de um login (agent-usage-accounts.cjs). */
+function hasLogin(account, loginId) {
+  return account.logins.some((login) => login.id === loginId)
 }
 
 function getNextAttemptAt(account, backoff, intervalMs) {

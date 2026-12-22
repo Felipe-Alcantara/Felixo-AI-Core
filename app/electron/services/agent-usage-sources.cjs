@@ -14,6 +14,9 @@ const AGENT_USAGE_SOURCES = Object.freeze([
     name: 'Codex CLI',
     provider: 'OpenAI',
     command: 'codex',
+    // A CLI informa a conta (e-mail): dois logins com ela são a mesma conta. O
+    // Openia informa só o nome da chave, que se repete entre contas.
+    accountIdentity: true,
     auth: {
       kind: 'cli-command',
       label: 'codex login status',
@@ -47,6 +50,7 @@ const AGENT_USAGE_SOURCES = Object.freeze([
     name: 'Claude Code CLI',
     provider: 'Anthropic',
     command: 'claude',
+    accountIdentity: true,
     auth: {
       kind: 'cli-command',
       label: 'claude auth status --json',

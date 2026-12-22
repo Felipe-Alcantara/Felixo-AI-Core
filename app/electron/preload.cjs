@@ -647,7 +647,6 @@ contextBridge.exposeInMainWorld('felixo', {
     setSchedulerState: (consumerId, state) =>
       ipcRenderer.send('agent-usage:scheduler-state', consumerId, state),
     reconnect: () => ipcRenderer.invoke('agent-usage:reconnect'),
-    addAccount: (params) => ipcRenderer.invoke('agent-usage:add-account', params),
     removeAccount: (accountId) =>
       ipcRenderer.invoke('agent-usage:remove-account', accountId),
     consumeResetCredit: (params) =>
@@ -672,6 +671,12 @@ contextBridge.exposeInMainWorld('felixo', {
       const handler = (_event, account) => callback(account)
       ipcRenderer.on('agent-usage:account-changed', handler)
       return () => ipcRenderer.removeListener('agent-usage:account-changed', handler)
+    },
+    // Andamento do que a pessoa pediu para atualizar: `{ done, total, pending: loginId[] }`.
+    onProgress: (callback) => {
+      const handler = (_event, progress) => callback(progress)
+      ipcRenderer.on('agent-usage:progress', handler)
+      return () => ipcRenderer.removeListener('agent-usage:progress', handler)
     },
     // Consumo de cada terminal de agente vivo (Claude): lista inicial e lotes de mudança
     // `{ changed: SessionReading[], removed: string[] }`.

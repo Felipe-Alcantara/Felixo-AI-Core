@@ -29,11 +29,12 @@ function readRemoveOptions(options) {
  * Superfície IPC das contas por terminal.
  *
  * Pequena de propósito: listar, criar, remover e guardar a chave do Openia.
+ * `onChanged` avisa quem mostra as contas (o painel de limites) depois de cada mudança.
  * Nada de credencial atravessa daqui para o renderer — a chave só entra, e o
  * caminho da pasta de perfil nunca sai, porque a interface não tem o que fazer
  * com ele e expor caminho de credencial só cria oportunidade de vazamento.
  */
-function registerCliAccountIpcHandlers({ store, logEvent = logQaEvent } = {}) {
+function registerCliAccountIpcHandlers({ store, logEvent = logQaEvent, onChanged = () => {} } = {}) {
   ipcMain.handle('cli-accounts:list', async (_event, providerId) => {
     try {
       return {
@@ -56,7 +57,9 @@ function registerCliAccountIpcHandlers({ store, logEvent = logQaEvent } = {}) {
         }
       }
 
-      return { ok: true, account: store.create(params) }
+      const account = store.create(params)
+      onChanged()
+      return { ok: true, account }
     } catch (error) {
       return toErrorResult(error, 'Não foi possível criar a conta.')
     }
@@ -86,6 +89,7 @@ function registerCliAccountIpcHandlers({ store, logEvent = logQaEvent } = {}) {
         })
       }
 
+      onChanged()
       return { ok: true, removed: result.removed, sessions: result.sessions }
     } catch (error) {
       return toErrorResult(error, 'Não foi possível remover a conta.')
@@ -94,7 +98,9 @@ function registerCliAccountIpcHandlers({ store, logEvent = logQaEvent } = {}) {
 
   ipcMain.handle('cli-accounts:rename', async (_event, params = {}) => {
     try {
-      return { ok: true, account: store.rename(params?.accountId, params?.label) }
+      const account = store.rename(params?.accountId, params?.label)
+      onChanged()
+      return { ok: true, account }
     } catch (error) {
       return toErrorResult(error, 'Não foi possível renomear a conta.')
     }

@@ -12,6 +12,8 @@ const {
   getAppliedStorageMigrations,
 } = require('./sqlite-database.cjs')
 const { listStorageMigrations } = require('./migration-loader.cjs')
+const { createAgentUsageRepository } = require('./agent-usage-repository.cjs')
+const { syncUsageLogins, groupUsageLogins } = require('../agent-usage-accounts.cjs')
 const { createAccountChainRepository } = require('./account-chain-repository.cjs')
 const { createAutomationsRepository } = require('./automations-repository.cjs')
 
@@ -234,3 +236,112 @@ for (const versao of [2, 8, 9, 26]) {
     })
   })
 }
+
+test('a migration 029 (logins) sobre um banco com contas repetidas e cadeia configurada: a conta aparece uma vez e nada medido nem da cadeia se perde', () => {
+  comDiretorioTemporario((diretorio) => {
+    const todas = listStorageMigrations()
+    const fp = (letra) => letra.repeat(64)
+    const ids = (linhas) => linhas.map((linha) => linha.id)
+    const antigo = createStorageDatabase({ databaseDir: diretorio, migrations: todas.filter((migration) => migration.version <= 28) })
+    const conta = antigo.connection.prepare(
+      'INSERT INTO agent_usage_accounts (id, provider_id, label, identity_key, identity_display, identity_source, created_at, updated_at, archived_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    const criar = (id, label, letra, dia, arquivada = null) =>
+      conta.run(id, 'codex', label, letra && fp(letra), letra && `${letra}@exemplo.com`, letra && 'cli', `2026-09-0${dia}T00:00:00.000Z`, `2026-09-0${dia}T00:00:00.000Z`, arquivada)
+    const amostra = antigo.connection.prepare(
+      "INSERT INTO agent_usage_samples (id, account_id, status, source_kind, source_label, collected_at, metrics_json, observed_identity_key, observed_identity_display, error_message, metadata_json) VALUES (?, ?, ?, 'live-query', 'teste', ?, ?, ?, ?, ?, '{\"plan\":\"plus\"}')",
+    )
+    const medir = (id, accountId, letra, hora, uso) =>
+      amostra.run(id, accountId, 'current', `2026-12-01T${hora}:00:00.000Z`, JSON.stringify([{ key: 'p', label: 'Janela de 5 horas', used: uso, limit: 100, remaining: 100 - uso, unit: '%', precision: 'reported', resetAt: null }]), fp(letra), `${letra}@exemplo.com`, null)
+
+    // O login do sistema foi amarrado à conta "e" e depois passou a ser a "a", que tem perfil: erro a cada rodada.
+    criar('sistema', 'Conta desta máquina', 'e', 1)
+    criar('perfil-a', 'Trabalho', 'a', 2)
+    criar('perfil-b', 'Pessoal', 'b', 3)
+    criar('perfil-b2', 'Pessoal 2', null, 4)
+    criar('perfil-e', 'Reserva', null, 5)
+    criar('perfil-novo', 'Nunca entrou', null, 6)
+    criar('arquivada', 'Antiga', null, 7, '2026-10-01T00:00:00.000Z')
+    medir('s-velha', 'sistema', 'e', '01', 10)
+    for (let i = 0; i < 3; i += 1) {
+      amostra.run(`s-erro-${i}`, 'sistema', 'error', `2026-12-01T1${i}:00:00.000Z`, '[]', fp('a'), 'a@exemplo.com', 'A CLI informou outra conta; nenhuma métrica foi copiada para esta conta.')
+    }
+    medir('a1', 'perfil-a', 'a', '12', 20)
+    medir('b1', 'perfil-b', 'b', '12', 30)
+    medir('b2', 'perfil-b2', 'b', '13', 31)
+    medir('e1', 'perfil-e', 'e', '12', 40)
+    antigo.connection.exec("INSERT INTO account_chain_settings (id, enabled, strategy, updated_at) VALUES (1, 1, 'manual', '2026-10-01T00:00:00.000Z')")
+    ;['perfil-b2', 'perfil-a'].forEach((id, posicao) =>
+      antigo.connection
+        .prepare("INSERT INTO account_chain_members (account_id, provider_id, position, enabled, created_at, updated_at) VALUES (?, 'codex', ?, 1, '2026-10-01', '2026-10-01')")
+        .run(id, posicao),
+    )
+    antigo.close()
+
+    const perfis = ['perfil-a', 'perfil-b', 'perfil-b2', 'perfil-e', 'perfil-novo']
+    const nomes = { 'perfil-a': 'Trabalho', 'perfil-b': 'Pessoal', 'perfil-b2': 'Pessoal 2', 'perfil-e': 'Reserva', 'perfil-novo': 'Nunca entrou' }
+    const naMaquina = { 'perfil-a': 'a', 'perfil-b': 'b', 'perfil-b2': 'b', 'perfil-e': 'e', sistema: 'a' }
+    const abrir = () => {
+      const banco = createStorageDatabase({ databaseDir: diretorio, migrations: todas })
+      const repository = createAgentUsageRepository(banco)
+      const isProfile = (id) => perfis.includes(id)
+      const { rows, readings } = syncUsageLogins({
+        catalog: [{ id: 'codex', detected: true }],
+        repository,
+        nowIso: '2026-12-21T00:00:00.000Z',
+        profiles: perfis.map((id) => ({ id, providerId: 'codex', label: nomes[id], probeOptions: { id } })),
+        // Sem o arquivo local da CLI só a migração trabalha; o login do sistema se acerta na primeira consulta.
+        readIdentity: () => null,
+      })
+      return { banco, repository, contas: groupUsageLogins({ rows, readings, repository, isProfile }) }
+    }
+
+    const { banco, repository, contas } = abrir()
+    assert.deepEqual(repository.listAccounts().map((linha) => [linha.id, linha.identityDisplay]), [
+      ['sistema', 'e@exemplo.com'],
+      ['perfil-a', 'a@exemplo.com'],
+      ['perfil-b', 'b@exemplo.com'],
+      ['perfil-b2', 'b@exemplo.com'],
+      ['perfil-e', 'e@exemplo.com'],
+      ['perfil-novo', null],
+    ])
+    assert.deepEqual(
+      contas.map((item) => [item.id, ids(item.logins), item.latestSample?.metrics[0].used ?? null]),
+      [
+        ['perfil-e', ['sistema', 'perfil-e'], 40],
+        ['perfil-a', ['perfil-a'], 20],
+        ['perfil-b', ['perfil-b', 'perfil-b2'], 31],
+        ['perfil-novo', ['perfil-novo'], null],
+      ],
+    )
+    const medidas = banco.connection.prepare("SELECT id FROM agent_usage_samples WHERE metrics_json != '[]' ORDER BY id")
+    assert.deepEqual(ids(medidas.all()), ['a1', 'b1', 'b2', 'e1', 's-velha'], 'nenhuma medição sai do banco')
+    const cadeia = createAccountChainRepository(banco)
+    assert.equal(cadeia.readSettings().enabled, true)
+    assert.deepEqual(cadeia.listMembers().map((membro) => membro.accountId), ['perfil-b2', 'perfil-a'])
+
+    // Segunda vez, inclusive com o SQL da migração repetido à mão: nada muda.
+    const linhas = () => JSON.stringify([banco.connection.prepare('SELECT * FROM agent_usage_accounts ORDER BY id').all(), banco.connection.prepare('SELECT * FROM agent_usage_samples ORDER BY id').all()])
+    const antes = linhas()
+    banco.connection.exec(todas.find((migration) => migration.version === 29).sql)
+    assert.equal(linhas(), antes)
+    banco.close()
+    const outraVez = abrir()
+    assert.deepEqual(outraVez.contas.map((item) => item.id), contas.map((item) => item.id))
+
+    // Com o arquivo da CLI à mão, o login do sistema vai para a conta "a" sem erro e sem consulta.
+    const { rows, readings } = syncUsageLogins({
+      catalog: [],
+      repository: outraVez.repository,
+      nowIso: '2026-12-21T00:00:00.000Z',
+      profiles: perfis.map((id) => ({ id, providerId: 'codex', label: nomes[id], probeOptions: { id } })),
+      readIdentity: (_provider, options) => {
+        const letra = naMaquina[options?.id ?? 'sistema']
+        return letra ? { identity: `${letra}@exemplo.com`, plan: 'plus' } : null
+      },
+    })
+    const agrupadas = groupUsageLogins({ rows, readings, repository: outraVez.repository, isProfile: (id) => perfis.includes(id) })
+    assert.deepEqual(agrupadas.map((item) => ids(item.logins)), [['sistema', 'perfil-a'], ['perfil-b', 'perfil-b2'], ['perfil-e'], ['perfil-novo']])
+    outraVez.banco.close()
+  })
+})

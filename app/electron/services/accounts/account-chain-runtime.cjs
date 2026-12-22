@@ -30,6 +30,7 @@ const { createAgentUsageRepository } = require('../storage/agent-usage-repositor
  * @param {(channel: string, payload: unknown) => void} [deps.emit]
  * @param {(entry: object) => void} [deps.log]
  * @param {Function} [deps.runCommand] - Executor da checagem de login; o roteirizado na instância de automação.
+ * @param {(accountId: string) => object | null} [deps.getLatestMeasurement] - Última medição boa da conta real (o painel junta os logins dela); sem ele, a última amostra do próprio login.
  * @param {() => number} [deps.now]
  */
 function createAccountChainRuntime({
@@ -41,6 +42,7 @@ function createAccountChainRuntime({
   emit = () => {},
   log = () => {},
   runCommand,
+  getLatestMeasurement,
   now = () => Date.now(),
 }) {
   const usageRepository = createAgentUsageRepository(database)
@@ -53,7 +55,7 @@ function createAccountChainRuntime({
     cliAccounts.list().filter((account) => account?.authKind !== 'api-key' && account?.providerId !== 'github')
   const describeAccount = createAccountDescriber({
     listAccounts,
-    getLatestSample: (accountId) => usageRepository.getLatestSample(accountId),
+    getLatestSample: getLatestMeasurement ?? ((accountId) => usageRepository.getLatestSample(accountId)),
   })
 
   const eligibility = createAccountEligibilityChecker({

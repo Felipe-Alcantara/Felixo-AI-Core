@@ -180,16 +180,6 @@ test(
       const dashboard = await service.refresh()
       const listado = await service.list()
 
-      for (const [nome, texto] of CANARIOS) {
-        for (const campo of ['label', 'identityHint']) {
-          await assert.rejects(
-            service.addAccount({ providerId: 'codex', label: campo === 'label' ? texto : 'Conta', identityHint: campo === 'identityHint' ? texto : undefined }),
-            /chave ou token|valor que não deve ser salvo|Informe/,
-            `${nome} aceito em ${campo}`,
-          )
-        }
-      }
-
       const artefatos = {
         'resposta do Atualizar ao renderer': JSON.stringify(dashboard),
         'resposta do list() ao renderer': JSON.stringify(listado),

@@ -55,7 +55,7 @@ test(
         observedIdentityKey: identity.identityKey,
         observedIdentityDisplay: identity.identityDisplay,
         errorMessage: 'sk-never-persist-this',
-        metadata: { authStatus: 'logged_in', identityMatched: true },
+        metadata: { authStatus: 'logged_in' },
       })
 
       assert.deepEqual(repository.getAccount(account.id), {
@@ -81,7 +81,7 @@ test(
         observedIdentityKey: identity.identityKey,
         observedIdentityDisplay: identity.identityDisplay,
         errorMessage: 'A leitura mais recente não trouxe métrica.',
-        metadata: { authStatus: 'logged_in', identityMatched: true },
+        metadata: { authStatus: 'logged_in' },
       })
 
       assert.equal(

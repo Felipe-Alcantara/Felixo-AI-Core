@@ -104,10 +104,8 @@ test(
           stderr: '',
         }
       },
-      // A sessão do sistema só autentica como alice; a rodada compartilha
-      // este mesmo snapshot entre alice E bob (nenhum dos dois tem
-      // `targetAccountId`). Os resets bancados são dela — não podem
-      // aparecer sob a conta do bob só porque as duas dividem a rodada.
+      // A sessão do sistema só autentica como alice. Os resets bancados são
+      // dela: não podem aparecer sob a conta do bob, cadastrada à mão.
       queryResetCredits: async () => ({
         ok: true,
         availableCount: 1,
@@ -150,25 +148,15 @@ test(
       )
       assert.equal(accounts.get('codex-alice').latestSample.status, 'current')
       assert.equal(accounts.get('codex-alice').latestSample.metrics[0].used, 0)
-      assert.equal(accounts.get('codex-bob').latestSample.status, 'error')
-      assert.match(accounts.get('codex-bob').latestSample.errorMessage, /outra conta/)
+      assert.equal(accounts.get('codex-bob').latestSample, null, 'o bob não está em login nenhum: nada a dizer dele')
+      assert.deepEqual(accounts.get('codex-bob').logins, [])
       assert.equal(accounts.get('claude-account').latestSample.status, 'current')
       assert.equal(accounts.get('claude-account').latestSample.metrics[0].used, 25)
 
-      // Bug real encontrado em produção em 11/09/2026: a mesma rodada de
-      // login do sistema é compartilhada entre alice e bob quando nenhum dos
-      // dois tem `targetAccountId`. Os resets bancados (statusDetails) são
-      // de alice — bob nunca pode herdá-los, mesmo estando com status 'error'
-      // por identidade errada. Herdar isso mostraria o crédito (e o botão de
-      // usá-lo) de uma conta na tela da outra.
       assert.equal(
         accounts.get('codex-alice').latestSample.metadata.statusDetails?.usageCredits
           ?.availableCount,
         1,
-      )
-      assert.equal(
-        accounts.get('codex-bob').latestSample.metadata.statusDetails,
-        undefined,
       )
 
       nowValue.value += 16 * 60 * 1000
@@ -176,19 +164,6 @@ test(
       const staleAlice = stale.accounts.find((account) => account.id === 'codex-alice')
       assert.equal(staleAlice.latestSample.status, 'stale')
       assert.equal(staleAlice.lastKnownSample.metrics[0].used, 0)
-
-      await assert.rejects(
-        service.addAccount({
-          providerId: 'codex',
-          label: 'Não salvar segredo',
-          identityHint: 'sk-never-store-this',
-        }),
-        /chave ou token/,
-      )
-      assert.doesNotMatch(
-        JSON.stringify(database.connection.prepare('SELECT * FROM agent_usage_accounts').all()),
-        /sk-never-store-this/,
-      )
     } finally {
       database.close()
       fs.rmSync(databaseDir, { recursive: true, force: true })
@@ -303,7 +278,7 @@ test(
 )
 
 test(
-  'agent usage service does not bind multiple unlabelled accounts ambiguously',
+  'duas linhas antigas sem identidade: o número do login do sistema fica numa só, e a que não guarda nada sai da lista',
   { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
   async () => {
     const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-agent-usage-ambiguous-'))
@@ -338,12 +313,9 @@ test(
 
     try {
       const result = await service.refresh()
-      for (const account of result.accounts) {
-        assert.equal(account.identityKey, null)
-        assert.equal(account.latestSample.status, 'error')
-        assert.match(account.latestSample.errorMessage, /mais de uma conta sem identidade/)
-        assert.deepEqual(account.latestSample.metrics, [])
-      }
+      assert.deepEqual(result.accounts.map((account) => account.id), ['ambiguous-one'])
+      assert.equal(result.accounts[0].identityDisplay, 'someone@example.com')
+      assert.equal(result.accounts[0].latestSample.metrics[0].used, 1)
     } finally {
       database.close()
       fs.rmSync(databaseDir, { recursive: true, force: true })
@@ -397,12 +369,13 @@ test(
     try {
       const first = await service.refresh()
       assert.equal(first.accounts.find((account) => account.id === 'switch-alice').latestSample.status, 'current')
-      assert.equal(first.accounts.find((account) => account.id === 'switch-bob').latestSample.status, 'error')
+      assert.equal(first.accounts.find((account) => account.id === 'switch-bob').latestSample, null)
 
       activeAccount = 'switch-bob@example.com'
       const second = await service.refresh()
       const accounts = new Map(second.accounts.map((account) => [account.id, account]))
-      assert.equal(accounts.get('switch-alice').latestSample.status, 'error')
+      assert.equal(accounts.get('switch-alice').label, 'Alice')
+      assert.deepEqual(accounts.get('switch-alice').logins, [], 'o login do sistema agora é do Bob')
       assert.equal(accounts.get('switch-bob').latestSample.status, 'current')
       assert.equal(accounts.get('switch-bob').latestSample.metrics[0].used, 7)
       assert.equal(accounts.get('switch-alice').lastKnownSample.metrics[0].used, 2)
@@ -900,7 +873,7 @@ test(
 
       assert.equal(failures.length, 1)
       assert.equal(failures[0].providerId, 'openia')
-      assert.equal(failures[0].targetAccountId ?? null, null)
+      assert.equal(failures[0].targetAccountId, 'openia-live-fail')
       assert.match(failures[0].message, /Openia/)
       assert.equal(account.latestSample.status, 'error')
       assert.equal(account.latestSample.metadata.rateLimited, true)
@@ -1444,6 +1417,7 @@ test(
       nowValue.value += 1
       await service.list()
       assert.equal(leituras, 2, 'com 5 min o catálogo é lido de novo')
+      await new Promise((resolve) => setImmediate(resolve))
 
       await service.refresh()
       assert.equal(leituras, 3, 'o Atualizar sempre lê o catálogo de novo')
@@ -1495,7 +1469,7 @@ test(
     const rows = () => repository.listSamples('claude-account', { limit: 200 })
 
     try {
-      assert.deepEqual(await service.refreshLocal('claude'), { ok: true, kind: 'sample', accountId: 'claude-account' })
+      assert.deepEqual(await service.refreshLocal('claude'), { ok: true, kind: 'sample', accountId: 'claude-account', relinked: false })
 
       for (let index = 1; index <= 50; index += 1) {
         reading = { ...reading, collectedAt: new Date(Date.parse('2026-11-11T12:00:00.000Z') + index * 1_000).toISOString() }
@@ -1512,7 +1486,7 @@ test(
       assert.equal(described.latestSample.status, 'current')
 
       reading = { ...reading, metrics: [metric(41)], collectedAt: '2026-11-11T12:01:00.000Z' }
-      assert.deepEqual(await service.refreshLocal('claude'), { ok: true, kind: 'sample', accountId: 'claude-account' })
+      assert.deepEqual(await service.refreshLocal('claude'), { ok: true, kind: 'sample', accountId: 'claude-account', relinked: false })
       assert.equal(rows().length, 2)
     } finally {
       database.close()
@@ -1560,7 +1534,7 @@ test(
     try {
       assert.deepEqual(
         await service.refreshLocal('claude', { accountId: 'claude-b', reading: reading(30, '2026-11-17T12:00:00.000Z') }),
-        { ok: true, kind: 'sample', accountId: 'claude-b' },
+        { ok: true, kind: 'sample', accountId: 'claude-b', relinked: false },
       )
       assert.equal(repository.getLatestSample('claude-a'), null)
       assert.equal(repository.getLatestSample('claude-b').metrics[0].used, 30)

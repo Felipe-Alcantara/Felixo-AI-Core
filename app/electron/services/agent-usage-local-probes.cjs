@@ -112,7 +112,18 @@ function runLocalProbe(probeId, options = {}) {
   }
 }
 
+/**
+ * Quem está logado numa pasta, sem abrir a CLI. Só o Codex guarda isso num arquivo; nas outras, a
+ * identidade chega na próxima consulta.
+ *
+ * @returns {{ identity: string | null, plan: string | null, workspace: string | null } | null}
+ */
+function readLocalIdentity(providerId, options = {}) {
+  return providerId === 'codex' ? readCodexIdentity(options) : null
+}
+
 module.exports = {
   LOCAL_PROBES,
+  readLocalIdentity,
   runLocalProbe,
 }

@@ -182,6 +182,7 @@ const { loadAutomationShellOpen } = require('./core/devtools-shell-open-guard.cj
 const { loadAutomationProjectDialog } = require('./core/devtools-project-folder-guard.cjs')
 const { loadAutomationSaveDialog } = require('./core/devtools-save-file-guard.cjs')
 const { createAgentUsageService } = require('./services/agent-usage-service.cjs')
+const { readLocalIdentity } = require('./services/agent-usage-local-probes.cjs')
 const { queryClaudeUsage } = require('./services/claude-usage-query.cjs')
 const {
   consumeCodexRateLimitReset,
@@ -735,8 +736,11 @@ app.whenReady().then(async () => {
     safeStorage,
     mirror: copiaNoCofre('cli-accounts'),
     listLiveSessions: () => ptyHandlers?.manager?.listarSessoesVivas?.() ?? [],
-    forgetChainAccount: (accountId) =>
-      accountChainRepository.forgetAccount(accountId, new Date().toISOString()),
+    // A conta removida sai também do painel: a linha ficava sem login, em erro a cada rodada.
+    forgetChainAccount: (accountId) => {
+      agentUsageRepository.archiveAccount(accountId)
+      return accountChainRepository.forgetAccount(accountId, new Date().toISOString())
+    },
     mergeAccountReferences,
   })
   // Caminho do `gh` em cache: as sessões do GitHub o consultam de forma síncrona.
@@ -780,6 +784,7 @@ app.whenReady().then(async () => {
   const agentUsageService = createAgentUsageService({
     database: storageDatabase,
     repository: agentUsageRepository,
+    readIdentity: readLocalIdentity,
     ...usageCliOptions,
     // Task Limites (mais reportado no Mac): "às vezes falha, sem motivo
     // aparente" não tinha nenhum log — sem isso, a próxima falha real
@@ -1084,7 +1089,7 @@ app.whenReady().then(async () => {
     ...(devtoolsFakeOpenia ? { installOfficial: devtoolsFakeOpenia.installOfficial } : {}),
   })
   registerOpeniaIpcHandlers()
-  registerCliAccountIpcHandlers({ store: cliAccounts })
+  registerCliAccountIpcHandlers({ store: cliAccounts, onChanged: () => agentUsageService.announceAccountsChanged() })
   // Plugins e extensões das CLIs, na pasta de login da conta escolhida.
   registerCliPluginsIpcHandlers({
     service: createCliPluginsService({
@@ -1119,6 +1124,7 @@ app.whenReady().then(async () => {
     log: ({ scope, transition, ...details }) =>
       logQaEvent({ level: 'info', scope, message: transition ?? 'account-chain', details }),
     ...(fakeAuthCommandRunner ? { runCommand: fakeAuthCommandRunner } : {}),
+    getLatestMeasurement: agentUsageService.getLatestMeasurement,
   })
   accountChainForUsage = accountChain
   accountChainIpc = registerAccountChainIpcHandlers({

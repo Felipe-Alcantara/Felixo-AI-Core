@@ -21,12 +21,10 @@ const SAFE_METADATA_KEYS = new Set([
   'method',
   'plan',
   'organization',
-  'identityMatched',
-  'identityAmbiguous',
-  'lastKnownAt',
+  // `true` quando a CLI tem uma chave de API de onde cobrar por uso; nunca o nome nem a chave.
+  'apiKeySource',
   // Quando o número foi medido pela CLI, que não é quando o app o leu.
   'measuredAt',
-  'lastKnownSource',
   'limitation',
   'window',
   'precision',
@@ -220,7 +218,7 @@ function normalizeMetadata(metadata) {
   const normalized = {}
 
   for (const [key, value] of Object.entries(metadata)) {
-    if (!SAFE_METADATA_KEYS.has(key) || looksLikeSecret(key)) {
+    if (!SAFE_METADATA_KEYS.has(key)) {
       continue
     }
 

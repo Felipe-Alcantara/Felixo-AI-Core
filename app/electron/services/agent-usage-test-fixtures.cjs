@@ -21,6 +21,8 @@ function criarServico({
   queryLiveUsage,
   refreshDeadlineMs,
   maxConcurrent,
+  listCatalog = async () => [],
+  readIdentity,
   agora = { valor: Date.parse('2026-10-26T12:00:00.000Z') },
 }) {
   const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-usage-disponibilidade-'))
@@ -30,7 +32,8 @@ function criarServico({
     repository,
     probe: () => null,
     now: () => agora.valor,
-    listCatalog: async () => [],
+    listCatalog,
+    readIdentity,
     listProfiles: () => perfis,
     runCommand,
     queryLiveUsage,

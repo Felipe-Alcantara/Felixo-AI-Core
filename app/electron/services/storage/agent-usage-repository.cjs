@@ -129,36 +129,14 @@ function createAgentUsageRepository(database) {
       return this.getAccount(normalizedAccountId)
     },
 
-    findAccountByIdentity(providerId, identityKey, options = {}) {
-      const normalizedProviderId = requireString(
-        providerId,
-        'Provider da conta de agente invalido.',
-      )
-      const normalizedIdentityKey = normalizeIdentityKey(identityKey)
-
-      if (!normalizedIdentityKey) {
-        return null
-      }
-
-      const excludedId = normalizeOptionalString(options.excludeId, 120)
-      const row = connection
-        .prepare(
-          `SELECT *
-           FROM agent_usage_accounts
-           WHERE provider_id = ?
-             AND identity_key = ?
-             AND archived_at IS NULL
-             AND (? IS NULL OR id != ?)
-           LIMIT 1`,
+    updateLabel(accountId, label) {
+      connection
+        .prepare('UPDATE agent_usage_accounts SET label = ?, updated_at = ? WHERE id = ? AND archived_at IS NULL')
+        .run(
+          requireString(label, 'Nome da conta de agente invalido.').slice(0, 80),
+          new Date().toISOString(),
+          requireString(accountId, 'ID da conta de agente invalido.'),
         )
-        .get(
-          normalizedProviderId,
-          normalizedIdentityKey,
-          excludedId,
-          excludedId,
-        )
-
-      return row ? mapAccountRow(row) : null
     },
 
     saveSample(sample) {
@@ -278,7 +256,8 @@ function createAgentUsageRepository(database) {
       return row ? mapSampleRow(row) : null
     },
 
-    getLastAvailableSample(accountId) {
+    /** A última amostra com número. Com `identityKey`, só as medidas quando era essa conta que estava no login. */
+    getLastAvailableSample(accountId, identityKey = null) {
       const row = connection
         .prepare(
           `SELECT *
@@ -286,10 +265,11 @@ function createAgentUsageRepository(database) {
            WHERE account_id = ?
              AND status IN ('current', 'stale')
              AND metrics_json != '[]'
+             AND (? IS NULL OR observed_identity_key IS NULL OR observed_identity_key = ?)
            ORDER BY collected_at DESC, rowid DESC
            LIMIT 1`,
         )
-        .get(requireString(accountId, 'ID da conta de agente invalido.'))
+        .get(requireString(accountId, 'ID da conta de agente invalido.'), identityKey, identityKey)
 
       return row ? mapSampleRow(row) : null
     },

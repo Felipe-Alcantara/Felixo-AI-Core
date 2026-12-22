@@ -30,8 +30,8 @@ function usageErrorResult(error, fallbackMessage) {
 }
 
 /**
- * A superfície IPC do painel é pequena de propósito: listar, atualizar,
- * adicionar e arquivar. Nenhuma saída de CLI atravessa este módulo.
+ * A superfície IPC do painel é pequena de propósito: listar, atualizar e
+ * arquivar. Nenhuma saída de CLI atravessa este módulo.
  */
 function registerAgentUsageIpcHandlers({
   service = createAgentUsageService(),
@@ -77,6 +77,21 @@ function registerAgentUsageIpcHandlers({
       throw error
     }
   }
+
+  // Cada conta aparece assim que responde, e o andamento é um só para o canvas e o chat.
+  const unsubscribe = service.subscribe?.((event) => {
+    if (event.type === 'progress') {
+      const window = getMainWindow()
+      if (window && !window.isDestroyed?.()) window.webContents?.send('agent-usage:progress', event.progress)
+      return
+    }
+    if (event.type === 'login' && !event.relinked) {
+      void notifyAccountChanged({ kind: 'sample', accountId: event.accountId }).catch(() => {})
+      return
+    }
+    // A lista mudou: conta nova, removida, renomeada ou um login que trocou de conta.
+    void service.list().then(sendDashboard, () => {})
+  })
 
   const consumerIds = new Set(['canvas-panel', 'chat-modal'])
   const onSchedulerState = (event, consumerId, state) => {
@@ -162,24 +177,6 @@ function registerAgentUsageIpcHandlers({
     }
   })
 
-  ipcMain.handle('agent-usage:add-account', async (_event, params = {}) => {
-    try {
-      return await service.addAccount({
-        providerId: requireString(params?.providerId, 'Provider de agente inválido.'),
-        label: requireString(params?.label, 'Nome da conta de agente inválido.'),
-        identityHint:
-          params?.identityHint === undefined || params?.identityHint === null
-            ? undefined
-            : requireString(
-                params.identityHint,
-                'Identificador da conta de agente inválido.',
-              ),
-      })
-    } catch (error) {
-      return usageErrorResult(error, 'Não foi possível adicionar a conta de agente.')
-    }
-  })
-
   // A coleta do Claude altera ~/.claude/settings.json, que é configuração da
   // pessoa: só acontece por pedido explícito da interface.
   ipcMain.handle('agent-usage:claude-statusline-status', async () => {
@@ -237,6 +234,11 @@ function registerAgentUsageIpcHandlers({
   // painel relê o banco, que já tem a confirmação.
   async function notifyAccountChanged(result) {
     if (!result || (result.kind === 'confirmed' && !scheduler.isConsumerVisible())) {
+      return
+    }
+    // O login trocou de conta: a mudança mexe em duas entradas, não em uma.
+    if (result.relinked) {
+      sendDashboard(await service.list())
       return
     }
 
@@ -321,6 +323,7 @@ function registerAgentUsageIpcHandlers({
   sessionCapture.start()
 
   function stopWatching() {
+    unsubscribe?.()
     watcher.stop()
     sessionCapture.stop()
     scheduler.stop()

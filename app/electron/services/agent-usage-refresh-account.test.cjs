@@ -233,32 +233,6 @@ test(
 )
 
 test(
-  'conta cadastrada à mão: o clique lê a sessão da máquina, e se ela é de outra conta a cadastrada diz isso em vez de ganhar número',
-  COM_SQLITE,
-  async () => {
-    const { service, agora, chamadas, zerar, limpar } = criarMundo({ ids: [], comMaquina: true })
-
-    try {
-      const { account: manual } = await service.addAccount({ providerId: 'codex', label: 'Manual', identityHint: 'outra@example.com' })
-      await service.refresh()
-
-      zerar()
-      agora.valor += 60_000
-      const painel = await service.refreshAccount(manual.id)
-
-      assert.deepEqual(chamadas.consulta, ['sistema'])
-      const cadastrada = contaDoPainel(painel, manual.id)
-      assert.equal(cadastrada.latestSample.status, 'error')
-      assert.deepEqual(cadastrada.latestSample.metrics, [], 'a sessão é de outra conta: nenhum número é copiado')
-      assert.match(cadastrada.latestSample.errorMessage, /outra conta/)
-      assert.equal(valorDe(contaDoPainel(painel, 'maquina')), VALOR.sistema, 'o número vai para a conta a que a sessão pertence')
-    } finally {
-      limpar()
-    }
-  },
-)
-
-test(
   'dois cliques na mesma conta são uma consulta só',
   COM_SQLITE,
   async () => {
@@ -277,29 +251,6 @@ test(
 
       await service.refreshAccount('codex-a')
       assert.deepEqual(chamadas.consulta, ['codex-a', 'codex-a'], 'depois que a consulta termina, um novo clique abre outra')
-    } finally {
-      limpar()
-    }
-  },
-)
-
-test(
-  'duas contas do login do sistema dividem a consulta do provider: clicar nas duas é uma consulta só',
-  COM_SQLITE,
-  async () => {
-    const segura = portao()
-    const { service, chamadas, limpar } = criarMundo({ ids: [], comMaquina: true, espera: () => segura.aberto })
-
-    try {
-      await service.list()
-      const { account: outra } = await service.addAccount({ providerId: 'codex', label: 'Outra', identityHint: 'x@example.com' })
-      const cliques = [service.refreshAccount('maquina'), service.refreshAccount(outra.id)]
-      await aguardar(() => chamadas.consulta.length >= 1, 'a consulta do sistema nunca começou')
-
-      segura.liberar()
-      await Promise.all(cliques)
-
-      assert.deepEqual(chamadas.consulta, ['sistema'])
     } finally {
       limpar()
     }
@@ -469,10 +420,8 @@ test(
       await assert.rejects(service.refreshAccount(42), /ID da conta de agente inválido/)
       await assert.rejects(service.refreshAccount('nao-existe'), /Conta de agente não encontrada/)
 
-      // Conta cadastrada à mão: remover uma de perfil derruba o list() (ver a task do UNIQUE no registro).
-      const { account } = await service.addAccount({ providerId: 'codex', label: 'Temporária' })
-      await service.removeAccount(account.id)
-      await assert.rejects(service.refreshAccount(account.id), /Conta de agente não encontrada/)
+      await service.removeAccount('codex-a')
+      await assert.rejects(service.refreshAccount('codex-a'), /Conta de agente não encontrada/)
       assert.deepEqual(chamadas.consulta, [])
     } finally {
       limpar()

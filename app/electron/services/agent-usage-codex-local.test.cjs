@@ -259,7 +259,11 @@ test('codex identity reads only the account claims, never the tokens', () => {
 
     const identity = readCodexIdentity({ homeDir })
 
-    assert.deepEqual(identity, { identity: 'pessoa@example.com', plan: 'plus' })
+    assert.deepEqual(identity, {
+      identity: 'pessoa@example.com',
+      plan: 'plus',
+      workspace: 'f9652a86-8422-4e30-aa87-df3b6ce924bc',
+    })
     assert.doesNotMatch(JSON.stringify(identity), /sk-never-read-this/)
   } finally {
     fs.rmSync(homeDir, { recursive: true, force: true })
@@ -270,10 +274,10 @@ test('codex identity survives a missing or unreadable auth file', () => {
   const { homeDir } = createCodexHome()
 
   try {
-    assert.deepEqual(readCodexIdentity({ homeDir }), { identity: null, plan: null })
+    assert.deepEqual(readCodexIdentity({ homeDir }), { identity: null, plan: null, workspace: null })
 
     fs.writeFileSync(path.join(homeDir, '.codex', 'auth.json'), 'não é json', 'utf8')
-    assert.deepEqual(readCodexIdentity({ homeDir }), { identity: null, plan: null })
+    assert.deepEqual(readCodexIdentity({ homeDir }), { identity: null, plan: null, workspace: null })
   } finally {
     fs.rmSync(homeDir, { recursive: true, force: true })
   }

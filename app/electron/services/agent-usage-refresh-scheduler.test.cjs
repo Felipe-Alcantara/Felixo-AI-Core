@@ -81,6 +81,7 @@ function account({
     id,
     providerId,
     ownLogin,
+    logins: [{ id, ownLogin }],
     availability: { state: failureReason ?? 'available' },
     latestSample: status
       ? {
@@ -253,11 +254,11 @@ test('atividade retomada após ociosidade libera a consulta na próxima janela d
   scheduler.stop()
 })
 
-test('seleção prioriza conta ativa e medição antiga, agrupa o login do sistema e ignora fonte interativa', () => {
+test('seleção prioriza conta ativa e medição antiga, e ignora fonte interativa e conta sem login', () => {
   const now = 2_000_000
   const accounts = [
-    account({ id: 'codex-system-a', status: 'current', measuredAt: now - 90_000 }),
-    account({ id: 'codex-system-b', status: 'current', measuredAt: now - 120_000 }),
+    { ...account({ id: 'codex-sem-login', status: 'current', measuredAt: now - 900_000 }), logins: [] },
+    account({ id: 'codex-system', status: 'current', measuredAt: now - 120_000 }),
     account({ id: 'codex-profile', ownLogin: true, status: 'current', measuredAt: now - 60_000 }),
     account({ id: 'gemini', providerId: 'gemini', status: 'current', measuredAt: now - 300_000 }),
   ]
@@ -278,7 +279,7 @@ test('seleção prioriza conta ativa e medição antiga, agrupa o login do siste
     selected.accounts.map(({ account: candidate, active }) => [candidate.id, active]),
     [
       ['codex-profile', true],
-      ['codex-system-b', false],
+      ['codex-system', false],
     ],
   )
   assert.equal(selected.skippedBackoff, 0)
@@ -316,74 +317,40 @@ test('cadência automática usa Codex app-server e Openia command; Claude usa wa
   )
 })
 
-test('uma conta do login do sistema que já pode atualizar não fica bloqueada pelo backoff de outra', () => {
+test('conta com dois logins é consultada uma vez, e a sessão do segundo login conta como dela', () => {
   const now = 2_000_000
-  const selected = buildScheduledCandidates({
-    accounts: [
-      account({
-        id: 'codex-system-auth',
-        status: 'unavailable',
-        measuredAt: now - 120_000,
-        failureReason: 'auth-required',
-      }),
-      account({
-        id: 'codex-system-current',
-        status: 'current',
-        measuredAt: now - REFRESH_INTERVAL_MS - 1,
-      }),
-    ],
-    providerById: new Map([
-      ['codex', { usageSource: { capability: 'available', scheduledRefresh: 'app-server' } }],
-    ]),
-    sessions: [],
-    backoff: new Map(),
-    now,
-    intervalMs: REFRESH_INTERVAL_MS,
-  })
+  const repetida = {
+    ...account({ id: 'codex-pessoal', ownLogin: true, status: 'current', measuredAt: now - 60_000 }),
+    logins: [{ id: 'codex-pessoal', ownLogin: true }, { id: 'codex-pessoal-2', ownLogin: true }, { id: 'sistema', ownLogin: false }],
+  }
+  const selecionar = (sessions) =>
+    buildScheduledCandidates({
+      accounts: [repetida],
+      providerById: new Map([
+        ['codex', { usageSource: { capability: 'available', scheduledRefresh: 'app-server' } }],
+      ]),
+      sessions,
+      backoff: new Map(),
+      now,
+      intervalMs: REFRESH_INTERVAL_MS,
+    }).accounts.map(({ account: candidate, active }) => [candidate.id, active])
 
-  assert.equal(selected.accounts.length, 1)
-  assert.equal(selected.accounts[0].account.id, 'codex-system-current')
-  assert.deepEqual(
-    selected.accounts[0].dueAccounts.map(({ id }) => id),
-    ['codex-system-current'],
-  )
-  assert.deepEqual(
-    selected.accounts[0].groupAccounts.map(({ id }) => id),
-    ['codex-system-auth', 'codex-system-current'],
-  )
-  assert.equal(selected.skippedBackoff, 0)
+  assert.deepEqual(selecionar([]), [['codex-pessoal', false]])
+  assert.deepEqual(selecionar([{ providerId: 'codex', accountId: 'codex-pessoal-2' }]), [['codex-pessoal', true]])
+  assert.deepEqual(selecionar([{ providerId: 'codex', accountId: null }]), [['codex-pessoal', true]], 'terminal no login do sistema')
 })
 
-test('conta agrupada ausente na resposta ganha backoff mesmo quando outra foi atualizada', async () => {
+test('conta ausente na resposta ganha backoff em vez de ser consultada a cada rodada', async () => {
   const clock = fakeClock()
-  const first = account({ id: 'codex-system-a' })
-  const missing = account({ id: 'codex-system-b' })
-  let current = dashboard({ accounts: [first, missing] })
   const calls = []
-  const service = {
-    list: async () => current,
-    refreshAccount: async (accountId) => {
-      calls.push(accountId)
-      const collectedAt = new Date(clock.now()).toISOString()
-      current = dashboard({
-        accounts: [
-          {
-            ...first,
-            latestSample: {
-              status: 'current',
-              collectedAt,
-              metadata: { measuredAt: collectedAt },
-            },
-            availability: { state: 'available' },
-          },
-          missing,
-        ],
-      })
-      return current
-    },
-  }
   const scheduler = createAgentUsageRefreshScheduler({
-    service,
+    service: {
+      list: async () => dashboard({ accounts: [account({ id: 'codex-some', ownLogin: true })] }),
+      refreshAccount: async (accountId) => {
+        calls.push(accountId)
+        return dashboard({ accounts: [] })
+      },
+    },
     now: clock.now,
     setTimeoutFn: clock.setTimeout,
     clearTimeoutFn: clock.clearTimeout,
@@ -392,11 +359,9 @@ test('conta agrupada ausente na resposta ganha backoff mesmo quando outra foi at
   scheduler.setConsumerState('painel', { visible: true, performanceMode: false })
   clock.advance(REFRESH_INTERVAL_MS)
   await flushAsyncWork()
-  assert.deepEqual(calls, ['codex-system-a'])
-
   clock.advance(REFRESH_INTERVAL_MS)
   await flushAsyncWork()
-  assert.deepEqual(calls, ['codex-system-a', 'codex-system-a'])
+  assert.deepEqual(calls, ['codex-some'])
   scheduler.stop()
 })
 

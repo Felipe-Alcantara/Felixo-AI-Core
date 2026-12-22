@@ -14,7 +14,6 @@ const {
 const {
   classifyFailureReason,
   classifyUsageCapability,
-  createIdentityFingerprint,
   describeAvailability,
   normalizeMetrics,
   normalizeTimestamp,
@@ -26,6 +25,13 @@ const {
   parseAgentUsage,
 } = require('./agent-usage-report.cjs')
 const { runLocalProbe } = require('./agent-usage-local-probes.cjs')
+const {
+  belongsTo,
+  findSystemLogins,
+  groupUsageLogins,
+  linkLogin,
+  syncUsageLogins,
+} = require('./agent-usage-accounts.cjs')
 const {
   createAgentUsageRepository,
 } = require('./storage/agent-usage-repository.cjs')
@@ -64,20 +70,12 @@ const STALE_AFTER_MS = 15 * 60 * 1000
  * A coleta (`refresh()`, o Atualizar) sempre lê o catálogo de novo.
  */
 const CATALOG_REUSE_MS = 5 * 60 * 1000
-const SECRET_LIKE_INPUT_PATTERN =
-  /(api[_ -]?key|access[_ -]?token|auth[_ -]?token|bearer|cookie|password|secret|sk-|eyJ[A-Za-z0-9_-]{8,})/i
-
-const DISCOVERED_ACCOUNT_LABEL = 'Conta desta máquina'
-const NO_SAFE_IDENTITY_MESSAGE =
-  'A fonte não informou uma identidade estável; nenhuma métrica foi associada.'
-const IDENTITY_MISMATCH_MESSAGE =
-  'A CLI informou outra conta; nenhuma métrica foi copiada para esta conta.'
-const AMBIGUOUS_IDENTITY_MESSAGE =
-  'Há mais de uma conta sem identidade vinculada; a amostra ficou sem associação para evitar mistura de histórico.'
 const CLI_QUERY_FAILED_MESSAGE =
   'A consulta da CLI falhou; o estado desta rodada não está disponível.'
 const LOGGED_OUT_MESSAGE =
   'A CLI informa que não há uma sessão autenticada, então não há uso a mostrar.'
+const NO_NUMBER_YET_MESSAGE =
+  'Esta conta ainda não tem número: abra um terminal nela para a CLI registrar o uso.'
 
 /**
  * Orquestra a coleta das fontes de uso sem transportar credenciais ao
@@ -113,6 +111,9 @@ function createAgentUsageService({
   // Contas com login próprio. Cada uma tem pasta de credencial separada, então
   // a quota delas é lida da pasta delas — não do login do sistema.
   listProfiles = () => [],
+  // Quem está logado em cada pasta, lido do arquivo que a própria CLI guarda (`readLocalIdentity`), sem
+  // abrir processo. Desligado por padrão: sem injeção, nada lê a pasta pessoal de quem roda os testes.
+  readIdentity = () => null,
   refreshDeadlineMs = REFRESH_DEADLINE_MS,
   // Teto de consultas em voo na rodada (ver REFRESH_MAX_CONCURRENCY).
   maxConcurrent = REFRESH_MAX_CONCURRENCY,
@@ -134,6 +135,12 @@ function createAgentUsageService({
   const accountRounds = new Set()
   // Último catálogo lido e quando; ver CATALOG_REUSE_MS.
   let lastCatalog = null
+  let catalogRead = null
+  // Leitura local de identidade do último `sync`: evita reler os arquivos a cada consulta do painel.
+  let identityReadings = new Map()
+  // O que a pessoa pediu para atualizar e ainda não terminou; as telas mostram o mesmo andamento.
+  const progress = { done: 0, total: 0, pending: new Set() }
+  const listeners = new Set()
 
   function trackExternalOperation(operation, { process = false, request = false } = {}) {
     if (typeof operation !== 'function') {
@@ -173,43 +180,126 @@ function createAgentUsageService({
           )
         : queryLiveUsage
 
+  /** Avisa quem desenha (IPC): `progress`, `login` (uma conta mudou) ou `dashboard` (a lista mudou). */
+  function emit(event) {
+    for (const listener of listeners) {
+      try {
+        listener(event)
+      } catch {
+        // Quem escuta nunca derruba a coleta.
+      }
+    }
+  }
+
+  /** As contas cadastradas mudaram (nova, renomeada ou removida). */
+  function announceAccountsChanged() {
+    emit({ type: 'dashboard' })
+  }
+
+  function subscribe(listener) {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  }
+
+  function describeProgress() {
+    return { done: progress.done, total: progress.total, pending: [...progress.pending] }
+  }
+
+  function startProgress(loginIds, { restart = progress.pending.size === 0 } = {}) {
+    if (restart) {
+      progress.done = progress.total = 0
+      progress.pending.clear()
+    }
+    for (const id of loginIds) {
+      if (!progress.pending.has(id)) progress.total += 1
+      progress.pending.add(id)
+    }
+    emit({ type: 'progress', progress: describeProgress() })
+  }
+
+  function finishProgress(loginIds) {
+    let changed = false
+    for (const id of loginIds) {
+      if (progress.pending.delete(id)) {
+        progress.done += 1
+        changed = true
+      }
+    }
+    if (changed) emit({ type: 'progress', progress: describeProgress() })
+  }
+
   function rememberCatalog(catalog) {
     lastCatalog = { catalog, readAt: now() }
     return catalog
   }
 
-  async function readRecentCatalog() {
-    if (lastCatalog) {
-      const age = now() - lastCatalog.readAt
-      if (age >= 0 && age < CATALOG_REUSE_MS) {
-        return lastCatalog.catalog
-      }
-    }
-    return rememberCatalog(await readCatalog(listCatalog))
+  function isCatalogRecent() {
+    const age = lastCatalog ? now() - lastCatalog.readAt : Number.NaN
+    return age >= 0 && age < CATALOG_REUSE_MS
   }
 
-  /** O painel precisa saber quais linhas têm login próprio (perfil): só elas abrem terminal com `accountId`. */
-  const dashboardOf = (params) =>
-    buildDashboard({ ...params, profileIds: new Set(listProfiles().map((perfil) => perfil.id)) })
+  function readCatalogNow() {
+    catalogRead ??= readCatalog(listCatalog)
+      .then(rememberCatalog)
+      .finally(() => {
+        catalogRead = null
+      })
+    return catalogRead
+  }
 
-  async function list() {
-    const catalog = await readRecentCatalog()
-    const accounts = ensureDiscoveredAccounts({
+  function syncLogins(catalog) {
+    const { rows, readings } = syncUsageLogins({
       catalog,
       repository,
-      now,
+      nowIso: nowIso(now),
       profiles: listProfiles(),
+      readIdentity,
     })
+    identityReadings = readings
+    return rows
+  }
+
+  function describeAccounts(rows, catalog) {
+    const profileIds = new Set(listProfiles().map((profile) => profile.id))
+    const providers = buildProviders(catalog, rows)
+    const usageSourceById = new Map(providers.map((provider) => [provider.id, provider.usageSource]))
+    const accounts = groupUsageLogins({
+      rows,
+      readings: identityReadings,
+      repository,
+      isProfile: (id) => profileIds.has(id),
+    }).map((account) => buildDashboardAccount(account, { now, usageSource: usageSourceById.get(account.providerId) }))
+    return { providers, accounts }
+  }
+
+  function dashboardOf(catalog) {
     return {
       ok: true,
-      ...dashboardOf({
-        accounts,
-        catalog,
-        repository,
-        now,
-        lastRefreshAt,
-      }),
+      ...describeAccounts(repository.listAccounts(), catalog),
+      refreshedAt: lastRefreshAt,
+      progress: describeProgress(),
     }
+  }
+
+  /**
+   * O painel com o que já se sabe. O catálogo (um `--version` por CLI, ~3 s) não segura a abertura: com
+   * contas gravadas, a lista sai na hora e a detecção chega depois, num aviso.
+   */
+  async function list() {
+    if (!isCatalogRecent()) {
+      const reading = readCatalogNow()
+      if (repository.listAccounts().length === 0) {
+        await reading
+      } else {
+        const known = JSON.stringify(lastCatalog?.catalog ?? null)
+        void reading.then((catalog) => {
+          if (JSON.stringify(catalog) !== known) emit({ type: 'dashboard' })
+        })
+      }
+    }
+    const catalog = lastCatalog?.catalog ?? null
+    syncLogins(catalog ?? [])
+    return dashboardOf(catalog)
   }
 
   async function refresh() {
@@ -247,6 +337,7 @@ function createAgentUsageService({
     const safety = new Promise((resolve) => {
       const timer = setTimeout(async () => {
         abortRound(round, 'deadline')
+        finishProgress(round.loginIds ?? [])
         resolve({ ...(await list()), refreshError: deadlineMessage() })
       }, refreshDeadlineMs + REFRESH_SETTLE_GRACE_MS)
       work.finally(() => clearTimeout(timer)).catch(() => {})
@@ -275,72 +366,56 @@ function createAgentUsageService({
   }
 
   function deadlineMessage() {
-    return `A consulta não respondeu em ${Math.round(refreshDeadlineMs / 1000)} s; a rodada foi encerrada e o processo da consulta, cancelado. Use Reconectar para tentar de novo.`
+    return `A consulta não respondeu em ${Math.round(refreshDeadlineMs / 1000)} s; a rodada foi encerrada e o processo da consulta, cancelado. Atualize de novo quando quiser.`
   }
 
-  async function refreshInternal(round = { id: ++generation, controller: new AbortController(), reason: null }) {
-    const catalog = rememberCatalog(await readCatalog(listCatalog))
-    const accounts = ensureDiscoveredAccounts({
-      catalog,
-      repository,
-      now,
-      profiles: listProfiles(),
-    })
-    const perfis = listProfiles()
-    const idsDePerfil = new Set(perfis.map((perfil) => perfil.id))
-    // A consulta do login do sistema só existe para quem recebe a amostra: uma
-    // conta que não é de perfil. Só com perfis, ela abriria uma CLI sem destino.
-    const providerIds = [
-      ...new Set(
-        accounts
-          .filter((account) => !idsDePerfil.has(account.id))
-          .map((account) => account.providerId),
-      ),
-    ]
+  async function refreshInternal(round) {
+    // O catálogo é relido a cada coleta, mas não segura o começo dela quando já existe um.
+    const catalogReading = readCatalogNow()
+    const consultas = queriesOf(syncLogins(lastCatalog?.catalog ?? (await catalogReading)))
+    const loginIds = consultas.map((consulta) => consulta.targetAccountId)
+    round.loginIds = loginIds
+    startProgress(loginIds, { restart: true })
 
-    const consultas = [
-      ...providerIds.map((providerId) => ({ providerId })),
-      // A conta com login próprio não precisa de adivinhação de identidade: a
-      // amostra vai para ela porque foi a pasta dela que produziu o número.
-      ...perfis.map((perfil) => ({
-        providerId: perfil.providerId,
-        probeOptions: perfil.probeOptions,
-        profileEnv: perfil.profileEnv,
-        targetAccountId: perfil.id,
-      })),
-    ]
-    // No máximo `maxConcurrent` CLIs abertas por vez. Depois do cancelamento
-    // (teto de tempo ou Reconectar) a fila não abre CLI nenhuma: as contas que
-    // não chegaram a ser consultadas recebem a mensagem do cancelamento.
-    const snapshots = await mapWithConcurrency(consultas, maxConcurrent, (consulta) =>
-      collectSnapshot(consulta, round),
-    )
-
-    // Rodada abandonada pelo Reconectar: uma mais nova já está valendo.
-    if (round.id !== generation) {
-      return list()
+    try {
+      // No máximo `maxConcurrent` CLIs abertas por vez. Depois do cancelamento
+      // (teto de tempo ou Reconectar) a fila não abre CLI nenhuma: as contas que
+      // não chegaram a ser consultadas recebem a mensagem do cancelamento.
+      // Cada conta é gravada e avisada assim que responde: a lenta não segura as outras.
+      await mapWithConcurrency(consultas, maxConcurrent, async (consulta) => {
+        const snapshot = await collectSnapshot(consulta, round)
+        // Rodada abandonada pelo Reconectar: uma mais nova já está valendo.
+        if (round.id !== generation) return
+        saveSnapshot(snapshot)
+        finishProgress([consulta.targetAccountId])
+      })
+    } finally {
+      if (round.id === generation) finishProgress(loginIds)
     }
 
-    for (const snapshot of snapshots) {
-      saveSnapshot(snapshot, { accounts, perfis, catalog })
-    }
+    if (round.id === generation) lastRefreshAt = nowIso(now)
+    return dashboardOf(await catalogReading)
+  }
 
-    lastRefreshAt = nowIso(now)
-
-    return {
-      ok: true,
-      ...dashboardOf({
-        accounts: repository.listAccounts(),
-        catalog,
-        repository,
-        now,
-        lastRefreshAt,
-      }),
-    }
+  /** As consultas dos logins: a pasta de cada perfil e o login do sistema de cada CLI. */
+  function queriesOf(rows) {
+    const profileById = new Map(listProfiles().map((profile) => [profile.id, profile]))
+    const isProfile = (id) => profileById.has(id)
+    const systemLogins = findSystemLogins({ rows, isProfile, repository })
+    return rows
+      .filter((row) => isProfile(row.id) || systemLogins.has(row.id))
+      // Fonte que só responde dentro da sessão (Gemini): não há o que consultar, e o painel já diz isso.
+      .filter((row) => classifyUsageCapability(getAgentUsageSource(row.providerId)) !== 'interactive-only')
+      .map((row) => ({
+        providerId: row.providerId,
+        targetAccountId: row.id,
+        probeOptions: profileById.get(row.id)?.probeOptions,
+        profileEnv: profileById.get(row.id)?.profileEnv,
+      }))
   }
 
   /**
-   * Uma consulta (provider ou conta com perfil) dentro de uma rodada. Cancelada
+   * A consulta de um login dentro de uma rodada. Cancelada
    * (teto, Reconectar, rodada nova), nem abre CLI: devolve o erro do cancelamento.
    */
   function collectSnapshot(consulta, round) {
@@ -370,37 +445,42 @@ function createAgentUsageService({
           signal,
           abortMessage,
           scheduled: round.scheduled === true,
+          complete: round.id === null && round.scheduled !== true,
         })
   }
 
-  function saveSnapshot(snapshot, { accounts, perfis, catalog }) {
-    const idsDePerfil = new Set(perfis.map((perfil) => perfil.id))
-    // A amostra do login do sistema não disputa as contas com login próprio:
-    // elas têm amostra endereçada. Sem esta exclusão, duas contas de perfil
-    // recém-criadas faziam a linha do sistema cair em "identidade ambígua".
-    const providerAccounts = accounts.filter(
-      (account) =>
-        account.providerId === snapshot.providerId &&
-        (snapshot.targetAccountId
-          ? account.id === snapshot.targetAccountId
-          : !idsDePerfil.has(account.id)),
+  function saveSnapshot(snapshot) {
+    const login = repository.getAccount(snapshot.targetAccountId)
+    // Conta removida com a consulta em voo: não há onde gravar.
+    if (!login) return
+    const { accountId, relinked } = linkLoginOf(login, snapshot.auth)
+    repository.saveSample(
+      createLoginSample({
+        snapshot,
+        accountId,
+        previous: relinked ? null : repository.getLatestSample(accountId),
+        providerVersion:
+          lastCatalog?.catalog.find((item) => item.id === snapshot.providerId)?.version ?? null,
+      }),
     )
+    emit({ type: 'login', accountId, relinked })
+  }
 
-    saveProviderSamples({
-      snapshot,
-      accounts: providerAccounts,
+  function linkLoginOf(row, auth) {
+    const profileIds = new Set(listProfiles().map((profile) => profile.id))
+    return linkLogin({
+      row,
+      auth,
+      rows: repository.listAccounts(),
+      isProfile: (id) => profileIds.has(id),
       repository,
-      now,
-      providerVersion: catalog.find((item) => item.id === snapshot.providerId)?.version ?? null,
+      nowIso: nowIso(now),
     })
   }
 
   /**
-   * "Atualizar" de uma conta só. A conta com login próprio tem consulta só dela:
-   * uma CLI aberta em vez de uma por conta. As demais (a "Conta desta máquina" e
-   * as cadastradas à mão) dividem a consulta do login do sistema no provider, então
-   * é essa que roda, e a leitura vale para todas elas como na rodada completa: o
-   * número é da sessão da máquina, não da conta que recebeu o clique.
+   * "Atualizar" de uma conta só: consulta o login dela, uma CLI aberta em vez de uma por conta. O id pode
+   * ser o de qualquer login da conta.
    *
    * Não mexe em `refreshedAt`, que é a hora da última rodada completa.
    */
@@ -409,13 +489,12 @@ function createAgentUsageService({
     { signal: callerSignal, scheduled = false } = {},
   ) {
     const id = requireString(accountId, 'ID da conta de agente inválido.')
-    const account = repository.getAccount(id)
 
     if (callerSignal?.aborted) {
       return list()
     }
 
-    if (!account) {
+    if (!repository.getAccount(id)) {
       throw new Error('Conta de agente não encontrada.')
     }
 
@@ -424,10 +503,8 @@ function createAgentUsageService({
       return refreshPromise
     }
 
-    const perfil = listProfiles().find((item) => item.id === account.id)
-    // Dois cliques na mesma consulta (ou em duas contas do login do sistema) viram uma só.
-    const key = perfil ? perfil.id : `sistema:${account.providerId}`
-    const running = accountRefreshes.get(key)
+    // Dois cliques na mesma conta viram uma consulta só.
+    const running = accountRefreshes.get(id)
     if (running) {
       return running
     }
@@ -437,110 +514,43 @@ function createAgentUsageService({
       startedAt: generation,
       controller: new AbortController(),
       reason: null,
+      loginIds: [id],
       scheduled: scheduled === true,
     }
     accountRounds.add(round)
     const abortFromCaller = () => abortRound(round, 'paused')
     callerSignal?.addEventListener('abort', abortFromCaller, { once: true })
-    if (callerSignal?.aborted) {
-      abortFromCaller()
-    }
-    const promise = withDeadline(round, refreshAccountInternal(round, account, perfil)).finally(() => {
+    if (!round.scheduled) startProgress([id])
+    const promise = withDeadline(round, refreshAccountInternal(round, id)).finally(() => {
       callerSignal?.removeEventListener('abort', abortFromCaller)
       accountRounds.delete(round)
-      if (accountRefreshes.get(key) === promise) {
-        accountRefreshes.delete(key)
+      if (accountRefreshes.get(id) === promise) {
+        accountRefreshes.delete(id)
       }
+      // Uma rodada completa que começou depois é dona do andamento desta conta.
+      if (!round.scheduled && round.startedAt === generation) finishProgress([id])
     })
-    accountRefreshes.set(key, promise)
+    accountRefreshes.set(id, promise)
     return promise
   }
 
-  async function refreshAccountInternal(round, account, perfil) {
-    const catalog = await readRecentCatalog()
-    const snapshot = await collectSnapshot(
-      perfil
-        ? {
-            providerId: perfil.providerId,
-            probeOptions: perfil.probeOptions,
-            profileEnv: perfil.profileEnv,
-            targetAccountId: perfil.id,
-          }
-        : { providerId: account.providerId },
-      round,
-    )
+  async function refreshAccountInternal(round, id) {
+    if (!isCatalogRecent()) void readCatalogNow()
+    const consulta = queriesOf(repository.listAccounts()).find((item) => item.targetAccountId === id)
 
-    // Uma rodada completa (ou o Reconectar) começou depois: ela lê esta conta de
-    // novo, e gravar aqui poderia cobrir uma leitura mais nova com uma mais velha.
-    if (round.startedAt !== generation || round.reason === 'paused') {
-      return list()
+    if (consulta) {
+      const snapshot = await collectSnapshot(consulta, round)
+      // Uma rodada completa (ou o Reconectar) começou depois: ela lê esta conta de
+      // novo, e gravar aqui poderia cobrir uma leitura mais nova com uma mais velha.
+      if (round.startedAt === generation && round.reason !== 'paused') {
+        saveSnapshot(snapshot)
+      }
     }
 
-    saveSnapshot(snapshot, { accounts: repository.listAccounts(), perfis: listProfiles(), catalog })
-
-    return {
-      ok: true,
-      ...dashboardOf({
-        accounts: repository.listAccounts(),
-        catalog,
-        repository,
-        now,
-        lastRefreshAt,
-      }),
-    }
+    return dashboardOf(lastCatalog?.catalog ?? null)
   }
 
-  async function addAccount(params = {}) {
-    const providerId = requireProviderId(params.providerId)
-    const source = getAgentUsageSource(providerId)
-    const label = normalizeInput(params.label, 80)
-    const identityHint = normalizeInput(params.identityHint, 160, {
-      optional: true,
-    })
-
-    if (!source) {
-      throw new Error('Provider de agente desconhecido.')
-    }
-
-    if (!label) {
-      throw new Error('Informe um nome para a conta de agente.')
-    }
-
-    assertSafeInput(label, 'O nome da conta contém um valor que não deve ser salvo.')
-    if (identityHint) {
-      assertSafeInput(
-        identityHint,
-        'Informe somente um identificador público; nunca uma chave ou token.',
-      )
-    }
-
-    const identity = identityHint
-      ? createIdentityFingerprint(providerId, identityHint)
-      : null
-
-    if (identity && repository.findAccountByIdentity(providerId, identity.identityKey)) {
-      throw new Error('Já existe uma conta deste provider com esse identificador.')
-    }
-
-    const createdAt = nowIso(now)
-    const account = repository.createAccount({
-      id: randomUUID(),
-      providerId,
-      label,
-      identityKey: identity?.identityKey ?? null,
-      identityDisplay: identity?.identityDisplay ?? null,
-      identitySource: identity ? 'manual' : null,
-      createdAt,
-      updatedAt: createdAt,
-    })
-
-    return {
-      ok: true,
-      account,
-      dashboard: await list(),
-    }
-  }
-
+  /** Tira do painel uma linha sem login (conta de uma versão antiga); as que têm login saem em Configurações. */
   async function removeAccount(accountId) {
     const id = requireString(accountId, 'ID da conta de agente inválido.')
 
@@ -571,7 +581,7 @@ function createAgentUsageService({
       creditId,
       'ID do reset inválido.',
     )
-    const account = repository.getAccount(normalizedAccountId)
+    const account = findAccount(normalizedAccountId)
 
     if (!account) {
       throw new Error('Conta de agente não encontrada.')
@@ -582,8 +592,7 @@ function createAgentUsageService({
       throw new Error('Este provider não permite usar resets pelo painel.')
     }
 
-    const latest = repository.getLatestSample(account.id)
-    const credits = latest?.metadata?.statusDetails?.usageCredits?.credits
+    const credits = account.latestSample?.metadata?.statusDetails?.usageCredits?.credits
     const credit = Array.isArray(credits)
       ? credits.find((item) => item?.id === normalizedCreditId)
       : null
@@ -594,7 +603,8 @@ function createAgentUsageService({
       )
     }
 
-    const profile = listProfiles().find((item) => item.id === account.id)
+    // O crédito é usado pelo mesmo login que o leu.
+    const profile = listProfiles().find((item) => item.id === account.latestSample.accountId)
     let result
     try {
       result = await consumeResetCreditQuery({
@@ -655,21 +665,23 @@ function createAgentUsageService({
       return null
     }
 
-    const accounts = repository
-      .listAccounts()
-      .filter((account) => account.providerId === providerId)
-    // A leitura do login do sistema não disputa as contas com login próprio (como na rodada completa):
-    // com uma única conta cadastrada, ela receberia os números de outro login.
-    const comPerfil = new Set(listProfiles().map((perfil) => perfil.id))
-    const target = accountId
-      ? accounts.find((account) => account.id === accountId)
-      : pickLocalTarget(accounts.filter((account) => !comPerfil.has(account.id)), providerId, local.identity)
+    const rows = repository.listAccounts().filter((row) => row.providerId === providerId)
+    const profileIds = new Set(listProfiles().map((profile) => profile.id))
+    const systemLogins = findSystemLogins({ rows, isProfile: (id) => profileIds.has(id), repository })
+    const login = rows.find((row) => (accountId ? row.id === accountId : systemLogins.has(row.id)))
+    // Leitura do login do sistema sem dizer de quem é, com mais de uma conta que pode ser: fica sem dono.
+    const uncertain = !accountId && !local.identity && rows.filter((row) => !profileIds.has(row.id)).length > 1
 
-    if (!target) {
+    if (!login || uncertain) {
       return null
     }
 
-    const previous = repository.getLatestSample(target.id)
+    const { accountId: targetId, relinked } = linkLoginOf(
+      login,
+      mergeAuthIdentity(providerId, { authStatus: 'unknown' }, { identity: local.identity }),
+    )
+    const target = repository.getAccount(targetId)
+    const previous = belongsTo(repository.getLatestSample(target.id), target)
 
     if (reading && isOlderThanLastMeasurement(previous, local.collectedAt)) {
       return null
@@ -707,7 +719,7 @@ function createAgentUsageService({
       },
     })
 
-    return { ok: true, kind: 'sample', accountId: target.id }
+    return { ok: true, kind: 'sample', accountId: target.id, relinked }
   }
 
   /**
@@ -716,19 +728,27 @@ function createAgentUsageService({
    * (2 consultas por conta, ~35 KB de JSON) a cada resposta do Claude.
    */
   async function describeAccount(accountId) {
-    const account = repository.getAccount(accountId)
-    if (!account) {
-      return null
-    }
-    // O catálogo é o cacheado: um `--version` por CLI aqui era o custo mais repetido do painel.
-    const providers = buildProviders(await readRecentCatalog(), [account])
-    return buildDashboardAccount({
-      account,
-      repository,
-      now,
-      usageSource: providers.find((provider) => provider.id === account.providerId)?.usageSource,
-      profileIds: new Set(listProfiles().map((perfil) => perfil.id)),
-    })
+    return findAccount(accountId)
+  }
+
+  /** A conta real que tem este login, como o painel a recebe. */
+  function findAccount(loginId) {
+    const providerId = repository.getAccount(loginId)?.providerId
+    if (!providerId) return null
+    const rows = repository.listAccounts().filter((row) => row.providerId === providerId)
+    return (
+      describeAccounts(rows, lastCatalog?.catalog ?? null).accounts.find(
+        (account) => account.id === loginId || account.logins.some((login) => login.id === loginId),
+      ) ?? null
+    )
+  }
+
+  /**
+   * A última medição boa da conta real deste login, para a cadeia de contas: vale a que outro login da
+   * mesma conta trouxe, e uma consulta que falhou depois não a apaga.
+   */
+  function getLatestMeasurement(loginId) {
+    return findAccount(loginId)?.lastKnownSample ?? repository.getLatestSample(loginId)
   }
 
   function getExternalOperationMetrics() {
@@ -747,8 +767,10 @@ function createAgentUsageService({
   }
 
   return {
-    addAccount,
+    announceAccountsChanged,
     getExternalOperationMetrics,
+    getLatestMeasurement,
+    subscribe,
     getDashboard: list,
     list,
     reconnect,
@@ -782,35 +804,6 @@ function getLocalUsageSource(providerId, source) {
     label: 'Claude Code status line (fallback local)',
     docsUrl: 'https://code.claude.com/docs/en/statusline',
   }
-}
-
-/**
- * A conta que recebe uma leitura local.
- *
- * Mesma regra da rodada completa: identidade bate, ou provider tem uma conta
- * só. Com duas contas e nenhuma identidade, a amostra fica sem dono em vez de
- * ir para a conta errada.
- */
-function pickLocalTarget(accounts, providerId, identity) {
-  if (accounts.length === 0) {
-    return null
-  }
-
-  const fingerprint = identity
-    ? createIdentityFingerprint(providerId, identity)
-    : null
-
-  if (fingerprint) {
-    const matched = accounts.find(
-      (account) => account.identityKey === fingerprint.identityKey,
-    )
-
-    if (matched) {
-      return matched
-    }
-  }
-
-  return accounts.length === 1 ? accounts[0] : null
 }
 
 function isOlderThanLastMeasurement(previous, collectedAt) {
@@ -850,6 +843,8 @@ async function collectProviderSnapshot({
   signal = new AbortController().signal,
   abortMessage = () => 'A consulta foi cancelada.',
   scheduled = false,
+  // Só o "Atualizar" de uma conta lê tudo; a tela do /status do Codex leva ~11 s por conta.
+  complete = false,
 }) {
   const source = getAgentUsageSource(providerId)
   const collectedAt = nowIso(now)
@@ -935,6 +930,7 @@ async function collectProviderSnapshot({
             timeoutMs: COMMAND_TIMEOUT_MS,
             signal,
             scheduled,
+            readScreen: complete,
           }),
           signal,
           () => ({ ok: false, message: `${source.name}: ${abortMessage()}` }),
@@ -1052,6 +1048,7 @@ async function collectProviderSnapshot({
     // diferentes. Os dois são guardados: `collectedAt` ordena as amostras da
     // rodada e `measuredAt` é o que envelhece o valor — sem isso um rate limit
     // de três horas atrás apareceria como se fosse de agora.
+    complete,
     measuredAt: liveQueryEnabled
       ? liveResult?.measuredAt ?? liveResult?.collectedAt ?? null
       : commandMetrics.length === 0
@@ -1335,188 +1332,39 @@ function resolveLiveQuery(queryLiveUsage, liveQueryName) {
     : null
 }
 
-function saveProviderSamples({
-  snapshot,
-  accounts,
-  repository,
-  now,
-  providerVersion,
-}) {
-  const resolution = resolveObservedIdentity({
-    providerId: snapshot.providerId,
-    accounts,
-    auth: snapshot.auth,
-    repository,
-  })
+/**
+ * A amostra de um login. Ela é sempre dele: foi a pasta dele que produziu a resposta, então não há
+ * identidade a adivinhar.
+ */
+function createLoginSample({ snapshot, accountId, previous, providerVersion }) {
+  const { source, auth } = snapshot
+  const measured =
+    !snapshot.queryFailed && source.usage.kind !== 'unsupported' && auth.authStatus !== 'logged_out'
+  const hasMetrics = measured && sampleHasMetrics(snapshot)
 
-  const alvo = snapshot.targetAccountId
-  const destino = alvo ? accounts.filter((account) => account.id === alvo) : accounts
-
-  for (const account of destino) {
-    const previous = repository.getLastAvailableSample(account.id)
-    const base = createSampleBase({
-      accountId: account.id,
-      snapshot,
-      providerVersion,
-      resolution,
-    })
-
-    if (snapshot.queryFailed) {
-      repository.saveSample({
-        ...base,
-        status: 'error',
-        errorMessage: snapshot.queryErrorMessage ?? CLI_QUERY_FAILED_MESSAGE,
-      })
-      continue
-    }
-
-    if (snapshot.source.usage.kind === 'unsupported' || !snapshot.source.auth) {
-      repository.saveSample({
-        ...base,
-        status: 'unavailable',
-        errorMessage: snapshot.source.usage.limitation,
-      })
-      continue
-    }
-
-    // Sem sessão não há identidade a resolver nem número a atribuir: isso é
-    // ausência de dado, não falha. Marcar como erro pintava de vermelho a CLI em
-    // que a pessoa simplesmente ainda não entrou. Vale antes da conta com perfil:
-    // uma pasta deslogada não tem "número a registrar", tem login a fazer.
-    if (snapshot.auth.authStatus === 'logged_out') {
-      repository.saveSample({
-        ...base,
-        status: 'unavailable',
-        errorMessage: LOGGED_OUT_MESSAGE,
-      })
-      continue
-    }
-
-    // Amostra de conta com login próprio: veio da pasta daquela conta, então
-    // a atribuição é certa por construção e não passa pela resolução de
-    // identidade — que existe para o caso oposto, o do login compartilhado.
-    if (alvo) {
-      repository.saveSample({
-        ...base,
-        status: sampleHasMetrics(snapshot) ? 'current' : 'unavailable',
-        metrics: snapshot.metrics,
-        errorMessage: sampleHasMetrics(snapshot)
-          ? null
-          : 'Esta conta ainda não tem número: abra um terminal nela para a CLI registrar o uso.',
-        metadata: withStatusDetails(base.metadata, snapshot),
-      })
-      continue
-    }
-
-    if (
-      (resolution.kind === 'different' || resolution.kind === 'matched') &&
-      resolution.targetId !== account.id
-    ) {
-      repository.saveSample({
-        ...base,
-        status: 'error',
-        errorMessage: IDENTITY_MISMATCH_MESSAGE,
-      })
-      continue
-    }
-
-    // Nem toda CLI diz de qual conta é a sessão — o launcher que lê a chave do
-    // ambiente, por exemplo, não tem nome de conta para publicar. Exigir
-    // identidade aí jogava fora número verdadeiro. A regra protege contra
-    // misturar histórico de contas diferentes, e esse risco só existe quando
-    // há mais de uma conta no provider: com uma só, a amostra é dela.
-    const singleAccountProvider = accounts.length === 1
-
-    if (
-      resolution.kind === 'ambiguous' ||
-      (resolution.kind === 'missing' && !singleAccountProvider)
-    ) {
-      const message =
-        resolution.kind === 'ambiguous'
-          ? AMBIGUOUS_IDENTITY_MESSAGE
-          : NO_SAFE_IDENTITY_MESSAGE
-      repository.saveSample({
-        ...base,
-        status: 'error',
-        errorMessage: message,
-      })
-      continue
-    }
-
-    const attributable =
-      resolution.kind === 'matched'
-        ? resolution.targetId === account.id
-        : resolution.kind === 'missing' && singleAccountProvider
-
-    if (!attributable) {
-      repository.saveSample({
-        ...base,
-        status: 'unavailable',
-        errorMessage: NO_SAFE_IDENTITY_MESSAGE,
-      })
-      continue
-    }
-
-    if (sampleHasMetrics(snapshot)) {
-      repository.saveSample({
-        ...base,
-        status: 'current',
-        metrics: snapshot.metrics,
-        errorMessage: null,
-        metadata: withStatusDetails(base.metadata, snapshot),
-      })
-      continue
-    }
-
-    repository.saveSample({
-      ...base,
-      status: previous ? 'stale' : 'unavailable',
-      errorMessage: snapshot.source.usage.limitation,
-      // Chegou até aqui só quem já passou pela checagem de `attributable`
-      // acima — sem métrica ao vivo, mas os resets bancados (por exemplo)
-      // continuam sendo desta conta de verdade.
-      metadata: withStatusDetails(base.metadata, snapshot),
-    })
-  }
-}
-
-/** Só quem já recebeu `metrics: snapshot.metrics` (identidade resolvida pra
- * esta conta) pode ganhar `statusDetails` de volta — ver o comentário em
- * `createSampleBase`. */
-function withStatusDetails(metadata, snapshot) {
-  return snapshot.statusDetails
-    ? { ...metadata, statusDetails: snapshot.statusDetails }
-    : metadata
-}
-
-function createSampleBase({
-  accountId,
-  snapshot,
-  providerVersion,
-  resolution,
-}) {
   return {
     id: randomUUID(),
     accountId,
-    sourceKind: snapshot.source.usage.kind,
-    sourceLabel: snapshot.source.usage.label,
-    sourceCommand: snapshot.source.auth?.label ?? null,
-    sourceUrl: snapshot.source.usage.docsUrl ?? null,
+    // Sem sessão, ou com a CLI sem número a dar, é ausência de dado, não falha: erro é só a consulta que quebrou.
+    status: snapshot.queryFailed ? 'error' : hasMetrics ? 'current' : 'unavailable',
+    sourceKind: source.usage.kind,
+    sourceLabel: source.usage.label,
+    sourceCommand: source.auth?.label ?? null,
+    sourceUrl: source.usage.docsUrl ?? null,
     collectedAt: snapshot.collectedAt,
-    metrics: [],
-    observedIdentityKey: snapshot.auth.identityKey ?? null,
-    observedIdentityDisplay: snapshot.auth.identityDisplay ?? null,
+    metrics: hasMetrics ? snapshot.metrics : [],
+    observedIdentityKey: auth.identityKey ?? null,
+    observedIdentityDisplay: auth.identityDisplay ?? null,
+    errorMessage: describeMissingNumber({ snapshot, hasMetrics }),
     metadata: {
-      authStatus: snapshot.auth.authStatus,
-      method: snapshot.auth.method,
-      plan: snapshot.auth.plan,
-      organization: snapshot.auth.organization,
-      // Só o nome da fonte de chave (Claude), nunca a chave: é o que a cadeia
-      // de contas usa para avisar que a conta pode estar cobrando por uso.
-      apiKeySource: snapshot.auth.apiKeySource ?? undefined,
-      identityMatched: resolution.kind === 'matched',
-      identityAmbiguous: resolution.kind === 'ambiguous',
-      limitation: snapshot.source.usage.limitation,
+      authStatus: auth.authStatus,
+      method: auth.method,
+      plan: auth.plan,
+      organization: auth.organization,
+      // É o que a cadeia de contas usa para avisar que a conta pode estar cobrando
+      // por uso. Só o fato: o nome da fonte (`ANTHROPIC_API_KEY`) o normalizador descarta como segredo.
+      apiKeySource: auth.apiKeySource ? true : undefined,
+      limitation: source.usage.limitation,
       measuredAt: snapshot.measuredAt ?? undefined,
       providerVersion: providerVersion ?? undefined,
       failureReason: snapshot.failureReason ?? undefined,
@@ -1525,186 +1373,43 @@ function createSampleBase({
         Number.isSafeInteger(snapshot.retryAfterMs) && snapshot.retryAfterMs > 0
           ? snapshot.retryAfterMs
           : undefined,
-      // `statusDetails` (inclui os resets bancados do Codex) NÃO entra aqui.
-      // Uma rodada sem `targetAccountId` (login do sistema) compartilha o
-      // mesmo snapshot entre TODAS as contas do provider em `destino` — se
-      // ele viesse por padrão, uma conta com identidade não resolvida
-      // (`error`/mismatch) mostraria dados/sessão de OUTRA conta, com botão
-      // de consumir reset incluso. Cada branch de `saveProviderSamples` que
-      // já atribui `metrics: snapshot.metrics` a esta conta específica
-      // adiciona `statusDetails` de volta explicitamente — nunca aqui.
+      statusDetails: measured ? keepSlowDetails(snapshot, previous) : undefined,
     },
   }
 }
 
-function resolveObservedIdentity({
-  providerId,
-  accounts,
-  auth,
-  repository,
-}) {
-  if (!auth.identityKey) {
-    return { kind: 'missing', targetId: null }
-  }
-
-  const exact = accounts.find((account) => account.identityKey === auth.identityKey)
-  if (exact) {
-    // Conta já vinculada pode ter sido gravada com outra forma de exibição —
-    // é o caso das que nasceram quando o painel mostrava o identificador
-    // abreviado. O fingerprint é o mesmo, então é a mesma conta: só o texto
-    // exibido é atualizado.
-    if (auth.identityDisplay && auth.identityDisplay !== exact.identityDisplay) {
-      repository.updateIdentity(exact.id, {
-        identityKey: exact.identityKey,
-        identityDisplay: auth.identityDisplay,
-        source: exact.identitySource ?? 'cli',
-      })
-    }
-
-    return { kind: 'matched', targetId: exact.id }
-  }
-
-  const conflictingAccount = repository.findAccountByIdentity(
-    providerId,
-    auth.identityKey,
-  )
-  if (conflictingAccount) {
-    return { kind: 'matched', targetId: conflictingAccount.id }
-  }
-
-  const unbound = accounts.filter((account) => !account.identityKey)
-  if (unbound.length === 1) {
-    const account = repository.updateIdentity(unbound[0].id, {
-      identityKey: auth.identityKey,
-      identityDisplay: auth.identityDisplay,
-      source: 'cli',
-    })
-    return { kind: 'matched', targetId: account?.id ?? unbound[0].id }
-  }
-
-  if (unbound.length > 1) {
-    return { kind: 'ambiguous', targetId: null }
-  }
-
-  return { kind: 'different', targetId: null }
+function describeMissingNumber({ snapshot, hasMetrics }) {
+  if (snapshot.queryFailed) return snapshot.queryErrorMessage ?? CLI_QUERY_FAILED_MESSAGE
+  if (hasMetrics) return null
+  if (snapshot.source.usage.kind === 'unsupported') return snapshot.source.usage.limitation
+  return snapshot.auth.authStatus === 'logged_out' ? LOGGED_OUT_MESSAGE : NO_NUMBER_YET_MESSAGE
 }
 
 /**
- * Cria a primeira conta de cada CLI detectada na máquina.
- *
- * Sem isto o painel abre vazio e exige que a pessoa cadastre na mão a conta em
- * que ela já está logada — trabalho que o app consegue fazer sozinho, já que a
- * CLI está instalada e responde qual é a conta. A conta nasce sem
- * `identityKey`: quem preenche é a primeira coleta, pelo caminho que vincula
- * uma conta não vinculada à identidade observada.
- *
- * Só a primeira conta é criada. Quem usa duas contas do mesmo provider
- * continua adicionando a segunda no formulário — automatizar isso exigiria
- * adivinhar identidade, que é justamente o que o contrato proíbe.
+ * A rodada rápida (de fundo ou de todas as contas) lê menos que a de uma conta só: o que ela não trouxe
+ * (modelos, histórico, tela do /status) continua valendo, em vez de sumir dos detalhes a cada 30 s. O
+ * aviso de bloqueio vem em toda rodada: ausente, ele acabou.
  */
-function ensureDiscoveredAccounts({ catalog, repository, now, profiles = [] }) {
-  const accounts = repository.listAccounts()
-  const providersWithAccount = new Set(
-    accounts.map((account) => account.providerId),
-  )
-  const detected = new Map(
-    catalog
-      .filter((item) => item.detected === true)
-      .map((item) => [item.id, item]),
-  )
-
-  const created = []
-
-  // Cada conta com login próprio vira uma linha do painel, com o mesmo id do
-  // perfil: é esse id que liga a pasta de credencial à linha, sem depender de
-  // adivinhar identidade.
-  for (const perfil of profiles) {
-    // shortcut: id arquivado não é recriado (o INSERT estouraria a chave primária). A interface não arquiva mais conta de perfil, mas mergeAccountIds ainda arquiva por id; se um dia o perfil precisar voltar, restaure a linha em vez de pular.
-    if (accounts.some((account) => account.id === perfil.id) || repository.isAccountArchived(perfil.id)) {
-      continue
-    }
-
-    const createdAt = nowIso(now)
-    created.push(
-      repository.createAccount({
-        id: perfil.id,
-        providerId: perfil.providerId,
-        label: perfil.label,
-        identityKey: null,
-        identityDisplay: null,
-        identitySource: null,
-        createdAt,
-        updatedAt: createdAt,
-      }),
-    )
-  }
-
-  for (const source of listAgentUsageSources()) {
-    if (providersWithAccount.has(source.id) || !detected.has(source.id)) {
-      continue
-    }
-
-    const createdAt = nowIso(now)
-    created.push(
-      repository.createAccount({
-        id: randomUUID(),
-        providerId: source.id,
-        label: DISCOVERED_ACCOUNT_LABEL,
-        identityKey: null,
-        identityDisplay: null,
-        identitySource: null,
-        createdAt,
-        updatedAt: createdAt,
-      }),
-    )
-  }
-
-  return created.length > 0 ? repository.listAccounts() : accounts
-}
-
-function buildDashboard({
-  accounts,
-  catalog,
-  repository,
-  now,
-  lastRefreshAt,
-  profileIds = new Set(),
-}) {
-  const providers = buildProviders(catalog, accounts)
-  const usageSourceById = new Map(providers.map((provider) => [provider.id, provider.usageSource]))
-  const dashboardAccounts = accounts.map((account) =>
-    buildDashboardAccount({
-      account,
-      repository,
-      now,
-      usageSource: usageSourceById.get(account.providerId),
-      profileIds,
-    }),
-  )
-
+function keepSlowDetails(snapshot, previous) {
+  const fresh = snapshot.statusDetails
+  const before = previous?.metadata?.statusDetails
+  if (snapshot.complete || !before) return fresh ?? undefined
+  const { blockingWarning: _ended, ...kept } = before
   return {
-    providers,
-    accounts: dashboardAccounts,
-    refreshedAt: lastRefreshAt,
+    ...kept,
+    ...fresh,
+    ...(kept.account ? { account: { ...kept.account, ...fresh?.account } } : {}),
+    ...(kept.lines ? { screen: kept.screen } : {}),
   }
 }
 
-function buildDashboardAccount({ account, repository, now, usageSource, profileIds }) {
-  const latestSample = normalizeDashboardSample(
-    repository.getLatestSample(account.id),
-    now,
-  )
-  const lastKnownSample = normalizeDashboardSample(
-    repository.getLastAvailableSample(account.id),
-    now,
-  )
+function buildDashboardAccount(account, { now, usageSource }) {
+  const latestSample = normalizeDashboardSample(account.latestSample, now)
 
   return {
     ...account,
-    // Conta com pasta de login própria (perfil): a "Conta desta máquina" usa o login do sistema.
-    ownLogin: profileIds.has(account.id),
     latestSample,
-    lastKnownSample,
+    lastKnownSample: normalizeDashboardSample(account.lastKnownSample, now),
     // A capability estática da fonte somada ao resultado da última rodada.
     availability: describeAvailability({
       capability: usageSource?.capability,
@@ -1715,7 +1420,7 @@ function buildDashboardAccount({ account, repository, now, usageSource, profileI
 }
 
 function buildProviders(catalog, accounts) {
-  const catalogById = new Map(catalog.map((item) => [item.id, item]))
+  const catalogById = new Map((catalog ?? []).map((item) => [item.id, item]))
   const sourceProviders = listAgentUsageSources()
   const knownIds = new Set(sourceProviders.map((source) => source.id))
 
@@ -1727,7 +1432,8 @@ function buildProviders(catalog, accounts) {
         name: detected?.name ?? source.name,
         provider: detected?.provider ?? source.provider,
         command: detected?.command ?? source.command,
-        detected: detected?.detected === true,
+        // `null`: a detecção ainda não respondeu nesta execução do app.
+        detected: catalog ? detected?.detected === true : null,
         version: detected?.version ?? null,
         usageSource: {
           kind: source.usage.kind,
@@ -1847,14 +1553,6 @@ function redactOutput(value) {
   return redactSecrets(value).slice(-12_000).trim()
 }
 
-function requireProviderId(value) {
-  const id = requireString(value, 'Provider de agente inválido.')
-  if (!getAgentUsageSource(id)) {
-    throw new Error('Provider de agente desconhecido.')
-  }
-  return id
-}
-
 function requireString(value, message) {
   if (typeof value !== 'string' || !value.trim()) {
     throw new Error(message)
@@ -1868,29 +1566,6 @@ function requireOpaqueId(value, message) {
     throw new Error(message)
   }
   return normalized
-}
-
-function normalizeInput(value, maxLength, { optional = false } = {}) {
-  if (value === undefined || value === null) {
-    return optional ? null : ''
-  }
-  if (typeof value !== 'string') {
-    throw new Error('Valor de conta de agente inválido.')
-  }
-
-  const normalized = value
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .trim()
-    .slice(0, maxLength)
-  return normalized || (optional ? null : '')
-}
-
-function assertSafeInput(value, message) {
-  // O redator é o mesmo da saída das CLIs: tudo que ele mascararia não é um nome nem
-  // um identificador público.
-  if (SECRET_LIKE_INPUT_PATTERN.test(value) || redactOutput(value) !== value) {
-    throw new Error(message)
-  }
 }
 
 function nowIso(now) {
@@ -1908,8 +1583,6 @@ module.exports = {
   COMMAND_TIMEOUT_MS,
   STALE_AFTER_MS,
   createAgentUsageService,
-  buildDashboard,
   checkAccountAuth,
   collectProviderSnapshot,
-  resolveObservedIdentity,
 }

@@ -86,7 +86,7 @@ function readCodexIdentity({
   try {
     payload = JSON.parse(fileSystem.readFileSync(authPath, 'utf8'))
   } catch {
-    return { identity: null, plan: null }
+    return { identity: null, plan: null, workspace: null }
   }
 
   const claims = decodeJwtClaims(payload?.tokens?.id_token)
@@ -98,6 +98,9 @@ function readCodexIdentity({
       cleanClaim(openAiAuth?.chatgpt_account_id) ??
       cleanClaim(payload?.tokens?.account_id),
     plan: cleanPlan(openAiAuth?.chatgpt_plan_type),
+    // O mesmo e-mail pode ter a conta pessoal e a da empresa: o ID separa as duas. Fica na memória do
+    // processo principal; não vai para o banco nem para a tela.
+    workspace: cleanClaim(openAiAuth?.chatgpt_account_id) ?? cleanClaim(payload?.tokens?.account_id),
   }
 }
 

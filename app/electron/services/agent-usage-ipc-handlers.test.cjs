@@ -35,10 +35,6 @@ test('agent usage IPC validates input and forwards only normalized parameters', 
       calls.push(['refresh-account', id])
       return { ok: true, providers: [], accounts: [] }
     },
-    addAccount: async (params) => {
-      calls.push(['add', params])
-      return { ok: true, account: { id: 'account-1' } }
-    },
     removeAccount: async (id) => {
       calls.push(['remove', id])
       return { ok: true, removed: true }
@@ -50,31 +46,16 @@ test('agent usage IPC validates input and forwards only normalized parameters', 
   }
   registerAgentUsageIpcHandlers({ service })
 
-  const invalid = await handlers.get('agent-usage:add-account')({}, { providerId: 'codex' })
-  assert.equal(invalid.ok, false)
-  assert.equal(calls.length, 0)
-
-  const added = await handlers.get('agent-usage:add-account')({}, {
-    providerId: 'codex',
-    label: '  Principal  ',
-    identityHint: '  alice@example.com  ',
-  })
-  assert.equal(added.ok, true)
-  assert.deepEqual(calls[0], [
-    'add',
-    { providerId: 'codex', label: 'Principal', identityHint: 'alice@example.com' },
-  ])
-
   const removed = await handlers.get('agent-usage:remove-account')({}, ' account-1 ')
   assert.equal(removed.ok, true)
-  assert.deepEqual(calls[1], ['remove', 'account-1'])
+  assert.deepEqual(calls[0], ['remove', 'account-1'])
 
   const consumed = await handlers.get('agent-usage:consume-reset-credit')({}, {
     accountId: ' account-1 ',
     creditId: ' credit-1 ',
   })
   assert.equal(consumed.ok, true)
-  assert.deepEqual(calls[2], [
+  assert.deepEqual(calls[1], [
     'consume',
     { accountId: 'account-1', creditId: 'credit-1' },
   ])
@@ -83,17 +64,17 @@ test('agent usage IPC validates input and forwards only normalized parameters', 
     accountId: 'account-1',
   })
   assert.equal(invalidConsume.ok, false)
-  assert.equal(calls.length, 3)
+  assert.equal(calls.length, 2)
 
   const refreshed = await handlers.get('agent-usage:refresh-account')({}, ' account-1 ')
   assert.equal(refreshed.ok, true)
-  assert.deepEqual(calls[3], ['refresh-account', 'account-1'])
+  assert.deepEqual(calls[2], ['refresh-account', 'account-1'])
 
   for (const invalidId of [undefined, '', '   ', 42, { id: 'account-1' }]) {
     const invalidRefresh = await handlers.get('agent-usage:refresh-account')({}, invalidId)
     assert.equal(invalidRefresh.ok, false, `id ${JSON.stringify(invalidId)} deve ser recusado`)
   }
-  assert.equal(calls.length, 4, 'id inválido não chega ao serviço')
+  assert.equal(calls.length, 3, 'id inválido não chega ao serviço')
 })
 
 test('agent usage IPC liga visibilidade, política de energia e refresh manual ao scheduler central', async () => {
@@ -211,7 +192,7 @@ test('agent usage IPC não devolve ao renderer segredo que veio dentro da mensag
   }
   registerAgentUsageIpcHandlers({
     createSessionCapture: semCaptura,
-    service: { list: falha, refresh: falha, refreshAccount: falha, reconnect: falha, addAccount: falha, removeAccount: falha, consumeResetCredit: falha },
+    service: { list: falha, refresh: falha, refreshAccount: falha, reconnect: falha, removeAccount: falha, consumeResetCredit: falha },
   })
 
   const respostas = await Promise.all([
@@ -219,7 +200,6 @@ test('agent usage IPC não devolve ao renderer segredo que veio dentro da mensag
     handlers.get('agent-usage:refresh')({}),
     handlers.get('agent-usage:refresh-account')({}, 'account-1'),
     handlers.get('agent-usage:reconnect')({}),
-    handlers.get('agent-usage:add-account')({}, { providerId: 'codex', label: 'Principal' }),
     handlers.get('agent-usage:remove-account')({}, 'account-1'),
     handlers.get('agent-usage:consume-reset-credit')({}, { accountId: 'account-1', creditId: 'credit-1' }),
   ])
@@ -413,4 +393,40 @@ test('ligar e desligar a coleta do Claude chama a status line injetada, devolve 
   const falha = await handlers.get('agent-usage:enable-claude-statusline')(null)
   assert.equal(falha.ok, false)
   assert.equal(typeof falha.message, 'string')
+})
+
+test('o andamento, cada conta que responde e a mudança de lista chegam à tela pelo canal certo', async () => {
+  let avisar
+  const enviados = []
+  const { stopWatching } = registerAgentUsageIpcHandlers({
+    createSessionCapture: semCaptura,
+    createWatcher: () => ({ start() {}, stop() {} }),
+    getMainWindow: () => ({ isDestroyed: () => false, webContents: { send: (canal, valor) => enviados.push([canal, valor]) } }),
+    service: {
+      list: async () => ({ ok: true, accounts: ['lista'] }),
+      refreshAccount: async () => ({ ok: true }),
+      describeAccount: async (id) => ({ id }),
+      subscribe: (listener) => {
+        avisar = listener
+        return () => {
+          avisar = null
+        }
+      },
+    },
+  })
+
+  avisar({ type: 'progress', progress: { done: 1, total: 3, pending: ['b'] } })
+  avisar({ type: 'login', accountId: 'a', relinked: false })
+  avisar({ type: 'login', accountId: 'b', relinked: true })
+  avisar({ type: 'dashboard' })
+  await new Promise((resolve) => setImmediate(resolve))
+
+  assert.deepEqual(enviados, [
+    ['agent-usage:progress', { done: 1, total: 3, pending: ['b'] }],
+    ['agent-usage:account-changed', { id: 'a' }],
+    ['agent-usage:changed', { ok: true, accounts: ['lista'] }],
+    ['agent-usage:changed', { ok: true, accounts: ['lista'] }],
+  ])
+  stopWatching()
+  assert.equal(avisar, null)
 })

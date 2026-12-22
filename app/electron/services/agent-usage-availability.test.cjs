@@ -376,7 +376,7 @@ test(
 )
 
 test(
-  'Gemini sem fonte: capability "interactive-only" com a limitação como mensagem, amostra indisponível e nenhuma barra',
+  'Gemini sem fonte: nada é consultado nem gravado, e o painel diz a limitação uma vez, sem erro',
   COM_SQLITE,
   async () => {
     const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-usage-gemini-'))
@@ -403,9 +403,8 @@ test(
       // que atualiza sozinho, nunca a roda.
       assert.equal(fonte.auth, null)
       assert.ok(fonte.chainLoginCheck, 'a cadeia tem a checagem dela')
-      assert.equal(comandos.filter((request) => request.command === 'gemini').length, 0)
-      assert.equal(conta.latestSample.status, 'unavailable')
-      assert.deepEqual(conta.latestSample.metrics, [])
+      assert.deepEqual(comandos, [])
+      assert.equal(conta.latestSample, null, 'não medir não é um resultado: gravava uma linha de erro por rodada')
       assert.deepEqual(conta.availability, { state: 'interactive-only', message: fonte.usage.limitation })
       assert.equal(conta.ownLogin, false, 'conta sem perfil usa o login do sistema')
     } finally {
