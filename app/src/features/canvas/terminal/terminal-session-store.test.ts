@@ -564,6 +564,24 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     expect(harness.writes.filter((data) => data === '\x1b[B').length).toBeGreaterThan(1)
   })
 
+  it('não manda o Enter do reenvio se o REPL subiu entre a seta e o Enter', async () => {
+    harness = createHarness()
+    harness.feed(BOOT_ESCAPES)
+    harness.feed(TRUST_PROMPT)
+
+    // Primeiro par completo e a seta do reenvio: a CLI lenta ainda não redesenhou.
+    await vi.advanceTimersByTimeAsync(550)
+    expect(harness.writes.filter((data) => data === '\x1b[B')).toHaveLength(2)
+
+    // O primeiro Enter só agora surtiu efeito. Um segundo Enter cairia no REPL,
+    // onde o contexto já pode estar digitado, e o submeteria sem pedido.
+    harness.feed('\x1b[2J\x1b[H')
+    harness.feed(READY_PROMPT)
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(harness.writes.filter((data) => data === '\r')).toHaveLength(1)
+  })
+
   it('escreve o contexto quando o REPL sobe depois da checagem de confiança', async () => {
     harness = createHarness()
     harness.feed(BOOT_ESCAPES)

@@ -3753,7 +3753,9 @@ export class TerminalSessionStore {
 
       this.writePtySafely(session, '\x1b[B')
       setTimeout(() => {
-        if (session.disposed) {
+        // No reenvio a CLI lenta pode ter trocado de tela entre a seta e o Enter:
+        // ele cairia no REPL e submeteria o contexto já digitado.
+        if (session.disposed || (attempt > 1 && !isStillShowing(readViewport(session.terminal)))) {
           return
         }
         this.writePtySafely(session, '\r', { automatic: true })
