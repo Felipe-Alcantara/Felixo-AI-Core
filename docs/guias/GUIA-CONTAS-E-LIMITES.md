@@ -162,8 +162,8 @@ tokens de entrada e saída, janelas da conta; nunca pasta, caminho da transcriç
 O processo principal faz um `stat` por segundo por terminal vivo, manda ao renderer o lote
 `agent-usage:session-changed` (`window.felixo.agentUsage.onSessionsChanged`; lista inicial em
 `listSessions`) e grava a janela na conta daquele terminal, sem adivinhar identidade. Se a pessoa já
-tem uma status line própria, o script do app a chama e mostra a saída dela. Terminal fechado some da
-memória e o arquivo é apagado. O script roda com o `node` do terminal; num computador sem Node (o
+tem uma status line própria, o script do app a chama (no Windows pelo Git Bash, como o Claude faz) e
+mostra a saída dela. Terminal fechado some da memória e o arquivo é apagado. O script roda com o `node` do terminal; num computador sem Node (o
 instalador nativo do Claude não precisa dele), o app põe no fim do PATH o Node que ele já traz
 (`claude-statusline/node-bin`), e os ganchos de confirmação usam o mesmo.
 

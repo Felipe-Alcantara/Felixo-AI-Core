@@ -115,7 +115,9 @@ function userStatusLine(stdin) {
       return null
     }
 
-    const result = spawnSync(command, { shell: true, input: stdin, encoding: 'utf8', timeout: 3000 })
+    // No Windows o Claude roda a status line pelo Git Bash, informado em SHELL: no cmd a linha escrita para ele sai crua.
+    const bash = process.platform === 'win32' && /bash([.]exe)?$/i.test(process.env.SHELL || '')
+    const result = spawnSync(command, { shell: bash ? process.env.SHELL : true, input: stdin, encoding: 'utf8', timeout: 3000 })
     return result.status === 0 && result.stdout ? result.stdout : null
   } catch {
     return null
