@@ -143,6 +143,8 @@ export type CanvasSkill = {
   origin?: string
   /** Agentes que podem receber a skill (ids de AgentId); ausente = todos. Licença do fornecedor. */
   agents?: string[]
+  /** Contas do Claude que já a recebem do claude.ai (`''` = Login do sistema): nelas não é listada. */
+  nativeInAccounts?: string[]
   /** MCPs que a skill pressupõe (ids do registro); só o agente que recebe um deles a vê. Ausente = todos. */
   mcp?: string[]
 }
