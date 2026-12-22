@@ -274,7 +274,9 @@ mesmo erro em toda abertura (a do sistema usa a chave `sistema:<id>`). Um alvo
 novo libera uma nova tentativa. A mensagem da falha é em português e diz o que fazer; o
 texto original do npm ou do Codex vai só para o log.
 Defina `FELIXO_AUTO_INSTALL_CLIS=0` somente para desativar a rodada em uma
-automação isolada.
+automação isolada. Quem usa o app desliga em **Configurações → Geral**
+(`app.cliAutoInstall`, em `core/cli-setup-preference.cjs`), que segura os timers da
+rodada pelo `setTimeoutFn` do serviço e o reparo do `pty-cli-health-gate`.
 
 #### O Codex no Windows sem Node instalado
 

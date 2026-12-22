@@ -42,7 +42,7 @@ export const SETTINGS_TOPIC_LABELS: Record<SettingsTopicId, string> = {
 
 /** Uma linha sob o título do tópico: o que se encontra nele (os grupos são os da lista de entradas abaixo). */
 export const SETTINGS_TOPIC_DESCRIPTIONS: Record<SettingsTopicId, string> = {
-  geral: 'Iniciar com o sistema, fechar a janela, idioma, tutorial e atualizações.',
+  geral: 'Iniciar com o sistema, fechar a janela, idioma, tutorial, atualizações e instalação das CLIs.',
   aparencia: 'O tema do app: escuro, claro, alto contraste ou o do sistema.',
   desempenho: 'Modo Performance, modo gráfico e placa de vídeo.',
   notificacoes: 'O som e os avisos do sistema para quando um agente precisa de você.',
@@ -199,6 +199,17 @@ export const SETTINGS_REGISTRY = [
     quandoVale: 'agora',
     avancada: true,
     componente: 'AutoDownloadField',
+    dono: `${TOPICOS}/Geral.tsx`,
+  },
+  {
+    id: 'clis-instalacao-automatica',
+    topico: 'geral',
+    rotulo: 'Instalar e atualizar as CLIs sozinho',
+    descricao: 'Instalação e atualização automáticas do Claude, do Codex e do Gemini quando o app abre.',
+    palavrasDeBusca: ['cli', 'claude', 'codex', 'gemini', 'instalação automática', 'desligar', 'npm', 'reparo'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'CliAutoInstallField',
     dono: `${TOPICOS}/Geral.tsx`,
   },
   {

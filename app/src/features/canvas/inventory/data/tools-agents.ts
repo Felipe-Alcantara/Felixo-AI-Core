@@ -864,7 +864,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'modal',
     owner: 'src/features/settings/topicos/Geral.tsx',
     states: {
-      normal: 'Iniciar com o sistema, Ao fechar a janela, Idioma (rotulado "Parcial"), Abrir o tutorial no primeiro uso, Redefinir tutoriais e Atualizações (versão, última verificação, estado), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (botão com aria-expanded, fechado; o bloco fica montado e escondido) esconde Baixar atualizações automaticamente',
+      normal: 'Iniciar com o sistema, Ao fechar a janela, Idioma (rotulado "Parcial"), Abrir o tutorial no primeiro uso, Redefinir tutoriais, Atualizações (versão, última verificação, estado) e Instalar e atualizar as CLIs sozinho (desligada, um aviso diz o que deixa de funcionar), cada uma com o selo "quando vale" do registro; "Mostrar opções avançadas" (botão com aria-expanded, fechado; o bloco fica montado e escondido) esconde Baixar atualizações automaticamente',
       loading: 'Ao fechar a janela mostra "Carregando…" e o tutorial/atualizações ficam sem a chave até o processo principal responder',
       pending: 'Redefinir tutoriais mostra a confirmação na própria tela (role=group); depois de mudar o tutorial automático aparece o "Reiniciar agora" (vale na próxima abertura)',
       error: 'role=alert com a mensagem do processo principal quando uma escolha não grava; a escolha mostrada continua a que vale',
@@ -922,9 +922,15 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave segue o status do updater',
         disabledWhen: 'Antes do primeiro status do updater ou sem a ponte',
       },
+      {
+        locator: 'label="Instalar e atualizar as CLIs sozinho"',
+        kind: 'toggle',
+        effect: 'cliSetup.setAutoInstall grava app.cliAutoInstall (SQLite); desligada, a rodada de abertura, a nova tentativa e o reparo antes de abrir um terminal não acontecem (o que já está rodando termina; Tentar de novo e Instalar continuam); ligada, uma rodada começa na hora',
+        failure: 'Não booleano é recusado; com falha de IPC ou do banco a mensagem aparece em role=alert e a chave não muda; sem conseguir ler (ou sem a ponte) a chave não é desenhada',
+      },
     ],
     persistence: [
-      'processo principal: settings do SQLite app.closeBehavior, app.onboardingAutoOpen e app.autoDownloadUpdates',
+      'processo principal: settings do SQLite app.closeBehavior, app.onboardingAutoOpen, app.autoDownloadUpdates e app.cliAutoInstall',
       'seções embutidas (Iniciar com o sistema, Idioma) persistem por conta própria (item de login do sistema; localStorage felixo-ai-core.locale)',
     ],
     ipc: [
@@ -936,6 +942,8 @@ export const agentToolSurfaces: InventoryElement[] = [
       'updates:check',
       'updates:download',
       'updates:set-auto-download',
+      'clis:get-auto-install',
+      'clis:set-auto-install',
       'app:get-version',
       'app:relaunch',
     ],
@@ -943,6 +951,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       'window.felixo.closeBehavior',
       'window.felixo.onboarding',
       'window.felixo.updates',
+      'window.felixo.cliSetup',
       'useUpdateStatus',
       'useAppVersion',
       'onboardingStore',
