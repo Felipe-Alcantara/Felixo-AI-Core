@@ -35,6 +35,8 @@ function contentOrigin(win, offset) {
   return { x: surface.x + offset.x, y: surface.y + offset.y }
 }
 
+/** Um pedido recusado numa janela (acabou de fechar) não pode parar as outras: a volta seguinte confere. */
+const ignore = () => {}
 const rectOf = (win) => `${win.x},${win.y},${win.width},${win.height}`
 const near = (win, rect) => ['x', 'y', 'width', 'height'].every((key) => Math.abs(win[key] - rect[key]) <= 1)
 
@@ -76,7 +78,7 @@ function createLinuxDock({ driver, emit = () => {}, tickMs = TICK_MS }) {
       if (item.shown && item.settled && win.minimized) item.shown = false
       if (!item.shown || !origin) {
         Object.assign(item, { settled: false, tries: 0 })
-        if (!win.minimized) await driver.hide(win)
+        if (!win.minimized) await driver.hide(win).catch(ignore)
         continue
       }
       const target = {
@@ -97,7 +99,7 @@ function createLinuxDock({ driver, emit = () => {}, tickMs = TICK_MS }) {
       // Só com a janela parada (ninguém arrastando) e poucas vezes, para não brigar em laço.
       else if (item.tries < TRIES && (item.tries === 0 || rectOf(win) === item.seen)) {
         item.tries += 1
-        await driver.move(win, target, hostWindow)
+        await driver.move(win, target, hostWindow).catch(ignore)
       }
       item.seen = rectOf(win)
 
@@ -106,9 +108,9 @@ function createLinuxDock({ driver, emit = () => {}, tickMs = TICK_MS }) {
       if (!hostWindow || win.minimized) continue
       // Clicou numa encaixada: o Felixo sobe junto, logo abaixo dela.
       if (gotFocus && win.z !== undefined) {
-        await driver.raise(hostWindow)
-        await driver.raise(win)
-      } else if (hostGotFocus || (hostWindow.focused && win.z < hostWindow.z)) await driver.raise(win)
+        await driver.raise(hostWindow).catch(ignore)
+        await driver.raise(win).catch(ignore)
+      } else if (hostGotFocus || (hostWindow.focused && win.z < hostWindow.z)) await driver.raise(win).catch(ignore)
     }
   }
 

@@ -17,7 +17,7 @@ function createX11Driver({ spawn }) {
     availability: () =>
       send('availability').catch(() => ({ available: false, reason: appText('Para encaixar no X11 o Felixo usa o python3, que não foi encontrado neste sistema.', "To dock on X11, Felixo uses python3, which wasn't found on this system.") })),
     windows: () => send('windows'),
-    move: (win, rect) => send('move', { id: win.id, rect }),
+    move: (win, rect, host) => send('move', { id: win.id, rect, workspace: host?.workspace }),
     hide: (win) => send('hide', { id: win.id }),
     restore: (original) => send('restore', { window: original }),
     raise: (win) => send('raise', { id: win.id }),

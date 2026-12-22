@@ -154,6 +154,7 @@ def describe(window, active, stacking):
         'resizable': resizable(window),
         'minimized': atom('_NET_WM_STATE_HIDDEN') in state or icccm[0] == ICONIC_STATE,
         'focused': window == active,
+        'workspace': str((prop(window, '_NET_WM_DESKTOP') or [0])[0]),
         'z': stacking.index(window) if window in stacking else 0,
         'listed': (not kinds or atom('_NET_WM_WINDOW_TYPE_NORMAL') in kinds)
         and atom('_NET_WM_STATE_SKIP_TASKBAR') not in state,
@@ -190,8 +191,10 @@ def change_states(window, action, names):
         message(window, '_NET_WM_STATE', action, atom(name), 0, 2)
 
 
-def place(window, client):
+def place(window, client, desktop):
     change_states(window, 0, TO_RESTORE)
+    if desktop is not None:  # a encaixada vem para a área de trabalho do Felixo
+        message(window, '_NET_WM_DESKTOP', int(desktop), 2)
     map_window(display, window)  # mapear uma janela minimizada a restaura
     message(window, '_NET_MOVERESIZE_WINDOW', MOVERESIZE_FLAGS, *client)
 
@@ -214,11 +217,12 @@ def handle(request):
         rect = request['rect']
         left, right, top, bottom = margins(window)
         place(window, [round(rect['x']) + left, round(rect['y']) + top,
-                       max(1, round(rect['width']) - left - right), max(1, round(rect['height']) - top - bottom)])
+                       max(1, round(rect['width']) - left - right), max(1, round(rect['height']) - top - bottom)],
+              request.get('workspace'))
     elif cmd == 'hide':
         iconify(display, window, default_screen(display))
     elif cmd == 'restore':
-        place(window, original['client'])
+        place(window, original['client'], original['workspace'])
         change_states(window, 1, original['states'])
         if original['minimized']:
             iconify(display, window, default_screen(display))
