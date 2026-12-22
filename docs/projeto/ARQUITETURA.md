@@ -1335,7 +1335,7 @@ fazem parte do contrato persistido. A migration 013 amplia o `CHECK` de
 `canvas_nodes` e o teste de reabertura do banco prova que esses nós sobrevivem
 ao restart.
 
-O tipo `diagram` (migration 040) desenha a arquitetura de um projeto a partir de
+O tipo `diagram` (migration 032) desenha a arquitetura de um projeto a partir de
 um texto em DSL, ASCII ou JSON. Os três leitores terminam no mesmo modelo
 (`src/features/canvas/diagrama/modelo.ts`), e o ELK (`elkjs`, usado sem alteração)
 dá as posições. Leitura e layout rodam em `diagrama.worker.ts`, que abre o worker
