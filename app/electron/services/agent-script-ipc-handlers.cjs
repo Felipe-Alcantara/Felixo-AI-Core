@@ -5,12 +5,24 @@ const electron = require('electron')
 
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { criarRepositorioDePedidos, pedidoAindaVale } = require('./fetch-all/agent-requests.cjs')
-const { casaUrl, criarGerenciadorDeScripts, definirGerenciador, executarScriptsEm } = require('./agent-userscripts.cjs')
+const {
+  anotarRodado,
+  casaUrl,
+  criarGerenciadorDeScripts,
+  definirAvisoDePagina,
+  definirGerenciador,
+  descreverAlcance,
+  executarScriptsEm,
+  rodadosDe,
+} = require('./agent-userscripts.cjs')
 
 const SCRIPT_ACTION = 'pagina-script'
 
 /** Avisa a interface que um agente propôs um script e espera a pessoa. */
 const SCRIPTS_CHANNEL = 'canvas:agent-scripts'
+
+/** O que rodou num bloco Página Web mudou: a faixa do bloco redesenha. */
+const RAN_CHANNEL = 'userscripts:ran'
 
 const NAO_PENDENTE = 'Esse pedido não está mais pendente.'
 const EXPIROU = 'O pedido expirou sem resposta da pessoa.'
@@ -57,6 +69,11 @@ function registerAgentScriptIpcHandlers({ getMainWindow, appPaths, dependencies 
     if (window && !window.isDestroyed()) window.webContents.send(SCRIPTS_CHANNEL, { requests: pendentes() })
   }
 
+  definirAvisoDePagina((wc, scripts) => {
+    const window = getMainWindow?.()
+    if (window && !window.isDestroyed()) window.webContents.send(RAN_CHANNEL, { webContentsId: wc.id, scripts })
+  })
+
   atenderOperacoesSimples()
   const watcher = (dependencies.observeRequests ?? observeAgentRequests)(appPaths.agentRequests, () => {
     atenderOperacoesSimples()
@@ -86,8 +103,33 @@ function registerAgentScriptIpcHandlers({ getMainWindow, appPaths, dependencies 
         return { resolved: pedidos.resolver(id, { aceito: false, resultado: { ok: false, recusadoPor: 'app', message } }), message }
       }
       let aplicadoEm = 0
-      for (const wc of listarWebviews()) aplicadoEm += await executarScriptsEm(wc, { paraUrl: (url) => (casaUrl(registro.match, url) ? [registro] : []) })
+      for (const wc of listarWebviews()) aplicadoEm += await executarScriptsEm(wc, { paraUrl: (url) => (casaUrl(registro.match, url) ? [registro] : []) }, anotarRodado)
       return { resolved: pedidos.resolver(id, { aceito: true, resultado: { ok: true, scriptId: registro.id, nome: registro.nome, aplicadoEmPaginasAbertas: aplicadoEm } }) }
+    }),
+  )
+
+  // A tela de Configurações: a pessoa vê, liga, desliga e remove sem terminal. Os valores guardados
+  // pelos scripts não saem daqui. Só a janela principal é atendida (guarda do `ipcMain`).
+  const listarScripts = () => ({
+    scripts: gerenciador.listar().map(({ valores: _valores, ...script }) => ({ ...script, alcance: descreverAlcance(script.match) })),
+  })
+  ipc.handle('userscripts:list', () => guard(listarScripts))
+  ipc.handle('userscripts:set-active', (_event, params) =>
+    guard(() => {
+      if (typeof params?.ativo !== 'boolean' || !gerenciador.definirAtivo(params.id, params.ativo)) throw new Error('Script não encontrado.')
+      return listarScripts()
+    }),
+  )
+  ipc.handle('userscripts:remove', (_event, params) =>
+    guard(() => {
+      if (!gerenciador.remover(params?.id)) throw new Error('Script não encontrado.')
+      return listarScripts()
+    }),
+  )
+  ipc.handle('userscripts:ran-in', (_event, params) =>
+    guard(() => {
+      const wc = Number.isInteger(params?.webContentsId) ? listarWebviews().find((item) => item.id === params.webContentsId) : null
+      return { scripts: wc ? rodadosDe(wc) : [] }
     }),
   )
 
@@ -102,4 +144,4 @@ async function guard(run) {
   }
 }
 
-module.exports = { SCRIPT_ACTION, SCRIPTS_CHANNEL, registerAgentScriptIpcHandlers }
+module.exports = { RAN_CHANNEL, SCRIPT_ACTION, SCRIPTS_CHANNEL, registerAgentScriptIpcHandlers }

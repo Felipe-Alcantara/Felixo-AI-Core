@@ -7,6 +7,7 @@ const path = require('node:path')
 
 const { MAX_EXTERNAL_URL_CHARS } = require('./external-url-policy.cjs')
 const {
+  PRELOAD_DO_WEBVIEW,
   hardenWebviewAttach,
   isAppDocument,
   isWebviewDestination,
@@ -175,7 +176,7 @@ test('redirecionamento para fora do app é negado e não abre nada', () => {
   assert.deepEqual(opened, [])
 })
 
-test('todo webview anexado perde preload e Node, não importa o que o renderer pediu', () => {
+test('todo webview anexado perde Node e só leva o preload do app, não importa o que o renderer pediu', () => {
   const webPreferences = {
     preload: 'C:\\malicioso.js',
     preloadURL: 'file:///C:/malicioso.js',
@@ -193,6 +194,7 @@ test('todo webview anexado perde preload e Node, não importa o que o renderer p
   hardenWebviewAttach(webPreferences, params)
   assert.equal(params.src, 'https://example.com/')
   assert.deepEqual(webPreferences, {
+    preload: PRELOAD_DO_WEBVIEW,
     nodeIntegration: false,
     nodeIntegrationInSubFrames: false,
     nodeIntegrationInWorker: false,
@@ -254,7 +256,7 @@ test('o attach guard troca por about:blank o destino recusado, sem destruir o gu
     const label = String(src).slice(0, 40)
     assert.equal(refused.defaultPrevented, false, label)
     assert.equal(params.src, 'about:blank', label)
-    assert.equal(preferences.preload, undefined, label)
+    assert.equal(preferences.preload, PRELOAD_DO_WEBVIEW, label)
     assert.equal(preferences.nodeIntegration, false, label)
   }
 })
