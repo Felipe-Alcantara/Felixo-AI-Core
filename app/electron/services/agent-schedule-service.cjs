@@ -6,6 +6,7 @@ const SETTINGS_KEY = 'agentSchedules'
 const MAX_PROMPT_LENGTH = 8000
 const MAX_TIMER_MS = 60 * 60_000 // re-confere a cada hora; setTimeout estoura em ~24 dias
 const MIN_TIMER_MS = 1000
+const MAX_RUNS = 20 // registro por agente; o mais antigo sai
 
 /**
  * Agendador de agentes do canvas que SÓ AVISA.
@@ -73,8 +74,19 @@ function createAgentScheduleService({
     timer.unref?.()
   }
 
-  function findNotice(noticeId) {
-    return [...pending.values()].find((item) => item.id === noticeId)
+  // Tira o aviso da espera e registra o que a pessoa fez com ele.
+  function answer(noticeId, outcome) {
+    const notice = [...pending.values()].find((item) => item.id === noticeId)
+    if (!notice) return null
+    pending.delete(notice.nodeId)
+    const schedules = load()
+    const entry = schedules[notice.nodeId]
+    if (entry) {
+      const run = { slotAt: notice.slotAt, at: now(), outcome, missed: notice.missed }
+      entry.runs = [...(entry.runs ?? []), run].slice(-MAX_RUNS)
+      store(schedules)
+    }
+    return notice
   }
 
   return {
@@ -108,8 +120,12 @@ function createAgentScheduleService({
         lastCheckedAt: now(),
       }
       const schedules = load()
+      if (schedules[nodeId]?.runs) entry.runs = schedules[nodeId].runs
       schedules[nodeId] = entry
       store(schedules)
+      // Aviso já de pé: quem clicar em "Rodar" tem de receber o texto novo.
+      const waiting = pending.get(nodeId)
+      if (waiting) pending.set(nodeId, { ...waiting, prompt })
       arm()
       return entry
     },
@@ -124,16 +140,10 @@ function createAgentScheduleService({
     },
     /** A pessoa clicou em "Rodar": devolve o que o renderer deve enviar ao agente. */
     confirm(noticeId) {
-      const notice = findNotice(noticeId)
-      if (!notice) return null
-      pending.delete(notice.nodeId)
-      return { nodeId: notice.nodeId, prompt: notice.prompt }
+      const notice = answer(noticeId, 'confirmed')
+      return notice ? { nodeId: notice.nodeId, prompt: notice.prompt } : null
     },
-    dismiss(noticeId) {
-      const notice = findNotice(noticeId)
-      if (notice) pending.delete(notice.nodeId)
-      return Boolean(notice)
-    },
+    dismiss: (noticeId) => Boolean(answer(noticeId, 'dismissed')),
   }
 }
 

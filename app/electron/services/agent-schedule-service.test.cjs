@@ -92,3 +92,32 @@ test('valida o agente e o prompt, remove e persiste', () => {
   assert.equal(service.remove('agente-1'), false)
   assert.equal(service.list().length, 0)
 })
+
+function venceAs(state, iso) {
+  state.now = at(iso)
+  state.timers.at(-1).fn()
+}
+
+test('cada clique fica registrado no agendamento e o registro sobrevive a uma edição', () => {
+  const { state, service } = setup('2026-11-18T08:00:00Z')
+  service.save(rotina)
+  venceAs(state, '2026-11-18T09:00:00Z') // 06:00 local
+  service.confirm(service.pending()[0].id)
+  venceAs(state, '2026-11-18T15:00:00Z') // 12:00 local
+  service.dismiss(service.pending()[0].id)
+
+  const saved = service.save({ ...rotina, prompt: 'Outro pedido' })
+  assert.deepEqual(saved.runs.map(({ slotAt, outcome }) => ({ slotAt, outcome })), [
+    { slotAt: at('2026-11-18T09:00:00Z'), outcome: 'confirmed' },
+    { slotAt: at('2026-11-18T15:00:00Z'), outcome: 'dismissed' },
+  ])
+})
+
+test('editar o pedido troca o texto do aviso que ainda espera o clique', () => {
+  const { state, service } = setup('2026-11-18T08:00:00Z')
+  service.save(rotina)
+  venceAs(state, '2026-11-18T09:00:00Z')
+
+  service.save({ ...rotina, prompt: 'Pedido novo' })
+  assert.equal(service.confirm(service.pending()[0].id).prompt, 'Pedido novo')
+})
