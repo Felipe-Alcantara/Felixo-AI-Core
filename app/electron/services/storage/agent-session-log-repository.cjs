@@ -147,20 +147,20 @@ function insideRepository(dir) {
  * shortcut: git síncrono no processo principal (até 2 s por sessão que termina); se o fechamento
  * com muitos agentes ficar lento, ler em segundo plano durante a sessão.
  */
-function lastCommitSubject(cwd, since) {
+function lastCommitSubject(cwd, since, timeout) {
   if (!cwd || !insideRepository(cwd)) return ''
   try {
     return execFileSync(
       'git',
       ['log', '--walk-reflogs', '--grep-reflog=^commit', '-1', '--no-show-signature', `--since=${since}`, '--format=%s'],
-      { cwd, encoding: 'utf8', timeout: 2000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
+      { cwd, encoding: 'utf8', timeout, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
     )
   } catch {
     return ''
   }
 }
 
-function createAgentSessionLogRepository(database, { now = () => new Date(), userId = 'local' } = {}) {
+function createAgentSessionLogRepository(database, { now = () => new Date(), userId = 'local', gitTimeoutMs = 2000 } = {}) {
   const connection = database?.connection ?? database
   if (!connection || typeof connection.prepare !== 'function') {
     throw new Error('Conexao SQLite invalida para agent session log repository.')
@@ -178,7 +178,7 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), use
     const folder = folders.get(id)
     if (!folder) return
     folders.delete(id)
-    const result = cleanLabel(lastCommitSubject(folder.cwd, folder.since), 200)
+    const result = cleanLabel(lastCommitSubject(folder.cwd, folder.since, gitTimeoutMs), 200)
     connection.prepare('UPDATE agent_sessions SET result = ? WHERE id = ?').run(result, id)
   }
 

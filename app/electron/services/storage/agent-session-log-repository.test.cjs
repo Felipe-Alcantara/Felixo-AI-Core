@@ -152,7 +152,8 @@ test(
     )
     const commit = (subject, env) => git(['commit', '--allow-empty', '-m', subject], env)
     const database = createStorageDatabase({ databaseDir })
-    const repo = createAgentSessionLogRepository(database)
+    // Numa máquina carregada o git passa dos 2 s do app, e o resultado sai vazio.
+    const repo = createAgentSessionLogRepository(database, { gitTimeoutMs: 60_000 })
     const start = (sessionId, cwd) => repo.start({ sessionId, command: 'claude', args: ['texto-do-prompt'], cwd })
 
     try {
