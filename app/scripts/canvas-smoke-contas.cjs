@@ -457,7 +457,16 @@ function criarSessaoDaCadeia(deps) {
     await pausa(JANELA_DE_SILENCIO_MS)
     const depois = await contadores()
     exigir(depois.spawn === antes.spawn, passo, 'pedir a troca e fechar gerou pty:spawn', { antes, depois })
-    log('C6b o mesmo limite depois de "Agora não": faixa "você recusou a troca" sem proposta nem diálogo; [Trocar de conta] abre o diálogo e o Esc fecha sem pty:spawn: ok')
+    await page.getByRole('button', { name: /^Notificações/ }).click()
+    exigir(await page.locator('[role="status"]', { hasText: 'A cadeia tem uma proposta de troca.' }).count() === 0, passo, 'o limite recusado voltou às notificações')
+    await page.getByRole('button', { name: /^Notificações/ }).click()
+    // O "Agora não" do diálogo tira a faixa; o limite impresso outra vez a traz de volta, e "Dispensar" a fecha.
+    await digitarNoBloco(passo, bloco, GATILHO_LIMITE)
+    await bloco.locator('[data-terminal-chain-banner]', { hasText: 'você recusou a troca' }).waitFor({ state: 'visible', timeout })
+    await bloco.locator('[data-terminal-chain-banner]').getByRole('button', { name: 'Dispensar' }).focus()
+    await page.keyboard.press('Enter')
+    await bloco.locator('[data-terminal-chain-banner]').waitFor({ state: 'detached', timeout })
+    log('C6b o mesmo limite depois de "Agora não": faixa "você recusou a troca" sem proposta, diálogo nem item nas notificações; [Trocar de conta] abre o diálogo, o Esc fecha sem pty:spawn e [Dispensar] fecha a faixa: ok')
   }
 
   // Os dois botões de modo eram elementos diferentes, e o focado sumia na troca (o foco caía no body).
@@ -644,13 +653,23 @@ function criarSessaoDaCadeia(deps) {
     exigir(await faixaDoFixo().count() === 1, passo, 'a faixa do bloco fixo (C4) não estava à mostra antes do reload')
     await pausa(JANELA_DE_SILENCIO_MS)
     const antes = await contadores()
+    const aviso = await faixaDoFixo().textContent()
     await page.reload()
     await checarMontagem(page)
     await faixaDoFixo().waitFor({ state: 'visible', timeout })
+    exigir(await faixaDoFixo().textContent() === aviso, passo, 'o aviso mudou (texto ou horário) com o reload', aviso)
     await pausa(JANELA_DE_SILENCIO_MS * 2)
     const depois = await contadores()
     exigir(depois.write === antes.write, passo, 'o reload reenviou algo ao terminal (pty:write subiu)', { antes, depois })
-    log(`C10 reload sem reenvio (pty:write ${antes.write} → ${depois.write}) e a faixa do bloco fixo continua: ok`)
+    await faixaDoFixo().getByRole('button', { name: 'Dispensar' }).focus()
+    await page.keyboard.press('Enter')
+    await faixaDoFixo().waitFor({ state: 'detached', timeout })
+    await page.reload()
+    await checarMontagem(page)
+    await esperarBloco(passo, `${contas.primeira} · fixa`)
+    await pausa(JANELA_DE_SILENCIO_MS * 2)
+    exigir(await faixaDoFixo().count() === 0, passo, 'o aviso dispensado voltou com o reload')
+    log(`C10 reload sem reenvio (pty:write ${antes.write} → ${depois.write}), a faixa do bloco fixo continua com o mesmo horário e, dispensada, não volta: ok`)
   }
 
   async function checarRedeSemItem(contas) {
