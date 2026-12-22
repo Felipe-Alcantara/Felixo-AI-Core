@@ -8,7 +8,7 @@
  * cancelamento) contra contas com login próprio e mede o que o orçamento pede:
  * consultas e processos filhos abertos ao mesmo tempo, latência da rodada,
  * atraso do laço de eventos do processo principal, memória e processos que
- * sobram depois do cancelamento. Três modos:
+ * sobram depois do cancelamento. Quatro modos:
  *
  * - `sim` (padrão): comandos e consultas falsos, só timers. Mede o serviço, sem
  *   processo nenhum; roda em qualquer máquina e no CI.
@@ -17,9 +17,13 @@
  *   de filhos, a memória deles e se o cancelamento mata a árvore.
  * - `real`: as CLIs de verdade (`claude auth status --json`, `codex login status`)
  *   em perfis TEMPORÁRIOS VAZIOS, ou seja, sem login: nenhuma credencial pessoal,
- *   nenhuma chamada de rede paga, nenhuma consulta ao vivo (PTY). Só roda com
+ *   nenhuma chamada de rede paga, nenhuma consulta ao vivo. Só roda com
  *   `FELIXO_USAGE_REAL_CLI=1` e nunca com `CI` definido. É o "smoke real
  *   controlado": o custo de um processo de CLI de verdade, não um modelo dele.
+ * - `live`: a consulta ao vivo do Claude (`queryClaudeUsage`, ou seja, `claude -p /usage`),
+ *   `--runs=N` vezes (padrão 5), uma por vez: tempo e memória da árvore. Por padrão num
+ *   perfil temporário VAZIO (o piso, sem credencial). `FELIXO_USAGE_LIVE_ACCOUNT=1` é o
+ *   consentimento do dono para usar o login do sistema. Nunca imprime o uso. Nunca no CI.
  *
  * Tetos do `--check` definidos ANTES de medir (política: `PLANO-CADEIA-CONTAS.md`
  * §15.1; só podem baixar, subir exige entrada datada no IA.md):
@@ -35,6 +39,7 @@
  *
  * Uso: `npm run benchmark:agent-usage -- --mode=sim --accounts=50 [--limit=4]
  *   [--latency=30] [--fail=25] [--hang=0] [--deadline=90000] [--rounds=1] [--check] [--json] [--out=arquivo]`
+ * ou `npm run benchmark:agent-usage -- --mode=live [--runs=5]`.
  *
  * `--rounds=N` repete o Atualizar e conta quem o teto deixou sem resposta em cada rodada; latência,
  * laço de eventos e memória continuam sendo só os da primeira.
@@ -52,6 +57,7 @@ const { createStorageDatabase } = require('../electron/services/storage/sqlite-d
 const { createAgentUsageRepository } = require('../electron/services/storage/agent-usage-repository.cjs')
 const { REFRESH_MAX_CONCURRENCY, createAgentUsageService } = require('../electron/services/agent-usage-service.cjs')
 const { runBufferedCommand } = require('../electron/services/official-cli-service.cjs')
+const { queryClaudeUsage } = require('../electron/services/claude-usage-query.cjs')
 const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const DEFAULT_ACCOUNTS = 50
@@ -82,6 +88,7 @@ function parseArgs(argv) {
     hang: 0,
     deadline: null,
     rounds: 1,
+    runs: 5,
     check: false,
     json: false,
     out: null,
@@ -95,10 +102,10 @@ function parseArgs(argv) {
       const name = argument.slice(2, separator)
       const value = argument.slice(separator + 1)
       if (name === 'mode') {
-        if (!['sim', 'spawn', 'real'].includes(value)) throw new Error('--mode precisa ser sim, spawn ou real.')
+        if (!['sim', 'spawn', 'real', 'live'].includes(value)) throw new Error('--mode precisa ser sim, spawn, real ou live.')
         options.mode = value
       } else if (name === 'out') options.out = path.resolve(value)
-      else if (['accounts', 'limit', 'latency', 'fail', 'hang', 'deadline', 'rounds'].includes(name)) {
+      else if (['accounts', 'limit', 'latency', 'fail', 'hang', 'deadline', 'rounds', 'runs'].includes(name)) {
         const number = Number(value)
         if (!Number.isInteger(number) || number < 0) throw new Error(`--${name} precisa ser um inteiro não negativo.`)
         options[name] = number
@@ -173,19 +180,21 @@ function createGauge() {
 const runExec = (file, args) =>
   new Promise((resolve) => execFile(file, args, { windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, stdout) => resolve(error ? '' : stdout)))
 
-/** Processos descendentes de `rootPid` (nome, bytes residentes), sem o próprio amostrador. */
+/** Processos descendentes de `rootPid` (nome, bytes residentes e o pico deles), sem o próprio amostrador. */
 async function sampleDescendants(rootPid) {
   const text = process.platform === 'win32'
-    ? await runExec('powershell', ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | ForEach-Object { '{0},{1},{2},{3}' -f $_.ProcessId,$_.ParentProcessId,$_.WorkingSetSize,$_.Name }"])
-    : await runExec('ps', ['-A', '-o', 'pid=,ppid=,rss=,comm='])
+    ? await runExec('powershell', ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | ForEach-Object { '{0},{1},{2},{3},{4}' -f $_.ProcessId,$_.ParentProcessId,$_.WorkingSetSize,$_.PeakWorkingSetSize,$_.Name }"])
+    : await runExec('ps', ['-A', '-o', 'pid=,ppid=,rss=,rss=,comm='])
   const rows = []
   for (const line of text.split(/\r?\n/)) {
     const match = process.platform === 'win32'
-      ? /^(\d+),(\d+),(\d+),(.+)$/.exec(line.trim())
-      : /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.+)$/.exec(line)
+      ? /^(\d+),(\d+),(\d+),(\d+),(.+)$/.exec(line.trim())
+      : /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(.+)$/.exec(line)
     if (!match) continue
     const bytes = Number(match[3]) * (process.platform === 'win32' ? 1 : 1024)
-    rows.push({ pid: Number(match[1]), ppid: Number(match[2]), bytes, name: match[4].trim() })
+    // O Windows guarda o pico de cada processo (em KB), que vale mais que a amostra do instante;
+    // o `ps` não guarda, e lá o pico é a própria amostra.
+    rows.push({ pid: Number(match[1]), ppid: Number(match[2]), bytes, peakBytes: Number(match[4]) * 1024, name: match[5].trim() })
   }
   const children = new Map()
   for (const row of rows) (children.get(row.ppid) ?? children.set(row.ppid, []).get(row.ppid)).push(row)
@@ -197,7 +206,7 @@ async function sampleDescendants(rootPid) {
 
 /** Amostra a árvore de filhos em segundo plano e guarda o pico de processos e de memória. */
 function watchTree() {
-  const peak = { processes: 0, megabytes: 0, samples: 0 }
+  const peak = { processes: 0, megabytes: 0, processPeakMegabytes: 0, samples: 0 }
   let running = true
   const loop = (async () => {
     while (running) {
@@ -205,6 +214,7 @@ function watchTree() {
       peak.samples += 1
       peak.processes = Math.max(peak.processes, children.length)
       peak.megabytes = Math.max(peak.megabytes, Math.round(children.reduce((sum, row) => sum + row.bytes, 0) / 1_048_576))
+      peak.processPeakMegabytes = Math.max(peak.processPeakMegabytes, Math.round(children.reduce((sum, row) => sum + row.peakBytes, 0) / 1_048_576))
       await sleep(SAMPLE_INTERVAL_MS)
     }
   })()
@@ -233,6 +243,25 @@ function writeFakeCli(dir) {
     '}, Number(latency))',
   ].join('\n'))
   return file
+}
+
+async function runLive(runs) {
+  if (process.env.CI) throw new Error('O modo live não roda no CI (CI definido).')
+  if (runs < 1) throw new Error('--runs precisa ser pelo menos 1.')
+  const account = process.env.FELIXO_USAGE_LIVE_ACCOUNT === '1'
+  const dir = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-usage-live-')))
+  const results = []
+  for (let index = 0; index < runs; index += 1) {
+    const tree = watchTree()
+    const startedAt = performance.now()
+    const reply = await queryClaudeUsage({ env: account ? {} : { CLAUDE_CONFIG_DIR: dir } })
+    const ms = Math.round(performance.now() - startedAt)
+    await tree.stop()
+    // Só o veredito e a frase fixa da falha: os números de uso não saem daqui.
+    results.push({ ok: reply.ok, message: reply.message ?? null, ms, processes: tree.peak.processes, peakMb: tree.peak.processPeakMegabytes, samples: tree.peak.samples })
+  }
+  removeTreeSync(dir)
+  return { mode: 'live', account: account ? 'login do sistema' : 'perfil vazio', runs: results, machine: { cpus: os.availableParallelism(), totalMemoryMb: Math.round(os.totalmem() / 1_048_576), platform: process.platform, node: process.version } }
 }
 
 async function run(options) {
@@ -291,20 +320,21 @@ async function run(options) {
       }
     }
   } else if (options.mode === 'spawn') {
-    const viaFakeCli = (env, signal) => {
+    // O prazo é o que o serviço pediu: é ele que solta a via de uma conta travada.
+    const viaFakeCli = (env, signal, timeoutMs) => {
       gauge.enter()
       return runBufferedCommand({
         command: process.execPath,
         args: [fakeCli, env.FELIXO_BENCH_MODE ?? 'ok', String(options.latency), env.CLAUDE_CONFIG_DIR ? 'claude' : 'codex', env.FELIXO_BENCH_INDEX ?? '0'],
         env: { ...process.env, ...env },
-        timeoutMs: 30_000,
+        timeoutMs,
         signal,
         spawn: trackedSpawn,
       }).finally(() => gauge.leave())
     }
-    runCommand = ({ env, signal }) => viaFakeCli(env, signal)
-    queryLive = async ({ env, signal }) => {
-      const result = await viaFakeCli({ ...env, FELIXO_BENCH_MODE: 'ok' }, signal)
+    runCommand = ({ env, signal, timeoutMs }) => viaFakeCli(env, signal, timeoutMs)
+    queryLive = async ({ env, signal, timeoutMs }) => {
+      const result = await viaFakeCli({ ...env, FELIXO_BENCH_MODE: 'ok' }, signal, timeoutMs)
       return result.ok ? usage(Number(env.FELIXO_BENCH_INDEX)) : { ok: false, message: 'consulta cancelada' }
     }
   } else {
@@ -443,6 +473,12 @@ function printHuman(result, failures) {
 
 async function main() {
   const options = parseArgs(process.argv.slice(2))
+  if (options.mode === 'live') {
+    const live = await runLive(options.runs)
+    if (options.out) fs.writeFileSync(options.out, JSON.stringify(live, null, 2))
+    console.log(JSON.stringify(live, null, 2))
+    return
+  }
   const freeBefore = Math.round(os.freemem() / 1_048_576)
   const result = await run(options)
   result.machine.freeMemoryMbBefore = freeBefore

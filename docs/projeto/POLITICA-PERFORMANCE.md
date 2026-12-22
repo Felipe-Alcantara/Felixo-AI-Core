@@ -236,16 +236,17 @@ como está. Um valor que a pessoa salvou nunca é trocado.
 | Instalação de CLIs | `cli-auto-install.cjs` | uma por vez | Mantido. |
 | Detecção de CLIs na abertura | `cli-auto-install.cjs` (`detectWithSecondChance`) | todas juntas, com segunda chance | Mantido: processos curtos (`--version`), e a segunda chance já cobre a máquina ocupada. |
 | Scrollback adaptativo | `terminal-scrollback.ts` | a partir de 10 terminais | Mantido: é memória, não CPU. |
-| Consultas simultâneas do Atualizar (painel de Limites) | `agent-usage-service.cjs` (`REFRESH_MAX_CONCURRENCY`, opção `maxConcurrent`) | todas juntas: 52 com 50 contas | 4 fixas, **não** derivadas das CPUs: o que pesa é memória (cada consulta ao vivo é uma CLI em PTY, ≥ 184 MB), não CPU. Ver "Painel de Limites com N contas". |
+| Consultas simultâneas do Atualizar (painel de Limites) | `agent-usage-service.cjs` (`REFRESH_MAX_CONCURRENCY`, opção `maxConcurrent`) | todas juntas: 52 com 50 contas | 4 fixas, **não** derivadas das CPUs: o que pesa é memória (cada consulta ao vivo sobe uma CLI inteira), não CPU. Ver "Painel de Limites com N contas". |
 
-### Painel de Limites com N contas (26/10/2026)
+### Painel de Limites com N contas (26/10/2026, revisto em 22/12/2026)
 
 O **Atualizar** consulta, por conta com login próprio, o comando de login da CLI e, se há
-sessão, a consulta ao vivo (o `/status` do Claude abre um PTY; o Codex abre o app-server).
+sessão, a consulta ao vivo (Claude: `claude -p /usage`, sem PTY desde 27/11/2026; Codex: o
+app-server).
 Antes todas as contas corriam juntas num `Promise.all`; agora no máximo
 `REFRESH_MAX_CONCURRENCY` (4) por vez, a fila não abre CLI depois do cancelamento (teto de
 90 s ou **Reconectar**) e o cancelamento chega ao processo de login em voo, que antes seguia
-até o timeout de 30 s. Bancada: `npm run benchmark:agent-usage` (`:check` reprova acima
+até o timeout (então de 30 s). Bancada: `npm run benchmark:agent-usage` (`:check` reprova acima
 dos tetos).
 
 **Custo de uma conta** (máquina do dono: Ryzen 7 5700G, 8 núcleos/16 threads, 13,8 GB; perfil
@@ -256,13 +257,43 @@ temporário vazio, sem login, pelo caminho de código do app):
 | `claude auth status --json` | 300 ms a quente, 680 ms a frio |
 | `codex login status` | 130 ms a quente, 390 ms a frio |
 | CLIs de login em voo ao mesmo tempo | 2 CLIs: 7 processos, 338 MB; 4 CLIs: 14 processos, 406 MB (amostragem grossa: é limite inferior), ou **100 a 170 MB por comando** |
-| `claude` interativo recém-aberto (o piso de uma consulta ao vivo) | 184 MB, 2 processos; nas sessões longas desta máquina, 351 a 477 MB |
+| `claude` interativo recém-aberto (referência: a consulta ao vivo de hoje é `claude -p`) | 184 MB, 2 processos; nas sessões longas desta máquina, 351 a 477 MB |
 
 Extrapolando o custo por comando (não rodei 50 CLIs de uma vez: a máquina tinha 1,7 GB livres),
 sem teto 50 contas pediam de 5 a 8,5 GB só de login em voo, ou de 9 a 24 GB com a consulta ao
-vivo de todas; com o teto, 4 comandos medidos são ~0,4 GB de login, ou 0,7 a 1,9 GB de PTYs. O
-tempo da consulta ao vivo **não foi medido**: exige login real, e a bancada não usa credencial
-pessoal.
+vivo de todas; com o teto, 4 comandos medidos são ~0,4 GB de login, ou 0,7 a 1,9 GB de CLIs. O
+tempo e a memória da consulta ao vivo com login **não foram medidos**: exigem o login real do
+dono. Com o consentimento dele, `FELIXO_USAGE_LIVE_ACCOUNT=1 npm run benchmark:agent-usage --
+--mode=live` roda 5 consultas no login do sistema e mostra só tempo, memória e se deu certo
+(nunca o uso). Sem a variável, roda num perfil vazio, sem credencial.
+
+**Login em 2 núcleos/4 threads** (22/12/2026, **simulado** prendendo os processos a 4 threads do
+Ryzen 7 5700G por afinidade; limita os núcleos, não o clock nem o disco). Perfil vazio, pelo
+caminho de código do app:
+
+| Comando | Máquina inteira (16 threads) | Preso a 2c/4t |
+| --- | --- | --- |
+| `claude auth status --json` | 1,35 s na primeira, depois 0,23 a 0,30 s | 0,31 a 0,69 s |
+| `codex login status` | **6,0 s na primeira**, depois 0,32 a 1,67 s | 0,23 a 0,29 s |
+| 4 ao mesmo tempo | 0,35 a 0,65 s | 0,27 a 0,37 s |
+
+A rodada presa a 2c/4t veio depois, com os programas já em cache: ela não repete a partida a frio.
+Ainda presa, `--mode=real --accounts=4` fez 1,1 s, com 4 em voo, p99 do laço de 54 ms, +3 MB e
+nada sobrando, dentro dos tetos. `--mode=spawn --accounts=24` **reprovou**: rodada de 10,3 s (teto
+5,1 s), p99 de 148 ms (teto 100) e 1 filho dado como vivo. O PC rodava outros trabalhos pesados ao
+mesmo tempo, então esta rodada não separa a máquina fraca da carga; falta repetir com o PC livre.
+
+**Decisão de 22/12/2026.**
+- **O teto continua 4, fixo.** Derivar da memória livre pede o custo da consulta ao vivo com login,
+  que não foi medido.
+- **O prazo do comando de login caiu de 30 s para 15 s** (`LOGIN_TIMEOUT_MS`); a consulta ao vivo e
+  o reset seguem com 30 s, e Antigravity e Gemini com o prazo próprio. Não são 10 s porque a
+  primeira execução do `codex` já levou 6 s nesta máquina e o plano estimava até 12 s na de 2c/4t.
+  Login que passa de 15 s vira "tempo esgotado" na rodada e é tentado de novo na seguinte.
+- **Aceito o custo das contas travadas com o teto.** Cada uma segura uma via por 15 s. Com 6 de 12
+  travadas, a conta é de 2 lotes (~31 s) contra 1 sem teto (~15 s): o dobro, mas o mesmo que a
+  rodada levava sem teto com o prazo antigo (30,7 s; com o teto, 61,5 s) e longe dos 90 s. O ~31 s
+  é calculado, não medido (`--mode=spawn --accounts=12 --hang=50`).
 
 **Rampa de N contas** (modo `sim`, 30 ms por comando, Windows; teto de 4 contra o antigo, sem limite):
 
@@ -292,17 +323,17 @@ consulta + 15 ms por consulta + 500 ms; atraso do laço p99 ≤ 100 ms; memória
 ≤ +60 MB; nenhum filho vivo 2 s depois da rodada.
 
 **Limites declarados.**
-- *Contas travadas custam mais com o teto.* Uma CLI travada segura uma via até o timeout de
-  30 s. Com 3 de 12 travadas a rodada fez 32 s, como antes; com **metade** travada (6 de 12)
-  fez 61,5 s contra 30,7 s sem teto, ainda dentro dos 90 s.
+- *Contas travadas custam mais com o teto.* Uma CLI travada no login segura uma via por 15 s
+  (ver a decisão acima). Os 32 s (3 de 12) e 61,5 s (6 de 12) medidos em 26/10/2026 são do
+  prazo antigo, de 30 s.
 - *Até cerca de 55 contas logadas por rodada.* A rodada leva ~`ceil(contas / 4)` vezes o tempo
   de uma conta. Supondo ~6 s por conta (estimativa: a consulta ao vivo não foi medida), acima de
   ~55 contas o teto de 90 s corta o fim da fila, e essas contas mostram a última leitura com a
   mensagem do teto. A rodada seguinte começa pelo login do sistema e depois pela conta há mais
   tempo sem consulta, então não são sempre as mesmas que ficam de fora (conferir com
   `--deadline=1500 --rounds=3`).
-- *Não medido:* a máquina de referência de 2 núcleos/4 threads, o macOS, e a consulta ao vivo
-  de uma conta logada de verdade.
+- *Não medido:* uma máquina de 2 núcleos/4 threads de verdade (só a simulação por afinidade
+  acima), o macOS, e a consulta ao vivo de uma conta logada de verdade.
 
 ### Reduced motion (atualizado em 03/11/2026)
 `prefers-reduced-motion` do sistema operacional é combinado com o Modo
