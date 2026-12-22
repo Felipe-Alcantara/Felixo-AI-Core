@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 162 (11 blocos, 18 ferramentas, 133 outras superfícies)
-- **Controles:** 645, dos quais 128 com teste específico
+- **Elementos:** 165 (11 blocos, 19 ferramentas, 135 outras superfícies)
+- **Controles:** 655, dos quais 129 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 102 (alto 1, médio 56, baixo 45), em 67 tasks
 
@@ -274,15 +274,15 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ### Tela extra do canvas (janela por monitor)
 
 - **ID:** `chrome-canvas-screen-window` · **Dono:** `src/features/canvas/components/CanvasScreens.tsx`
-- **Persistência:** localStorage felixo.canvas.telas (x, y e zoom de cada tela); canvas salvo (posição dos blocos movidos)
-- **IPC:** `canvas:save`
-- **Depende de:** `CanvasView (blocos, ligações e tratadores)`, `SuperficieDestacavel`, `canvas-screens (registerViewCenter, saveScreenView)`
+- **Persistência:** localStorage felixo.canvas.telas (x, y e zoom de cada tela); canvas salvo (posição dos blocos movidos); processo principal: window.aux.<id>.state (maximizada ou tela cheia)
+- **IPC:** `canvas:save`, `aux-window:full-screen`
+- **Depende de:** `CanvasView (blocos, ligações, tratadores e renderNodeMenu)`, `NodeColorMenu`, `SuperficieDestacavel`, `canvas-screens (registerViewCenter, saveScreenView)`
 - **Sobreposição:** A barra mora no canto superior esquerdo da janela da tela, abaixo da barra de janela destacada; a Página Web aparece como moldura "aberta na janela principal", porque a parte viva só existe numa janela.
-- **Testes:** `src/features/canvas/components/CanvasScreens.test.tsx`, `src/features/canvas/services/canvas-screens.test.ts`, `src/features/canvas/services/canvas-screens-shortcut.test.ts`
+- **Testes:** `src/features/canvas/components/CanvasScreens.test.tsx`, `src/features/canvas/services/canvas-screens.test.ts`, `src/features/canvas/services/canvas-screens-shortcut.test.ts`, `electron/windows/screens.test.cjs`, `electron/windows/aux-windows.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Janela própria com um segundo React Flow sobre os mesmos blocos, a própria vista e a própria seleção (Delete/Backspace aqui apaga só o selecionado nesta tela); barra "Vista desta tela" no canto superior esquerdo e a barra de janela destacada (por cima, voltar). |
+| normal | Janela própria com um segundo React Flow sobre os mesmos blocos, a própria vista e a própria seleção (Delete/Backspace aqui apaga só o selecionado nesta tela); barra "Vista desta tela" no canto superior esquerdo e a barra de janela destacada (por cima, voltar). O clique direito num bloco abre aqui, no ponto do clique, o mesmo menu da principal (menu-cor-da-moldura). |
 | empty | Sem a janela aberta nada é montado: o canvas só nasce depois que o documento da janela existe. |
 | disabled | Com o canvas travado os blocos não arrastam nem conectam, como na principal. |
 
@@ -292,6 +292,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | `aria-label="Aumentar o zoom desta tela"` (button) | clique | Aumenta o zoom só desta tela; a vista é gravada ao fim do movimento. | Sem falha própria. | — |
 | `title="Enquadrar todos os blocos nesta tela"` (button) | clique | Enquadra todos os blocos do canvas na vista desta tela. | Sem blocos não há o que enquadrar. | — |
 | `title="Levar a seleção para a próxima tela (Ctrl+Alt+M)"` (button) | clique | Leva os blocos selecionados nesta tela (fora de grupo) para o centro da vista da janela seguinte; a posição é gravada como a de um arrasto. | Sem outra tela, ou sem seleção, a barra de status avisa. | — |
+| `title="Vale só para esta tela"` (button) | clique | Tela cheia só desta janela, sem mexer nas outras (aux-window:full-screen): no macOS a tela cheia simples, sem criar Space; no Linux a do sistema; no Windows o botão é Maximizar/Restaurar, sem tela cheia exclusiva. O rótulo vira "Sair da tela cheia" (ou "Restaurar") e acompanha a janela quando ela muda de tamanho. | Janela já fechada: o botão não muda de estado. | — |
 
 ### Ditado por voz
 
@@ -636,6 +637,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `'Abrir terminal em janela'` (button) | clique | Abre o painel do agente na gaveta e leva o xterm vivo para uma janela própria; já em janela, o botão a traz para a frente e o cartão mostra o selo "em janela" | Janela recusada pelo sistema: o conteúdo volta e a barra de status avisa | — |
 | `aria-label="Reiniciar terminal"` (button) | clique | Com retomada pendente não derruba nada: revela a faixa de retomada (mesmo guardada com o agente de pé) e foca o primeiro botão dela. Senão pede window.confirm se o processo está vivo e chama onRestart → relaunchTerminal: store.restart mata e sobe o PTY (pty:kill + pty:spawn) pelo plano de retomada e grava sessionStartedAt no bloco. Enquanto a versão da CLI não chega e o plano de retomada depende dela (Gemini), o botão não pergunta nem reinicia: mostra o motivo (coberto por TerminalNode.restart.test.tsx). (desabilitado: aria-disabled, com "Conferindo a versão da CLI. Tente em instantes." na dica, enquanto a versão da CLI não chega e o relançamento seria segurado) | Cancelar o confirm não faz nada. Falha do spawn aparece no cartão (selo "erro", snapshot.message). | `scripts/canvas-smoke.cjs` → `checarBotoesDoTerminal` |
 | `aria-label="Ver detalhes do terminal"` (button) | clique | onDetails → setDetailsTerminalId: abre o painel de detalhes (TerminalDetailsPanel) deste bloco. | Sem falha própria (estado local do canvas). | `scripts/canvas-smoke.cjs` → `checarBotoesDoTerminal` |
+| `aria-label="Abrir ao lado"` (button) | clique | onExpand com sideBySide → openTerminal: o agente entra na gaveta dividindo o painel em foco, sem trocar quem já está lá (até 8 painéis; no teto, sai o painel sem foco usado há mais tempo). Com a gaveta fechada, abre só ele; se já está na gaveta, recebe o foco. É o mesmo que o Ctrl/Cmd+clique no Expandir. | Sem falha própria: o PTY segue no store com ou sem a gaveta. | `src/features/canvas/components/TerminalNode.test.tsx` |
 | `aria-label="Expandir terminal"` (button) | clique | onExpand → openTerminal: abre a gaveta TerminalDrawer com o xterm vivo deste bloco e foca o terminal (troca o painel em foco); com Ctrl/Cmd+clique abre ao lado dos agentes já na gaveta (até 4 painéis); ao fechar a gaveta o foco volta a este botão (data-terminal-expand-trigger). | Sem falha própria: o PTY segue no store com ou sem a gaveta. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
 | `onClick={() => runResumeAction(action.id)}` (button) | clique | Botões da faixa de retomada ("Escolher outra conversa…" (abre a lista, não relança), "Escolher na lista (/resume)", "Abrir conversa nova", "Tentar retomar de novo", "Dispensar aviso"). Os que relançam pedem confirm com processo vivo; onResumeAction → handleResumeAction grava resumeChoice (transitória, só no registro da execução) ou limpa resumeFailure (persistida) e relança pelo mesmo plano do Reiniciar. "Dispensar aviso" só limpa a falha, o agente de pé continua. (desabilitado: Só existe com a faixa de retomada visível.) | Cancelar o confirm não faz nada. Se a CLI recusar de novo, onResumeFailure grava a falha e a faixa volta com o motivo. | — |
 | `chainActions.onBannerAction({` (button) | clique | Ações das faixas da cadeia de contas (BANNER_ACTION_LABELS, via useAccountContinuation.onBannerAction): "Ver opções" abre o diálogo de troca de conta; "Não era limite" recusa a proposta ou solta a espera (account-chain:decline / release-cooldown); "Sim, tratar como limite" e "Ignorar" resolvem a detecção ambígua (account-chain:resolve-ambiguous); "Trocar de conta", na faixa do mesmo limite depois de "Agora não", pede a proposta (account-chain:request-switch, vale uma vez por aviso) e abre o diálogo dela; "Dispensar" tira a faixa e avisa o main (account-chain:dismiss-detection), que não a devolve depois de um reload; "Refazer login neste terminal" abre a gaveta; "Passar responsabilidade…" abre o Handoff; "Ir para o bloco novo" foca o sucessor; na pergunta "Pode usar o uso extra?" (espera de uso extra vencida), "Sim, pode usar" tira a conta da espera (release-cooldown com manual) e "Agora não" esconde a pergunta nesta janela, sem liberar. (desabilitado: Só existe com AccountChainActionsContext e uma faixa com ações.) | A mensagem de erro da ação aparece no cartão em role="alert" (chainActions.errorFor). Sem o contexto da cadeia os botões não aparecem. | `scripts/canvas-smoke-contas.cjs` → `confirmarTroca` |
@@ -1105,8 +1107,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Sair da tela cheia"` (button) | clique; só em tela cheia, no lugar do Maximizar | Volta a gaveta ao tamanho de antes. | Sem falha própria. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
 | `label="Abrir outro agente ao lado deste"` (menu) | clique no "+" do cabeçalho do painel | Abre o menu "Agentes para abrir ao lado" com os agentes (terminais) do canvas que ainda não estão na gaveta, em ordem alfabética. Sem nenhum, explica que todos já estão aqui e que outro se cria pelo botão Agente. | Sem falha própria. Esc e clique fora fecham o menu, e o foco volta para onde estava (o terminal, ou o "+" pelo teclado). | `src/features/canvas/components/TerminalDrawer.test.tsx` |
 | `data-felixo-add-beside-option` (menu) | clique ou Enter num agente do menu do "+" (setas andam pela lista) | Põe o agente no mosaico dividindo ao meio o painel de onde o menu saiu (open com sideBySide e beside), pelo lado mais comprido do painel na área real da gaveta; o novo recebe o foco. No teto de 8, o painel sem foco usado há mais tempo dá o lugar. | Sem falha própria: o PTY do agente escolhido continua o mesmo (só ganha um painel). | `src/features/canvas/components/TerminalDrawer.test.tsx` |
-| `label="Zoom do painel"` (menu) | menu "⋯" do painel, grupo Visualização, ou Alt+Shift+Z; só com 2 ou mais painéis | Zoom do painel: o painel em foco ocupa a gaveta inteira e os outros desmontam a tela (o agente segue vivo e o PTY não é redimensionado). | Sem falha própria. Abrir outro agente durante o zoom leva o zoom para o painel que ficou em foco. | `src/features/canvas/components/terminal-drawer-panes.test.ts` |
-| `aria-label="Voltar do zoom do painel"` (button) | clique ou Alt+Shift+Z; só com o zoom ligado | Restaura o mesmo arranjo do mosaico. | Sem falha própria. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
+| `label="Zoom do painel"` (menu) | menu "⋯" do painel, grupo Visualização, ou a tecla de zoom do painel (Alt+Shift+Z de fábrica, trocável em Configurações → Atalhos); só com 2 ou mais painéis | Zoom do painel: o painel em foco ocupa a gaveta inteira e os outros desmontam a tela (o agente segue vivo e o PTY não é redimensionado). | Sem falha própria. Abrir outro agente durante o zoom leva o zoom para o painel que ficou em foco. | `src/features/canvas/components/terminal-drawer-panes.test.ts` |
+| `aria-label="Voltar do zoom do painel"` (button) | clique ou a tecla de zoom do painel (Alt+Shift+Z de fábrica); só com o zoom ligado | Restaura o mesmo arranjo do mosaico. | Sem falha própria. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
 | `label="Abrir em outra janela"` (menu) | menu "⋯" do painel, grupo Janela, ou Ctrl/⌘+Shift+O | Abrir o terminal em outra janela: abre a janela auxiliar felixo-aux-t-<sessão> (mesmo renderer) e move o xterm vivo para ela com store.moveTo, sem reiniciar (PID, histórico e digitação seguem). O painel mostra "Este terminal está em outra janela" com o botão "Trazer de volta". Fechar a janela pelo X também devolve o xterm ao painel (pagehide). A janela vive enquanto o agente vive, não enquanto o painel: fechar a gaveta, o zoom de outro painel ou trocar o agente do painel só a deixam sem casa (soltar), e o painel que volta a mostrar o agente a adota (janelaDoTerminal); sem painel, o X ou o Voltar tiram o xterm da janela (store.release). Bloco apagado fecha a janela antes de encerrar a sessão (fecharJanelaDoTerminal). Reiniciar com a janela aberta reencaixa o xterm novo nela, com ou sem painel (subscribeAll). A barra da janela comum (Voltar ao canvas, Manter por cima, aviso de pergunta) é uma raiz React própria da janela. A janela é lembrada: ao fechar e abrir o app (ou recarregar a interface) a gaveta reabre o painel e a janela volta na posição salva, quando o terminal existir. O menu de um link abre na própria janela. (desabilitado: aria-disabled com o motivo quando o terminal já está numa janela) | Janela negada pelo sistema: o terminal fica no painel e a barra de status mostra "Não foi possível abrir a janela do terminal." | `src/features/canvas/components/terminal-detach.test.ts` |
 | `label="Picture-in-picture"` (menu) | menu "⋯" do painel, grupo Janela | Abre o terminal numa janela felixo-aux-pip-<sessão>: pequena (520×320, no canto inferior direito na primeira vez), sempre no topo (em todas as áreas de trabalho; no Wayland o sistema não deixa, e o painel mostra o motivo) e visível mesmo com o app na bandeja. Enquanto houver PiP, a principal não é estrangulada em segundo plano (setBackgroundThrottling(false)), porque é ela quem desenha o xterm. Volta igual à janela comum. (desabilitado: aria-disabled com o motivo quando o terminal já está numa janela) | Janela negada pelo sistema: o terminal fica no painel e a barra de status mostra "Não foi possível abrir o picture-in-picture." | `src/features/canvas/components/terminal-detach.test.ts` |
 | `aria-label="Trazer o terminal de volta"` (button) | clique no cabeçalho; só com o terminal numa janela própria ou em picture-in-picture | Move o xterm de volta para este painel (store.moveTo) e fecha a janela. | Sem falha própria. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
@@ -2038,6 +2040,31 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Remover o marketplace` (button) | clique | Abre a confirmação para remover o marketplace da conta, avisando que o Claude Code desinstala os plugins dele e o Codex não os apaga (desabilitado: durante uma alteração ou com outra confirmação aberta) | A CLI recusa (marketplace embutido ou declarado em outro escopo): faixa vermelha com a mensagem dela | — |
 | `ask({ action, target: entry.name` (button) | clique | Abre a confirmação da ação da linha (Instalar, Ligar, Desligar, Atualizar ou Remover); nada roda antes de Confirmar (desabilitado: durante uma alteração ou com outra confirmação aberta; não aparece em plugin fora do escopo user) | sem falha própria (a falha vem no Confirmar) | — |
 
+### Celular Android
+
+- **ID:** `tool-android-device` · **Dono:** `src/features/canvas/components/tools/AndroidDevicePanel.tsx`
+- **Persistência:** PNG em userData/generated-images, apagado quando o bloco temporário é removido; nada sobre os aparelhos é guardado
+- **IPC:** `android:status`, `android:mirror`, `android:screenshot`
+- **Depende de:** `android-device-service (adb e scrcpy instalados pela pessoa)`, `addImageNodeFromArtifact (CanvasView)`, `CanvasPanel`
+- **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho sm; a lista rola por dentro. O espelhamento é uma janela do scrcpy, fora do app
+- **Testes:** `src/features/canvas/components/tools/AndroidDevicePanel.test.tsx`, `electron/services/android-device-service.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Botão Atualizar e um cartão por aparelho do adb, com modelo, serial, estado (Pronto, Não autorizado, Desconectado, Sem permissão, Indisponível) e, no aparelho pronto, Espelhar tela e Capturar tela |
+| loading | "Procurando aparelhos…" na primeira leitura; nas seguintes a lista anterior fica e o ícone de atualizar gira |
+| empty | "Nenhum aparelho encontrado" com o passo a passo da depuração USB |
+| error | Faixa vermelha quando o adb falha na leitura (role=alert) ou quando espelhar/capturar falha (role=status) |
+| success | Faixa verde: espelhamento aberto em outra janela, já aberto, encerrado, ou captura adicionada ao canvas (bloco de imagem temporário) |
+| disabled | Atualizar e as ações ficam desabilitados durante uma leitura ou ação; Espelhar tela sem o scrcpy. Sem adb ou scrcpy aparece "Falta instalar" com os comandos do sistema |
+| denied | Aparelho que não está pronto não tem ações, só a instrução do estado dele |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `Atualizar` (button) | clique | android:status: procura adb e scrcpy e relê a lista de aparelhos (desabilitado: leitura ou ação em andamento) | adb que falha ou não responde em 20 s vira faixa vermelha com a mensagem | — |
+| `Espelhar a tela de` (button) | clique | android:mirror: abre a janela do scrcpy para o serial; uma por aparelho (desabilitado: ação em andamento ou scrcpy não encontrado; só existe em aparelho pronto) | Aparelho que saiu ou perdeu a autorização, ou scrcpy que fecha com erro: faixa vermelha com o motivo | — |
+| `Capturar a tela de` (button) | clique | android:screenshot: adb exec-out screencap, grava o PNG nas imagens geradas do app e cria o bloco de imagem no canvas (desabilitado: ação em andamento; só existe em aparelho pronto) | Falha do adb, resposta sem PNG ou falha ao gravar: faixa vermelha e nenhum bloco | — |
+
 ### Presets de agente
 
 - **ID:** `tool-agent-presets` · **Dono:** `src/features/canvas/components/tools/AgentPresetsPanel.tsx`
@@ -2076,7 +2103,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Atalhos
 
 - **ID:** `tool-shortcuts` · **Dono:** `src/features/canvas/components/tools/ShortcutsEditor.tsx`
-- **Persistência:** localStorage felixo:sidebar-shortcuts (ação → atalho); localStorage felixo:agent-shortcuts (jump, next-pending, show-numbers → atalho)
+- **Persistência:** localStorage felixo:sidebar-shortcuts (ação → atalho); localStorage felixo:agent-shortcuts (jump, next-pending, show-numbers, drawer-focus, drawer-zoom → atalho)
 - **IPC:** nenhum
 - **Depende de:** `sidebar-shortcuts (shortcutConflicts, sidebarActionFromEvent)`, `dictation (shortcutFromEvent, formatShortcut)`, `canvas-shortcuts (physicalShortcutFromEvent)`, `useAgentShortcuts`, `useMatrixArrange`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho pequeno (sm)
@@ -2084,13 +2111,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) e uma para Abrir Prompts, com o atalho atual ou "Definir atalho"; depois as três de pular entre agentes (Abrir o agente #N, mostrado como Alt+1…9; Próximo agente que precisa de você; Mostrar o número dos agentes), o Ditado e a Pergunta rápida, que sempre têm tecla |
+| normal | Aberto pelo ícone de teclado do trilho fixo (acima de Configurações): uma linha por ação de Organizar (Matriz única, Uma matriz por repositório, Uma linha por pasta, Selecionar / Mover, Enquadrar) e uma para Abrir Prompts, com o atalho atual ou "Definir atalho"; depois as três de pular entre agentes (Abrir o agente #N, mostrado como Alt+1…9; Próximo agente que precisa de você; Mostrar o número dos agentes), as duas dos painéis da gaveta (Foco entre painéis, mostrado como Alt+Shift+setas; Ampliar o painel), o Ditado e a Pergunta rápida, que sempre têm tecla |
 | empty | Sem atalho definido nenhuma ação tem tecla; o canvas não escuta nada |
 | error | Combinação sem Ctrl/Cmd ou Alt é recusada com aviso. Conflito não bloqueia: aparece em âmbar "Conflito com o sistema" (Windows, macOS ou Linux, e AltGr no Windows) ou "Conflito no app" (atalho fixo, Perguntar, Ditado ou outra ação do painel) |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-pressed={capturing === row.id}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView) | Sem Ctrl/Cmd ou Alt: recusado com aviso; em "Abrir o agente #N", tecla que não é número de 1 a 9 também. Conflito: gravado com aviso | — |
+| `aria-pressed={capturing === row.id}` (button) | clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela | Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView) | Sem Ctrl/Cmd ou Alt: recusado com aviso; em "Abrir o agente #N", tecla que não é número de 1 a 9 também, e em "Foco entre painéis da gaveta", tecla que não é seta. Conflito: gravado com aviso | — |
 | `Remover` (button) | clique | Tira o atalho da ação (desabilitado: só aparece com atalho definido) | sem falha própria | — |
 | `Restaurar padrão` (button) | clique | volta o atalho de agente, do ditado ou da pergunta rápida ao padrão | sem localStorage a escolha vale só até fechar o app | — |
 
@@ -2098,14 +2125,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `tool-notifications` · **Dono:** `src/features/canvas/components/NotificationsPanel.tsx`
 - **Persistência:** localStorage felixo:notification-history (até 200 itens; poda de 7 dias e de blocos que sumiram); localStorage felixo:notification-preferences (volume, com 0 = mudo, último volume e aviso do sistema); nenhuma para filtro, busca e "Depois" da atualização (estado de React)
-- **IPC:** `updates:install`, `desktop-attention:notify`, `desktop-attention:set-unread`, `desktop-attention:open`, `n8n:watch-failures`, `n8n:failures`
+- **IPC:** `updates:install`, `desktop-attention:notify`, `desktop-attention:set-unread`, `desktop-attention:open`, `n8n:watch-failures`, `n8n:failures`, `dominios:conferir`, `dominios:visto`
 - **Depende de:** `CanvasPanel`, `desktop-attention (planDesktopAttention)`, `useUpdateStatus`, `useAccountContinuation`, `acknowledgeNodeNotifications (CanvasView)`, `canvas-notifications`, `notification-history-storage`, `notification-preferences`, `notification-category`, `useN8nFailureNotices`
 - **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = sidebar + 1rem; a lista rola por dentro (max-h 38vh). Fica abaixo da sidebar (26) e acima de topbar e statusbar (18) e do aviso de layout (z-10, no mesmo canto: cobre o aviso). Disputa largura com gaveta e inspector por reportPanelWidth (splitHorizontalSpace). Marcar e remover do item só aparecem no hover ou com foco (opacity-0).
 - **Testes:** `src/features/canvas/hooks/useN8nFailureNotices.test.tsx`, `scripts/canvas-smoke-moldura.cjs` → `checarPainelDeNotificacoes`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke-contas.cjs` → `checarPropostaENotificacao`, `scripts/canvas-smoke-contas.cjs` → `checarRedeSemItem`, `src/features/canvas/terminal/canvas-notifications.test.ts`, `src/features/canvas/terminal/notification-category.test.ts`, `src/features/canvas/services/notification-history-storage.test.ts`, `src/features/canvas/services/notification-preferences.test.ts`, `src/features/canvas/services/desktop-attention.test.ts`, `electron/services/desktop-attention.test.cjs`, `src/features/canvas/components/notification-time.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Painel aberto pelo sino do trilho (activeTool === "notifications"), dentro do CanvasPanel, no filtro "Não lidas": agentes que pediram atenção, do mais novo para o mais antigo. Só entram notificações de blocos de terminal que ainda existem no canvas. Falhas novas do n8n (com o bloco "Execuções do n8n" no canvas) viram um item fixo no topo. |
+| normal | Painel aberto pelo sino do trilho (activeTool === "notifications"), dentro do CanvasPanel, no filtro "Não lidas": agentes que pediram atenção, do mais novo para o mais antigo. Só entram notificações de blocos de terminal que ainda existem no canvas. Falhas novas do n8n (com o bloco "Execuções do n8n" no canvas) viram um item fixo no topo; cada domínio de "Meus domínios" a 60, 30 ou 7 dias do vencimento (ou vencido) também, com o link do Registro.br. |
 | loading | Atualização baixando: item fixo no topo com barra de progresso (presentation.progress !== null e !presentation.canInstall). |
 | empty | Nada a mostrar e sem atualização nem proposta: "Nenhum agente aguardando ação." (Não lidas), "Nenhuma notificação encontrada." (com busca) ou "Nenhuma notificação nos últimos 7 dias." (Histórico). |
 | pending | Proposta de troca de conta pendente (chainItems): item fixo "A cadeia tem uma proposta de troca" com [Ver opções]; nada troca sem o clique. |
@@ -2114,6 +2141,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
+| `aria-label={`Já vi o aviso de ${aviso.dominio}`}` (button) | clique | dominios:visto guarda o marco visto (60, 30, 7 ou vencido): o item some e sai do badge até o marco seguinte. (desabilitado: só existe com domínio perto de vencer) | sem aviso de falha; o item continua no painel. | — |
 | `Marcar todas como lidas` (button) | clique | onMarkAllRead: reconhece cada bloco com notificação não lida (acknowledgeNodeNotifications) e marca todas como lidas (markAllCanvasNotificationsRead). O badge do sino cai para 0 (ou 1, se houver atualização) e o histórico é gravado em felixo:notification-history. (desabilitado: nenhuma notificação não lida (unreadCount === 0)) | Sem falha própria: estado local e localStorage best effort (escrita recusada é ignorada). | — |
 | `Mutar notificações` (button) | clique | Alterna entre mudo (volume 0) e o último volume diferente de zero (toggleNotificationMuted), grava felixo:notification-preferences e liga ou desliga o som que toca quando um agente novo pede ação; aria-pressed indica mudo e o rótulo vira "Ativar som das notificações". | se o Chromium bloquear o áudio, a barra de status avisa "O som da notificação foi bloqueado pelo sistema" (reportActionFailure); sem localStorage a escolha vale só nesta sessão. | — |
 | `Som e avisos nas Configurações` (button) | clique | openSettings('notificacoes'): abre as Configurações no tópico Notificações (volume, testar som e aviso do sistema) | só dispara um evento do renderer; não há chamada que falhe | — |
@@ -3055,13 +3083,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `settings-catalogo-de-mcps` · **Dono:** `src/features/canvas/components/tools/McpCatalogSection.tsx`
 - **Persistência:** processo principal: userData/mcp/servidores/<id>/<versão>, userData/mcp/ferramentas (uv, Pythons e cache), registro e cofre
 - **IPC:** `mcp-catalog:list`, `mcp-catalog:prepare`, `mcp-catalog:test`, `mcp-catalog:finish`, `mcp-catalog:discard`, `mcp-catalog:uninstall`, `mcp-catalog:log`, `mcp-catalog:updates`
-- **Depende de:** `useMcpCatalog`, `mcp-catalog`, `McpRegistrySearch`
+- **Depende de:** `useMcpCatalog`, `mcp-catalog`, `McpRegistrySearch`, `MeusDominios`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60), sem camada própria
 - **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/mcp-catalog.test.cjs`, `electron/services/mcp/mcp-health.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, riscos, ferramentas que agem fora e pré-requisitos, depois segredos ou passos de login, teste e conclusão. |
+| normal | Lista o catálogo curado por área, com "oficial" ou "comunidade" e "instalado"; abrir uma entrada mostra origem, acessos, riscos, ferramentas que agem fora e pré-requisitos, depois segredos ou passos de login, teste e conclusão. No OBS curado, a caixa "Usar a senha que o OBS criou" (desligada por padrão) faz o teste e a conclusão lerem a senha e a porta no config.json do obs-websocket, no processo principal, e some com o campo de senha. |
 | empty | "O catálogo está vazio." |
 | error | role="alert" com a recusa do processo principal; teste reprovado aparece como "O teste falhou". |
 | pending | "Instalando…" com a última linha do instalador, "Testando…" ou "Concluindo…". |
@@ -3077,6 +3105,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => void test()}` (button) | clique | mcp-catalog:test fala MCP com o que foi instalado, usando os segredos digitados. | mostra o motivo; permite corrigir e testar de novo. | — |
 | `onClick={() => void finish()}` (button) | clique | Só depois do teste: mcp-catalog:finish guarda no registro e no cofre; com falha o rótulo vira "Cadastrar mesmo com a falha". | role="alert" e nada é cadastrado. | — |
 | `onClick={onClose}` (button) | clique | Cancela (ou volta, depois de pronto): sem conclusão, mcp-catalog:discard interrompe o instalador e apaga o preparado. | sem falha própria | — |
+
+### Conexão do OBS MCP (Configurações)
+
+- **ID:** `settings-obs-conexao` · **Dono:** `src/features/canvas/components/tools/ObsConexao.tsx`
+- **Persistência:** processo principal: registro de MCP (servers.json) e cofre, cadastro obs
+- **IPC:** `obs-mcp:check`
+- **Depende de:** `McpCatalogSection`
+- **Sobreposição:** Dentro do item do OBS no catálogo de MCPs, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/mcp/obs-mcp.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Só no OBS Studio instalado pelo catálogo: os botões "Testar conexão" e "Ler a senha do OBS de novo". |
+| empty | Sem o OBS instalado o bloco não aparece. |
+| error | role="status" em tom de aviso com a causa: OBS fechado, servidor WebSocket desligado ou senha recusada. |
+| pending | Os dois botões desligados enquanto obs-mcp:check responde (no máximo 5 s). |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => void conferir(false)}` (button) | clique | obs-mcp:check fala com o obs-websocket usando a senha do cofre e diz a versão e o número de cenas. | mostra a causa em português. | — |
+| `onClick={() => void conferir(true)}` (button) | clique | Lê a senha e a porta atuais no config.json do obs-websocket, guarda no cofre e testa. | mostra a causa; sem senha legível nada é gravado. | — |
 
 ### Escrita do GitHub MCP (Configurações)
 
@@ -3101,6 +3150,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Escolher quais repositórios o agente enxerga e pedir confirmação do app antes de mesclar ou enviar arquivos: dependem de um GitHub App "Felixo AI Core" registrado pelo dono e da política de confirmação de ferramentas que agem fora. | médio | `3fa91f95-497e-8180-8cf2-ff91cae92ab5` |
+
+### Meus domínios .br (Configurações)
+
+- **ID:** `settings-meus-dominios` · **Dono:** `src/features/canvas/components/tools/MeusDominios.tsx`
+- **Persistência:** processo principal: userData/config/meus-dominios.json
+- **IPC:** `dominios:conferir`, `dominios:adicionar`, `dominios:remover`
+- **Depende de:** `McpCatalogSection`
+- **Sobreposição:** Bloco dentro do catálogo de MCPs, no diálogo Configurações (z-60), sem camada própria
+- **Testes:** `src/features/canvas/components/tools/McpCatalogSection.test.tsx`, `electron/services/domains/meus-dominios.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Dentro do cartão "Domínios .br (Registro.br)" do catálogo: cada domínio com a data de vencimento e onde está o DNS, o campo para acompanhar outro e o link do Registro.br. |
+| empty | Sem domínio nenhum: só o texto de explicação, o campo e o link. |
+| error | role="alert" com a recusa (nome inválido, não registrado, repetido, teto de 20, sem internet). |
+| pending | "Acompanhar" vira "Consultando…" e os botões ficam desabilitados enquanto o Registro.br responde. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label={`Parar de acompanhar ${item.dominio}`}` (button) | clique | dominios:remover tira o domínio da lista guardada e o aviso dele sai do sino. Não muda nada no Registro.br. | role="alert"; a lista não muda. | — |
+| `type="submit"` (button) | clique | "Acompanhar" (ou Enter no campo): dominios:adicionar valida o nome, consulta o RDAP do Registro.br e guarda o domínio com a data de vencimento. (desabilitado: campo vazio ou consulta em andamento) | role="alert" com o motivo; o texto digitado fica no campo. | — |
 
 ### Busca no registro oficial de MCPs (Configurações)
 
@@ -3592,7 +3662,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `menu-cor-da-moldura` · **Dono:** `src/features/canvas/components/NodeColorMenu.tsx`
 - **Persistência:** canvas salvo (data.frameColor do bloco)
 - **IPC:** `canvas:save`
-- **Depende de:** `readFrameColor / FRAME_COLORS / FRAME_COLOR_SWATCHES (frame-colors)`, `colorMenu e updateNodeData (CanvasView)`, `frameClassName (orderedNodes)`
+- **Depende de:** `readFrameColor / FRAME_COLORS / FRAME_COLOR_SWATCHES (frame-colors)`, `renderNodeMenu e updateNodeData (CanvasView), na principal e nas telas extras (CanvasScreens)`, `frameClassName (orderedNodes)`
 - **Sobreposição:** fixed z-50 (mesmo nível de toasts e overlay isBusy): acima de topbar/statusbar (18), dock e painéis (20/30) e sidebar (26); abaixo do anel e do card do tutorial (54/55), dos diálogos (60), do menu de perfil (70) e dos FelixoSelect (1000).
 - **Testes:** `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `scripts/canvas-smoke-teclado.cjs` → `checarTecladoDoMenuDeCor`, `src/features/canvas/components/frame-colors.test.ts`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarMenuDeCorDentroDaJanela`, `scripts/canvas-smoke.cjs` → `checarCorDaMoldura`
 
