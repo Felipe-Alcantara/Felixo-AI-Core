@@ -15,7 +15,6 @@ const STRIPE = require('../../../../../resources/mcp-catalogo/stripe.json') as M
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
 const GOOGLE_FLOW = require('../../../../../resources/mcp-catalogo/google-flow.json') as McpCatalogEntry
 const ELEVENLABS = require('../../../../../resources/mcp-catalogo/elevenlabs.json') as McpCatalogEntry
-  })
 
 const REGISTRO_BR = require('../../../../../resources/mcp-catalogo/registro-br.json') as McpCatalogEntry
 

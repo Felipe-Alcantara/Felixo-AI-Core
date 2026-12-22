@@ -40,6 +40,8 @@ import {
 } from './terminal-image-paste'
 import { isSubmissionPending } from './terminal-submission'
 import { clearTerminalContainer, isElementNode, isInNarrowDrawer } from './terminal-container'
+import { kindFromSendInput, normalizeInsertionForDelivery } from './terminal-insertion'
+import { watchContextReads } from './terminal-context-reads'
 import {
   buildContextFileReferences,
   buildInlineFallback,
@@ -55,7 +57,6 @@ import type { ContextFileKind } from '../services/context-file-delivery'
 import {
   createManualPromptInsertion,
   createPromptInsertion,
-  isPromptInsertion,
   promptRequestsSubmission,
   toPromptInsertionMetadata,
   type PromptInsertion,
@@ -278,9 +279,6 @@ const CODEX_DUPLICATE_YOLO_NOTICE =
 /** Aviso do bloco cujo contexto foi direto no terminal, sem o arquivo temporário. */
 const INLINE_FALLBACK_WARNING =
   'Arquivo temporário de contexto indisponível; o terminal usou o fallback inline. Para handoffs muito grandes, o limite antigo preserva o começo e o fim e marca o trecho omitido.'
-/** Aviso do bloco cujo agente tentou ler o contexto e não conseguiu. */
-const CONTEXT_READ_FAILURE_WARNING =
-  'O agente não conseguiu ler o contexto que o app entregou. Veja o motivo na conversa e peça para ele ler de novo.'
 /** Quanto da tela entra no registro de diagnóstico: o fim, onde a CLI diz o erro. */
 const BOOT_FAILURE_OUTPUT_CHARS = 2_000
 /** A tela reconhecida, e não um atraso fixo, decide quando o texto pode entrar. */
@@ -725,37 +723,6 @@ function readScrollbackStatus(
   }
 }
 
-function insertionFromSendInput(input: SendTextInput | undefined): PromptInsertion | undefined {
-  if (!input) return undefined
-  if (isPromptInsertion(input)) return input
-  return input.insertion ?? input.promptInsertion ?? input.metadata
-}
-
-function kindFromSendInput(input: SendTextInput | undefined): ContextFileKind | undefined {
-  return input && !isPromptInsertion(input) ? input.kind : undefined
-}
-
-/**
- * Aligns an explicit record with the bytes that are actually about to be
- * delivered. This prevents a stale edited body from being reported when an
- * adapter reuses an insertion record with a newer catalog definition.
- */
-function normalizeInsertionForDelivery(
-  text: string,
-  input: SendTextInput | undefined,
-  kind?: ContextFileKind,
-): PromptInsertion {
-  const explicit = insertionFromSendInput(input)
-  const source = explicit?.source ?? promptInsertionSourceForContextKind(kind ?? 'manual-prompt')
-  return createPromptInsertion({
-    ...(explicit ?? {}),
-    source,
-    content: text,
-    autoSubmit: promptRequestsSubmission(text),
-    ...(explicit?.combinedNames ? { combinedNames: explicit.combinedNames } : {}),
-  })
-}
-
 /**
  * Owns terminal sessions independently of any React component, so a terminal
  * keeps running while its card is collapsed. The xterm DOM element is moved
@@ -787,28 +754,8 @@ export class TerminalSessionStore {
   private ptyDataRouters = new WeakMap<object, PtyEventRouter<PtyDataEvent>>()
   private watchingContextReads = false
 
-  /** Um ouvinte só, para o store todo, do que o `felixo context read` conta. */
-  // shortcut: com o canvas desmontado (aba Chat) não há sessão e o sinal se perde, como os
-  // outros avisos do bloco; guardar por `ptySessionId` no store se isso aparecer no uso.
   private watchContextReads(): void {
-    const contextFiles = window.felixo?.contextFiles
-    if (this.watchingContextReads || !contextFiles?.onReadStatus) return
-    this.watchingContextReads = true
-    contextFiles.onReadStatus(({ sessionId, name, failed }) => {
-      for (const session of this.sessions.values()) {
-        if (session.ptySessionId !== sessionId) continue
-        if (failed) {
-          session.contextReadFailures.add(name)
-          this.update(session, { contextWarning: CONTEXT_READ_FAILURE_WARNING })
-        } else if (
-          session.contextReadFailures.delete(name) &&
-          session.contextReadFailures.size === 0 &&
-          session.snapshot.contextWarning === CONTEXT_READ_FAILURE_WARNING
-        ) {
-          this.update(session, { contextWarning: undefined })
-        }
-      }
-    })
+    this.watchingContextReads ||= watchContextReads(this.sessions, (session, patch) => this.update(session, patch))
   }
 
   /**

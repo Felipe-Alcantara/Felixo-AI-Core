@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 // Dois arquivos faz-tudo: o teto é o tamanho de 22/12/2026 com folga para correção. Ele só desce.
 const TETOS: [arquivo: string, teto: number][] = [
   ['components/CanvasView.tsx', 3500],
-  ['terminal/terminal-session-store.ts', 3840],
+  ['terminal/terminal-session-store.ts', 3830],
 ]
 
 describe('teto de tamanho', () => {
