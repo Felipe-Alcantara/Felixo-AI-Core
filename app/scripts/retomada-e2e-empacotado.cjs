@@ -8,7 +8,8 @@
  * falha (saída 1) se algum desfecho divergir do esperado.
  * Nenhum desfecho pede conta: sem CLAUDE_CODE_OAUTH_TOKEN o Claude usa uma
  * credencial de mentira (ver `prepararClaude`) e os cartões do Codex rodam num
- * CODEX_HOME próprio do teste (ver `configuracaoCodex`). O `cartoes.json` diz em
+ * CODEX_HOME próprio do teste e numa conta criada pelo app, os dois com o
+ * provedor de `configuracaoCodex`. O `cartoes.json` diz em
  * `credencialClaude` com qual credencial o Claude rodou.
  *
  *   node scripts/retomada-e2e-empacotado.cjs --exe <app> --config-dir <pasta> --out <pasta>
@@ -24,11 +25,14 @@ const os = require('node:os')
 const { spawnSync } = require('node:child_process')
 const { randomUUID } = require('node:crypto')
 const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
+const { readState } = require('../electron/cli/felixo-devtools.cjs')
+const { getProfileDir } = require('../electron/services/cli-account-profiles.cjs')
 
 const FELIXO_CLI = path.join(__dirname, '..', 'electron', 'cli', 'felixo.cjs')
 const DIA_MS = 24 * 60 * 60 * 1000
 const TITULO_CLAUDE = 'Conversa antiga do bloco E2E'
 const TITULO_CODEX = 'Conversa antiga do Codex E2E'
+const TITULO_CONTA = 'Conversa da conta do Codex E2E'
 
 /**
  * Sem o secret (vazio é o que o CI entrega), o Claude ganha o mesmo arranjo do Codex: credencial de
@@ -142,7 +146,8 @@ function noTerminal(id, indice, { cwd, agentCwd = cwd, sessionId, provider = 'cl
   }
 }
 
-function montarCenario({ projeto, movido, ids }) {
+/** `contaCodex` é o id de uma conta criada no app. */
+function montarCenario({ projeto, movido, ids, contaCodex }) {
   return [
     noTerminal('e2e-ausente', 0, { cwd: projeto, sessionId: ids.ausente }),
     noTerminal('e2e-disco', 1, { cwd: projeto, sessionId: ids.disco }),
@@ -152,6 +157,7 @@ function montarCenario({ projeto, movido, ids }) {
     noTerminal('e2e-gemini', 4, { cwd: projeto, sessionId: ids.gemini, provider: 'gemini' }),
     noTerminal('e2e-codex-ausente', 5, { cwd: projeto, sessionId: ids['codex-ausente'], provider: 'codex' }),
     noTerminal('e2e-codex-disco', 6, { cwd: projeto, sessionId: ids['codex-disco'], provider: 'codex' }),
+    noTerminal('e2e-codex-conta', 7, { cwd: projeto, sessionId: ids['codex-conta'], provider: 'codex', extra: { accountId: contaCodex, providerId: 'codex', accountMode: 'pinned' } }),
   ]
 }
 
@@ -207,7 +213,7 @@ async function principal() {
   const movido = path.join(raiz, 'projeto-movido')
   fs.mkdirSync(projeto)
   fs.mkdirSync(movido)
-  const ids = { ausente: randomUUID(), disco: randomUUID(), vizinha: randomUUID(), movido: randomUUID(), conta: randomUUID(), gemini: randomUUID(), 'codex-ausente': randomUUID(), 'codex-disco': randomUUID() }
+  const ids = { ausente: randomUUID(), disco: randomUUID(), vizinha: randomUUID(), movido: randomUUID(), conta: randomUUID(), gemini: randomUUID(), 'codex-ausente': randomUUID(), 'codex-disco': randomUUID(), 'codex-conta': randomUUID() }
 
   fs.mkdirSync(configDir, { recursive: true })
   fs.writeFileSync(path.join(configDir, '.claude.json'), JSON.stringify(configuracaoClaude([projeto, movido])))
@@ -227,7 +233,13 @@ async function principal() {
   const registrar = (nome) => resultado.passos.push(nome)
   try {
     devtools(['launch', '--packaged', exe, '--timeout', '60000'])
-    const nos = montarCenario({ projeto, movido, ids })
+    // A pasta da conta do app é longa (passa do limite do socket do Codex): o bloco sobe com `--no-daemon`.
+    const contaCodex = devtools(['eval', "window.felixo.cliAccounts.create({ providerId: 'codex', label: 'Conta E2E' }).then((r) => r.account?.id ?? r.message)"])
+    const pastaDaConta = getProfileDir(readState().userData, 'codex', contaCodex)
+    fs.writeFileSync(path.join(pastaDaConta, 'config.toml'), configuracaoCodex([projeto]))
+    escreverConversaCodex({ codexHome: pastaDaConta, cwd: projeto, sessionId: ids['codex-conta'], titulo: TITULO_CONTA, diasAtras: 3 })
+    const antesConta = listarConversasCodex(pastaDaConta)
+    const nos = montarCenario({ projeto, movido, ids, contaCodex })
     devtools(['eval', `(async () => { const b = window.felixo.canvas; await b.clear(); for (const n of ${JSON.stringify(nos)}) { const r = await b.save(n); if (!r?.ok) throw new Error(r?.message || n.id) } setTimeout(() => location.reload(), 100); return 'ok' })()`])
     registrar('canvas semeado')
 
@@ -252,8 +264,9 @@ async function principal() {
     await esperar('faixa no bloco do Codex ausente', () => textoDoBloco('e2e-codex-ausente'), (t) => t.includes('A CLI não encontrou a conversa'), 30_000)
     registrar('codex ausente: resumeFailure=expired persistida e faixa no bloco')
 
-    // Conversa no disco: o redesenho no terminal prova que a CLI leu o arquivo e rodou a retomada pelo ID.
-    for (const [cli, id, titulo] of [['Claude', 'e2e-disco', TITULO_CLAUDE], ['Codex', 'e2e-codex-disco', TITULO_CODEX]]) {
+    // Conversa no disco: o redesenho no terminal prova que a CLI leu o arquivo e rodou a retomada pelo ID. O último
+    // cartão é o da conta própria do Codex, com a pasta longa dela.
+    for (const [cli, id, titulo] of [['Claude', 'e2e-disco', TITULO_CLAUDE], ['Codex', 'e2e-codex-disco', TITULO_CODEX], ['Codex da conta', 'e2e-codex-conta', TITULO_CONTA]]) {
       await esperar(`conversa do disco redesenhada pelo ${cli}`, () => textoDoBloco(id, '.felixo-node-preview .font-mono'), (t) => t.includes(titulo), 120_000)
     }
 
@@ -264,6 +277,8 @@ async function principal() {
     registrar('disco: conversa redesenhada, mesmo ID, sem falha, sem conversa nova')
     conferirRetomadaExata(lidos, 'e2e-codex-disco', ids['codex-disco'], listarConversasCodex(codexHome).filter((f) => !antesCodex.includes(f)))
     registrar('codex disco: conversa redesenhada, mesmo ID, sem falha, sem conversa nova')
+    conferirRetomadaExata(lidos, 'e2e-codex-conta', ids['codex-conta'], listarConversasCodex(pastaDaConta).filter((f) => !antesConta.includes(f)))
+    registrar('codex conta própria: conversa da conta redesenhada, mesmo ID, sem falha, sem conversa nova')
 
     // Os cartões que a faixa bloqueia não podem ter trocado de conversa.
     for (const chave of ['movido', 'conta', 'gemini', 'codex-ausente']) {

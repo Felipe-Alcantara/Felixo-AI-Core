@@ -63,6 +63,16 @@ test('prepararClaude: com o secret não mexe no ambiente; sem ele (ou vazio, com
   }
 })
 
+test('montarCenario com conta do Codex soma um bloco de retomada preso a ela', () => {
+  const ids = { ausente: 'a', disco: 'd', movido: 'm', conta: 'c', gemini: 'g', 'codex-conta': 'xc' }
+  const nos = montarCenario({ projeto: '/p', movido: '/m', ids, contaCodex: 'conta-1' })
+  const retoma = nos[7].data
+  assert.equal(nos.length, 8)
+  assert.equal(new Set(nos.map((n) => `${n.position.x},${n.position.y}`)).size, 8)
+  assert.equal(retoma.providerId, 'codex')
+  assert.deepEqual([retoma.accountId, retoma.agentSession.accountId, retoma.agentSession.sessionId], ['conta-1', 'conta-1', 'xc'])
+})
+
 test('montarCenario cria os sete cartões; o movido nasceu em outra pasta', () => {
   const ids = { ausente: 'a', disco: 'd', movido: 'm', conta: 'c', gemini: 'g', 'codex-ausente': 'xa', 'codex-disco': 'xd' }
   const nos = montarCenario({ projeto: '/p', movido: '/m', ids })
