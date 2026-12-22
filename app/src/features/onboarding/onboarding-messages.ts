@@ -1,9 +1,8 @@
 /**
  * Textos do tutorial, do aviso de novidade e da Ajuda, com i18n próprio.
  *
- * O app inteiro está em pt-BR, então pt-BR é o catálogo completo e a referência:
- * `MessageKey` é derivado dele, e todo outro locale é parcial, com fallback para
- * pt-BR. Sem biblioteca de i18n (peso no bundle sem necessidade real).
+ * pt-BR é a referência: `MessageKey` é derivado dele, o `en` é completo por tipo
+ * e um locale parcial cai no pt-BR. Sem biblioteca de i18n (peso no bundle sem necessidade real).
  *
  * O locale sai do `lang` do documento, nunca de `navigator.language`: o override
  * en-US do smoke trocaria o idioma do tour com o app em português.
@@ -17,7 +16,12 @@
  * real do alvo; mudar um rótulo na interface exige mudar o texto aqui.
  */
 
-import { HELP_BUTTON_LABEL, HELP_BUTTON_LABEL_WITH_NEWS } from './onboarding-help-label'
+import {
+  HELP_BUTTON_LABEL,
+  HELP_BUTTON_LABEL_EN,
+  HELP_BUTTON_LABEL_WITH_NEWS,
+  HELP_BUTTON_LABEL_WITH_NEWS_EN,
+} from './onboarding-help-label'
 
 export type Message = string | { one: string; other: string }
 
@@ -144,10 +148,102 @@ export type MessageKey = keyof typeof PT_BR
 
 export type MessageCatalog = Partial<Record<MessageKey, Message>>
 
-export type OnboardingLocale = 'pt-BR' | 'en-XA'
+export type OnboardingLocale = 'pt-BR' | 'en' | 'en-XA'
 
 export const DEFAULT_ONBOARDING_LOCALE: OnboardingLocale = 'pt-BR'
-export const ONBOARDING_LOCALES: readonly OnboardingLocale[] = Object.freeze(['pt-BR', 'en-XA'])
+export const ONBOARDING_LOCALES: readonly OnboardingLocale[] = Object.freeze(['pt-BR', 'en', 'en-XA'])
+
+/** Inglês completo. O corpo de cada alvo cita o nome acessível do botão em inglês. */
+export const EN = {
+  'tour.inicial.titulo': 'Canvas tutorial',
+  'tour.novidade-ajuda.titulo': 'New: Help',
+  'novidade.ajuda.titulo': 'Help',
+  'passo.projeto.titulo': 'Project',
+  'passo.projeto.corpo':
+    'In Projects you pick the folder on your computer where agents work. Without a project, the agent opens in Local mode.',
+  'passo.agente.titulo': 'Agent',
+  'passo.agente.corpo':
+    'In Create, the Agent button opens a terminal with the chosen CLI. The arrow next to it sets CLI, model and project before opening. The tutorial opens no agent.',
+  'passo.agente.corpo-secao': 'Open the Create section to see the Agent button.',
+  'passo.agente.corpo-menu': 'Open the canvas menu to see Create and the Agent button.',
+  'passo.contexto.titulo': 'Context',
+  'passo.contexto.corpo':
+    'New block creates an .md file on the canvas. Link the block to an agent so it can read and edit that context.',
+  'passo.contexto.corpo-secao': 'Open the Create section to see the New block button.',
+  'passo.contexto.corpo-menu': 'Open the canvas menu to see Create and the New block button.',
+  'passo.pagina-web.titulo': 'Web Page',
+  'passo.pagina-web.corpo':
+    'In Create, Web Page opens a site in a canvas block, with a real browser. You enter the address and, if you like, the profile. The tutorial opens no site.',
+  'passo.pagina-web.corpo-secao': 'Open the Create section to see the Web Page button.',
+  'passo.pagina-web.corpo-menu': 'Open the canvas menu to see Create and the Web Page button.',
+  'passo.gerar-imagem.titulo': 'Generate image',
+  'passo.gerar-imagem.corpo':
+    'In Create, Generate image asks an AI for an image from your description and puts it on the canvas. The tutorial generates nothing.',
+  'passo.gerar-imagem.corpo-secao': 'Open the Create section to see the Generate image button.',
+  'passo.gerar-imagem.corpo-menu': 'Open the canvas menu to see Create and the Generate image button.',
+  'passo.organizar.titulo': 'Organize',
+  'passo.organizar.corpo':
+    'In Organize, the Organize button arranges the canvas blocks in a grid, and Fit view shows them all at once. The tutorial moves no block.',
+  'passo.organizar.corpo-menu': 'Open the canvas menu to see Organize, which arranges the blocks.',
+  'passo.tarefas-notion.titulo': 'Notion Tasks',
+  'passo.tarefas-notion.corpo':
+    'In Tools, Notion Tasks shows your Notion tasks inside the canvas. Open the section when you need it. The tutorial opens no tool.',
+  'passo.tarefas-notion.corpo-menu': 'Open the canvas menu to see Tools and, inside it, Notion Tasks.',
+  'passo.ajuda.titulo': 'Where to review',
+  'passo.ajuda.corpo':
+    'Done. To replay this tutorial or see what is new, use Help on this bar. The tutorial created nothing and opened no agents.',
+  'passo.ajuda-novidade.titulo': 'Help',
+  'passo.ajuda-novidade.corpo':
+    'New: Help brings together the canvas tutorial and what is new. Reopen the tutorial whenever you want.',
+  'tour.novidade-cadeia-contas.titulo': 'New: account chain',
+  'novidade.cadeia-contas.titulo': 'Account chain',
+  'passo.cadeia-contas-novidade.titulo': 'Account chain',
+  'passo.cadeia-contas-novidade.corpo':
+    'New: when an account hits its limit, the account chain suggests another, always with your confirmation. It is off; turn it on in Tools, Limits and usage, Chain tab.',
+  'passo.cadeia-contas-novidade.corpo-menu':
+    'New: when an account hits its limit, the account chain suggests another, always with your confirmation. It is off; open the canvas menu, then Tools, Limits and usage, Chain tab.',
+  'card.contador': 'Step {n} of {m}',
+  'card.pular': 'Skip tutorial',
+  'card.voltar': 'Back',
+  'card.proximo': 'Next',
+  'card.concluir': 'Finish',
+  'anuncio.passo': 'Step {n} of {m}: {titulo}',
+  'anuncio.aberto-sem-foco': 'Canvas tutorial open next to the sidebar. Step 1 of {m}: {titulo}.',
+  'anuncio.retomado': 'Tutorial resumed at step {n} of {m}: {titulo}.',
+  'anuncio.concluido': 'Tutorial completed. Reopen it in Help.',
+  'anuncio.fechado': 'Tutorial closed. Reopen it in Help.',
+  'anuncio.novidade': 'New in Help: {titulo}.',
+  'aviso.rotulo': 'New',
+  'aviso.titulo': 'New: {titulo}',
+  'aviso.ver': 'View',
+  'aviso.agora-nao': 'Not now',
+  'ajuda.botao': HELP_BUTTON_LABEL_EN,
+  'ajuda.botao-novidades': { ...HELP_BUTTON_LABEL_WITH_NEWS_EN },
+  'ajuda.menu.rotulo': 'Help',
+  'ajuda.secao.tutorial': 'Canvas tutorial',
+  'ajuda.secao.novidades': "What's new",
+  'ajuda.status.nao-visto': 'Not seen',
+  'ajuda.status.em-andamento': 'In progress',
+  'ajuda.status.interrompido': 'Stopped at step {n}',
+  'ajuda.status.pulado': 'Skipped',
+  'ajuda.status.concluido': 'Completed on {data}',
+  'ajuda.status.atualizado': 'Updated',
+  'ajuda.status.novo': 'New',
+  'ajuda.status.indisponivel': 'Not available in this version',
+  'ajuda.acao.iniciar': 'Start',
+  'ajuda.acao.continuar': 'Resume from step {n}',
+  'ajuda.acao.rever': 'Review',
+  'ajuda.acao.recomecar': 'Restart',
+  'ajuda.acao.ver': 'View',
+  'ajuda.novidades.vazio': 'Nothing new for now.',
+  'ajuda.novidades.historico': 'See everything new',
+  'ajuda.atalhos': 'Keyboard shortcuts',
+  'ajuda.redefinir': 'Reset tutorials',
+  'ajuda.redefinir.pergunta': 'Reset the progress of all tutorials?',
+  'ajuda.redefinir.confirmar': 'Reset',
+  'ajuda.redefinir.cancelar': 'Cancel',
+  'ajuda.sem-persistencia': 'Progress will not be saved in this session.',
+} satisfies Record<MessageKey, Message>
 
 export type MessageParams = Readonly<Record<string, string | number>>
 
@@ -201,6 +297,7 @@ export type LocaleCatalogs = Readonly<Record<string, MessageCatalog | (() => Mes
 
 export const DEFAULT_LOCALE_CATALOGS: LocaleCatalogs = Object.freeze({
   'pt-BR': PT_BR,
+  en: EN,
   'en-XA': enXaCatalog,
 })
 
@@ -213,7 +310,7 @@ function catalogFor(locale: string, catalogs: LocaleCatalogs): MessageCatalog | 
 /**
  * Escolhe o locale do tutorial a partir do `lang` do documento. Casa exato
  * (sem diferenciar maiúsculas), depois só o idioma (`pt` → `pt-BR`), e cai em
- * pt-BR quando não há catálogo para o idioma pedido (`en-US`, `fr`).
+ * pt-BR quando não há catálogo para o idioma pedido (`fr`).
  */
 export function resolveOnboardingLocale(
   lang: string | null | undefined,
