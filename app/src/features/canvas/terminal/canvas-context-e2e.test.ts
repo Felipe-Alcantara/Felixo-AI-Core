@@ -95,10 +95,11 @@ type DeliveryLogEntry = {
   }
 }
 
+// Mesmo formato da CLI real: com o cursor de seleção, o app vê uma decisão e não digita nela.
 const TRUST_SCREEN = [
   'Quick safety check: Is this a project you created or one you trust?',
-  'No, exit',
-  'Yes, I trust this folder',
+  '❯ No, exit',
+  '  Yes, I trust this folder',
   'Enter to confirm',
 ].join('\r\n')
 const CODEX_UPDATE_BANNER = 'Update ran successfully! Please restart Codex.'
@@ -159,7 +160,9 @@ class DeterministicFakePty implements PtyHandle {
     if (this.trustScreenVisible && text === '\r') {
       this.events.push({ kind: 'decision', data: text })
       this.trustScreenVisible = false
-      this.emit(this.readyScreen())
+      // A CLI redesenha ao aceitar. Sem limpar, o app acha que a tecla se perdeu e
+      // reenvia; o Enter caía na janela de 40 ms e "submetia" o contexto.
+      this.emit(`\x1b[2J\x1b[H${this.readyScreen()}`)
       return
     }
 
@@ -528,9 +531,10 @@ function createHarness(options: { contextDir?: string } = {}): E2EHarness {
 
 const wait = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds))
 
+// O prazo conta voltas do event loop, não relógio: com a máquina ocupada cada
+// volta demora mais e o prazo cresce junto com os timers do app, que também atrasam.
 async function waitFor(condition: () => boolean, timeout = 4_000): Promise<void> {
-  const deadline = Date.now() + timeout
-  while (Date.now() < deadline) {
+  for (let turn = 0; turn < timeout / 25; turn += 1) {
     if (condition()) return
     await wait(25)
   }
@@ -861,7 +865,7 @@ describe('E2E do contexto inicial do Canvas', () => {
       accountId: profile.accountId,
       providerId: profile.providerId,
     })
-    await wait(50)
+    await waitFor(() => (harness?.spawnRequests.length ?? 0) >= 2)
 
     expect(harness.spawnRequests).toHaveLength(2)
     expect(harness.fakes.get(profile.sessionId)).toBe(fake)
@@ -1294,5 +1298,7 @@ describe('E2E do contexto inicial do Canvas', () => {
     expect(report.failed).toBe(0)
     expect(report.passed).toBe(repetitions)
     expect(report.completeDeliveries).toBe(report.totalDeliveries)
-  }, 180_000)
+    // Teto só contra travamento, proporcional à matriz (~2 s por repetição com a máquina livre);
+    // quem acusa entrega quebrada é cada espera acima, que falha em poucos segundos.
+  }, Math.max(60_000, matrixRepetitions() * 10_000))
 })
