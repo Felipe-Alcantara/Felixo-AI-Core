@@ -227,14 +227,25 @@ function criarSessaoDaGaveta(deps) {
     const campo = page.getByRole('textbox', { name: 'Mesma mensagem para os selecionados' })
     await campo.fill(texto, { timeout: timeoutMs })
 
+    // Cada PTY passa a mostrar as escritas uma a uma: o texto e o Enter têm de chegar separados, nessa ordem.
+    const mostrarEscritas = async (estado) => {
+      for (const id of AGENTES) {
+        await page.evaluate((sessionId) => window.felixo.pty.write({ sessionId, data: '__felixo_smoke_escritas__\r' }), pty(id))
+        await esperar(passo, `as escritas de ${id} ficarem ${estado}`, async () => (await eco())[pty(id)]?.trimEnd().includes(`[Felixo] escritas ${estado}`), eco)
+      }
+      await page.waitForTimeout(300)
+    }
+    await mostrarEscritas('à vista')
+
     const antes = await eco()
+    const escritasDe = (saida) => [...saida.matchAll(/\[Felixo\] recebido: ("(?:[^"\\]|\\.)*")\r\n/g)].map(([, json]) => JSON.parse(json))
     const novo = async (id) => ((await eco())[pty(id)] ?? '').slice((antes[pty(id)] ?? '').length)
     const escritasAntes = await escritas()
     await page.getByRole('button', { name: `Enviar para ${marcados.length} selecionados` }).click({ timeout: timeoutMs })
     // O campo só esvazia quando todos os destinatários confirmam a entrega; o eco chega depois.
     await esperar(passo, 'a entrega a todos os marcados', async () => (await campo.inputValue()) === '', eco)
     for (const id of marcados) {
-      await esperar(passo, `o PTY de ${id} receber a mensagem`, async () => (await novo(id)).includes('context read'), eco)
+      await esperar(passo, `o PTY de ${id} receber a mensagem e o Enter`, async () => escritasDe(await novo(id)).includes('\r'), eco)
     }
     await page.waitForTimeout(500)
 
@@ -244,13 +255,20 @@ function criarSessaoDaGaveta(deps) {
         if (recebido !== '') falhar(passo, `o agente ${id}, não marcado, recebeu algo`, recebido)
         continue
       }
+      // Um texto grande chega fatiado ao PTY: os pedaços, juntos, são a escrita do texto. O Enter vem sozinho, uma vez, no fim.
+      const partes = escritasDe(recebido)
+      const referencia = partes.slice(0, -1).join('')
+      if (partes.at(-1) !== '\r' || referencia.includes('\r') || !referencia.includes('context read')) {
+        falhar(passo, `o agente ${id} devia receber o texto e, à parte, um só Enter`, partes)
+      }
       const arquivos = [...new Set(recebido.match(/felixo-context-[\w-]+\.txt/g))]
       if (arquivos.length !== 1) falhar(passo, `o agente ${id} devia receber uma mensagem`, recebido)
       const conteudo = fs.readFileSync(path.join(estadoDaSessao().userData, 'context-deliveries', arquivos[0]), 'utf8')
       if (!conteudo.includes(texto)) falhar(passo, `o agente ${id} recebeu outra mensagem`, conteudo)
     }
     const feitas = (await escritas()) - escritasAntes
-    if (feitas !== marcados.length) falhar(passo, `esperado um pty:write por marcado (${marcados.length})`, feitas)
+    if (feitas !== marcados.length * 2) falhar(passo, `esperadas duas escritas por marcado, o texto e o Enter (${marcados.length * 2})`, feitas)
+    await mostrarEscritas('escondidas')
     await modo.click({ timeout: timeoutMs })
     log('envio em massa: a mensagem chegou só aos dois marcados')
   }
