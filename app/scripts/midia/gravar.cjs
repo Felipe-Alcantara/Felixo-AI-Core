@@ -30,8 +30,6 @@ async function montar(palco, nomes, { prontos = [], cartaz, leitura = true } = {
     const { canvas } = window.felixo
     // Gaveta aberta e avisos da cena anterior não passam para esta; as preferências voltam na recarga.
     localStorage.clear()
-    // O PTY sobrevive à recarga: sem encerrá-lo, a conversa da cena anterior continuaria tocando nesta.
-    for (const { id } of blocos) await window.felixo.pty.kill({ sessionId: `canvas:${id}` })
     await canvas.clear()
     for (const bloco of blocos) {
       const salvo = await canvas.save(bloco)
@@ -183,7 +181,25 @@ const CENAS = {
     })
   },
 
-  /** O mesmo canvas nos quatro estilos e no tema claro: fotos para as peças e para a troca rápida do vídeo. */
+  /** As tarefas do Notion num bloco, ao lado dos agentes. */
+  async notion(palco) {
+    palco.principal(demo.notionFalso())
+    await palco.page.evaluate(async () => {
+      await window.felixo.canvas.clear()
+      await window.felixo.canvas.save({ id: 'tarefas', type: 'notionTasks', position: { x: 0, y: 0 }, width: 900, height: 620, data: { label: 'Tarefas do café', notionConnectionId: 'c1', notionDataSourceId: 'ds1' } })
+    })
+    await palco.recarregar()
+    await pausa(3000)
+    await enquadrar(palco)
+    await palco.gravar('notion', async () => {
+      await palco.espera(3000)
+    })
+  },
+
+  /**
+   * O mesmo canvas nos quatro estilos e no tema claro: fotos para as peças e para a troca rápida do vídeo. Fica por
+   * último: o terminal sobrevive à recarga, e a conversa que a foto pega no meio seguiria tocando na cena seguinte.
+   */
   async estilos(palco, ritmo) {
     fs.mkdirSync(path.join(palco.estado.userData, 'generated-images'), { recursive: true })
     const cartaz = path.join(palco.estado.userData, 'generated-images', 'cartaz.png')
@@ -202,21 +218,6 @@ const CENAS = {
       await palco.foto(nome)
     }
   },
-
-  /** As tarefas do Notion num bloco, ao lado dos agentes. */
-  async notion(palco) {
-    palco.principal(demo.notionFalso())
-    await palco.page.evaluate(async () => {
-      await window.felixo.canvas.clear()
-      await window.felixo.canvas.save({ id: 'tarefas', type: 'notionTasks', position: { x: 0, y: 0 }, width: 900, height: 620, data: { label: 'Tarefas do café', notionConnectionId: 'c1', notionDataSourceId: 'ds1' } })
-    })
-    await palco.recarregar()
-    await pausa(3000)
-    await enquadrar(palco)
-    await palco.gravar('notion', async () => {
-      await palco.espera(3000)
-    })
-  },
 }
 
 async function principal() {
@@ -224,7 +225,8 @@ async function principal() {
   const valor = (nome) => (args.includes(nome) ? args[args.indexOf(nome) + 1] : undefined)
   const saida = path.resolve(args[0])
   const ritmo = Number(valor('--ritmo') ?? 6)
-  const nomes = valor('--so')?.split(',') ?? Object.keys(CENAS)
+  const so = valor('--so')?.split(',')
+  const nomes = Object.keys(CENAS).filter((nome) => !so || so.includes(nome))
   fs.mkdirSync(saida, { recursive: true })
   const fecharSite = await demo.montarProjeto(PASTA)
   demo.gravarTerminais(GRAVACOES, ritmo)
@@ -245,6 +247,7 @@ async function principal() {
       const inicio = Date.now()
       try {
         await CENAS[nome](palco, ritmo)
+        if (await palco.page.evaluate(() => /encerrado/.test(document.body.innerText))) throw new Error('um agente aparece como encerrado')
         console.log(`[midia] ${nome}: ok em ${Math.round((Date.now() - inicio) / 1000)} s`)
       } catch (erro) {
         falhas.push(nome)
