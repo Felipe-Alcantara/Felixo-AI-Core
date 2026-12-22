@@ -2686,6 +2686,19 @@ hash contra o registry **antes** de instalar (implementado em 06/09/2026,
 commit `16dc4bc`); o SRI do cache do npm é uma segunda camada, sobre o
 artefato realmente baixado/servido, não uma duplicata da primeira.
 
+## Instalação de CLI em andamento: Cancelar e fechar o app
+
+`electron/core/active-installs.cjs` guarda um `AbortController` por instalação em
+andamento: a do `cli:install-official` e a rodada automática inteira. Abortar usa o
+`signal` que as rotas já aceitam (prazo e kill da árvore de processos).
+
+- O botão **Cancelar** do gerenciador de modelos chama `cli:cancel-install-official`.
+- Ao sair, o `will-quit` segura a saída (`holdQuitForInstalls`) até as instalações
+  pararem, com teto de 8 s, e pede para sair de novo. É no `will-quit`, e não no
+  `before-quit`, porque a confirmação de fechar ainda pode desistir. A espera também
+  dá tempo de a guarda da versão anterior (`cli-update-guard`) devolver o que abria.
+- Rodada interrompida não vira falha da versão: a próxima abertura tenta de novo.
+
 ## Remetente dos canais IPC
 
 `electron/services/ipc-sender-guard.cjs` é instalado no `main.cjs` antes do primeiro canal e envolve
