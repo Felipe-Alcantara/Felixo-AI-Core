@@ -63,3 +63,19 @@ test('os argumentos aceitam só os três provedores e as opções conhecidas', (
   assert.throws(() => parseArgs(['--provider', 'openia']), /codex, claude ou gemini/)
   assert.throws(() => parseArgs(['--provider', 'codex', '--conta', 'x']), /Argumento desconhecido/)
 })
+
+test('--sem-continuacao desliga a continuação automática do Claude nas configurações da gravação', () => {
+  assert.equal(parseArgs(['--provider', 'claude', '--sem-continuacao']).semContinuacao, true)
+  assert.throws(() => parseArgs(['--provider', 'codex', '--sem-continuacao']), /só para o claude/)
+
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'banner-teste-home-'))
+  const settings = path.join(home, 'settings.json')
+  try {
+    launchPlan('claude', { baseUrl: 'http://127.0.0.1:9', home, workdir: home })
+    assert.equal(fs.existsSync(settings), false, 'sem a opção, vale o padrão da CLI')
+    launchPlan('claude', { baseUrl: 'http://127.0.0.1:9', home, workdir: home, semContinuacao: true })
+    assert.deepEqual(JSON.parse(fs.readFileSync(settings, 'utf8')), { autoContinueAtUsageLimit: false })
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true })
+  }
+})

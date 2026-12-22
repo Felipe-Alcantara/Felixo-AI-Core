@@ -14,6 +14,10 @@
  * Uso:
  *   node scripts/record-limit-banner.cjs --provider codex|claude|gemini [--out <pasta>] [--cols 100] [--rows 40]
  *
+ * Com `--sem-continuacao` (só Claude) a continuação automática fica desligada
+ * nas configurações da gravação, e o arquivo ganha o sufixo `-sem-continuacao`:
+ * a vigia precisa detectar o limite também sem a linha de continuação.
+ *
  * Roda nos três sistemas pelo workflow "Gravar banner de limite"
  * (`.github/workflows/gravar-banner-limite.yml`). Sai com 1, sem gravar nada,
  * se o banner não aparecer no prazo: a tela final vai para o stderr.
@@ -101,7 +105,7 @@ const BANNER_ON_SCREEN = {
 }
 
 /** Como abrir cada CLI contra o servidor local, sem conta e sem tocar nas configurações da pessoa. */
-function launchPlan(provider, { baseUrl, home, workdir }) {
+function launchPlan(provider, { baseUrl, home, workdir, semContinuacao = false }) {
   if (provider === 'codex') {
     return {
       command: 'codex',
@@ -123,6 +127,9 @@ function launchPlan(provider, { baseUrl, home, workdir }) {
       theme: 'dark',
       projects: { [workdir]: trusted, [workdir.split(path.sep).join('/')]: trusted },
     }))
+    if (semContinuacao) {
+      fs.writeFileSync(path.join(home, 'settings.json'), JSON.stringify({ autoContinueAtUsageLimit: false }))
+    }
     return {
       command: 'claude',
       args: [PROMPT],
@@ -154,6 +161,10 @@ function parseArgs(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index]
     const value = argv[index + 1]
+    if (flag === '--sem-continuacao') {
+      args.semContinuacao = true
+      continue
+    }
     if (flag === '--provider') args.provider = value
     else if (flag === '--out') args.out = path.resolve(value)
     else if (flag === '--cols') args.cols = Number(value)
@@ -162,6 +173,7 @@ function parseArgs(argv) {
     index += 1
   }
   if (!BACKENDS[args.provider]) throw new Error('Use --provider codex, claude ou gemini.')
+  if (args.semContinuacao && args.provider !== 'claude') throw new Error('--sem-continuacao vale só para o claude.')
   return args
 }
 
@@ -216,7 +228,8 @@ async function record(args) {
   const tmp = fs.realpathSync.native(os.tmpdir())
   const home = fs.mkdtempSync(path.join(tmp, 'felixo-limite-home-'))
   const workdir = fs.mkdtempSync(path.join(tmp, 'felixo-limite-pasta-'))
-  const plan = launchPlan(args.provider, { baseUrl: `http://127.0.0.1:${server.address().port}`, home, workdir })
+  const baseUrl = `http://127.0.0.1:${server.address().port}`
+  const plan = launchPlan(args.provider, { baseUrl, home, workdir, semContinuacao: args.semContinuacao })
   const spec = spawnSpec(plan.command, plan.args)
   const screen = createScreen(args.cols, args.rows)
   const started = Date.now()
@@ -269,6 +282,7 @@ async function record(args) {
     provider: args.provider,
     version: cliVersion(plan.command),
     platform: process.platform,
+    ...(args.semContinuacao ? { semContinuacao: true } : {}),
     cols: args.cols,
     rows: args.rows,
     recordedAt: new Date().toISOString().slice(0, 10),
@@ -277,7 +291,7 @@ async function record(args) {
     chunks: anonymized,
   }
   fs.mkdirSync(args.out, { recursive: true })
-  const out = path.join(args.out, `${args.provider}-${process.platform}.json`)
+  const out = path.join(args.out, `${args.provider}-${process.platform}${args.semContinuacao ? '-sem-continuacao' : ''}.json`)
   fs.writeFileSync(out, `${JSON.stringify(fixture, null, 1)}\n`)
   process.stderr.write(`[banner] ${fixture.chunks.length} pedaços de ${args.provider} ${fixture.version} em ${out}\n`)
   return 0

@@ -65,6 +65,8 @@ jobs:
           for provider in codex claude gemini; do
             node scripts/record-limit-banner.cjs --provider "$provider" --out "$RUNNER_TEMP/limit-banners" || status=1
           done
+          # O Claude também com a continuação automática desligada.
+          node scripts/record-limit-banner.cjs --provider claude --sem-continuacao --out "$RUNNER_TEMP/limit-banners" || status=1
           exit "$status"
 
       - name: Enviar as gravações
