@@ -41,6 +41,7 @@ import { useDictation } from '../hooks/useDictation'
 import { useDictationShortcut } from '../hooks/useDictationShortcut'
 import { useTerminalShortcuts } from '../hooks/useTerminalShortcuts'
 import { formatShortcut, matchesShortcut } from '../services/dictation'
+import { isCapturingShortcut } from '../services/canvas-shortcuts'
 import { NodeColorMenu } from './NodeColorMenu'
 import { copiarTexto } from '../../shared/ipc/copy-text'
 import { resultadoDeIpc } from '../../shared/ipc/ipc-result'
@@ -646,7 +647,7 @@ function CanvasInner({
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') {
         return
       }
-      if (isBusyRef.current) return
+      if (isBusyRef.current || isCapturingShortcut(event.target)) return
       event.preventDefault()
       event.stopPropagation()
       openTool('search')
@@ -1636,7 +1637,7 @@ function CanvasInner({
   useEffect(() => {
     const platform = window.felixo?.platform ?? 'linux'
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!matchesShortcut(event, dictationShortcut, platform)) return
+      if (isCapturingShortcut(event.target) || !matchesShortcut(event, dictationShortcut, platform)) return
       event.preventDefault()
       event.stopPropagation()
       dictationToggle()
@@ -1653,7 +1654,7 @@ function CanvasInner({
   useEffect(() => {
     const platform = window.felixo?.platform ?? 'linux'
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!matchesShortcut(event, quickQuestionSettings.shortcut, platform)) return
+      if (isCapturingShortcut(event.target) || !matchesShortcut(event, quickQuestionSettings.shortcut, platform)) return
       event.preventDefault()
       event.stopPropagation()
       setQuickQuestionOpen((current) => !current)
@@ -1938,7 +1939,7 @@ function CanvasInner({
   )
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!atalhoDeMoverParaTela(event)) return
+      if (isCapturingShortcut(event.target) || !atalhoDeMoverParaTela(event)) return
       event.preventDefault()
       moveSelectionToNextScreen(MAIN_VIEW_ID)
     }

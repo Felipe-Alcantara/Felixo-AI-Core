@@ -109,6 +109,14 @@ export function shortcutActionFromEvent(
 }
 
 /**
+ * A tecla veio do botão que está gravando um atalho novo? Os atalhos globais escutam a janela desde antes
+ * do editor e têm de ceder a vez: senão Ctrl+K abre a busca por cima do painel em vez de ser gravado.
+ */
+export function isCapturingShortcut(target: EventTarget | null): boolean {
+  return Boolean((target as { closest?: (selector: string) => unknown } | null)?.closest?.('[data-capturing-shortcut]'))
+}
+
+/**
  * O alvo do evento deixa o atalho agir? `?` (tecla simples) só vale fora de
  * campos e do terminal; os de agente valem também dentro do terminal
  * (o xterm tem um textarea escondido), mas não em campos de texto de verdade.
@@ -117,7 +125,7 @@ export function shortcutActionFromEvent(
 export function shortcutAllowedOn(action: ShortcutAction, target: EventTarget | null): boolean {
   const element = target as { closest?: (selector: string) => unknown } | null
   if (!element?.closest) return true
-  if (element.closest('[data-capturing-shortcut]')) return false
+  if (isCapturingShortcut(target)) return false
   if (action.type === 'help') {
     return !element.closest('input, textarea, select, [contenteditable="true"], .xterm, [data-terminals-dock]')
   }

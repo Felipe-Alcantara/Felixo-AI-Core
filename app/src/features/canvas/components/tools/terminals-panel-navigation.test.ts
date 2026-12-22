@@ -42,6 +42,10 @@ describe('shouldHandleGlobalShiftArrow', () => {
     expect(shouldHandleGlobalShiftArrow(target)).toBe(false)
   })
 
+  it('não age enquanto um editor grava uma tecla nova (Alt+Shift+seta é gravável)', () => {
+    expect(shouldHandleGlobalShiftArrow(elementWithMatchingCloser(['[data-capturing-shortcut]']))).toBe(false)
+  })
+
   it('allows a plain, non-terminal, non-field target (e.g. the canvas pane)', () => {
     const target = elementWithMatchingCloser([])
     expect(shouldHandleGlobalShiftArrow(target)).toBe(true)

@@ -1,3 +1,5 @@
+import { isCapturingShortcut } from '../../services/canvas-shortcuts'
+
 /** Wrapping index math for the dock's active row, extracted so it's unit-testable. */
 export function nextActiveIndex(current: number, delta: number, length: number) {
   if (length <= 0) return 0
@@ -22,7 +24,7 @@ export function nextActiveIndex(current: number, delta: number, length: number) 
 export function shouldHandleGlobalShiftArrow(target: EventTarget | null) {
   const element = target as { closest?: (selector: string) => unknown } | null
   if (!element?.closest) return true
-  if (element.closest('[data-terminals-dock]')) return false
+  if (element.closest('[data-terminals-dock]') || isCapturingShortcut(target)) return false
   if (element.closest('.xterm')) return true
   if (element.closest('input, textarea, [contenteditable="true"]')) return false
   return true
