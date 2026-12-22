@@ -55,8 +55,9 @@ sabem medir hoje. `npm run benchmark:many-agents` mede o cenário inteiro desta
 tabela num renderer só (agentes falsos transmitindo, blocos, conexões, painéis
 e refresh) e o `--check` dele usa estas metas; em 04/11/2026, no Windows, Leve
 (9 agentes, 309 blocos) e Carregado (20 agentes, 320 blocos) ficaram dentro
-delas. Números em `app/benchmarks/README.md`, seção "Muitos agentes no mesmo
-renderer".
+delas. Em 22/12/2026, em runners sem GPU, as medianas também ficaram dentro no
+macOS e no Linux (até 1.021 blocos) e, com 1.021 blocos, no Windows. Números em
+`app/benchmarks/README.md`, seção "Muitos agentes no mesmo renderer".
 
 **Gaveta dividida (decisão de 22/12/2026): o Modo Performance não limita o
 número de painéis.** Com 20 agentes transmitindo e 4 à vista, o pior frame p95

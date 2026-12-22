@@ -832,16 +832,20 @@ Refresh 670 → 632 ms; virtualização de volta depois de fechar a gaveta
 - **Baseline local:** as três rodadas do "depois" estão em
   `docs/performance/baseline-canvas-many-agents-win32-{1,2,3}.json`.
 
-### Resultado em 22/12/2026 (runners do GitHub Actions, Linux e macOS)
+### Resultado em 22/12/2026 (runners do GitHub Actions: Linux, macOS e Windows)
 
 **Runner não é máquina de usuário:** máquina virtual compartilhada, sem GPU. Os
 números servem para saber se o app cumpre as metas nesses sistemas e para
 comparar runner com runner, não com os do Windows acima. macOS: `macos-latest`,
 arm64, 3 CPUs, 7 GiB, tela 1024×768 (janela 1024×645). Linux: `ubuntu-latest`,
-x64, 4 CPUs, 15,6 GiB, Xvfb. Três execuções por cenário, 15 s por fase; cada
-célula é a mediana (mínimo–máximo). Rodado por workflow descartável
+x64, 4 CPUs, 15,3 GiB, Xvfb 1920×1080 (janela 1320×733, o tamanho em que o app
+abre). Windows: `windows-latest`, x64, 4 CPUs, 16 GiB, tela 1024×768 (janela
+1008×655). Três execuções por cenário, 15 s por fase; cada célula é a mediana
+(mínimo–máximo). Rodado por workflow descartável: macOS
 ([9 e 20 agentes](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51093018287),
-[1.000 blocos no macOS](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51095294122)).
+[1.000 blocos](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51095294122)),
+Linux ([300 blocos](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51180186982))
+e [1.000 blocos no Linux e no Windows](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51180249251).
 
 macOS (tempos de fase em ms):
 
@@ -865,31 +869,44 @@ macOS (tempos de fase em ms):
 | RSS p95 do app (MiB) | 1.027 (1.022–1.111) | 1.179 (1.035–1.182) | 1.474 (1.435–1.537) |
 | fps ocioso | 60 (31–61) | 55 (1–58) | 60 (59–61) |
 
-Linux (só o que vale: ver abaixo):
+Linux e Windows (tempos de fase em ms; "nenhuma" é fase sem long task):
 
-| Métrica | 9 agentes, 310 blocos | 20 agentes, 321 blocos | 20 agentes, 1.021 blocos |
-| --- | --- | --- | --- |
-| Abertura | 1,35 s (1,33–4,06) | 1,34 s (1,33–2,16) | 1,17 s (1,12–2,71) |
-| Carga | 1,52 s (1,37–1,55) | 1,58 s (1,50–1,60) | 2,11 s (1,81–2,15) |
-| Refresh | 1,48 s (1,46–1,48) | 1,48 s (1,46–1,50) | 1,78 s (1,74–1,80) |
-| RSS p95 do renderer (MiB) | 377 (365–381) | 419 (397–433) | 533 (529–577) |
-| RSS p95 do app (MiB) | 1.018 (1.016–1.037) | 1.076 (1.046–1.080) | 1.185 (1.182–1.227) |
-| fps ocioso | 2 (2–2) | 2 (1–2) | 2 (2–2) |
+| Métrica | Linux: 9 agentes, 310 blocos | Linux: 20 agentes, 321 blocos | Linux: 20 agentes, 1.021 blocos | Windows: 20 agentes, 1.021 blocos |
+| --- | --- | --- | --- | --- |
+| Abertura | 1,67 s (0,99–7,00) | 1,00 s (1,00–1,01) | 1,01 s (0,98–10,52) | 3,36 s (3,08–5,22) |
+| Carga | 0,70 s (0,69–0,96) | 0,72 s (0,70–0,72) | 2,17 s (1,45–2,37) | 35,74 s (35,56–75,77) |
+| Refresh | 0,68 s (0,62–0,68) | 0,68 s (0,57–0,71) | 1,26 s (1,24–1,38) | 2,18 s (2,12–2,21) |
+| Frame p95, gaveta fechada | 50 | 67 | 83 (67–83) | 97 (94–109) |
+| Frame p95, gaveta aberta | 33 | 33 (20–33) | 33 (17–33) | 31 |
+| Frame p95, arrasto | 33 | 50 (34–50) | 50 | 63 |
+| Frame p95, gaveta dividida | 33 | 33 | 33 | 22 (16–31) |
+| Long task p95, gaveta fechada | 63 (62–67) | 73 (69–81) | 98 (86–108) | 112 (109–120) |
+| Long task p95, gaveta aberta | nenhuma | nenhuma | 53, em 1 de 3 | nenhuma |
+| Long task p95, arrasto | nenhuma | nenhuma | 65 (65–66) | 82 (75–88) |
+| Long task p95, gaveta dividida | nenhuma | nenhuma | 51 (50–55) | nenhuma |
+| Entrada → quadro p95, gaveta fechada | 109 (105–120) | 107 (102–117) | 121 (119–124) | 153 (142–295) |
+| Entrada → quadro p95, gaveta aberta | 85 (80–103) | 57 (57–72) | 66 (58–68) | 51 (37–55) |
+| Tecla → eco p95 | 20 (20–33) | 41 (39–41) | 40 (37–45) | 31 (29–41) |
+| RSS p95 do renderer (MiB) | 606 (605–606) | 687 (649–704) | 900 (876–907) | 782 (737–789) |
+| RSS p95 do app (MiB) | 1.293 (1.288–1.310) | 1.367 (1.332–1.380) | 1.587 (1.583–1.589) | 1.014 (976–1.059) |
+| fps ocioso | 61 (46–62) | 61 (61–62) | 62 (58–62) | 66 (64–66) |
 
 - **Metas no macOS:** a mediana cumpre frame, long task e refresh nos três
   cenários. Fora da meta em execuções isoladas: 9 agentes, arrasto (long task
   325 ms numa, frame 121 ms noutra); 1.021 blocos, gaveta fechada (frame 291 ms
   numa).
-- **Linux sem medida de quadro:** o app entrega 1 a 3 quadros por segundo no
-  runner (`idleFps` abaixo de 30), então frame, long task, entrada → quadro e
-  eco não contam, e as falhas de long task do `--check` (~1,02 s) são desse
-  estrangulamento. A causa, achada no mesmo dia, era da própria bancada:
+- **Metas no Linux e no Windows:** as 12 execuções passaram no `--check` (frame,
+  long task e refresh), sem queda e com os agentes todos produzindo saída.
+- **Linux, antes do conserto:** uma primeira rodada do dia entregou 1 a 3
+  quadros por segundo e não vale. A causa era da própria bancada:
   `setOpacity(0)` para o desenho no Linux (o compositor segura os quadros com
-  `ThrottleUndrawnFrames`). A tabela acima é anterior ao conserto; o que já foi
-  medido depois está em "Gaveta dividida com 4 painéis".
-- **Entrada → quadro:** no macOS só passou de 200 ms na gaveta fechada com 1.000
-  blocos, e no Linux não foi medida nesta rodada: não há proposta de meta para
-  ela.
+  `ThrottleUndrawnFrames`). A tabela acima é posterior ao conserto.
+- **Carga no runner do Windows:** a primeira carga do fixture levou 36 a 76 s com
+  1.021 blocos (refresh, 2,2 s) e 9 a 30 s com 321 blocos em outras rodadas do
+  dia; no Windows 11 local, 1,9 a 2,8 s com 321. A política não tem meta para
+  ela e a causa não foi investigada.
+- **Entrada → quadro:** a mediana só passou de 200 ms no macOS, na gaveta fechada
+  com 1.000 blocos. Como não passa em todos os sistemas, não há proposta de meta.
 - **Tela pequena:** até 22/12 a bancada parava nesses runners, porque o terminal
   da vez ficava sob o painel Buscar ou a barra lateral e era desmontado. Agora o
   zoom vem antes do painel e o canvas é arrastado até o terminal quando preciso.
