@@ -133,6 +133,35 @@ function formatarLeitura(resultado) {
 }
 
 /** Texto de ajuda. É a primeira coisa que um agente lê ao descobrir o comando. */
+/** `felixo dominio` em texto curto. As datas são as do Registro.br, sem converter fuso. */
+function formatarDominio(resultado, agora = Date.now()) {
+  const { dominio, situacao, estado = [], venceEm, registradoEm, servidores = [], dnssec, zona } = resultado
+  if (situacao === 'nao-registrado') {
+    return [
+      `${dominio}: ninguém registrou ainda.`,
+      'Isso não garante que dá para registrar (o nome pode ser reservado ou estar em liberação): confirme na busca de https://registro.br',
+    ].join('\n')
+  }
+  if (situacao === 'reservado') return `${dominio}: nome reservado, não pode ser registrado.`
+  const data = (iso) => iso.slice(0, 10).split('-').reverse().join('/')
+  const hoje = new Date(agora)
+  const dias = venceEm
+    ? Math.round((Date.parse(venceEm.slice(0, 10)) - Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 86_400_000)
+    : null
+  const onde = zona === 'Registro.br' ? 'no próprio Registro.br' : zona
+  return [
+    `${dominio}: registrado${estado.length ? ` (${estado.join(', ')})` : ''}.`,
+    venceEm ? `Vence em ${data(venceEm)} (${dias < 0 ? `venceu há ${-dias} dia(s)` : `faltam ${dias} dia(s)`}).` : 'Vencimento não informado.',
+    registradoEm ? `Registrado em ${data(registradoEm)}.` : null,
+    zona
+      ? `DNS: ${onde} (${servidores.join(', ')})${dnssec ? ', com DNSSEC' : ''}.`
+      : 'DNS: nenhum servidor configurado, então site e e-mail não funcionam.',
+    'Registrar, renovar e mudar DNS: só no painel, com o login do titular (felixo browser open https://registro.br).',
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
 const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e reporta o que está fora de sincronia.
 
   felixo fetch-all varrer [--cache] [--json] [--todos-discos]
@@ -281,6 +310,13 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
   felixo canvas ver-pedido <id> [--json]
       Confere o desfecho de um pedido de canvas (leitura, escrita ou agentes).
 
+  felixo dominio <nome.com.br> [--json]
+      Consulta um domínio .br no serviço público do Registro.br: se já foi
+      registrado, quando vence e onde está o DNS. Só lê; não precisa do app
+      aberto, de conta nem de chave. Não diz preço, não registra e não muda DNS
+      (isso é no painel, pela pessoa). Código 2 = nome inválido; 1 = o
+      Registro.br não respondeu.
+
   Também são aceitos os equivalentes em português: navegador abrir,
   navegador ver-pedido e --embutido.
 
@@ -301,6 +337,7 @@ module.exports = {
   AJUDA_CONTEXT,
   AVISO_ESCRITA,
   descreverRepositorio,
+  formatarDominio,
   formatarElementos,
   formatarLeitura,
   formatarPlano,

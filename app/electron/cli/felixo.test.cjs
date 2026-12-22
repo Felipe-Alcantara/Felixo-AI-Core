@@ -309,6 +309,49 @@ test('estado lê o plano persistido quando o processo do comando é novo', async
   assert.match(resultado.saida, /completa \(1 raiz\)/)
 })
 
+test('dominio: texto curto com vencimento e DNS, --json com os campos, e erro com código', async () => {
+  const registrado = {
+    ok: true,
+    dominio: 'exemplo.com.br',
+    situacao: 'registrado',
+    estado: ['ativo'],
+    venceEm: '2027-04-12T02:54:57Z',
+    servidores: ['b.sec.dns.br', 'c.sec.dns.br'],
+    dnssec: true,
+    zona: 'Registro.br',
+  }
+  const nomes = []
+  const { deps } = dependencias({
+    deps: {
+      agora: () => Date.parse('2027-03-13T12:00:00Z'),
+      consultarDominio: async (nome) => {
+        nomes.push(nome)
+        return registrado
+      },
+    },
+  })
+
+  const texto = await executar(['dominio', 'exemplo.com.br'], deps)
+  assert.equal(texto.codigo, 0)
+  assert.match(texto.saida, /Vence em 12\/04\/2027 \(faltam 30 dia/)
+  assert.match(texto.saida, /DNS: no próprio Registro\.br \(b\.sec\.dns\.br, c\.sec\.dns\.br\), com DNSSEC/)
+  assert.deepEqual(JSON.parse((await executar(['dominio', 'exemplo.com.br', '--json'], deps)).saida), registrado)
+  assert.deepEqual(nomes, ['exemplo.com.br', 'exemplo.com.br'])
+
+  const livre = await executar(['dominio', 'exemplo.com.br'], {
+    consultarDominio: async () => ({ ok: true, dominio: 'exemplo.com.br', situacao: 'nao-registrado' }),
+  })
+  assert.match(livre.saida, /ninguém registrou ainda[\s\S]*não garante[\s\S]*https:\/\/registro\.br/)
+
+  // Com a consulta de verdade: o nome inválido é recusado antes de qualquer rede.
+  const longo = await executar(['dominio', `${'a'.repeat(27)}.com.br`], {})
+  assert.deepEqual([longo.codigo, longo.saida], [2, ''])
+  assert.match(longo.erro, /27 caracteres.*de 2 a 26/)
+  assert.equal((await executar(['dominio'], {})).codigo, 2)
+  const fora = await executar(['dominio', 'x.com.br'], { consultarDominio: async () => ({ ok: false, message: 'sem internet' }) })
+  assert.deepEqual([fora.codigo, fora.erro], [1, 'sem internet'])
+})
+
 test('pedir-execucao só registra o pedido — nada é executado', async () => {
   const { pasta, deps } = dependencias({
     servico: {

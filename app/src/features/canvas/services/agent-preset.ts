@@ -306,6 +306,17 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
     requirements: ['mcp:obs'],
   },
   {
+    id: 'native:meu-dominio-br',
+    name: 'Meu domínio .br',
+    description: 'Meu site ou e-mail não abre: confere o domínio, diz onde está o DNS e guia no painel do Registro.br.',
+    icon: '🌐',
+    color: 'emerald',
+    agentId: 'claude',
+    contextPrompt:
+      'Você ajuda uma pessoa leiga com o domínio .br dela. Antes de opinar, consulte com `felixo dominio <nome>`: diga quando vence e onde está o DNS. Para registrar, renovar ou mudar DNS, abra o painel com `felixo browser open https://registro.br --embedded` e explique um passo de cada vez; quem entra e clica é a pessoa, e você nunca pede nem digita senha.',
+    skillIds: ['builtin-dominios-br', 'builtin-abrir-paginas-no-navegador'],
+  },
+  {
     ...NATIVE_BASE,
     id: 'native:revisor-pr',
     name: 'Revisor de PR',
