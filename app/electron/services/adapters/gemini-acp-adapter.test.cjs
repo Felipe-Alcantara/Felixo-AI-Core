@@ -93,33 +93,21 @@ test('gemini-acp adapter sends session/prompt directly when reusing process', ()
   assert.equal(result.didSendPrompt, true)
 })
 
-test('gemini-acp adapter parses initialize response as authenticate responseInput', () => {
+test('gemini-acp adapter opens the session right after initialize, with the login the person chose', () => {
   adapter.resetRequestId()
   const event = adapter.parseLine(JSON.stringify({
     jsonrpc: '2.0',
     id: 1,
     result: {
       protocolVersion: 1,
+      authMethods: [{ id: 'oauth-personal' }, { id: 'gemini-api-key' }],
       agentCapabilities: { loadSession: true },
-      agentInfo: { name: 'gemini-cli', version: '0.40.1' },
+      agentInfo: { name: 'gemini-cli', version: '0.76.0' },
     },
   }))
 
-  assert.equal(event.type, 'control')
-  assert.ok(event.responseInput, 'should have responseInput')
-  const parsed = JSON.parse(event.responseInput.trim())
-  assert.equal(parsed.method, 'authenticate')
-  assert.equal(parsed.params.methodId, 'oauth-personal')
-  assert.equal(event.readyForSession, undefined)
-})
-
-test('gemini-acp adapter parses authenticate response as readyForSession', () => {
-  const event = adapter.parseLine(JSON.stringify({
-    jsonrpc: '2.0',
-    id: 2,
-    result: {},
-  }))
-
+  // `authenticate` com um método fixo abria o login do Google por cima da chave
+  // configurada e travava o chat; o `session/new` usa o login da própria CLI.
   assert.deepEqual(event, { type: 'control', readyForSession: true })
 })
 
