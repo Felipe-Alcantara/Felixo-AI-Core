@@ -1553,6 +1553,7 @@ app.whenReady().then(async () => {
     session,
     desktopCapturer,
     systemPreferences,
+    shell: automationShell ?? shell,
     getAllWindows: () => BrowserWindow.getAllWindows(),
   })
   canvasFilesHandlers = registerCanvasFilesIpcHandlers(getMainWindow, appPaths)

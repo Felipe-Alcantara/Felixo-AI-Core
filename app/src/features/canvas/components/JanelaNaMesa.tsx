@@ -29,6 +29,43 @@ type Janela = { id: string; title: string; app?: string; unavailable?: string }
 const paraEncaixar = () => window.felixo?.windowDock?.list()
 const paraVerAoVivo = () => window.felixo?.windowDock?.liveSources()
 
+/** Lembra que a Acessibilidade já esteve liberada: desligada depois disso, o texto é outro. */
+const JA_LIBERADA = 'felixo.mesa.acessibilidade'
+const PEDIR_ACESSIBILIDADE =
+  'Para encaixar, o Felixo precisa mover e redimensionar a janela do outro programa, e o macOS só deixa com a permissão de Acessibilidade. Libere o Felixo AI Core em Privacidade e Segurança › Acessibilidade e volte aqui.'
+const ACESSIBILIDADE_DESLIGADA =
+  'A permissão de Acessibilidade do Felixo está desligada. Depois de uma atualização o macOS a desliga sozinho, porque o app ainda não é assinado: em Privacidade e Segurança › Acessibilidade, remova o Felixo AI Core da lista (botão −), abra o Felixo de novo e clique em Encaixar janela.'
+const BOTAO_DO_PAINEL = 'felixo-btn shrink-0 rounded-sm border border-white/10 px-1.5 py-0.5 hover:bg-white/10'
+
+/** macOS sem a permissão: nada é pedido antes do clique, e o clique explica por que ela é precisa. */
+function PedirAcessibilidade({ aoLiberar }: { aoLiberar: () => void }) {
+  const [jaLiberada] = useState(() => localStorage.getItem(JA_LIBERADA) !== null)
+  const [clicou, setClicou] = useState(false)
+  return (
+    <>
+      <button
+        type="button"
+        className={BOTAO_DO_PAINEL}
+        onClick={async () => {
+          const resposta = await window.felixo?.windowDock?.requestPermission()
+          if (resposta?.granted) aoLiberar()
+          else setClicou(true)
+        }}
+      >
+        Encaixar janela
+      </button>
+      {(clicou || jaLiberada) && (
+        <>
+          <p role="status">{jaLiberada ? ACESSIBILIDADE_DESLIGADA : PEDIR_ACESSIBILIDADE}</p>
+          <button type="button" className={BOTAO_DO_PAINEL} onClick={() => void window.felixo?.windowDock?.openPermission()}>
+            Abrir Ajustes do Sistema
+          </button>
+        </>
+      )}
+    </>
+  )
+}
+
 function ListaDeJanelas({
   buscar,
   acao,
@@ -103,26 +140,37 @@ export function EncaixarJanela({
   erro?: string
   aoVivo: ReturnType<typeof useImagemAoVivo>
 }) {
-  const [sistema, setSistema] = useState<{ available: boolean; picker?: boolean }>()
+  const [sistema, setSistema] = useState<{ available: boolean; picker?: boolean; accessibility?: boolean }>()
   const temPonte = Boolean(window.felixo?.windowDock)
   useEffect(() => {
     if (!temPonte || !telaCheia) return
     let vivo = true
     // No Windows também acorda o ajudante, para a lista não demorar no clique.
-    void window.felixo?.windowDock?.availability().then((resposta) => vivo && setSistema(resposta))
+    const conferir = () =>
+      void window.felixo?.windowDock?.availability().then((resposta) => {
+        if (!vivo) return
+        if (resposta.accessibility) localStorage.setItem(JA_LIBERADA, '1')
+        setSistema(resposta)
+      })
+    conferir()
+    // No macOS a permissão é dada nos Ajustes do Sistema: na volta, conferir de novo.
+    window.addEventListener('focus', conferir)
     return () => {
       vivo = false
+      window.removeEventListener('focus', conferir)
     }
   }, [temPonte, telaCheia])
 
   if (!temPonte) return null
   if (!telaCheia) {
-    return <p>Em tela cheia dá para {window.felixo?.platform === 'win32' ? 'encaixar aqui' : 'ver aqui, ao vivo,'} a janela de outro programa.</p>
+    const encaixa = window.felixo?.platform === 'win32' || window.felixo?.platform === 'darwin'
+    return <p>Em tela cheia dá para {encaixa ? 'encaixar aqui' : 'ver aqui, ao vivo,'} a janela de outro programa.</p>
   }
   if (!sistema) return null
   const falha = sistema.available ? erro : aoVivo.aviso
   return (
     <>
+      {sistema.accessibility === false && <PedirAcessibilidade aoLiberar={() => setSistema({ available: true, accessibility: true })} />}
       {sistema.available ? (
         <div className="flex items-center gap-1">
           <span aria-hidden>Encaixar janela</span>

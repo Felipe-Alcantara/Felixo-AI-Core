@@ -3528,8 +3528,9 @@ e no build do repositorio:
   programa dela, e o Felixo so a acompanha. A tela manda o estado inteiro por `window-dock:sync` (janela e
   retangulo do painel; sem retangulo, minimizar; fora da lista, soltar), e `window-dock-service.cjs` o traduz para
   o contrato de um adaptador por sistema (`dock`, `place`, `minimize`, `release`, eventos `closed`/`size`/`lost`;
-  o comentario do modulo descreve). No Windows o adaptador (`window-dock-win32.cjs`) conversa por linhas JSON com um
-  PowerShell que fica vivo (`window-dock-win32.ps1`, fora do asar): sem modulo nativo para compilar. **Nunca ha
+  o comentario do modulo descreve). Cada adaptador conversa por linhas JSON com um ajudante que fica vivo
+  (`window-dock-helper.cjs`), sem modulo nativo para compilar. No Windows (`window-dock-win32.cjs`) ele e um
+  PowerShell (`window-dock-win32.ps1`, fora do asar). **Nunca ha
   relacao de dono entre as janelas** (juntaria as filas de entrada, e um programa travado travaria o Felixo); todo
   pedido e assincrono (`SWP_ASYNCWINDOWPOS`, `ShowWindowAsync`); enquanto ha janela encaixada o ajudante confere a
   cada 60 ms se ela fechou, se saiu do lugar (ate 4 reaplicacoes, para nao brigar em laco) e se continua logo acima
@@ -3541,6 +3542,17 @@ e no build do repositorio:
   com o app, as janelas continuam normais e na barra de tarefas. Nada e gravado (o identificador nao sobrevive) e
   titulos de janela nao vao para log. Prova com janelas de verdade: `window-dock-win32.integration.test.cjs` e o
   passo "janela encaixada" do smoke do mosaico (`electron/__fixtures__/window-dock-lab.*`).
+- **Encaixe no macOS** (`window-dock-darwin.cjs` e `.jxa`, fora do asar): o ajudante e um `osascript` (JavaScript
+  com a ponte ObjC) que mexe nas janelas pela **Acessibilidade**. A permissao e do Felixo (o filho herda), e so e
+  pedida no clique (`window-dock:request-permission`, uma vez por execucao); sem ela `availability` responde
+  `accessibility: false` e a imagem ao vivo continua oferecida. O macOS nao deixa por a janela de outro programa
+  acima da janela ativa: quando o Felixo fica por cima de uma encaixada, o ajudante levanta a encaixada
+  (`AXRaise`) e avisa `restack`, e o processo principal poe o **Felixo** logo acima da primeira janela que esta
+  abaixo dela (`BrowserWindow.moveAbove`), sem perder o foco. Dialogo preso (`sheet-begin`) e tela cheia do sistema
+  minimizam as encaixadas, mas o `hide` de janela so coberta por outra (ela segue
+  `isVisible`) e ignorado; a lista so traz janelas de programas do Dock no Espaco atual ou minimizadas. Retangulos
+  em pontos, sem escala (`screenRect`). Prova com janelas de verdade: `window-dock-darwin.integration.test.cjs`
+  (`electron/__fixtures__/window-dock-lab-mac.cjs`).
 - **Imagem ao vivo onde nao ha encaixe** (`window-live.cjs`, `useImagemAoVivo.ts`): quando `availability` responde
   `available: false`, o painel vazio (so em tela cheia) oferece a janela pela captura do Electron. A tela escolhe a
   janela (`window-dock:live-choose`) e chama `getDisplayMedia`; o `setDisplayMediaRequestHandler` da sessao padrao so

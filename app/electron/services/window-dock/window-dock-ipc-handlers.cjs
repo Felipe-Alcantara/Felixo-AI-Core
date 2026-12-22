@@ -9,10 +9,12 @@
 
 const { createWindowDockService } = require('./window-dock-service.cjs')
 const { createWindowsDockAdapter } = require('./window-dock-win32.cjs')
+const { createMacDockAdapter } = require('./window-dock-darwin.cjs')
 const { createWindowLive } = require('./window-live.cjs')
 
 const EVENT_CHANNEL = 'window-dock:event'
-const REASON = 'Por enquanto, encaixar janelas só funciona no Windows.'
+const REASON = 'Por enquanto, encaixar janelas só funciona no Windows e no macOS.'
+const AJUSTES_DO_MAC = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'
 
 /** Nos sistemas sem adaptador a tela só precisa saber que não há o que oferecer. */
 function unavailableAdapter() {
@@ -64,13 +66,18 @@ function registerWindowDockIpcHandlers({
   desktopCapturer,
   systemPreferences,
   getAllWindows,
+  shell,
 }) {
   const current = () => {
     const win = getMainWindow()
     return win && !win.isDestroyed() ? win : null
   }
-  const dockAdapter =
-    adapter ?? (platform === 'win32' ? createWindowsDockAdapter({ hostHandle: () => nativeHandle(current()) }) : unavailableAdapter())
+  const systemAdapter = () => {
+    if (platform === 'win32') return createWindowsDockAdapter({ hostHandle: () => nativeHandle(current()) })
+    if (platform === 'darwin') return createMacDockAdapter({ systemPreferences, hostWindow: current })
+    return unavailableAdapter()
+  }
+  const dockAdapter = adapter ?? systemAdapter()
   const service = createWindowDockService({
     adapter: dockAdapter,
     toScreen: (rect) => screenRect(current(), screen, rect),
@@ -81,6 +88,8 @@ function registerWindowDockIpcHandlers({
       if (!win) return
       if (win.isMinimized()) win.restore()
       win.show()
+      // No macOS só a janela não basta: o app em primeiro plano é o da janela encaixada.
+      if (platform === 'darwin') app.focus({ steal: true })
       win.focus()
     },
   })
@@ -108,16 +117,26 @@ function registerWindowDockIpcHandlers({
     win.on('move', reposition)
     win.on('resize', reposition)
     win.on('minimize', hide)
-    win.on('hide', hide)
+    // No macOS o `hide` também sai quando outra janela só cobre a do Felixo, e aí ela segue "visível":
+    // minimizar as encaixadas a cada troca de programa as mandaria para o Dock.
+    win.on('hide', () => {
+      if (!(platform === 'darwin' && win.isVisible())) hide()
+    })
     win.on('restore', show)
     win.on('show', show)
+    // Só no macOS: um diálogo preso à janela ficaria atrás da encaixada, e a tela cheia do sistema é
+    // um Espaço à parte, onde a janela de outro programa não entra. Nos dois casos, minimizar.
+    win.on('sheet-begin', () => service.setHostVisible(false))
+    win.on('sheet-end', show)
+    win.on('enter-full-screen', () => platform === 'darwin' && service.setHostVisible(false))
+    win.on('leave-full-screen', () => platform === 'darwin' && show())
     win.on('closed', release)
     // Recarregar ou cair a tela esquece quem estava encaixado: solta antes.
     win.webContents.on('did-start-navigation', (details) => {
       if (details.isMainFrame && !details.isSameDocument) release()
     })
     win.webContents.on('render-process-gone', release)
-    service.setHostVisible(win.isVisible() && !win.isMinimized())
+    service.setHostVisible(win.isVisible() && !win.isMinimized() && !(platform === 'darwin' && win.isFullScreen()))
   }
 
   screen.on?.('display-metrics-changed', reposition)
@@ -128,6 +147,9 @@ function registerWindowDockIpcHandlers({
   session?.defaultSession.setDisplayMediaRequestHandler((request, callback) => void live.grant(request, callback))
 
   ipcMain.handle('window-dock:availability', async () => ({ ...(await service.availability()), picker: live.usesSystemPicker }))
+  // Só o macOS pede permissão para mexer na janela dos outros.
+  ipcMain.handle('window-dock:request-permission', () => ({ granted: dockAdapter.requestPermission?.() ?? true }))
+  ipcMain.handle('window-dock:open-permission', () => shell?.openExternal(AJUSTES_DO_MAC))
   ipcMain.handle('window-dock:live-sources', () => live.sources())
   ipcMain.handle('window-dock:live-choose', (_event, id) => {
     const win = current()
@@ -136,6 +158,9 @@ function registerWindowDockIpcHandlers({
   })
   ipcMain.handle('window-dock:live-raise', (_event, id) => live.raise(id))
   ipcMain.handle('window-dock:list', async () => {
+    if (platform === 'darwin' && current()?.isFullScreen()) {
+      return { ok: false, message: 'O Felixo está em tela cheia do macOS, onde a janela de outro programa não entra: saia dela (Control+Command+F).' }
+    }
     try {
       return { ok: true, windows: await service.list() }
     } catch {

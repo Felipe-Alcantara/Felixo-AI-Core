@@ -6,6 +6,7 @@ const { test } = require('node:test')
 const { createWindowDockService, toAccelerator } = require('./window-dock-service.cjs')
 const { registerWindowDockIpcHandlers, screenRect } = require('./window-dock-ipc-handlers.cjs')
 const { createWindowsDockAdapter } = require('./window-dock-win32.cjs')
+const { createMacDockAdapter } = require('./window-dock-darwin.cjs')
 
 const RECT = { x: 10, y: 40, width: 600, height: 400 }
 const ORIGINAL = { x: 100, y: 100, width: 800, height: 600 }
@@ -163,6 +164,7 @@ test('o canal de estado liga a janela principal: minimizar, mover e fechar', asy
     isDestroyed: () => false,
     isVisible: () => true,
     isMinimized: () => false,
+    isFullScreen: () => false,
     getContentBounds: () => ({ x: 0, y: 0, width: 1000, height: 700 }),
     getBounds: () => ({}),
   })
@@ -185,26 +187,101 @@ test('o canal de estado liga a janela principal: minimizar, mover e fechar', asy
   assert.deepEqual(await handlers.get('window-dock:list')(), { ok: true, windows: [adapter.windows.get('1').info, adapter.windows.get('3').info] })
 })
 
-test('o adaptador do Windows fala por linhas com o ajudante e só o sobe quando precisa', async () => {
-  const written = []
-  let child = null
-  const spawn = () => {
-    const stream = () => Object.assign(new EventEmitter(), { setEncoding: () => {} })
-    child = Object.assign(new EventEmitter(), {
+/** Um ajudante de janelas de mentira: guarda o que foi escrito e deixa o teste responder. */
+function fakeHelper() {
+  const helper = { written: [], child: null }
+  const stream = () => Object.assign(new EventEmitter(), { setEncoding: () => {} })
+  helper.spawn = () => {
+    helper.child = Object.assign(new EventEmitter(), {
       stdout: stream(),
       stderr: stream(),
-      stdin: Object.assign(new EventEmitter(), { write: (line) => written.push(JSON.parse(line)), end: () => {} }),
+      stdin: Object.assign(new EventEmitter(), { write: (line) => helper.written.push(JSON.parse(line)), end: () => {} }),
     })
-    return child
+    return helper.child
   }
+  return helper
+}
+
+test('no macOS, diálogo preso à janela e tela cheia do sistema minimizam as encaixadas', async () => {
+  const handlers = new Map()
+  const adapter = fakeAdapter()
+  let fullScreen = false
+  let visible = true
+  const opened = []
+  const win = Object.assign(new EventEmitter(), {
+    webContents: Object.assign(new EventEmitter(), { getZoomFactor: () => 1, send: () => {} }),
+    isDestroyed: () => false,
+    isVisible: () => visible,
+    isMinimized: () => false,
+    isFullScreen: () => fullScreen,
+    getContentBounds: () => ({ x: 0, y: 0, width: 1000, height: 700 }),
+  })
+  registerWindowDockIpcHandlers({
+    ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) },
+    app: new EventEmitter(),
+    screen: new EventEmitter(),
+    globalShortcut: { register: () => true, unregister: () => {} },
+    getMainWindow: () => win,
+    platform: 'darwin',
+    shell: { openExternal: async (url) => void opened.push(url) },
+    adapter,
+  })
+  handlers.get('window-dock:sync')({}, { windows: [{ id: '1', rect: RECT }], shortcut: 'Mod+Alt+Shift+M' })
+  const window = adapter.windows.get('1')
+  for (const [begin, end] of [['sheet-begin', 'sheet-end'], ['enter-full-screen', 'leave-full-screen']]) {
+    win.emit(begin)
+    assert.equal(window.minimized, true, begin)
+    win.emit(end)
+    assert.equal(window.minimized, false, end)
+  }
+  // Só coberta por outra janela: o macOS avisa `hide`, e nada muda. Escondida de verdade, minimiza.
+  win.emit('hide')
+  assert.equal(window.minimized, false)
+  visible = false
+  win.emit('hide')
+  assert.equal(window.minimized, true)
+  fullScreen = true
+  assert.match((await handlers.get('window-dock:list')()).message, /tela cheia do macOS/)
+  await handlers.get('window-dock:open-permission')()
+  assert.match(opened[0], /Privacy_Accessibility$/)
+})
+
+test('o adaptador do macOS pede a permissão uma vez, e põe o Felixo logo abaixo da encaixada', async () => {
+  const helper = fakeHelper()
+  const prompts = []
+  const moved = []
+  const adapter = createMacDockAdapter({
+    spawn: helper.spawn,
+    ownPid: 42,
+    systemPreferences: { isTrustedAccessibilityClient: (prompt) => (prompts.push(prompt), false) },
+    hostWindow: () => ({ getMediaSourceId: () => 'window:30:0', moveAbove: (source) => moved.push(source) }),
+  })
+  assert.deepEqual(await adapter.availability(), { available: false, accessibility: false })
+  adapter.requestPermission()
+  adapter.requestPermission()
+  assert.deepEqual(prompts, [false, true, false])
+  assert.equal(helper.child, null, 'sem permissão nada de subir o ajudante')
+
+  adapter.list()
+  assert.deepEqual(helper.written[0], { seq: 1, cmd: 'list', pid: 42 })
+  adapter.place('39', RECT)
+  assert.deepEqual(helper.written[1], { seq: 2, cmd: 'place', id: '39', rect: RECT, host: 30, pid: 42 })
+  helper.child.stdout.emit('data', '{"type":"restack","above":38}\n')
+  assert.deepEqual(moved, ['window:38:0'])
+})
+
+test('o adaptador do Windows fala por linhas com o ajudante e só o sobe quando precisa', async () => {
+  const helper = fakeHelper()
+  const { written, spawn } = helper
   const events = []
   const adapter = createWindowsDockAdapter({ spawn, ownPid: 42, hostHandle: () => '9' })
   adapter.onEvent((event) => events.push(event))
   await adapter.minimize('1')
-  assert.equal(child, null)
+  assert.equal(helper.child, null)
 
   const list = adapter.list()
   assert.deepEqual(written[0], { seq: 1, cmd: 'list', pid: 42 })
+  const { child } = helper
   const answer = `${JSON.stringify({ seq: 1, ok: true, result: [{ id: '5', title: 'Ação', app: 'Bloco de Notas', resizable: true, elevated: true }] })}\n`
   child.stdout.emit('data', answer.slice(0, 20))
   child.stdout.emit('data', answer.slice(20))

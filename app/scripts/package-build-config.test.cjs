@@ -35,6 +35,13 @@ test('build empacota o addon do cofre fora do asar, sem as fontes do crate', () 
   assert.ok(!pkg.build.files.some((pattern) => /^native\/(\*\*|felixo-vault\/\*\*)/.test(pattern)))
 })
 
+/** O PowerShell e o osascript não leem de dentro do asar: sem isto o encaixe de janelas some do app empacotado. */
+test('build mantém os ajudantes do encaixe de janelas fora do asar', () => {
+  for (const pattern of ['electron/services/window-dock/*.ps1', 'electron/services/window-dock/*.jxa']) {
+    assert.ok(pkg.build.asarUnpack.includes(pattern), pattern)
+  }
+})
+
 test('build.afterPack restaura execução do helper POSIX do node-pty', () => {
   assert.equal(
     pkg.build?.afterPack,

@@ -1272,8 +1272,13 @@ declare global {
       /** Aviso do sistema operacional (notificação, barra de tarefas, Dock) com o app fora de foco. */
       /** Janelas de outros programas encaixadas na mesa (`services/window-dock/`). */
       windowDock?: {
-        /** `picker`: quem escolhe a janela da imagem ao vivo é o seletor do sistema (Wayland). */
-        availability: () => Promise<{ available: boolean; reason?: string; picker?: boolean }>
+        /**
+         * `picker`: quem escolhe a janela da imagem ao vivo é o seletor do sistema (Wayland).
+         * `accessibility`: só no macOS, se o Felixo tem a permissão de Acessibilidade.
+         */
+        availability: () => Promise<{ available: boolean; reason?: string; picker?: boolean; accessibility?: boolean }>
+        requestPermission: () => Promise<{ granted: boolean }>
+        openPermission: () => Promise<void>
         list: () => Promise<{ ok: boolean; windows?: { id: string; title: string; app: string; unavailable?: string }[]; message?: string }>
         liveSources: () => Promise<{ ok: boolean; windows?: { id: string; title: string }[]; message?: string }>
         liveChoose: (id?: string) => Promise<void>

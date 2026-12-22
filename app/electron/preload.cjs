@@ -515,6 +515,8 @@ contextBridge.exposeInMainWorld('felixo', {
     availability: () => ipcRenderer.invoke('window-dock:availability'),
     list: () => ipcRenderer.invoke('window-dock:list'),
     sync: (state) => ipcRenderer.invoke('window-dock:sync', state),
+    requestPermission: () => ipcRenderer.invoke('window-dock:request-permission'),
+    openPermission: () => ipcRenderer.invoke('window-dock:open-permission'),
     liveSources: () => ipcRenderer.invoke('window-dock:live-sources'),
     liveChoose: (id) => ipcRenderer.invoke('window-dock:live-choose', id),
     liveRaise: (id) => ipcRenderer.invoke('window-dock:live-raise', id),

@@ -309,7 +309,7 @@ export const terminalSurfaces: InventoryElement[] = [
     owner: 'src/features/canvas/components/MesaPane.tsx',
     states: {
       normal: 'Folha do mosaico que não é terminal: um bloco do canvas (nota, arquivo, Página Web, tarefas do Notion e os demais, menos grupo) ou um painel vazio. O bloco continua montado no canvas e só o conteúdo muda de lugar (BlocoNaMesa.tsx): não perde estado, e o cartão diz "Na mesa". A Página Web não se move no DOM; sobe para a camada do topo, ancorada no painel. O "+" de dividir, que o painel do agente também usa, mora neste arquivo.',
-      empty: 'Painel vazio: "Painel vazio" no meio, com o "+" que põe um bloco ali e, em tela cheia, "Encaixar janela" no Windows (ver mesa-janela-encaixada) ou "Mostrar janela ao vivo" onde não dá para encaixar (ver mesa-janela-ao-vivo). Bloco excluído deixa o painel no lugar, vazio.',
+      empty: 'Painel vazio: "Painel vazio" no meio, com o "+" que põe um bloco ali e, em tela cheia, "Encaixar janela" no Windows e no macOS (ver mesa-janela-encaixada) ou "Mostrar janela ao vivo" onde não dá para encaixar (ver mesa-janela-ao-vivo). Bloco excluído deixa o painel no lugar, vazio.',
       disabled: 'Página Web escondida enquanto há menu, diálogo ou aviso por cima dela: o painel diz o motivo.',
     },
     persistence: ['felixo.canvas.mosaico (o arranjo, com os blocos e os vazios)'],
@@ -403,11 +403,11 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'terminal',
     owner: 'src/features/canvas/components/JanelaNaMesa.tsx',
     states: {
-      normal: 'Só no Windows e com a mesa em tela cheia. No painel vazio, "Encaixar janela" abre a lista das janelas redimensionáveis de outros programas, agrupadas por programa. Encaixada, o cabeçalho leva o título da janela e "Soltar janela"; a janela continua sendo do programa dela e o processo principal a mantém sobre o corpo do painel (services/window-dock/), logo acima do Felixo. "Maior que o painel" no cabeçalho quando o programa não aceita aquele tamanho. Menu, diálogo, arrasto de painel, saída da tela cheia, zoom em outro painel, Felixo minimizado ou na bandeja minimizam a janela, que volta sozinha; aviso de baixo vai para um canto livre ou, sem canto, sai pelo sistema.',
-      loading: '"Procurando janelas…" enquanto o ajudante do Windows lista.',
+      normal: 'No Windows e no macOS, com a mesa em tela cheia. No painel vazio, "Encaixar janela" abre a lista das janelas redimensionáveis de outros programas, agrupadas por programa. Encaixada, o cabeçalho leva o título da janela e "Soltar janela"; a janela continua sendo do programa dela e o processo principal a mantém sobre o corpo do painel (services/window-dock/), logo acima do Felixo. "Maior que o painel" no cabeçalho quando o programa não aceita aquele tamanho. Menu, diálogo, arrasto de painel, saída da tela cheia, zoom em outro painel, Felixo minimizado ou na bandeja minimizam a janela, que volta sozinha; aviso de baixo vai para um canto livre ou, sem canto, sai pelo sistema.',
+      loading: '"Procurando janelas…" enquanto o ajudante de janelas lista.',
       empty: '"Nenhuma janela redimensionável aberta."',
-      error: 'Janela recusada (fechada ou de administrador): o motivo fica no painel vazio. Falha ao listar: "Não foi possível listar as janelas abertas.". Programa fechado: o painel volta vazio. Atalho de voltar ocupado: o painel diz qual e manda trocar em Configurações.',
-      disabled: 'Na gaveta lateral, só a frase "Em tela cheia dá para encaixar aqui a janela de outro programa.". Fora do Windows não há encaixe (ver mesa-janela-ao-vivo).',
+      error: 'Janela recusada (fechada ou de administrador): o motivo fica no painel vazio. Falha ao listar: "Não foi possível listar as janelas abertas.". Programa fechado: o painel volta vazio. Atalho de voltar ocupado: o painel diz qual e manda trocar em Configurações. No macOS com o Felixo na tela cheia do sistema, a lista diz para sair dela.',
+      disabled: 'Na gaveta lateral, só a frase "Em tela cheia dá para encaixar aqui a janela de outro programa.". No macOS sem a permissão de Acessibilidade, "Encaixar janela" explica e pede, e "Mostrar janela ao vivo" aparece ao lado; se ela já esteve liberada, o painel diz que foi desligada e como reativar. No Linux não há encaixe (ver mesa-janela-ao-vivo).',
     },
     controls: [
       {
@@ -415,7 +415,23 @@ export const terminalSurfaces: InventoryElement[] = [
         kind: 'menu',
         trigger: 'clique em "Encaixar janela" no meio do painel vazio; só em tela cheia',
         effect: 'Abre a lista das janelas abertas (window-dock:list). O Felixo, as que não redimensionam e as já encaixadas ficam de fora.',
-        failure: 'Sem o ajudante do Windows, o menu diz que não deu para listar. Esc e clique fora fecham.',
+        failure: 'Sem o ajudante de janelas, o menu diz que não deu para listar. Esc e clique fora fecham.',
+        test: { file: 'src/features/canvas/components/JanelaNaMesa.test.tsx' },
+      },
+      {
+        locator: 'window.felixo?.windowDock?.requestPermission()',
+        kind: 'button',
+        trigger: 'clique em "Encaixar janela" no macOS sem a permissão de Acessibilidade',
+        effect: 'Pede a permissão (o diálogo do sistema aparece uma vez por execução) e explica para que ela serve; liberada, o botão vira o menu de janelas.',
+        failure: 'Negada: a explicação e "Abrir Ajustes do Sistema" ficam no painel; nada é pedido sozinho.',
+        test: { file: 'src/features/canvas/components/JanelaNaMesa.test.tsx' },
+      },
+      {
+        locator: 'window.felixo?.windowDock?.openPermission()',
+        kind: 'button',
+        trigger: 'clique em "Abrir Ajustes do Sistema", junto da explicação da permissão',
+        effect: 'Abre Privacidade e Segurança › Acessibilidade; ao voltar para o Felixo, o painel confere a permissão de novo.',
+        failure: 'Sem falha própria: o texto diz o caminho.',
         test: { file: 'src/features/canvas/components/JanelaNaMesa.test.tsx' },
       },
       {
@@ -449,7 +465,7 @@ export const terminalSurfaces: InventoryElement[] = [
     layer: 'terminal',
     owner: 'src/features/canvas/components/JanelaNaMesa.tsx',
     states: {
-      normal: 'Onde o encaixe responde "não disponível" (hoje Linux e macOS), com a mesa em tela cheia. No painel vazio, "Mostrar janela ao vivo" abre a lista das outras janelas; no Wayland é um botão, e quem pergunta qual janela é o sistema. A imagem preenche o painel mantendo a proporção, sem som, a até 15 quadros por segundo; o cabeçalho leva o título e "Parar imagem ao vivo". A captura só começa por clique e para ao fechar ou recolher o painel, pôr um bloco, sair da tela cheia, zoom em outro painel ou Felixo escondido. Nada é gravado.',
+      normal: 'Onde o encaixe responde "não disponível" (Linux, e macOS sem a permissão de Acessibilidade), com a mesa em tela cheia. No painel vazio, "Mostrar janela ao vivo" abre a lista das outras janelas; no Wayland é um botão, e quem pergunta qual janela é o sistema. A imagem preenche o painel mantendo a proporção, sem som, a até 15 quadros por segundo; o cabeçalho leva o título e "Parar imagem ao vivo". A captura só começa por clique e para ao fechar ou recolher o painel, pôr um bloco, sair da tela cheia, zoom em outro painel ou Felixo escondido. Nada é gravado.',
       loading: '"Procurando janelas…" enquanto o sistema lista.',
       empty: '"Nenhuma outra janela aberta."',
       error: 'Captura que não começa (seletor cancelado, janela fechada): o motivo fica no painel vazio. No macOS sem Gravação de Tela, a lista diz onde liberar. Janela fechada: o painel volta vazio. Onde não dá para trazer a janela para a frente, o painel diz como chegar nela.',
