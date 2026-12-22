@@ -130,7 +130,7 @@ import { createFlowControl, type FlowControl } from './terminal-flow-control'
 import { createRollingText, type RollingText } from './rolling-text'
 import { loadClaudeTerminalScroll, shouldUseClassicScreen } from '../services/terminal-scroll-preference'
 import { copiarTexto } from '../../shared/ipc/copy-text'
-import { attachAgentScrollbar, scrollsOwnConversation, wheelInput, type AgentScrollbar } from './terminal-agent-scrollbar'
+import { attachAgentScrollbar, marcarSemHistorico, scrollsOwnConversation, wheelInput, type AgentScrollbar } from './terminal-agent-scrollbar'
 import {
   TERMINAL_REPLAY_BUFFER_CHARS,
   describeTerminalScrollbackUsage,
@@ -1318,6 +1318,7 @@ export class TerminalSessionStore {
 
     if (!session.terminal.element) {
       session.terminal.open(container)
+      marcarSemHistorico(session.terminal)
     } else if (session.terminal.element.parentElement !== container) {
       container.appendChild(session.terminal.element)
       this.seguirJanela(session.terminal)

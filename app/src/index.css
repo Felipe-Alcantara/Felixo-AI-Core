@@ -2681,7 +2681,7 @@ body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.feli
 
 /* A barra do próprio xterm (shell, modo clássico) sumia assim que o mouse saía: com histórico para rolar, fica à
    vista. O `visibility` desfaz o utilitário `.invisible` do Tailwind, que casa com a classe do xterm. */
-.xterm .xterm-scrollable-element > .invisible.fade.vertical {
+.xterm:not([data-sem-historico]) .xterm-scrollable-element > .invisible.fade.vertical {
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
