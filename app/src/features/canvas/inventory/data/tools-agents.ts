@@ -2255,14 +2255,8 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: 'onClick={() => void pickFolder()}',
         kind: 'button',
-        effect: 'Só em entrada que pede pasta (Excel): mcp-catalog:pick-folder abre o seletor do sistema no processo principal, que guarda o caminho; "Testar" fica desligado sem pasta.',
+        effect: 'Só em entrada que pede pasta (Excel): mcp-catalog:pick-folder abre o seletor do sistema no processo principal, que guarda o caminho; "Testar" fica desligado sem pasta. A caixa "Só analisar" acrescenta a trava de só leitura e pede um teste novo.',
         failure: 'role="alert" para pasta de rede, disco inteiro ou pasta que não abre; fechar o seletor mantém a escolha anterior.',
-      },
-      {
-        locator: 'setReadOnly(event.target.checked)',
-        kind: 'toggle',
-        effect: '"Só analisar": acrescenta a trava de só leitura aos argumentos do MCP e pede um teste novo antes de concluir.',
-        failure: 'sem falha própria',
       },
       {
         locator: 'onClick={() => void test()}',
