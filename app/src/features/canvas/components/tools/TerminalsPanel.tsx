@@ -45,6 +45,7 @@ import { useCanvasSurfaces } from '../../hooks/canvas-surfaces-context'
 import { DICA_DE_DESTACAR } from '../../../shared/janelas/atalhos-de-janela'
 import { useSuperficie } from '../../../shared/janelas/superficie-contexto'
 import { INSPECTOR_WIDTH } from '../../services/canvas-surfaces'
+import { KEEPS_DRAWER_ATTRIBUTE } from '../terminal-drawer-pin'
 import { loadCenterOnClick, saveCenterOnClick } from '../../services/center-on-click-preference'
 import { NARROW_VIEWPORT_WIDTH } from '../../services/sidebar-narrow'
 import { nextActiveIndex, shouldHandleGlobalShiftArrow } from './terminals-panel-navigation'
@@ -590,6 +591,7 @@ function TerminalsPanelComponent({
       {!destacado && <button
         type="button"
         onClick={toggleCollapsed}
+        {...{ [KEEPS_DRAWER_ATTRIBUTE]: true }}
         title="Abrir elementos"
         aria-label="Abrir elementos"
         aria-expanded={false}
@@ -622,6 +624,7 @@ function TerminalsPanelComponent({
         <button
           type="button"
           onClick={toggleCollapsed}
+          {...{ [KEEPS_DRAWER_ATTRIBUTE]: true }}
           title="Recolher elementos. Shift+↑/↓ troca de elemento; na lista, Shift+Enter abre"
           aria-label="Recolher elementos"
           aria-expanded={!effectiveCollapsed}

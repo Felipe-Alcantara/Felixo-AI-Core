@@ -46,6 +46,7 @@ import { ReopenCanvasFiles } from './ReopenCanvasFiles'
 import { FelixoLockup } from '../../shared/brand/FelixoMark'
 import { SidebarSection } from '../../shared/components/SidebarSection'
 import { TerminalMenu } from './TerminalMenu'
+import { KEEPS_DRAWER_ATTRIBUTE } from './terminal-drawer-pin'
 import { AppVersionBadge, CheckUpdateButton, UpdateIndicator } from '../../updates/UpdateNotice'
 import { CliSetupIndicator } from '../../setup/CliSetupNotice'
 import { useAppVersion } from '../../updates/useAppVersion'
@@ -257,6 +258,7 @@ export function CanvasToolbar({
           expanded={!sidebarCollapsed}
           onClick={toggleSidebar}
           tourAnchor="rail-menu"
+          keepsDrawer
         >
           <LayoutGrid size={18} />
         </ActivityRailButton>
@@ -341,6 +343,7 @@ export function CanvasToolbar({
           <ActivityRailButton
             label={sidebarCollapsed ? 'Expandir sidebar' : 'Recolher sidebar'}
             onClick={toggleSidebar}
+            keepsDrawer
           >
             {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </ActivityRailButton>
@@ -360,6 +363,7 @@ export function CanvasToolbar({
             type="button"
             className="felixo-btn-icon felixo-sidebar-collapse-button"
             onClick={toggleSidebar}
+            {...{ [KEEPS_DRAWER_ATTRIBUTE]: true }}
             title="Recolher coluna do canvas"
             aria-label="Recolher coluna do canvas"
           >
@@ -559,6 +563,7 @@ function ActivityRailButton({
   helpTrigger = false,
   buttonRef,
   hint,
+  keepsDrawer = false,
 }: {
   label: string
   active?: boolean
@@ -589,6 +594,8 @@ function ActivityRailButton({
   buttonRef?: Ref<HTMLButtonElement>
   /** Atalho ligado ao botão: aparece só na dica, o nome acessível continua o `label`. */
   hint?: string
+  /** Só rearranja a moldura: não fecha a gaveta do terminal (ver `KEEPS_DRAWER_ATTRIBUTE`). */
+  keepsDrawer?: boolean
 }) {
   return (
     <button
@@ -608,6 +615,7 @@ function ActivityRailButton({
       {...(tourAnchor ? { 'data-felixo-tour-anchor': tourAnchor } : {})}
       {...(controls ? { 'aria-controls': controls } : {})}
       {...(helpTrigger ? { 'data-felixo-help-trigger': true } : {})}
+      {...(keepsDrawer ? { [KEEPS_DRAWER_ATTRIBUTE]: true } : {})}
     >
       {children}
     </button>

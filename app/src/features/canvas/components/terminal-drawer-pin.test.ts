@@ -7,6 +7,7 @@ import {
   readCollapsedPreference,
   readPinnedPreference,
   readWidthPreference,
+  KEEPS_DRAWER_ATTRIBUTE,
   shouldCloseOnOutsideClick,
   shouldShowPinHint,
   writeCollapsedPreference,
@@ -141,6 +142,14 @@ describe('shouldCloseOnOutsideClick', () => {
     expect(shouldCloseOnOutsideClick(false, containerNode, menuItem)).toBe(false)
     expect(shouldCloseOnOutsideClick(false, containerNode, itemText)).toBe(false)
     expect(shouldCloseOnOutsideClick(false, null, menuItem)).toBe(false)
+  })
+
+  it('abrir ou recolher a sidebar ou a lista Elementos não fecha a gaveta', () => {
+    const containerNode = { contains: () => false } as unknown as Node
+    const toggle = { closest: (selector: string) => (selector === `[${KEEPS_DRAWER_ATTRIBUTE}]` ? {} : null) }
+    // O clique cai no ícone, que sobe até o botão.
+    expect(shouldCloseOnOutsideClick(false, containerNode, toggle as unknown as Node)).toBe(false)
+    expect(shouldCloseOnOutsideClick(false, containerNode, { parentElement: toggle } as unknown as Node)).toBe(false)
   })
 
   it('fora da gaveta e fora de camada flutuante, fecha como antes', () => {
