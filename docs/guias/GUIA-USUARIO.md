@@ -971,6 +971,7 @@ riscos**:
    OBS ocupou cerca de 170 MB). Nada é instalado no sistema.
 2. Preencha a senha ou chave; a tela diz onde achá-la. Serviços com login no
    navegador mostram o passo a passo (no Claude, `/mcp` e **Authenticate**).
+   Quando o login é opcional, dá para concluir sem preencher nada.
 3. **Testar** chama o MCP de verdade. Se falhar, o motivo aparece; dá para
    corrigir e testar de novo.
 4. **Concluir** guarda o cadastro e o segredo. **Cancelar** em qualquer ponto não
@@ -1124,6 +1125,32 @@ terminal nem de Node.
 
 As capturas de tela e os arquivos salvos ficam nos dados do app, em
 `mcp/saidas/playwright`, e continuam lá se você desinstalar.
+
+#### Context7: documentação atual das bibliotecas
+
+O Context7 entrega ao agente a documentação mais nova de uma biblioteca, na
+versão certa. É um serviço na internet: nada é instalado no computador.
+
+- **Funciona sem conta**, com um limite menor. Instale pelo catálogo e escolha
+  **Context7** em **MCPs do agente**.
+- **Entrar na conta grátis é opcional** e dá 1.000 consultas por mês (cada
+  pergunta usa duas). No Claude, digite `/mcp` e **Authenticate**; no Codex, use
+  **Entrar pelo Codex** na linha do Context7; no Gemini, `/mcp auth context7`.
+  Se preferir, cole a chave criada em [context7.com](https://context7.com/dashboard):
+  ela fica no cofre do app.
+- **Aviso de cota:** só com a chave colada no app a linha do Context7 mostra
+  quantas consultas já foram usadas, avisa a partir de 80% e diz quando a contagem
+  zera. Sem a chave, o app não tem como saber; o **Testar** da instalação diz se a
+  cota acabou.
+- **O que sai do computador:** o texto da pergunta que o agente faz vai para a
+  Upstash, dona do serviço, e pode conter nome de cliente ou trecho de código. Para
+  não mandar nada de um projeto, não escolha o Context7 nos agentes dele (nem marque
+  **Entregar a todo agente**).
+- A documentação é escrita pela comunidade: pode trazer instruções escondidas para
+  o agente.
+- Se o Claude, o Codex ou o Gemini daquela conta já tem o **plugin** ou a extensão
+  `context7`, o app não liga um segundo.
+- O preset **Atualizar dependências** já pede o Context7.
 
 #### Filesystem: função do app
 
