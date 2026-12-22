@@ -9,6 +9,7 @@ const { test } = require('node:test')
 
 const {
   assertLinksInsidePackage,
+  assertMacSignature,
   captureWindowsAcl,
   assertNativeVaultAbsent,
   assertNativeVaultLoaded,
@@ -50,6 +51,21 @@ test('parseArgs accepts an explicit release artifact and report', () => {
       requireNative: false,
     },
   )
+})
+
+test('assertMacSignature reprova pacote sem selo e requisito preso ao hash', () => {
+  const codesign = (verify, requirement) => (_command, args) =>
+    args[0] === '--verify'
+      ? { status: verify, stdout: '', stderr: 'code has no resources but signature indicates they must be present' }
+      : { status: 0, stdout: `${requirement}\n`, stderr: 'Executable=/x\n' }
+
+  assert.throws(() => assertMacSignature('X.app', { run: codesign(1, '') }), /Assinatura inválida/)
+  assert.throws(() => assertMacSignature('X.app', { run: codesign(0, '# designated => cdhash H"ab"') }), /hash desta versão/)
+  assert.throws(() => assertMacSignature('X.app', { run: codesign(0, '') }), /ausente/)
+  assert.deepEqual(assertMacSignature('X.app', { run: codesign(0, 'designated => identifier "a.b"') }), {
+    verified: true,
+    requirement: 'designated => identifier "a.b"',
+  })
 })
 
 test('parseArgs aceita --require-native', () => {

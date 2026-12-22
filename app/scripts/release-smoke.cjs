@@ -54,6 +54,11 @@ async function main(argv = process.argv.slice(2)) {
     }
     assertLinksInsidePackage(prepared.appRoot)
 
+    // Antes de qualquer passo que mexa no pacote: o smoke do cofre apaga o addon.
+    if (process.platform === 'darwin') {
+      report.signature = verifyMacSignatures({ releaseDir, artifactPath, prepared, temporaryRoot })
+    }
+
     if (options.simulateQuarantine) {
       report.gatekeeper = simulateQuarantine(prepared.appRoot)
     }
@@ -233,6 +238,7 @@ function createEmptyReport() {
     installMode: null,
     artifact: null,
     installed: null,
+    signature: null,
     gatekeeper: null,
     acl: null,
     startupMs: null,
@@ -410,6 +416,47 @@ function prepareDmgArtifact({ artifactPath, temporaryRoot }) {
   } finally {
     runBestEffort('hdiutil', ['detach', mountPoint], { cwd: temporaryRoot })
   }
+}
+
+/**
+ * O `.app` publicado tem de sair com o pacote inteiro selado: sem isso o macOS
+ * diz que o app baixado está danificado e não oferece "Abrir Mesmo Assim". O
+ * requisito também não pode fixar o hash da versão, senão o Squirrel recusa a
+ * atualização seguinte.
+ */
+function assertMacSignature(appRoot, { run = spawnSync } = {}) {
+  const codesign = (args) => run('codesign', args, { encoding: 'utf8', timeout: 300_000 })
+
+  const verify = codesign(['--verify', '--deep', '--strict', appRoot])
+  if (verify.status !== 0) {
+    throw new Error(`Assinatura inválida no .app: ${sanitizeDiagnostic(verify.stderr || verify.error)}`)
+  }
+
+  const shown = codesign(['-d', '-r-', appRoot])
+  const requirement = /designated => .*/.exec(`${shown.stdout}\n${shown.stderr}`)?.[0]
+  if (!requirement || requirement.includes('cdhash')) {
+    throw new Error(`O requisito da assinatura fixa o hash desta versão: ${requirement || 'ausente'}`)
+  }
+
+  return { verified: true, requirement }
+}
+
+/** Confere o `.dmg` (baixar e arrastar) e o `.zip` (atualização pelo app). */
+function verifyMacSignatures({ releaseDir, artifactPath, prepared, temporaryRoot }) {
+  const others = fs.existsSync(releaseDir)
+    ? fs.readdirSync(releaseDir)
+      .map((name) => path.join(releaseDir, name))
+      .filter((candidate) => candidate !== artifactPath && isPlatformInstaller(candidate))
+    : []
+
+  return [
+    { artifact: path.basename(artifactPath), ...assertMacSignature(prepared.appRoot) },
+    ...others.map((other) => {
+      const folder = fs.mkdtempSync(path.join(temporaryRoot, 'signature-'))
+      const { appRoot } = prepareArtifact({ artifactPath: other, temporaryRoot: folder })
+      return { artifact: path.basename(other), ...assertMacSignature(appRoot) }
+    }),
+  ]
 }
 
 /**
@@ -1263,6 +1310,7 @@ function removeTemporaryDirectory(directory) {
 }
 
 module.exports = {
+  assertMacSignature,
   assertSystemInstallAllowed,
   isDisposableRunner,
   assertLinksInsidePackage,
