@@ -30,9 +30,9 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 152 (11 blocos, 18 ferramentas, 123 outras superfícies)
-- **Controles:** 601, dos quais 112 com teste específico
+- **Controles:** 602, dos quais 112 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 122 (alto 1, médio 71, baixo 50), em 73 tasks
+- **Lacunas:** 120 (alto 1, médio 69, baixo 50), em 73 tasks
 
 ## Moldura do canvas
 
@@ -194,11 +194,11 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Estado | Quando |
 | --- | --- |
-| normal | Faixa de 3rem com a marca, o campo "Pesquisar no canvas ou executar comando…" centralizado e, à direita, o botão de ditado. |
+| normal | Faixa de 3rem com a marca, o campo "Buscar blocos no canvas…" centralizado e, à direita, o botão de ditado. |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `Pesquisar no canvas ou executar comando` (button) | clique | onOpenSearch → setActiveTool("search"): abre o painel Buscar (não alterna: com o painel aberto continua aberto). Mesmo efeito de Ctrl/Cmd+K. | Sem falha própria. | — |
+| `Buscar blocos no canvas` (button) | clique | onOpenSearch → setActiveTool("search"): abre o painel Buscar (não alterna: com o painel aberto ou recolhido, expande e devolve o foco ao campo). Mesmo efeito de Ctrl/Cmd+K. Só busca blocos: não executa comandos. | Sem falha própria. | — |
 
 ### Pergunta rápida (Perguntar)
 
@@ -679,7 +679,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** canvas salvo (canvas_nodes.data_json: fileName ou filePath, fileLabel, fileKind, image, mode, label, frameColor); disco: .md da pasta do app (canvas-file:write) ou o arquivo externo autorizado (text-file:write); SQLite canvas_edges para os agentes ligados; edição, zoom e menu de agentes: nenhuma
 - **IPC:** `canvas-file:read`, `canvas-file:write`, `canvas-file:resolve`, `canvas-file:watch`, `canvas-file:unwatch`, `canvas-file:changed`, `text-file:read`, `text-file:media-url`, `text-file:write`, `text-file:watch`, `text-file:unwatch`, `text-file:changed`, `files:read-image-attachment`, `files:open-image`, `files:save-image-copy`, `files:duplicate-image`, `files:pick-image`, `files:remove-generated-image`, `canvas:save`, `canvas:delete`, `canvas:save-edge`, `canvas:delete-edge`, `pty:write`
 - **Depende de:** `useFileNodeDocument`, `useReactFlow`, `isSafeImagePreviewMimeType / resolvePreviewKind (file-node-preview)`, `DeferredMarkdownContent`, `createCanvasConnectionIndex (connectedAgents / availableAgents)`, `requestRepoDiagnosis / announceFileNodeToTerminalNode (file-terminal-links)`, `duplicateImageNode, repairImageNode, removeTemporaryImageNode, linkAgentToFile, unlinkAgentFromFile (CanvasView)`
-- **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Quatro pares de handles (source + target sobrepostos em cada lado). O menu "Ligar agente" é z-10 dentro do próprio cartão e é cortado pelas bordas dele (não usa portal, ao contrário do menu de perfil da Página Web).
+- **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Quatro pares de handles (source + target sobrepostos em cada lado). O menu "Ligar agente" é z-10 dentro do próprio cartão (não usa portal, ao contrário do menu de perfil da Página Web): em bloco baixo, a altura dele é limitada ao espaço até o topo do cartão e a lista rola.
 - **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `src/features/canvas/components/file-node-preview.test.ts`, `src/features/canvas/services/file-node-write.test.ts`, `src/features/canvas/services/canvas-connection-index.test.ts`, `src/features/canvas/terminal/prompt-origins-e2e.test.ts`, `electron/services/canvas-files-ipc-handlers.test.cjs`, `electron/services/text-file-access.test.cjs`, `electron/services/file-attachments-ipc-handlers.test.cjs`, `scripts/canvas-smoke.cjs` → `prepararFixture`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarMenuLigarAgenteDentroDoCartao`, `scripts/canvas-smoke.cjs` → `checarControlesDoArquivo`
 
 | Estado | Quando |
@@ -715,7 +715,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Oito dos 16 controles do bloco (imagem: Reparar referência, zoom −, +, redefinir, Abrir no sistema, Salvar cópia, Duplicar e Remover temporário) não são clicados por teste: falta um bloco de imagem no fixture. Reparar, Abrir e Salvar também abrem diálogo ou app do sistema. Os outros oito agora são cobertos por checarControlesDoArquivo. | médio | `41c91f95-497e-81c9-bc07-e565a7dd49a3` |
-| O menu "Ligar agente" (absolute bottom-full, max-h-44) abre para cima dentro do cartão overflow-hidden: medido com bloco de 150 px de altura e seis agentes sem ligar, em 1280 px, o menu passa 15 px da borda de cima (canvas-smoke-sobreposicoes.cjs → checarMenuLigarAgenteDentroDoCartao). Defeito conhecido: a correção fica para a task. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 
 ### Bloco Página Web (webview)
 
@@ -1607,11 +1606,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** nenhum
 - **Depende de:** `useSearchQuery`, `useSearchInputFocus`, `CanvasPanel`, `focusNode (CanvasView)`
 - **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte sm; a largura visual é limitada à viewport em telas estreitas.
-- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarBuscaDeBlocos`, `scripts/canvas-smoke.cjs` → `checarFocoAoAbrirFerramenta`, `scripts/canvas-smoke.cjs` → `checarPainelNosDoisEixos`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-onboarding.cjs` → `sb6`
+- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarBuscaDeBlocos`, `src/features/canvas/components/tools/SearchPanel.test.tsx`, `scripts/canvas-smoke.cjs` → `checarFocoAoAbrirFerramenta`, `scripts/canvas-smoke.cjs` → `checarPainelNosDoisEixos`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-onboarding.cjs` → `sb6`
 
 | Estado | Quando |
 | --- | --- |
-| normal | aberta pelo botão Buscar do rail ou Ctrl/Cmd+K; o campo recebe o foco (useSearchInputFocus) e a lista mostra os blocos cujo label, nome de arquivo, texto ou comando contém o termo, com um trecho do texto encontrado |
+| normal | aberta pelo botão Buscar do rail, pelo campo da barra superior ou por Ctrl/Cmd+K; o campo recebe o foco (useSearchInputFocus), também quando o pedido chega com o painel já aberto ou recolhido (expande e seleciona o termo), e a lista mostra os blocos cujo label, nome de arquivo, texto ou comando contém o termo, com um trecho do texto encontrado |
 | empty | termo preenchido sem correspondência: "Nenhum bloco encontrado."; campo vazio: lista vazia, sem aviso |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
@@ -2180,10 +2179,10 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `painel-repositorios-notion` · **Dono:** `src/features/canvas/components/tools/NotionRepoBoard.tsx`
 - **Persistência:** localStorage felixo:notion-repo-board:<conexão>:<database>; processo principal: SQLite notion_task_cache (snapshot da database de detalhes)
-- **IPC:** `notion:tasks:list`, `notion:tasks:cached`, `projects:list`
+- **IPC:** `notion:tasks:list`, `notion:tasks:cached`, `projects:list`, `projects:open-folder`
 - **Depende de:** `NotionTasksPanel (tarefas, schema e preferências)`, `useNotionDetailsSource`, `buildRepoCards / filterRepoCards / markLocalFolders (notion-repo-board)`, `FelixoSelect`
 - **Sobreposição:** Mora dentro do bloco Tarefas Notion (overflow-auto), no lugar da tabela. Os FelixoSelect da configuração abrem em portal z 1000; a grade quebra em colunas de no mínimo 13rem.
-- **Testes:** `src/features/canvas/services/notion-repo-board.test.ts`
+- **Testes:** `src/features/canvas/services/notion-repo-board.test.ts`, `src/features/canvas/components/tools/NotionRepoBoard.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
@@ -2199,10 +2198,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `aria-label="Agrupar cartões por"` (select) | clique | Escolhe a coluna (escolha, múltipla escolha, status ou ligação) que vira cartão e grava em felixo:notion-repo-board:<conexão>:<database>. (desabilitado: Database sem coluna agrupável.) | localStorage indisponível: volta ao automático ao remontar. | — |
 | `aria-label="Ligação com a database de detalhes"` (select) | clique | Escolhe a ligação cuja database dá link, etiquetas e arquivado ("Nenhuma" desliga); a database é lida por notion:tasks:cached + notion:tasks:list. (desabilitado: Agrupando por ligação (os detalhes vêm da própria ligação).) | Database sem acesso pela integração: aviso "detalhes indisponíveis" e cartões só com o placar. | — |
 | `aria-label={`Abrir as tarefas de ${card.label}`}` (button) | clique | Um por cartão com tarefas: volta à visualização "Todas" com o filtro temporário "<coluna>: <valor>" (o cartão "Sem <coluna>" traz as tarefas sem valor). (desabilitado: Cartão sem tarefas (repositório só da database de detalhes) não é botão.) | Sem falha própria. | — |
+| `aria-label={`Abrir a pasta local de ${card.label}`}` (button) | clique | "Abrir pasta", só nos cartões com pasta local: abre a pasta do projeto no gerenciador de arquivos do sistema (projects:open-folder, que só aceita a raiz de um projeto registrado). | Pasta apagada, movida ou fora da lista de projetos, ou sistema sem gerenciador de arquivos: aviso no topo do bloco (role=alert). | — |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Os 4 controles do Painel não são clicados por teste automático (o smoke só vê o bloco sem conexão); a tela foi conferida com dados de fixture fora do app, não no app real com conexão Notion. | médio | `3f291f95-497e-81fe-8670-fe2fc871318d` |
+| Fora "Abrir pasta", os controles do Painel não são clicados por teste automático (o smoke só vê o bloco sem conexão); a tela foi conferida com dados de fixture fora do app, não no app real com conexão Notion. | médio | `3f291f95-497e-81fe-8670-fe2fc871318d` |
 
 ### Prompts — prévia da importação de .md
 
@@ -3447,7 +3447,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | role="menu" "Cor da moldura" aberto no ponto do clique direito, com 6 cores em role="menuitemradio" e ✓ na cor ativa. |
+| normal | role="menu" "Cor da moldura" aberto no ponto do clique direito (perto da borda, recua até caber na janela), com 6 cores em role="menuitemradio" e ✓ na cor ativa. |
 | disabled | "Sem cor" quando o bloco não tem cor. |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
@@ -3462,7 +3462,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Menu fixed no clientX/clientY sem limite à janela (NodeColorMenu.tsx:39-40): medido com o clique a 4 px das bordas direita e de baixo, o menu passa 172 px pela direita e 129 px por baixo, em 320, 768 e 1280 px (canvas-smoke-sobreposicoes.cjs → checarMenuDeCorDentroDaJanela). Defeito conhecido: o limite à janela fica para a task. | médio | `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` |
 | O realce de notificação não lida é declarado depois da moldura no CSS e vence a cor escolhida; ainda não conferido numa janela real nem no smoke. | baixo | `3e191f95-497e-81fd-b657-d7a63b5d17f0` |
 
 ### Menu de perfil do navegador (Página Web)
@@ -3901,7 +3900,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3eb91f95-497e-817d-baf1-fbf8f400f399` — 1 lacuna
 - `3eb91f95-497e-81b8-a70f-dfce2a446a3e` — 2 lacunas
 - `3eb91f95-497e-81bb-a374-eb2e336c73c6` — 1 lacuna
-- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 15 lacunas
+- `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 13 lacunas
 - `3ec91f95-497e-8122-a08b-d26d4991acca` — 1 lacuna
 - `3ec91f95-497e-818f-b9f2-f9710605c303` — 2 lacunas
 - `3ec91f95-497e-81ca-8319-ee657b0b6492` — 7 lacunas
