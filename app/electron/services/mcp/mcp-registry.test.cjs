@@ -177,6 +177,16 @@ test('MCP npm do catálogo acompanha o app que mudou de pasta; o cadastrado à m
   })
 })
 
+test('a leitura de saúde guarda os argumentos e o painel da cota, para o Testar repetir a consulta', async () => {
+  await withRegistry(async (registry) => {
+    const saude = { tipo: 'ferramenta', ferramenta: 'resolve-library-id', argumentos: { libraryName: 'react' }, cotaMensal: 'https://context7.com/dashboard' }
+    const context7 = { id: 'context7', transporte: 'http', url: 'https://mcp.context7.com/mcp', saude }
+    assert.deepEqual((await registry.save(context7)).saude, saude)
+    const torta = await registry.save({ ...context7, saude: { ...saude, argumentos: ['react'], cotaMensal: 'file:///x' } })
+    assert.deepEqual(torta.saude, { tipo: 'ferramenta', ferramenta: 'resolve-library-id' })
+  })
+})
+
 test('compartilhado com comando: o app guarda como subir, só em endereço local, e a dependência fica', async () => {
   await withRegistry(async (registry) => {
     const zap = {
