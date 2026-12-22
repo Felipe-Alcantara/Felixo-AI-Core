@@ -113,6 +113,7 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
   /** @type {Map<string, object>} */
   const windows = new Map()
   const reserved = new Set()
+  let segurarFechamento = () => false
 
   const displays = () => screenApi?.getAllDisplays?.() ?? []
   // No macOS a tela cheia nativa (botão verde, menu Visualizar) cria um Space e pode apagar os outros monitores.
@@ -174,6 +175,9 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
     windows.set(id, child)
 
     applyGuards(child)
+    // Sair com agente rodando: fechada enquanto a pergunta está aberta, a destacada parecia um X da pessoa, o app a
+    // esquecia e o "Cancelar" não a trazia de volta. O `window.close()` do renderer não passa por aqui.
+    child.on?.('close', (event) => { if (segurarFechamento()) event.preventDefault() })
     // O Chromium esconde a página da janela que julga coberta, e nisso se engana: já com o foco, ela aceitava a
     // digitação e não desenhava nada, como se tivesse travado (medido em 21/12/2026). A opção de mesmo nome nas
     // webPreferences não vale para janela aberta por window.open.
@@ -417,6 +421,8 @@ function createAuxWindowManager({ settingsRepository, screenApi, applyGuards, sh
 
   return {
     attachTo,
+    /** `condicao` diz quando as auxiliares não podem ser fechadas de fora (a guarda da principal, ao sair). */
+    segurarFechamentoEnquanto: (condicao) => { segurarFechamento = condicao },
     registerIpc,
     closeAll,
     isAuxWindow,

@@ -3559,7 +3559,9 @@ e no build do repositorio:
 - **Reabertura** (`canvas/components/detached-windows-memory.ts`): o renderer lembra quem estava destacado e em que
   modo; a posicao e o tamanho ficam em `window.aux.<id>.state`. Na partida a gaveta abre esses paineis (ate o teto
   dela) e cada um destaca o seu quando o terminal existe. O X da janela so esquece depois de 2 s, porque sair do app
-  tambem fecha as janelas. Recarregar ou travar a principal fecha as auxiliares (`aux-windows.cjs`), que reabrem.
+  tambem fecha as janelas. Ao Sair com agente rodando a principal fica segura para perguntar, e o Electron fecharia as
+  outras mesmo assim (no macOS, antes dela): a guarda (`close-guard.cjs`) segura tambem as auxiliares ate a resposta.
+  Recarregar ou travar a principal fecha as auxiliares (`aux-windows.cjs`), que reabrem.
 - **Superficie destacavel** (`shared/janelas/SuperficieDestacavel.tsx`): painel de ferramenta (todo `CanvasPanel`),
   Elementos, Mini Map, nota, arquivo e Pagina Web. O conteudo e desenhado por portal num elemento que so muda de
   lugar, entao nao remonta: estado, rolagem e rascunho seguem. Quem esta la dentro pergunta por `useSuperficie()`

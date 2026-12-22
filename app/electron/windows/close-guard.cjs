@@ -98,13 +98,19 @@ async function confirmarAtualizacao({ sessoesVivas, perguntar }) {
  * @param {() => void} [deps.fechar] - Retoma o fechamento confirmado; sem ele, só fecha a janela.
  * @param {boolean | (() => boolean)} [deps.comBandeja] - O X esconde o app na bandeja: o texto fala em Sair, não em fechar
  *   a janela. Função quando a escolha pode mudar com o app aberto ("Ao fechar a janela", nas Configurações).
+ * @param {() => boolean} [deps.saindo] - O app está saindo (`before-quit`).
+ * @param {(segurar: () => boolean) => void} [deps.segurarOutras] - Recebe a condição que segura o fechamento das outras
+ *   janelas: ao sair, o Electron fecha todas, mesmo com esta segurada para perguntar (no macOS, até antes dela).
  * @returns {() => void} Desliga a guarda.
  */
-function registrarGuardaDeFechamento(browserWindow, { contarSessoesVivas, perguntar, interceptar, aoCancelar, fechar = () => browserWindow.close(), comBandeja = false }) {
+function registrarGuardaDeFechamento(browserWindow, { contarSessoesVivas, perguntar, interceptar, aoCancelar, fechar = () => browserWindow.close(), comBandeja = false, saindo = () => false, segurarOutras }) {
   // Uma vez confirmado, o segundo `close()` precisa passar reto — senão a
   // guarda pergunta de novo sobre a resposta que a pessoa acabou de dar.
   let confirmado = false
   let perguntando = false
+  const decidir = () => decidirFechamento({ sessoesVivas: Number(contarSessoesVivas?.() ?? 0), jaConfirmado: confirmado })
+
+  segurarOutras?.(() => saindo() && decidir() === 'perguntar')
 
   const aoFechar = (evento) => {
     // A bandeja trata o X antes: esconde a janela e os agentes seguem, sem perguntar.
@@ -112,9 +118,7 @@ function registrarGuardaDeFechamento(browserWindow, { contarSessoesVivas, pergun
       return
     }
 
-    const sessoesVivas = Number(contarSessoesVivas?.() ?? 0)
-
-    if (decidirFechamento({ sessoesVivas, jaConfirmado: confirmado }) === 'fechar') {
+    if (decidir() === 'fechar') {
       return
     }
 
@@ -127,6 +131,7 @@ function registrarGuardaDeFechamento(browserWindow, { contarSessoesVivas, pergun
 
     perguntando = true
 
+    const sessoesVivas = Number(contarSessoesVivas())
     const bandeja = typeof comBandeja === 'function' ? Boolean(comBandeja()) : comBandeja
     // O "Sair" da bandeja chega com a janela escondida, e a pergunta é modal dela: nascia atrás das outras janelas.
     if (bandeja) {

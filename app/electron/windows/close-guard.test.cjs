@@ -322,6 +322,32 @@ test('cancelar a pergunta avisa quem escutou (a bandeja volta a esconder no X)',
   assert.equal(janela.fechamentos, 0)
 })
 
+test('ao sair, as outras janelas ficam seguras enquanto a pergunta não for respondida com "sim"', async () => {
+  const janela = criarJanelaFalsa()
+  let saindo = false
+  let sessoes = 2
+  let segurar
+  registrarGuardaDeFechamento(janela, {
+    contarSessoesVivas: () => sessoes,
+    perguntar: async () => INDICE_FECHAR,
+    saindo: () => saindo,
+    segurarOutras: (condicao) => {
+      segurar = condicao
+    },
+  })
+
+  assert.equal(segurar(), false, 'sem saída em curso, a destacada fecha no X')
+  saindo = true
+  // Antes mesmo do `close` da principal: no macOS as outras janelas recebem o fechamento primeiro.
+  assert.equal(segurar(), true)
+  sessoes = 0
+  assert.equal(segurar(), false, 'sem agente não há pergunta')
+  sessoes = 2
+  janela.disparar()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(segurar(), false, 'confirmado, o app sai com todas as janelas')
+})
+
 test('confirmar o fechamento não conta como cancelamento', async () => {
   const janela = criarJanelaFalsa()
   let cancelamentos = 0

@@ -93,6 +93,21 @@ test('cada auxiliar criada recebe as guardas da principal e entra no registro', 
   assert.deepEqual(gerenciador.list(), [])
 })
 
+test('sair com a pergunta aberta: a auxiliar não fecha por fora; no resto do tempo fecha', () => {
+  const { gerenciador } = montar()
+  gerenciador.windowOpenHandler({ url: 'about:blank', frameName: 'felixo-aux-t1' })
+  const filha = janelaFalsa()
+  gerenciador.onDidCreateWindow(filha, { frameName: 'felixo-aux-t1' })
+  let barrados = 0
+  const fechar = () => filha.emit('close', { preventDefault: () => { barrados += 1 } })
+
+  fechar()
+  assert.equal(barrados, 0)
+  gerenciador.segurarFechamentoEnquanto(() => true)
+  fechar()
+  assert.equal(barrados, 1)
+})
+
 test('reabrir logo depois de fechar: a janela que ainda está fechando não barra a nova (medido em 21/12/2026)', () => {
   // Trazer de volta e abrir o picture-in-picture de novo, ou recarregar com a PiP aberta: o renderer
   // já esqueceu a janela antiga (por isso o window.open chega aqui), mas o "closed" dela ainda não veio.
