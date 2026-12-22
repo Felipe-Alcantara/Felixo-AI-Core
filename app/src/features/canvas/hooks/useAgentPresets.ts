@@ -125,7 +125,7 @@ export function useAgentPresets() {
         : parsed.preset.name
       const saved = await save({ ...parsed.preset, name })
       return saved
-        ? { ok: true, preset: saved, yoloDesligado: parsed.yoloDesligado }
+        ? { ...parsed, preset: saved }
         : { ok: false, message: 'Não foi possível salvar o preset importado.' }
     },
     [presets, save],

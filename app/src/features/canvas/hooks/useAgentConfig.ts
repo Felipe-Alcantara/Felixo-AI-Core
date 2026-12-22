@@ -135,7 +135,7 @@ export function useAgentConfig(
   const [fast, setFast] = useState(inicial.fast)
   // Só vale para o Claude e nunca é lembrado: expõe o agente na conta claude.ai, então liga-se bloco a bloco.
   const [remoteControl, setRemoteControl] = useState(false)
-  // Pastas extras do agente (só Claude). Nunca lembradas nem salvas em preset: o padrão é nenhuma.
+  // Pastas extras do agente. Não são lembradas entre aberturas, só vêm de um preset: o padrão é nenhuma.
   const [folders, setFolders] = useState<AgentFolder[]>([])
   // Preset aplicado + o contexto editável do agente. O contexto é um rascunho
   // próprio (não o do preset): dá para ajustá-lo antes de abrir e salvar o
@@ -942,6 +942,7 @@ export function useAgentConfig(
         setActivePreset(null)
         setContextDraft('')
         setMcpIds([])
+        setFolders([])
         return
       }
       // Trocar de CLI zera conta/modelo/esforço; só chama quando muda de fato,
@@ -957,6 +958,7 @@ export function useAgentConfig(
       if (project) setProjectId(project.id)
       setContextDraft(preset.contextPrompt)
       setMcpIds(preset.mcpIds)
+      setFolders(preset.pastas ?? [])
       // Preset com sessão do GitHub que sumiu: volta para a global, com aviso.
       if (preset.githubSessionChoice) {
         const sumiu =
@@ -990,6 +992,7 @@ export function useAgentConfig(
         contextPrompt: contextDraft,
         skillIds: activePreset?.skillIds ?? [],
         mcpIds,
+        ...(folders.length ? { pastas: folders } : {}),
         cwd: project?.path ?? '',
         // A proteção do preset ativo não se perde ao salvar um novo a partir dele.
         ...(activePreset?.execution?.confirmRisky ? { execution: { confirmRisky: true } } : {}),
@@ -998,7 +1001,7 @@ export function useAgentConfig(
       if (saved) setActivePreset(saved)
       return saved
     },
-    [activePreset, agent, agentPresets, agentValue, contextDraft, effort, fast, fastSupported, githubSessionChoice, mcpIds, model, projectId, projects, yolo],
+    [activePreset, agent, agentPresets, agentValue, contextDraft, effort, fast, fastSupported, folders, githubSessionChoice, mcpIds, model, projectId, projects, yolo],
   )
 
   const savePreferences = useCallback(() => {

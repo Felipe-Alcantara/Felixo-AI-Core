@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentConfigFields } from './AgentConfigFields'
 import { useAgentConfig, type AgentConfigProject } from '../hooks/useAgentConfig'
+import { normalizePreset } from '../services/agent-preset'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 import { instalarShimsDeLayout } from '../../shared/test-support/jsdom-shims'
 
@@ -207,6 +208,26 @@ describe('AgentConfigFields (conta)', () => {
 describe('AgentConfigFields (projeto, modelo, esforço e planejamento)', () => {
   beforeEach(() => instalarLocalStorageEmMemoria())
   afterEach(() => cleanup())
+
+  it('preset leva as pastas: aplicar preenche e abre com elas, salvar guarda, "Nenhum" tira', async () => {
+    const save = vi.fn(async (preset: object) => ({ ok: true, preset }))
+    pontes([], { agentPresets: { list: vi.fn(async () => ({ ok: true, presets: [] })), save, delete: vi.fn() } })
+    await montar()
+    const pastas = [{ path: '/srv/fotos', mode: 'escrita' as const }]
+    const preset = normalizePreset({ id: 'p', name: 'Fotos', agentId: 'claude', pastas })
+
+    await act(async () => ultimaConfig!.applyPreset(preset))
+    expect(screen.getByRole('combobox', { name: 'Acesso à pasta /srv/fotos' })).toBeTruthy()
+    expect(ultimaConfig!.buildOptions().folders).toEqual(pastas)
+
+    await act(async () => {
+      await ultimaConfig!.saveAsPreset('Cópia')
+    })
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: 'Cópia', pastas }))
+
+    await act(async () => ultimaConfig!.applyPreset(null))
+    expect(ultimaConfig!.folders).toEqual([])
+  })
 
   it('Projeto: escolher um projeto da lista o seleciona', async () => {
     pontes([])

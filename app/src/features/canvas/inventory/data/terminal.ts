@@ -955,18 +955,23 @@ export const terminalSurfaces: InventoryElement[] = [
         failure: 'Sem falha própria.',
       },
     ],
-    persistence: ['só em memória: não é lembrado entre aberturas nem entra em preset'],
+    persistence: ['não é lembrado entre aberturas; só o preset guarda (campo pastas) e a exportação leva apenas o modo de cada uma'],
     ipc: ['fetch-all:pick-roots'],
     dependsOn: ['useAgentConfig', 'agent-folders', 'agent-folder-args'],
-    tests: [{ file: 'src/features/canvas/services/agent-folders.test.ts' }, { file: 'electron/services/agent-folder-args.test.cjs' }],
+    tests: [
+      { file: 'src/features/canvas/services/agent-folders.test.ts' },
+      { file: 'electron/services/agent-folder-args.test.cjs' },
+      { file: 'src/features/canvas/components/AgentConfigFields.test.tsx' },
+      { file: 'src/features/canvas/components/tools/AgentPresetsPanel.test.tsx' },
+    ],
     gaps: [
       {
-        what: 'No Gemini o "Só ler" não é imposto, e a lista de pastas não entra em preset.',
+        what: 'No Gemini o "Só ler" não é imposto.',
         risk: 'baixo',
         task: '3fa91f95-497e-8168-bbea-d083896f534a',
       },
     ],
-    overlap: 'Sem camada própria: dentro dos campos do agente (sidebar ou HandoffDialog).',
+    overlap: 'Sem camada própria: dentro dos campos do agente (sidebar ou HandoffDialog) e da edição do preset (Presets de agente).',
   },
   {
     id: 'agent-question-dialog',
