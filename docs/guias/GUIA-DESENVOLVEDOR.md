@@ -248,8 +248,9 @@ Testes: `external-cli-update.test.cjs` usa executáveis falsos em pasta temporá
 A instalação usa `--prefer-online` sempre que o alvo veio do registry: na cópia do
 app, o `--cache` dela guarda a lista de versões, e com `--prefer-offline` uma lista
 de antes da publicação dava `ETARGET` para a versão que o registry acabara de
-devolver. O tarball continua saindo do cache pelo hash. Só o alvo do manifesto de
-fallback (registry fora do ar) instala com `--prefer-offline`.
+devolver. O tarball continua saindo do cache pelo hash. Só o alvo escolhido sem o
+registry (manifesto de fallback, ou o reparo da versão instalada) instala com
+`--prefer-offline`.
 
 Uma CLI aberta não segura a atualização, nem no Windows: o npm renomeia a pasta
 antiga do pacote (`.claude-code-XXXX`) e instala a nova ao lado, com o executável
@@ -263,7 +264,10 @@ emitido em `clis:setup-status` traz `updates` (o que mudou de versão), que a
 interface mostra no aviso de CLIs atualizadas.
 
 Se o registry falhar, a rodada usa a versão/hash do
-`managed-cli-manifest.cjs` como fallback. Antes de qualquer download, o
+`managed-cli-manifest.cjs` como fallback. A cópia do app que já está numa versão
+mais nova que a do manifesto não volta para ela: o alvo passa a ser a própria versão
+instalada (só repara o que ficou incompleto), sem a conferência de hash, que precisa
+do registry e é de outra versão. Antes de qualquer download, o
 instalador consulta novamente o `dist.integrity` da versão exata e recusa uma
 divergência; a tentativa registrada também guarda o alvo para não repetir o
 mesmo erro em toda abertura (a do sistema usa a chave `sistema:<id>`). Um alvo
