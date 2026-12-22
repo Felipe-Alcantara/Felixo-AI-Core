@@ -2,6 +2,7 @@ import { AlertTriangle, Gauge, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { describeGpuFallback } from '../graphics/gpu-preference'
 import { acknowledgeGpuFallback, useGpuStatus } from '../graphics/gpu-status-store'
+import { NoticeStackItem } from '../notices/NoticeStack'
 import { usePerformanceMode } from '../performance/performance-mode-context'
 import {
   describeLowCpuSuggestion,
@@ -24,18 +25,9 @@ type NoticeToastProps = {
   secondaryLabel: string
   onSecondary: () => void
   dismissLabel: string
-  /**
-   * Centro (padrão) ou canto esquerdo. O canto direito é do aviso de instalação
-   * das CLIs e o centro dos avisos de hardware; um aviso de outra origem, que
-   * pode aparecer junto com eles, vai à esquerda para não cobrir nenhum.
-   */
-  placement?: 'center' | 'left'
 }
 
-/**
- * Aviso flutuante do app, embaixo: o canto direito já é do aviso de instalação
- * das CLIs, e os dois podem aparecer juntos na primeira abertura.
- */
+/** Aviso flutuante do app, na pilha única de baixo (`NoticeStackItem`). */
 export function NoticeToast({
   icon,
   title,
@@ -46,21 +38,14 @@ export function NoticeToast({
   secondaryLabel,
   onSecondary,
   dismissLabel,
-  placement = 'center',
 }: NoticeToastProps) {
   return (
-    <div
-      className={`pointer-events-none fixed inset-x-0 bottom-10 z-50 flex px-4 ${
-        placement === 'left' ? 'justify-start' : 'justify-center'
-      }`}
-    >
-      {/* O obstáculo do tutorial é a caixa, não o wrapper de largura total:
-          o card do tour desvia só do que a pessoa vê e clica. */}
+    <NoticeStackItem>
       <div
         role="status"
         aria-live="polite"
         data-felixo-tour-avoid
-        className="pointer-events-auto w-[22rem] max-w-full rounded-xl border border-white/10 bg-slate-900/95 p-4 shadow-xl backdrop-blur-sm"
+        className="rounded-xl border border-white/10 bg-slate-900/95 p-4 shadow-xl backdrop-blur-sm"
       >
         <div className="flex items-start gap-3">
           <span className="mt-0.5 shrink-0" aria-hidden="true">
@@ -99,7 +84,7 @@ export function NoticeToast({
           </button>
         </div>
       </div>
-    </div>
+    </NoticeStackItem>
   )
 }
 

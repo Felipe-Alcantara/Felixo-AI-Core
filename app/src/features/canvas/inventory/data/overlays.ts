@@ -197,8 +197,8 @@ export const overlaySurfaces: InventoryElement[] = [
         task: '3e891f95-497e-8148-b00e-f27e78767664',
       },
       {
-        what: 'O aviso "link não abriu" (LinkChooserHost, z 70, embaixo no centro) não é [data-felixo-tour-avoid]: em viewport compacto o card vira folha na borda de baixo e o aviso cobre o rodapé com Pular/Voltar/Próximo. O aviso de link foi medido junto da sugestão do Modo Performance e do aviso de CLIs (canvas-smoke-sobreposicoes.cjs → checarAvisosFlutuantesJuntos); o card do tutorial aberto junto dele continua sem teste.',
-        risk: 'médio',
+        what: 'O card do tutorial aberto junto do aviso "link não abriu" nunca foi medido no app (o aviso é [data-felixo-tour-avoid], e o card desvia dele).',
+        risk: 'baixo',
         task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
       },
     ],
@@ -426,19 +426,9 @@ export const overlaySurfaces: InventoryElement[] = [
         risk: 'médio',
         task: '3e691f95-497e-81c8-ba05-c3074dc036f0',
       },
-      {
-        what: 'Medido em 20/11/2026 com os três avisos de baixo juntos (canvas-smoke-sobreposicoes.cjs → checarAvisosFlutuantesJuntos): em 320 px o aviso saía 16 px da janela à esquerda (corrigido: largura min(20rem, 100vw − 2rem)); ele cobre a sugestão do Modo Performance em 320 px (288×122) e em 768 px (128×122), e em 1280 px não colide. Defeito conhecido: cada aviso é fixed por conta própria, sem pilha comum.',
-        risk: 'médio',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
-      },
-      {
-        what: 'Medido: em 768 e 1280 px o aviso cobre 32×98 px do Mini Map (checarAvisosFlutuantesJuntos); o botão de dispensar segue alcançável. Defeito conhecido.',
-        risk: 'médio',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
-      },
     ],
     overlap:
-      'fixed bottom-10, z 50, w-80 (.felixo-cli-notice): no canto direito ou à esquerda da gaveta aberta (--felixo-drawer-width; sem 16rem ali, cobre só o que falta; maximizada ou em tela cheia, volta ao canto), cresce para cima com o diagnóstico; marcado [data-felixo-tour-avoid] (o card do tour desvia). Acima da dock, painéis e gaveta (20/30) e da sidebar (26); abaixo do anel/card (54/55), diálogos (60), menu e aviso de link (70) e menu Ajuda (1000).',
+      'na pilha única de avisos (.felixo-notice-stack, no body): coluna de 17.5rem, z 50, no canto direito ou à esquerda da gaveta aberta (--felixo-drawer-width; sem 16rem ali, cobre só o que falta; maximizada ou em tela cheia, volta ao canto), acima do Mini Map quando o inspector está recolhido, com rolagem se passar da janela; marcado [data-felixo-tour-avoid] (o card do tour desvia). Acima da dock, painéis e gaveta (20/30) e da sidebar (26); abaixo do anel/card (54/55), diálogos (60) e menu Ajuda (1000).',
   },
   {
     id: 'cli-diagnostico',
@@ -615,7 +605,7 @@ export const overlaySurfaces: InventoryElement[] = [
     states: {
       normal: 'Oculto até o main emitir external-links:open-failed.',
       error:
-        'Política recusou ou o sistema não entregou a um navegador: role="alert" embaixo no centro com título, detalhe e o endereço (invisíveis à mostra), sem roubar o foco e sem timer; um aviso novo substitui o anterior (key nova).',
+        'Política recusou ou o sistema não entregou a um navegador: role="alert" na pilha de avisos, com título, detalhe e o endereço (invisíveis à mostra), sem roubar o foco e sem timer; um aviso novo substitui o anterior (key nova).',
       success: 'Copiado: "Link copiado" aparece acima e o aviso fecha devolvendo o foco.',
     },
     controls: [
@@ -644,15 +634,9 @@ export const overlaySurfaces: InventoryElement[] = [
       { file: 'electron/services/external-links.test.cjs' },
       { file: SMOKE_LINKS, check: 'markdownEscolhas' },
     ],
-    gaps: [
-      {
-        what: 'Medido (checarAvisosFlutuantesJuntos): fixed bottom-6 no centro, z 70, o aviso cobre a sugestão do Modo Performance em 320, 768 e 1280 px (352×133 em 768 e 1280) e deixa "Ligar Modo Performance" e "Agora não" inalcançáveis: o clique cai no aviso de link. Em 320 px cobre também o aviso de CLIs (botão de dispensar). Defeito conhecido; o card do tour com o aviso de link não foi medido.',
-        risk: 'médio',
-        task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
-      },
-    ],
+    gaps: [],
     overlap:
-      'Portal no body, fixed bottom-6 left-1/2, z 70, min(22rem, 100vw − 2rem). data-felixo-floating-layer e data-felixo-focus-transient: clicar nele não é "clicar fora" da gaveta e o foco nele não substitui o anterior.',
+      'Na pilha única de avisos (.felixo-notice-stack, no body), o item mais perto do canto; com ele aberto a pilha sobe a z 70, acima dos diálogos. data-felixo-tour-avoid; data-felixo-floating-layer e data-felixo-focus-transient: clicar nele não é "clicar fora" da gaveta e o foco nele não substitui o anterior.',
   },
   {
     id: 'performance-carga-aviso',
@@ -670,7 +654,7 @@ export const overlaySurfaces: InventoryElement[] = [
     dependsOn: ['classifyPerformanceScenario', 'useSessionSnapshots', 'usePerformanceMode', 'NoticeToast'],
     tests: [{ file: 'src/features/canvas/components/CanvasPerformanceSuggestion.test.ts' }],
     gaps: [],
-    overlap: 'NoticeToast fixo no canto inferior esquerdo, com data-felixo-tour-avoid.',
+    overlap: 'NoticeToast na pilha única de avisos, embaixo à direita, com data-felixo-tour-avoid.',
   },
   {
     id: 'agendamento-aviso',
@@ -724,7 +708,7 @@ export const overlaySurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/components/WorkflowRecoveryNotice.test.tsx' },
     ],
     gaps: [],
-    overlap: 'NoticeToast fixo no canto inferior esquerdo, o mesmo lugar da sugestão do Modo Performance.',
+    overlap: 'NoticeToast na pilha única de avisos, embaixo à direita, junto da sugestão do Modo Performance e sem cobri-la.',
   },
   {
     id: 'hardware-avisos',
@@ -802,7 +786,7 @@ export const overlaySurfaces: InventoryElement[] = [
         task: '3d591f95-497e-8192-b911-cdb759933401',
       },
       {
-        what: 'Medido: a sugestão do Modo Performance (22rem, embaixo no centro, z 50) convive com o card do tour (SB1) e foi medida contra o aviso de CLIs e o de link (checarAvisosFlutuantesJuntos: os dois a cobrem em janelas estreitas). Cobria 14 px da barra de status nas três larguras; corrigido subindo os avisos de baixo para bottom-10. A dock (20) no centro de baixo segue sem medida, e a volta da placa de vídeo depende de estado de máquina.',
+        what: 'Medido: a sugestão do Modo Performance (na pilha única de avisos, z 50) convive com o card do tour (SB1) e, com o aviso de CLIs e o de link abertos juntos, nenhum cobre o outro nem a barra de status (checarAvisosFlutuantesJuntos). A dock (20) no centro de baixo segue sem medida, e a volta da placa de vídeo depende de estado de máquina.',
         risk: 'baixo',
         task: '3ec91f95-497e-8112-82f9-fd1b86e3ec7d',
       },
@@ -844,7 +828,7 @@ export const overlaySurfaces: InventoryElement[] = [
       },
     ],
     overlap:
-      'NoticeToast com placement left: wrapper fixed inset-x-0 bottom-4 z 50 (pointer-events none) e a caixa de 22rem no canto ESQUERDO, para não cobrir os avisos de hardware (centro) nem o de instalação das CLIs (direita), que podem aparecer junto. Cobre o rodapé da barra lateral (Limpar, versão) enquanto está aberto. Montado no App: vale no canvas e no chat.',
+      'NoticeToast na pilha única de avisos (NoticeStackItem → .felixo-notice-stack, no body): à direita embaixo, empilhado com os outros avisos, sem cobrir nenhum. Montado no App: vale no canvas e no chat.',
   },
   {
     id: 'modal-alcas-redimensionar',

@@ -23,7 +23,6 @@ export function CanvasPerformanceSuggestion({ nodeCount, hydrated }: { nodeCount
 
   const responder = (ligar: boolean) => answerPerformanceSuggestion(ligar, { saveAnswered: saveSuggestionAnswered, setPerformanceMode })
   return <NoticeToast
-    placement="left"
     icon={<Gauge size={18} aria-hidden="true" />}
     title="Ligar o Modo Performance?"
     description={`O canvas está carregado (${terminalCount} terminais ativos e ${nodeCount} blocos). O modo reduz efeitos visuais e esconde o Mini Map; o histórico menor dos terminais vale só para os abertos depois. Dá para desligar em Configurações.`}

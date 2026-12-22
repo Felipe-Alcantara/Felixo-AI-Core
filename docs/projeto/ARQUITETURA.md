@@ -2028,7 +2028,8 @@ terminais, projetos ativos do chat) e sincroniza os guias de projeto uma vez por
 sessão. As duas sincronizações automáticas (a da sessão e a de projeto) passam por
 `runAutomaticSync` (`system-design-sync.ts`), que nunca deixa o Git pedir login e
 anuncia o guia que falhou por login; `SystemDesignLoginNotice` (montado no `App`,
-no canto esquerdo) mostra o aviso uma vez por guia e sessão, e o botão dele
+na pilha única de avisos de baixo, `NoticeStackItem`) mostra o aviso uma vez por
+guia e sessão, e o botão dele
 sincroniza com `interactive: true`. Os cliques da tela passam `interactive: true`. No canvas, criar um terminal espera a resolução da pasta (com prazo) para o
 lembrete nascer gravado com os guias certos; o render monta o lembrete só a partir de
 estado. Com só o padrão do app, o lembrete é idêntico byte a byte ao texto histórico;

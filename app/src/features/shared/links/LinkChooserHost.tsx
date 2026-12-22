@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { copiarTexto } from '../ipc/copy-text'
+import { NoticeStackItem } from '../notices/NoticeStack'
 import { Copy, ExternalLink, Globe, Mail, ShieldAlert, X } from 'lucide-react'
 
 import { revealHiddenUrlCharacters } from '../external-url-policy'
@@ -124,27 +125,29 @@ export function LinkChooserHost() {
           </div>,
           documentoVivo(copiedAt.onde).body,
         )}
-      {failure &&
-        createPortal(
+      {failure && (
+        <NoticeStackItem>
           <LinkOpenFailureAlert
             key={failure.key}
             notice={failure.notice}
             onClose={closeFailure}
             onCopied={onCopied}
             onCopyFailed={onCopyFailed}
-          />,
-          document.body,
-        )}
-      {copyFailure &&
-        createPortal(
+          />
+        </NoticeStackItem>
+      )}
+      {copyFailure && (
+        <NoticeStackItem documento={documentoVivo(copyFailure.onde)}>
           <div
             role="alert"
-            className="pointer-events-none fixed bottom-24 left-1/2 z-70 -translate-x-1/2 rounded-md border border-white/10 bg-(--f-surface-panel) px-2 py-1 text-xs text-theme-error shadow-xl"
+            data-felixo-link-copy-failure
+            data-felixo-floating-layer
+            className="rounded-md border border-white/10 bg-(--f-surface-panel) px-2 py-1 text-xs text-theme-error shadow-xl"
           >
             {copyFailure.message}
-          </div>,
-          documentoVivo(copyFailure.onde).body,
-        )}
+          </div>
+        </NoticeStackItem>
+      )}
       <div role="status" aria-live="polite" className="sr-only">
         {copiedAt && <span key={copies}>Link copiado</span>}
       </div>
@@ -202,6 +205,7 @@ function LinkOpenFailureAlert({ notice, onClose, onCopied, onCopyFailed }: Failu
       ref={boxRef}
       role="alert"
       data-felixo-link-open-failure
+      data-felixo-tour-avoid
       // Clicar no aviso não é "clicar fora" da gaveta do terminal, e o foco
       // nele não substitui quem tinha o foco antes (ver `floating-layer.ts`).
       data-felixo-floating-layer
@@ -209,7 +213,7 @@ function LinkOpenFailureAlert({ notice, onClose, onCopied, onCopyFailed }: Failu
       // Focável só por clique, como o menu: clicar no texto não solta o
       // teclado para o `body` (onde o Esc não fecharia nada).
       tabIndex={-1}
-      className="fixed bottom-6 left-1/2 z-70 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-lg border border-white/10 bg-(--f-surface-panel) p-3 text-xs text-(--f-core-white-soft) shadow-2xl outline-hidden"
+      className="rounded-lg border border-white/10 bg-(--f-surface-panel) p-3 text-xs text-(--f-core-white-soft) shadow-2xl outline-hidden"
       onKeyDown={(event) => {
         // Nenhuma tecla daqui chega aos atalhos do canvas.
         event.stopPropagation()

@@ -1934,15 +1934,43 @@
   display: none !important;
 }
 
-/* O aviso das CLIs fica à esquerda da gaveta aberta; sem 16rem ali (janela estreita), cobre dela só o que falta.
-   Maximizada ou em tela cheia, a gaveta não tem lado de fora e o aviso fica no canto. */
-.felixo-cli-notice {
+/* Pilha única dos avisos de baixo (NoticeStackItem): no canto direito, ou à esquerda da gaveta aberta; sem 16rem ali
+   (janela estreita), cobre dela só o que falta. Com 17.5rem cabe entre o Mini Map e a borda com o inspector aberto. */
+.felixo-notice-stack {
+  --felixo-notice-bottom: 2.5rem;
+  position: fixed;
   right: max(1rem, min(var(--felixo-drawer-width, 0px) + 1rem, 100vw - 17rem));
-  width: min(20rem, max(16rem, 100vw - var(--felixo-drawer-width, 0px) - 2rem), 100vw - 2rem);
+  bottom: var(--felixo-notice-bottom);
+  z-index: 50;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+  width: min(17.5rem, max(16rem, 100vw - var(--felixo-drawer-width, 0px) - 2rem), 100vw - 2rem);
+  max-height: calc(100vh - var(--felixo-notice-bottom) - 1rem);
+  overflow-y: auto;
 }
 
-[data-felixo-canvas-ready]:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer--fullscreen) .felixo-cli-notice {
+.felixo-notice-stack > * {
+  flex-shrink: 0;
+}
+
+/* O link que não abriu fica mais perto do canto e, enquanto está aberto, a pilha passa por cima dos diálogos (60). */
+.felixo-notice-stack > :is([data-felixo-link-open-failure], [data-felixo-link-copy-failure]) {
+  order: -1;
+}
+
+.felixo-notice-stack:has([data-felixo-link-open-failure], [data-felixo-link-copy-failure]) {
+  z-index: 70;
+}
+
+/* Maximizada ou em tela cheia, a gaveta não tem lado de fora: os avisos ficam no canto. */
+body:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer--fullscreen) > .felixo-notice-stack {
   --felixo-drawer-width: 0px;
+}
+
+/* Inspector recolhido: o Mini Map (até 150px, a 40px do fundo) vai para o canto, e a pilha sobe acima dele. */
+body:has(.felixo-elements-inspector.felixo-anim-corner-dock-collapsed):has(.felixo-canvas-minimap) > .felixo-notice-stack {
+  --felixo-notice-bottom: 12.5rem;
 }
 
 @media (max-width: 480px) {

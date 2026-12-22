@@ -18,7 +18,6 @@ export function DrawerPinHint({ onDismiss }: { onDismiss: () => void }) {
     onDismiss()
   }
   return <NoticeToast
-    placement="left"
     icon={<Pin size={18} aria-hidden="true" />}
     title="A gaveta do terminal fechou"
     description="Clicar fora fecha a gaveta, e Inserir só digita no terminal com ela aberta. Reabra o terminal e use Fixar (o alfinete no topo) para mantê-la aberta enquanto usa Prompts e Skills."

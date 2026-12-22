@@ -425,6 +425,12 @@ function CanvasInner({
     [keepSurfaceOpen, onParentSidebarCollapsedChange],
   )
   const layoutWarning = canvasSurfaceLayoutWarning(viewport, occupancy)
+  // A largura da gaveta vai para a raiz do documento: a pilha de avisos vive no `body` e fica à esquerda dela.
+  useEffect(() => {
+    const raiz = document.documentElement.style
+    raiz.setProperty('--felixo-drawer-width', `${occupancy.drawer}px`)
+    return () => { raiz.removeProperty('--felixo-drawer-width') }
+  }, [occupancy.drawer])
   const freeArea = freeCanvasArea(viewport, occupancy)
   const { performanceMode } = usePerformanceMode()
   // No Modo Performance o selo de consumo dos blocos muda no máximo a cada 10 s.
@@ -2968,10 +2974,8 @@ function CanvasInner({
       // A largura da sidebar vira variável CSS aqui, na raiz: a própria
       // sidebar, a barra superior, a de status e o pill de zoom leem dela,
       // então arrastar move todos juntos sem uma segunda fonte de estado.
-      // A da gaveta serve ao aviso das CLIs, que fica à esquerda dela.
       style={{
         '--felixo-sidebar-width': `${toolbarColumnOffset(sidebarCollapsed, sidebarResize.width)}px`,
-        '--felixo-drawer-width': `${occupancy.drawer}px`,
       } as CSSProperties}
       data-felixo-canvas-ready
       // Sinal explícito de prontidão para o smoke (em vez de ler o texto da barra de status).

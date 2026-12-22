@@ -61,7 +61,6 @@ export function WorkflowRecoveryNotice(props: {
     ).length
     return (
       <NoticeToast
-        placement="left"
         icon={<RotateCcw size={18} aria-hidden="true" />}
         title="Retomando o workflow"
         description={`${sent} de ${count} ${noun} já receberam o pedido para continuar (${names}).`}
@@ -93,7 +92,6 @@ export function WorkflowRecoveryNotice(props: {
 
   return (
     <NoticeToast
-      placement="left"
       icon={<RotateCcw size={18} aria-hidden="true" />}
       title="Workflow interrompido"
       description={`${count} ${noun} ${count === 1 ? 'estava' : 'estavam'} no meio do trabalho quando o app fechou: ${names}. Retomar manda cada um continuar de onde parou, ${MAX_PARALLEL_RESUMES} por vez, sem refazer o que já terminou.`}

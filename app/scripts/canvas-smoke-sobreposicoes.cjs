@@ -44,11 +44,6 @@ const VIEWPORTS_DOS_RISCOS = [
  */
 const DEFEITOS_CONHECIDOS = [
   { risco: 'menu-perfil-acompanha-zoom', tipo: 'menu-nao-acompanha-o-zoom', task: TASK_SOBREPOSICOES },
-  // Medido em 20/11/2026 com os três avisos de baixo juntos (sugestão do Modo Performance, instalação das CLIs, link que não abriu):
-  // cada um é fixed por conta própria, sem pilha comum. Falta uma pilha única de avisos; ver a task de bug aberta no Notion.
-  { risco: 'avisos-flutuantes-juntos', tipo: 'avisos-se-cobrem', task: TASK_SOBREPOSICOES },
-  { risco: 'avisos-flutuantes-juntos', tipo: 'botao-de-aviso-coberto', task: TASK_SOBREPOSICOES },
-  { risco: 'avisos-flutuantes-juntos', tipo: 'aviso-de-clis-cobre-o-minimapa', task: TASK_SOBREPOSICOES },
   // Medido em 20/11/2026 (320 a 1280 px, janela escondida): o bloco de terminal mínimo corta a prévia e as ações da retomada e o menu do
   // Excalidraw sai do cartão de 360x280.
   { risco: 'terminal-minimo-com-retomada', tipo: 'previa-sem-altura', task: TASK_SOBREPOSICOES },
@@ -675,9 +670,9 @@ async function checarPerguntaDoAgenteSobDialogos(page) {
 
 /**
  * Riscos: `overlays.ts`/`setup` → os avisos fixos de baixo se cobrem. Monta os três ao mesmo tempo, como
- * na primeira abertura: a sugestão do Modo Performance (NoticeToast, centro, z 50; o perfil de hardware é
- * trocado por um de CPU fraca no processo principal), o aviso da instalação das CLIs (canto direito, z 50;
- * o estado é enviado pelo canal que o app usa) e o aviso "o link não abriu" (centro, z 70). Mede cada um
+ * na primeira abertura: a sugestão do Modo Performance (o perfil de hardware é trocado por um de CPU fraca no
+ * processo principal), o aviso da instalação das CLIs (o estado é enviado pelo canal que o app usa) e o aviso
+ * "o link não abriu". Os três entram na pilha única de avisos (`.felixo-notice-stack`). Mede cada um
  * contra a janela, os pares entre si, o botão de cada um (quem o clique alcança) e o minimapa.
  * Não cobre a gaveta do terminal nem o card do tutorial junto do aviso de link: ficam como lacuna.
  */

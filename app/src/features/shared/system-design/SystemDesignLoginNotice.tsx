@@ -51,7 +51,6 @@ export function SystemDesignLoginNotice() {
 
   return (
     <NoticeToast
-      placement="left"
       icon={<KeyRound size={18} className="text-(--color-warning)" />}
       title={view.title}
       description={view.description}
