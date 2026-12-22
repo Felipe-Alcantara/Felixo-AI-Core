@@ -10,6 +10,7 @@ const require = createRequire(import.meta.url)
 const FETCH = require('../../../../../resources/mcp-catalogo/fetch.json') as McpCatalogEntry
 const FILESYSTEM = require('../../../../../resources/mcp-catalogo/filesystem.json') as McpCatalogEntry
 const OBS = require('../../../../../resources/mcp-catalogo/obs.json') as McpCatalogEntry
+const EXCEL = require('../../../../../resources/mcp-catalogo/excel.json') as McpCatalogEntry
 const ZERNIO = require('../../../../../resources/mcp-catalogo/zernio.json') as McpCatalogEntry
 const STRIPE = require('../../../../../resources/mcp-catalogo/stripe.json') as McpCatalogEntry
 const GITHUB = require('../../../../../resources/mcp-catalogo/github.json') as McpCatalogEntry
@@ -111,6 +112,34 @@ describe('catálogo de MCPs (tela)', () => {
     expect(api.test).toHaveBeenCalledWith('obs', {}, { usarSenhaDoObs: true, somenteLeitura: false })
     await clicar('Concluir')
     expect(api.finish).toHaveBeenCalledWith('obs', {}, { usarSenhaDoObs: true, somenteLeitura: false, emTodoAgente: false })
+  })
+
+  it('Excel: sem pasta não testa; escolhe no seletor, marca só analisar e conclui', async () => {
+    const pickFolder = vi.fn(async () => ({ ok: true, pasta: 'C:\\Planilhas do João' }))
+    const { api } = montar({
+      list: vi.fn(async () => ({ ok: true, items: [{ entrada: EXCEL, instalado: false, compativel: true }] })),
+      pickFolder,
+    })
+    await act(async () => {})
+    expect(screen.getByRole('list', { name: 'Catálogo: Escritório' })).toBeTruthy()
+    await clicar('Ver e instalar Excel')
+    expect(screen.getByRole('group', { name: 'Instalação de Excel' }).textContent).toContain('só abre arquivos da pasta que você escolher')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Testar' }).disabled).toBe(true)
+
+    await clicar('Escolher pasta')
+    expect(pickFolder).toHaveBeenCalledWith('excel')
+    expect(screen.getByText('C:\\Planilhas do João')).toBeTruthy()
+    await clicar('Testar')
+    expect(api.test).toHaveBeenLastCalledWith('excel', {}, { usarSenhaDoObs: false, somenteLeitura: false })
+    // Mudar a trava depois do teste pede um teste novo antes de concluir.
+    fireEvent.click(screen.getByRole('checkbox', { name: /Só analisar/ }))
+    expect(screen.queryByRole('button', { name: 'Concluir' })).toBeNull()
+    await clicar('Testar')
+    await clicar('Concluir')
+    expect(api.test).toHaveBeenLastCalledWith('excel', {}, { usarSenhaDoObs: false, somenteLeitura: true })
+    expect(api.finish).toHaveBeenCalledWith('excel', {}, { usarSenhaDoObs: false, somenteLeitura: true, emTodoAgente: false })
   })
 
   it('cancelar ou fechar no meio descarta o que foi preparado', async () => {

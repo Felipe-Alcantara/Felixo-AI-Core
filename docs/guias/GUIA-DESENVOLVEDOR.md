@@ -1307,11 +1307,12 @@ roda os testes da ferramenta.
 ## Entrada do catálogo de MCPs
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
-instalador. Hoje há as entradas `elevenlabs`, `github`, `obs` e `zernio`; a `filesystem` e a
-`registro-br`, que levam a uma função do app (`tipo: "nativo"`); e duas que só
-explicam por que o app não oferece o serviço (`tipo: "recusado"`): `fetch` e
-`google-flow`. A `registro-br` não abre ferramenta: o cartão dela mostra "Meus
-domínios" (serviços em `app/electron/services/domains/`).
+instalador. Hoje há as entradas `elevenlabs`, `excel`, `github`, `obs`, `stripe` e
+`zernio`; a `filesystem` e a `registro-br`, que levam a uma função do app
+(`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
+(`tipo: "recusado"`): `fetch` e `google-flow`. A `registro-br` não abre
+ferramenta: o cartão dela mostra "Meus domínios" (serviços em
+`app/electron/services/domains/`).
 O `motivo` da `google-flow` diz que o Higgsfield ainda não está no catálogo:
 ajuste quando entrar.
 O processo principal lê a pasta (`mcp-catalog.cjs`), instala por tipo
@@ -1354,6 +1355,7 @@ campos com a versão 1 é erro:
 | `ferramentasBloqueadas` | Ferramentas que o agente nunca recebe (a `elevenlabs` tira apagar, publicar para pessoas e clonar voz). Viram `ferramentasForaDaSessao` no cadastro: saem da sessão nas três CLIs, mesmo no yolo, e o MCP não é gravado na configuração global delas |
 | `avancado`, `aceiteDeTermos` | Marca o item e exige o aceite (`texto`, `url`) antes de instalar |
 | `jobLongo` | Trabalho demorado: `descricao`, `estimativaAntes` e `cancelavel: true` |
+| `pasta` | O MCP só liga preso a uma pasta: `pergunta`, `argumento` (ex.: `--allow-dir`) e, se houver, `somenteLeitura`. Só com `stdio` |
 
 O que o contrato genérico não faz para o OBS está em `obs-mcp.cjs`: com a
 permissão da pessoa, lê a senha e a porta no `config.json` do obs-websocket (só
@@ -1379,6 +1381,15 @@ impõe além do schema:
 - pacote Python também diz a versão em `instalacao.python` (ex.: `3.12`), que o
   app instala pelo `uv`;
 - o pacote e a versão de `felixo.instalacao` precisam aparecer em `packages`.
+
+Em entrada com `pasta`, quem abre o seletor é o processo principal
+(`mcp-catalog:pick-folder`): a tela nunca informa um caminho. `testar` e `concluir`
+recusam sem a pasta e a acrescentam aos argumentos; pasta de rede e raiz de disco
+não são aceitas. No `excel`, `EXCEL_FILES_PATH` vai vazia e
+`EXCEL_MCP_ALLOW_VBA_WRITE` vai `0`, para variável herdada do sistema não abrir
+outra pasta nem ligar a escrita de macro. Ao subir a versão dele, refaça a árvore
+travada, troque o `sha256` e confira os nomes das ferramentas em
+`ferramentasQueAgemFora` (a 2.0 renomeou todas).
 
 O `uv` não vai no instalador: `app/electron/core/managed-uv.cjs` baixa a versão
 fixada em `UV_VERSION` quando um pacote Python precisa dela, confere o SHA-256

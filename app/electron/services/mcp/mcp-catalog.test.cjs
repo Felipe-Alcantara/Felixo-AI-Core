@@ -7,6 +7,7 @@ const path = require('node:path')
 
 const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs')
 const { createMcpRegistry } = require('./mcp-registry.cjs')
+const { createMcpInjection } = require('./mcp-injection.cjs')
 const { assincrono } = require('../../__fixtures__/safe-storage.cjs')
 const { createMcpInstallers } = require('./mcp-installers.cjs')
 const { claudeInjection, codexInjection } = require('./mcp-injection.cjs')
@@ -88,6 +89,61 @@ test('sem o segredo obrigatório nada é cadastrado', async () => {
   await catalog.preparar('obs')
   await assert.rejects(catalog.concluir('obs'), /Preencha: Senha do WebSocket do OBS/)
   assert.deepEqual(registry.list(), [])
+})
+
+test('Excel só liga preso à pasta escolhida no seletor, e os três agentes a recebem com espaço e acento', async () => {
+  const testados = []
+  const { catalog, registry, userData } = montar({
+    instalar: async ({ pasta, plano }) => ({ comando: path.join(pasta, 'excel-mcp-server'), args: plano.args, env: {} }),
+    saude: async (server, regra) => (testados.push([server.args, regra.ferramenta]), { ok: true, message: 'ok' }),
+  })
+  const planilhas = path.join(userData, 'Planilhas do João (ção)')
+  fs.mkdirSync(planilhas)
+
+  await assert.rejects(catalog.escolherPasta('excel', async () => planilhas), /Prepare/)
+  await catalog.preparar('excel')
+  await assert.rejects(catalog.testar('excel'), /Escolha a pasta/)
+  await assert.rejects(catalog.concluir('excel'), /Escolha a pasta/)
+  for (const [escolha, motivo] of [
+    ['//servidor/planilhas', /rede/],
+    [path.parse(userData).root, /disco inteiro/],
+    [path.join(userData, 'apagada'), /não pode ser aberta/],
+    ['Planilhas', /deste computador/],
+  ]) {
+    await assert.rejects(catalog.escolherPasta('excel', async () => escolha), motivo)
+  }
+  assert.deepEqual(registry.list(), [])
+
+  let pergunta
+  assert.equal(await catalog.escolherPasta('excel', async (texto) => ((pergunta = texto), planilhas)), planilhas)
+  assert.match(pergunta, /pasta estão as planilhas/)
+  assert.equal(await catalog.escolherPasta('excel', async () => null), planilhas, 'fechar o seletor mantém a escolha')
+  await catalog.testar('excel')
+  await catalog.testar('excel', { somenteLeitura: true })
+  assert.deepEqual(testados, [
+    [['stdio', '--allow-dir', planilhas], 'list_workbooks'],
+    [['stdio', '--allow-dir', planilhas, '--read-only'], 'list_workbooks'],
+  ])
+
+  const salvo = await catalog.concluir('excel', { somenteLeitura: true, emTodoAgente: true })
+  const args = ['stdio', '--allow-dir', planilhas, '--read-only']
+  assert.deepEqual(salvo.args, args)
+  // Variável herdada do sistema não abre outra pasta nem liga a escrita de macro.
+  assert.deepEqual(salvo.env, { EXCEL_FILES_PATH: '', EXCEL_MCP_ALLOW_VBA_WRITE: '0' })
+
+  const build = createMcpInjection({ registry, userData })
+  const claude = build({ ids: ['excel'], providerId: 'claude', sessionId: 'c' })
+  assert.deepEqual(JSON.parse(fs.readFileSync(claude.args[1], 'utf8')).mcpServers.excel.args, args)
+  const codex = build({ ids: ['excel'], providerId: 'codex', sessionId: 'x', env: { CODEX_HOME: path.join(userData, 'codex') } })
+  const linha = codex.args.find((arg) => arg.startsWith('mcp_servers.excel.args='))
+  assert.deepEqual(JSON.parse(linha.slice(linha.indexOf('=') + 1)), args)
+  const casa = path.join(userData, 'pessoa')
+  fs.mkdirSync(path.join(casa, '.gemini'), { recursive: true })
+  fs.writeFileSync(path.join(casa, '.gemini', 'settings.json'), '{}')
+  const gemini = build({ ids: ['excel'], providerId: 'gemini', sessionId: 'g', env: { GEMINI_CLI_HOME: casa } })
+  const settings = JSON.parse(fs.readFileSync(path.join(gemini.env.GEMINI_CLI_HOME, '.gemini', 'settings.json'), 'utf8'))
+  assert.deepEqual(settings.mcpServers.excel.args, args)
+  for (const injecao of [claude, codex, gemini]) injecao.dispose()
 })
 
 test('cancelar no meio da instalação não deixa pasta, cadastro nem segredo', async () => {

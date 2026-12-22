@@ -1,0 +1,99 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.haris-musa/excel-mcp-server",
+  "title": "Excel",
+  "description": "Criar e editar planilhas .xlsx com fórmulas, gráficos e tabelas dinâmicas, sem o Excel.",
+  "version": "2.0.0",
+  "repository": { "url": "https://github.com/haris-musa/excel-mcp-server", "source": "github" },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "excel-mcp-server",
+      "version": "2.0.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "EXCEL_FILES_PATH", "description": "Vazio de propósito: a pasta liberada é só a que a pessoa escolheu.", "value": "" },
+        { "name": "EXCEL_MCP_ALLOW_VBA_WRITE", "description": "Escrita de macro VBA desligada.", "value": "0" }
+      ]
+    }
+  ],
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "excel",
+    "nome": "Excel",
+    "categoria": "escritorio/planilhas",
+    "origem": {
+      "oficial": false,
+      "licenca": "MIT",
+      "mantenedor": "haris-musa (projeto da comunidade, um mantenedor)",
+      "registroOficial": "io.github.haris-musa/excel-mcp-server"
+    },
+    "instalacao": {
+      "tipo": "pypi",
+      "pacote": "excel-mcp-server",
+      "versao": "2.0.0",
+      "sha256": "475cc97b030c5211789c6f6f1b23768a5c2eccf3b2445ac5f5425d2d185ba9c9",
+      "comando": "excel-mcp-server",
+      "args": ["stdio"],
+      "arvoreTravada": "excel.requisitos.txt",
+      "python": "3.12"
+    },
+    "pasta": {
+      "pergunta": "Em qual pasta estão as planilhas que os agentes podem usar?",
+      "argumento": "--allow-dir",
+      "somenteLeitura": "--read-only"
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": { "tipo": "nenhuma" },
+    "segredos": [],
+    "preRequisitos": [
+      "Planilhas .xlsx ou .xlsm. Arquivo .csv ou .xls não abre: peça ao agente para converter num .xlsx novo",
+      "Feche a planilha no Excel antes de pedir mudanças nela",
+      "Internet na primeira instalação (o app baixa o uv e o Python que precisar)"
+    ],
+    "saude": { "tipo": "ferramenta", "ferramenta": "list_workbooks" },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [
+      { "id": "claude" },
+      { "id": "codex" },
+      { "id": "gemini", "observacao": "Só em pasta que o Gemini já considera confiável e depois do primeiro login." }
+    ],
+    "ferramentasQueAgemFora": [
+      "delete_sheet",
+      "delete_rows_or_columns",
+      "clear_range",
+      "write_range",
+      "replace_cells",
+      "copy_range",
+      "sort_range",
+      "transform_range",
+      "merge_cells",
+      "create_workbook",
+      "import_workbook",
+      "create_chart",
+      "set_table",
+      "set_note",
+      "set_defined_name",
+      "delete_chart",
+      "delete_pivot_table",
+      "delete_slicer",
+      "delete_sparklines",
+      "delete_image",
+      "delete_note",
+      "delete_defined_name"
+    ],
+    "riscos": [
+      "O agente pode apagar ou sobrescrever abas e células das planilhas da pasta escolhida.",
+      "Planilhas recebidas de terceiros podem conter instruções maliciosas para o agente.",
+      "O que o agente lê vai para o serviço de IA, e a pasta limita este MCP, não as outras ferramentas do agente.",
+      "Projeto de um só mantenedor, que muda rápido: a versão 2.0 trocou o nome das ferramentas."
+    ],
+    "desinstalacao": { "pastas": ["userData/mcp/servidores/excel"], "foraDoApp": [] },
+    "verificadoEm": "2026-12-22",
+    "fontes": [
+      "https://github.com/haris-musa/excel-mcp-server",
+      "https://pypi.org/project/excel-mcp-server/2.0.0/"
+    ]
+  }
+}
