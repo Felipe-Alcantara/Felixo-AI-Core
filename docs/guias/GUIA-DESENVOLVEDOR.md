@@ -983,7 +983,7 @@ Dicas que valem para qualquer verificação com `felixo devtools`:
 
 `npm run test:canvas-smoke` (`app/scripts/canvas-smoke.cjs`) abre o app de
 verdade numa sessão `felixo devtools` isolada e confere a tela por CDP. Ele é
-um check de PR quando o app muda: roda no job `Canvas smoke (ubuntu-latest)`,
+um check de PR quando o app muda: roda nos dois jobs `Canvas smoke (ubuntu-latest, N de 2)`,
 em paralelo aos testes. No Windows e no macOS ele roda uma vez por dia, no
 workflow `Nightly`. Nenhuma credencial entra, e nenhuma CLI real fora o Claude
 Code da sessão K, que fala só com uma API falsa em 127.0.0.1: o renderer
@@ -1229,7 +1229,7 @@ arquivos alterados (do PR, ou do push na `main`) e decide com
 | --- | --- |
 | só documentação (`*.md` fora de `app/`, `docs/`) | em PR, só `Validate` e `launcher`; no push da `main`, nada |
 | `docs/projeto/INVENTARIO-CANVAS.md` | os testes do app (o arquivo é gerado e conferido por snapshot) |
-| `app/` | `Validate` nos quatro runners e `Canvas smoke (ubuntu-latest)` |
+| `app/` | `Validate` nos quatro runners e os dois `Canvas smoke (ubuntu-latest, N de 2)` |
 | `app/package.json` ou o lockfile | o que roda para `app/` e o `dependency-policy` |
 | launcher (`start_app.py`, `felixo_launcher/`, `tests/`) | `launcher` |
 | `requirements.txt`/`.in` | `launcher` e `python-dependency-audit` |
