@@ -10,6 +10,7 @@ import { Navegador } from './Navegador'
 // As seções falam com o processo principal e têm teste próprio: aqui vale o que o tópico monta em volta delas.
 vi.mock('../../canvas/components/tools/GithubSessionsSection', () => ({ GithubSessionsSection: () => <SettingsHeader icon={Bot} title="Contas" /> }))
 vi.mock('../../canvas/components/tools/WebviewSitePermissionsSection', () => ({ WebviewSitePermissionsSection: () => <SettingsHeader icon={Bot} title="Permissões" /> }))
+vi.mock('../../canvas/components/tools/UserScriptsSection', () => ({ UserScriptsSection: () => <SettingsHeader icon={Bot} title="Scripts" /> }))
 
 afterEach(cleanup)
 
@@ -24,9 +25,9 @@ describe('tópicos GitHub e Navegador', () => {
     expect(within(container).getByText(/sem criptografia/)).toBeTruthy()
   })
 
-  it('Navegador mostra as permissões dos sites, que valem na hora', () => {
+  it('Navegador mostra as permissões dos sites e os scripts de usuário, que valem na hora', () => {
     const { container } = render(<Navegador />)
-    expect(ids(container)).toEqual(['permissoes-de-sites'])
+    expect(ids(container)).toEqual(['permissoes-de-sites', 'scripts-de-usuario'])
     expect(badge(container)).toBe('Vale agora')
   })
 

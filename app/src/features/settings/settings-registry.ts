@@ -54,7 +54,7 @@ export const SETTINGS_TOPIC_DESCRIPTIONS: Record<SettingsTopicId, string> = {
   'contas-e-limites': 'Contas das CLIs, cadeia de contas e coleta de limites.',
   integracoes: 'MCPs dos agentes (os seus e os do catálogo) e workflows do n8n.',
   github: 'As contas do GitHub que os agentes usam.',
-  navegador: 'Câmera, microfone e outras permissões que os sites do bloco Página Web receberam.',
+  navegador: 'Permissões que os sites do bloco Página Web receberam e os scripts que mudam essas páginas.',
   privacidade: 'Avisos de custo e o cofre do sistema onde ficam as chaves.',
 }
 
@@ -288,6 +288,17 @@ export const SETTINGS_REGISTRY = [
     avancada: false,
     componente: 'WebviewSitePermissionsSection',
     dono: `${TOOLS}/WebviewSitePermissionsSection.tsx`,
+  },
+  {
+    id: 'scripts-de-usuario',
+    topico: 'navegador',
+    rotulo: 'Scripts de usuário',
+    descricao: 'Scripts instalados nas páginas do bloco Página Web: ver o código, ligar, desligar e remover.',
+    palavrasDeBusca: ['tampermonkey', 'userscript', 'greasemonkey', 'extensão', 'remover', 'desligar', 'código'],
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'UserScriptsSection',
+    dono: `${TOOLS}/UserScriptsSection.tsx`,
   },
   {
     id: 'mcp-catalogo',

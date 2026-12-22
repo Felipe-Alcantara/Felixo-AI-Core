@@ -1762,9 +1762,11 @@ agente propõe com `felixo browser script add "<nome>" --match=<padrão> --arqui
 aparece no painel de aprovações com o **código completo, o alcance e o mundo** (da página ou isolado), e só
 instala se você aceitar. Fica instalado até ser removido (`felixo browser script list|remove|enable|disable`),
 inclusive depois de reiniciar o app, e roda com a sessão que a página tiver, por isso o cartão diz "TODAS as
-páginas web" quando o alcance é total. Dentro do script há `GM_addStyle` e `GM_log`; erros aparecem em
-`felixo browser logs`. Limites: 50 scripts e 100 mil caracteres cada; sem `GM_xmlhttpRequest`, `GM_getValue`
-nem `@require`; não há ainda tela para gerenciar scripts além da CLI.
+páginas web" quando o alcance é total. Dentro do script há `GM_addStyle` e `GM_log`; os isolados têm também
+`GM_getValue` e `GM_setValue`. Com `// @run-at document-start` o script roda antes do código da página. Erros
+aparecem em `felixo browser logs`. Em **Configurações → Navegador** você vê os instalados (alcance, mundo,
+data e código), liga, desliga e remove sem terminal, e o bloco Página Web mostra uma faixa com os que rodaram
+na página aberta. Limites: 50 scripts e 100 mil caracteres cada; sem `GM_xmlhttpRequest` nem `@require`.
 
 O cartão cobre o pedido feito pelo app. Um agente que roda comandos no terminal continua podendo abrir o navegador por conta própria, com os comandos do sistema, como qualquer programa que você roda.
 
