@@ -18,6 +18,8 @@ test('configuracaoClaude marca onboarding e confiança de cada pasta', () => {
   assert.equal(c.hasCompletedOnboarding, true)
   assert.deepEqual(Object.keys(c.projects), ['/a', '/b'])
   assert.equal(c.projects['/a'].hasTrustDialogAccepted, true)
+  // Com "\\" a CLI do Windows não acha a pasta, para na tela de confiança e o E2E não vê o desfecho.
+  assert.deepEqual(Object.keys(configuracaoClaude(['C:\\Temp\\p']).projects), ['C:/Temp/p'])
 })
 
 test('escreverConversa grava jsonl datado de dias atrás', () => {
