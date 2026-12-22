@@ -370,6 +370,8 @@ async function run(argv = process.argv.slice(2)) {
   app.commandLine.appendSwitch('enable-precise-memory-info')
   app.commandLine.appendSwitch('js-flags', '--expose-gc')
   app.commandLine.appendSwitch('disable-background-timer-throttling')
+  // No Windows a janela fora da área visível conta como tapada e quase para de desenhar: a medição não terminava.
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 
   console.log('[canvas-benchmark] aguardando Electron')
   await app.whenReady()
