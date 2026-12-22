@@ -306,6 +306,7 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
     requirements: ['mcp:obs'],
   },
   {
+    ...NATIVE_BASE,
     id: 'native:meu-dominio-br',
     name: 'Meu domínio .br',
     description: 'Meu site ou e-mail não abre: confere o domínio, diz onde está o DNS e guia no painel do Registro.br.',
@@ -344,6 +345,7 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
     mcpIds: ['elevenlabs'],
   },
   {
+    ...NATIVE_BASE,
     id: 'native:financeiro-stripe',
     name: 'Financeiro (Stripe)',
     description: 'Responde sobre vendas, assinaturas e saldo da sua Stripe, só lendo. Ex.: “quanto entrou este mês?”.',
