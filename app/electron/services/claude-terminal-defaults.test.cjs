@@ -34,12 +34,12 @@ function createEnvironment() {
   }
 }
 
-test('sem padrão salvo, o terminal recebe só a status line e nada de flag ou variável', () => {
+test('sem padrão salvo, o terminal recebe só a status line, as regras dos conectores do Google e nada de flag ou variável', () => {
   const env = createEnvironment()
   try {
     const launch = env.statusline.sessionLaunch({ accountId: null })
     assert.equal(path.basename(launch.settingsPath), 'session-settings.json')
-    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8'))), ['statusLine'])
+    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8'))), ['permissions', 'statusLine'])
     assert.deepEqual(launch.args, ['--chrome'])
     assert.deepEqual(launch.env, {})
   } finally {
@@ -87,7 +87,7 @@ test('opção do .claude.json com flag ou variável da CLI vira argumento e ambi
     const sistema = env.statusline.sessionLaunch({ accountId: null })
     assert.deepEqual(sistema.args, ['--chrome'])
     assert.deepEqual(sistema.env, { CLAUDE_CODE_AUTO_CONNECT_IDE: '0', CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL: '1' })
-    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(sistema.settingsPath, 'utf8'))), ['statusLine'])
+    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(sistema.settingsPath, 'utf8'))), ['permissions', 'statusLine'])
     assert.deepEqual(env.statusline.sessionLaunch({ accountId: 'conta-b' }).args, ['--no-chrome'])
   } finally {
     env.limpar()
