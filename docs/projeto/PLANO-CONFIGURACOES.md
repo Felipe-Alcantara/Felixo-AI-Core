@@ -291,7 +291,7 @@ Merge da branch na `main` depois de R3, com CI e release verdes; R4 e R5 na `mai
 - **Conferência de remetente nos handlers IPC** (S6), começando pelos que gravam segredo ou abrem processo.
 - **Tradução do app inteiro** (hoje o idioma muda só 5 arquivos).
 - **Zoom da interface** persistido (existe por atalho, `electron/services/window-zoom-shortcuts.cjs`, sem tela).
-- **Script de varredura de configurações** (`config-scan.cjs`, hoje no rascunho da sessão de planejamento) entrar em `app/scripts/` com teste, para medir o antes e o depois.
+- **Script de varredura de configurações** (`config-scan.cjs`, hoje no rascunho da sessão de planejamento) entrar em `app/scripts/` com teste, para medir o antes e o depois. Feito em 22/12/2026: `app/scripts/config-scan.cjs`.
 
 ---
 
