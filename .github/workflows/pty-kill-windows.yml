@@ -7,7 +7,9 @@ name: Encerramento da PTY no Windows (repetido)
 # node-pty segurava o processo. Duas tentativas anteriores de corrigir (forçar a
 # `conpty.dll` e trocar o `kill()` por `taskkill`) pareciam resolver na primeira
 # execução e travavam na segunda, por isso esta validação REPETE, e a cada rodada
-# exige que o processo saia sozinho.
+# exige que o processo saia sozinho. A `conpty.dll` voltou em 12/2026, só nos terminais
+# do Claude, com a causa da trava corrigida no mesmo módulo (`repro:pty-kill -- --dll`;
+# coberta pelo `pty-kill.integration.test.cjs`).
 #
 # Roda três provas num `windows-latest`:
 #   1. `repro:pty-kill`: N execuções COM a correção e N SEM ela (o controle), cada

@@ -22,6 +22,12 @@
  * did. node-pty 1.2.0-beta.13 added the lock; drop the wait after upgrading.
  * shortcut: shells that end on their own at the same instant are not covered,
  * only the upgrade covers them.
+ *
+ * With `useConptyDll` (the Claude terminals) node-pty never closes the output
+ * reader when the shell ends: it only disposes its worker thread on a later chunk
+ * of output, which a dead shell never sends, so the worker kept the process alive
+ * forever (the hang that got the DLL reverted in 09/2026). The session now closes
+ * it as the path without the DLL does: once the shell exits, after a quiet second.
  */
 
 const WINDOWS = 'win32'
@@ -84,6 +90,17 @@ function answerConsoleListLocally(
   const livePid = () => {
     const shellPid = agent.innerPid ?? session.pid
     return !exited && Number.isInteger(shellPid) && shellPid > 0 ? shellPid : 0
+  }
+
+  // The native watcher calls this on the instance when the shell ends, killed or on its own.
+  if (agent._useConptyDll && agent._conoutSocketWorker && typeof agent._$onProcessExit === 'function') {
+    const onProcessExit = agent._$onProcessExit.bind(agent)
+    agent._$onProcessExit = (exitCode) => {
+      onProcessExit(exitCode)
+      const close = () => agent._conoutSocketWorker.dispose()
+      close()
+      agent._outSocket?.on('data', close) // more output restarts the quiet second
+    }
   }
 
   // Read one tick later: by then `kill()` has ended the shell, whose pid must not be killed again.

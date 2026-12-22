@@ -7,7 +7,8 @@
  * por lote concluído, com quantos shells ainda viviam logo depois dos `kill()`.
  * Escreve direto no descritor 1 para a linha não se perder se o processo cair.
  *
- * `FELIXO_PTY_KILL_SEM_CORRECAO=1` usa o `spawn` cru do node-pty (controle).
+ * `FELIXO_PTY_KILL_SEM_CORRECAO=1` usa o `spawn` cru do node-pty (controle) e
+ * `FELIXO_PTY_KILL_DLL=1` abre com a `conpty.dll` do node-pty.
  */
 const fs = require('node:fs')
 const nodePty = require('node-pty')
@@ -32,10 +33,18 @@ function vivo(pid) {
 async function main() {
   for (let lote = 1; lote <= lotes; lote += 1) {
     const abertas = Array.from({ length: sessoes }, () => {
-      const sessao = spawn(shell, [], { cols: 80, rows: 24, cwd: process.cwd(), env: process.env })
+      const comDll = process.env.FELIXO_PTY_KILL_DLL === '1'
+      const sessao = spawn(shell, [], {
+        cols: 80, rows: 24, cwd: process.cwd(), env: process.env,
+        ...(comDll ? { useConptyDll: true } : {}),
+      })
       return {
         sessao,
-        pronta: new Promise((resolve) => sessao.onData(resolve)),
+        // Com a DLL o primeiro dado é só o preâmbulo dela: espera o prompt e responde a pergunta que ela faz.
+        pronta: new Promise((resolve) => sessao.onData((dados) => {
+          if (dados.includes('\x1b[c')) sessao.write('\x1b[?1;2c')
+          if (!comDll || dados.includes('>')) resolve()
+        })),
         saiu: new Promise((resolve) => sessao.onExit(resolve)),
       }
     })
