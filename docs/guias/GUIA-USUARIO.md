@@ -167,6 +167,12 @@ acesso ao registry, a cópia do app usa a última versão/hash conhecida pelo re
 nunca voltar para uma versão mais antiga que a já instalada) e a instalação do sistema
 não é tocada.
 
+Para desligar essa rodada, abra **Configurações → Geral** e desmarque **Instalar e
+atualizar as CLIs sozinho**. Desligado, o Felixo não instala as CLIs que faltam, não
+atualiza nenhuma e não repara uma instalação quebrada: instale pelo Chat, em
+**Configurar modelos → CLIs oficiais**, ou pelo seu terminal. A rodada que já começou
+termina, e ligar de novo começa uma na hora.
+
 CLIs e ferramentas detectadas pelo app:
 
 - `claude`, `codex`, `gemini` e `ollama`, como providers de IA.
@@ -775,7 +781,7 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 
 | Tópico | O que fica lá |
 |---|---|
-| **Geral** | iniciar com o sistema, o que o X da janela faz, idioma (tradução parcial), tutorial e atualizações |
+| **Geral** | iniciar com o sistema, o que o X da janela faz, idioma (tradução parcial), tutorial, atualizações e instalação automática das CLIs |
 | **Aparência** | tema, inclusive seguindo o do sistema |
 | **Desempenho** | Modo Performance e, nas opções avançadas, modo gráfico e placa de vídeo |
 | **Notificações** | volume, testar o som e aviso pelo sistema |

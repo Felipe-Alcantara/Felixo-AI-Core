@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { BookOpen, CloudDownload, DoorOpen, Download, RefreshCw } from 'lucide-react'
+import { BookOpen, CloudDownload, DoorOpen, Download, RefreshCw, SquareTerminal } from 'lucide-react'
 import { LanguageField } from '../../i18n/LanguageField'
 import { onboardingStore } from '../../onboarding/onboarding-store-proxy'
 import { AutoStartSection } from '../../shared/autostart/AutoStartSection'
@@ -271,6 +271,58 @@ export function AutoDownloadField() {
   )
 }
 
+/**
+ * Instalação automática das CLIs oficiais: grava no processo principal ao mudar. Ligar roda na
+ * hora; desligar não interrompe a rodada que já começou.
+ */
+export function CliAutoInstallField() {
+  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [message, setMessage] = useState('')
+  const bridge = typeof window === 'undefined' ? undefined : window.felixo?.cliSetup
+
+  useEffect(() => {
+    let cancelled = false
+    void resultadoDeIpc(() => bridge?.getAutoInstall?.(), 'Não foi possível ler a opção das CLIs.').then((result) => {
+      if (cancelled) return
+      if (!result.ok) return setMessage(result.message)
+      setEnabled(result.value.enabled !== false)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [bridge])
+
+  async function change(next: boolean) {
+    setMessage('')
+    const result = await resultadoDeIpc(() => bridge?.setAutoInstall?.(next), 'Não foi possível salvar a opção das CLIs.')
+    if (!result.ok) return setMessage(result.message)
+    setEnabled(next)
+  }
+
+  return (
+    <div>
+      <SettingsHeader
+        icon={SquareTerminal}
+        title="Instalar e atualizar as CLIs sozinho"
+        action={enabled !== null && <FelixoToggle checked={enabled} onChange={(next) => void change(next)} label="Instalar e atualizar as CLIs sozinho" />}
+      >
+        Ao abrir, o app instala o Claude, o Codex e o Gemini que faltarem e atualiza os que já existem.
+      </SettingsHeader>
+      {enabled === false && (
+        <p role="status" data-tone="warn" className={ERROR_CLASS}>
+          Desligado, o app não instala as CLIs que faltam, não atualiza nenhuma e não repara instalação quebrada. Instale pelo Chat, em
+          Configurar modelos, ou pelo seu terminal.
+        </p>
+      )}
+      {message && (
+        <p role="alert" data-tone="warn" className={ERROR_CLASS}>
+          {message}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function Geral() {
   return (
     <div className="flex flex-col gap-3">
@@ -291,6 +343,9 @@ export function Geral() {
       </TopicSection>
       <TopicSection id="atualizacoes">
         <UpdatesField />
+      </TopicSection>
+      <TopicSection id="clis-instalacao-automatica">
+        <CliAutoInstallField />
       </TopicSection>
       <AdvancedOptions>
         <TopicSection id="atualizacoes-baixar-sozinho">

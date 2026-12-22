@@ -9,7 +9,8 @@
  *
  * - Cópia do app incompleta: dispara o reparo (a instalação automática, que
  *   ignora o registro de falhas). Se é ela que o terminal abriria, o terminal
- *   não abre e a mensagem diz o que está acontecendo.
+ *   não abre e a mensagem diz o que está acontecendo. Com a instalação automática
+ *   desligada (`canRepair`) não há reparo, e a mensagem diz onde ligá-la.
  * - CLI do sistema com o executável quebrado: só avisa no terminal; o app não
  *   mexe nela fora da rodada de atualização do sistema.
  */
@@ -28,11 +29,13 @@ const REPAIR_COOLDOWN_MS = 10 * 60 * 1000
  * @param {object} options
  * @param {() => ({ inspectManaged: Function, run: Function, layout: { root: string } } | null)} options.getInstaller
  * @param {() => Record<string, string>} options.getEnv - PATH das CLIs (`createCliEnv`).
+ * @param {() => boolean} [options.canRepair] - A instalação automática está ligada?
  * @returns {{ check: (request: { command?: string, providerId?: string }) => null | { block?: boolean, warn?: boolean, message: string } }}
  */
 function createPtyCliHealthGate({
   getInstaller,
   getEnv,
+  canRepair = () => true,
   resolvePath = resolveCommandPath,
   inspect = inspectNativeExecutable,
   now = Date.now,
@@ -68,11 +71,14 @@ function createPtyCliHealthGate({
 
     const managed = installer.inspectManaged(id)
     if (managed.incomplete) {
-      startRepair(installer, id)
+      const repairing = canRepair()
+      if (repairing) startRepair(installer, id)
       if (isManaged) {
         return {
           block: true,
-          message: `A instalação do ${name} ficou incompleta; reinstalando. Abra este agente de novo em alguns instantes.`,
+          message: repairing
+            ? `A instalação do ${name} ficou incompleta; reinstalando. Abra este agente de novo em alguns instantes.`
+            : `A instalação do ${name} ficou incompleta e a instalação automática está desligada. Ligue em Configurações → Geral para o Felixo reinstalar.`,
         }
       }
     }

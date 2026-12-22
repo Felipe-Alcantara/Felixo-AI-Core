@@ -62,6 +62,25 @@ test('cópia do app incompleta mas o terminal abriria a do sistema inteira: repa
   assert.deepEqual(runs, ['repair'])
 })
 
+test('instalação automática desligada: não repara, e o bloqueio diz onde ligar', () => {
+  const runs = []
+  const root = path.join(os.tmpdir(), 'clis-x')
+  const gate = createPtyCliHealthGate({
+    getInstaller: () => ({
+      layout: { root },
+      inspectManaged: () => ({ incomplete: true }),
+      run: (reason) => (runs.push(reason), Promise.resolve()),
+    }),
+    getEnv: () => ({}),
+    resolvePath: () => path.join(root, 'claude.cmd'),
+    canRepair: () => false,
+  })
+  const result = gate.check({ command: 'claude' })
+  assert.equal(result.block, true)
+  assert.match(result.message, /desligada.*Configurações → Geral/)
+  assert.deepEqual(runs, [])
+})
+
 test('claude.exe do sistema com o placeholder do npm: só avisa', () => {
   const { gate, runs, cleanup } = setup({ managed: { complete: true, incomplete: false }, systemExe: true })
   try {

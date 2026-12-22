@@ -1666,6 +1666,9 @@ declare global {
       cliSetup?: {
         getStatus: () => Promise<CliInvokeResult & { status?: CliSetupStatus }>
         retry: () => Promise<CliInvokeResult & { status?: CliSetupStatus }>
+        /** "Instalar e atualizar as CLIs sozinho", gravado no processo principal. */
+        getAutoInstall?: () => Promise<CliInvokeResult & { enabled?: boolean }>
+        setAutoInstall?: (enabled: boolean) => Promise<CliInvokeResult & { enabled?: boolean }>
         /**
          * Só lê: explica por que cada CLI não é vista, sem instalar nada.
          * `supportText` e `effectivePath` já saem minimizados (sem usuário,
