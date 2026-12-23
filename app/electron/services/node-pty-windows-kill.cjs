@@ -29,7 +29,7 @@
  * computer) lost a terminal that was fine: 2 of 2 on Windows 11. It gets 60 s here.
  */
 
-const { readPausedOutputBeforeClose } = require('./node-pty-unix-exit.cjs')
+const { holdTerminalUntilRead, readPausedOutputBeforeClose } = require('./node-pty-unix-exit.cjs')
 
 const WINDOWS = 'win32'
 const CONNECTION_LIMIT_MS = 60_000
@@ -112,6 +112,7 @@ function createNodePtySpawn(nodePty, { platformName = process.platform } = {}) {
     answerConsoleListLocally(session, { platformName })
     waitLongerForConnection(session, { platformName })
     readPausedOutputBeforeClose(session, { platformName })
+    holdTerminalUntilRead(session, { platformName })
     return session
   }
 }
