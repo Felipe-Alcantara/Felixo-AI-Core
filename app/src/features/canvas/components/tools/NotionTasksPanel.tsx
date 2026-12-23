@@ -86,7 +86,9 @@ import {
   type PanelSyncStatus,
 } from '../../services/notion-sync-status'
 import { createRefreshCoordinator, targetChanged } from '../../services/notion-refresh-coordinator'
-import { TABLE_LOAD_ROW_LIMIT, nextAutoSyncDelayMs, shouldDeferAutoSync } from '../../services/notion-sync-backoff'
+import { AUTO_SYNC_BASE_INTERVAL_MS, TABLE_LOAD_ROW_LIMIT, nextAutoSyncDelayMs, shouldDeferAutoSync } from '../../services/notion-sync-backoff'
+import type { PanelMemory } from '../../services/panel-memory'
+import { useKept } from '../../hooks/useKept'
 import {
   REPO_BOARD_VIEW,
   buildRepoCards,
@@ -280,6 +282,19 @@ function ExportMenu({ disabled, onExport }: { disabled: boolean; onExport: (form
  * e cada troca sobe por `onSelectionChange`, para o bloco reabrir onde estava.
  * A sincronização automática segue o mesmo caminho (`savedAutoSync`).
  */
+/** A última carga que está em `tasks`: de qual database, quantas linhas e quando a rede respondeu (0 = só o snapshot local). */
+type LoadedTasks = { key: string; rows: number; at: number }
+
+/** O que estava em andamento quando o bloco saiu da vista não volta como se ainda estivesse. */
+function resumeMemory(memory: PanelMemory): PanelMemory {
+  if (memory.get('syncStatus') === 'syncing') memory.set('syncStatus', 'idle')
+  const contents = Object.entries((memory.get('taskContentById') ?? {}) as Record<string, TaskContentState>)
+  const loaded = Object.fromEntries(contents.filter(([, content]) => content.status !== 'loading'))
+  memory.set('taskContentById', loaded)
+  if (!loaded[String(memory.get('expandedTaskId'))]) memory.set('expandedTaskId', null)
+  return memory
+}
+
 export function NotionTasksPanel({
   savedSelection,
   onSelectionChange,
@@ -289,6 +304,7 @@ export function NotionTasksPanel({
   onWriteTasks,
   onOpenBatch,
   canvasProjects,
+  memory: blockMemory,
 }: {
   savedSelection?: NotionTasksSelection
   onSelectionChange?: (patch: NotionTasksSelectionPatch) => void
@@ -302,10 +318,13 @@ export function NotionTasksPanel({
   onOpenBatch?: (tasks: CanvasAgentLaunchTask[]) => Promise<{ ok: boolean; message: string }>
   /** Lista de projetos do canvas: cada recarga dela (pasta cadastrada ou removida) faz o Painel reler. */
   canvasProjects?: readonly unknown[]
+  /** O que o bloco mostrava antes de sair da vista (`panel-memory.ts`); ausente = começa do zero. */
+  memory?: PanelMemory
 } = {}) {
   const { t, locale } = useI18n()
   const api = window.felixo?.notion
-  const [connections, setConnections] = useState<NotionConnection[]>([])
+  const [memory] = useState<PanelMemory>(() => resumeMemory(blockMemory ?? new Map()))
+  const [connections, setConnections] = useKept<NotionConnection[]>(memory, 'connections', [])
   const [secureStorage, setSecureStorage] = useState<{ ok: boolean; reason: string | null } | null>(null)
   const [connectionId, setConnectionId] = useState(savedSelection?.connectionId ?? '')
   const [connectionLabel, setConnectionLabel] = useState(() => translate('notion.conexao.nomePadrao'))
@@ -317,15 +336,18 @@ export function NotionTasksPanel({
   const [showWorkspaceSettings, setShowWorkspaceSettings] = useState(false)
   const settingsToggleRef = useRef<HTMLButtonElement>(null)
   const settingsSectionRef = useRef<HTMLElement>(null)
-  const [databaseQuery, setDatabaseQuery] = useState('')
-  const [databases, setDatabases] = useState<NotionDatabase[]>([])
+  const [databaseQuery, setDatabaseQuery] = useKept(memory, 'databaseQuery', '')
+  // De qual conexão e busca é a lista de databases: de volta à vista, não a pede de novo.
+  const [databasesKey, setDatabasesKey] = useKept(memory, 'databasesKey', '')
+  const [databases, setDatabases] = useKept<NotionDatabase[]>(memory, 'databases', [])
   const [dataSourceId, setDataSourceId] = useState(savedSelection?.dataSourceId ?? '')
-  const [schema, setSchema] = useState<Record<string, NotionSchemaProperty>>({})
-  const [tasks, setTasks] = useState<NotionTask[]>([])
+  const [schema, setSchema] = useKept<Record<string, NotionSchemaProperty>>(memory, 'schema', {})
+  const [tasks, setTasks] = useKept<NotionTask[]>(memory, 'tasks', [])
   // Database cujas tarefas estão inteiras em `tasks`: o placar do Painel só vale
   // depois disso, nunca sobre um pedaço nem sobre a database anterior.
-  const [completeKey, setCompleteKey] = useState('')
-  const [search, setSearch] = useState('')
+  const [, setLoaded] = useKept<LoadedTasks | null>(memory, 'loaded', null)
+  const [completeKey, setCompleteKey] = useKept(memory, 'completeKey', '')
+  const [search, setSearch] = useKept(memory, 'search', '')
   const [viewsVersion, setViewsVersion] = useState(0)
   const [columnsVersion, setColumnsVersion] = useState(0)
   const [sortVersion, setSortVersion] = useState(0)
@@ -343,33 +365,33 @@ export function NotionTasksPanel({
   )
   // O bloco já nasce com a conexão e a database gravadas: a aba inicial segue a
   // mesma regra da troca de database (Painel, se era a aba aberta).
-  const [activeViewId, setActiveViewId] = useState<string>(() => openingViewId(connectionId, dataSourceId, BUILT_IN_VIEWS[0].id))
+  const [activeViewId, setActiveViewId] = useKept<string>(memory, 'activeViewId', () => openingViewId(connectionId, dataSourceId, BUILT_IN_VIEWS[0].id))
   const [showViewBuilder, setShowViewBuilder] = useState(false)
   const [editingViewId, setEditingViewId] = useState<string | null>(null)
   const [viewDraft, setViewDraft] = useState(() => emptyViewDraft())
-  const [syncStatus, setSyncStatus] = useState<PanelSyncStatus>('idle')
+  const [syncStatus, setSyncStatus] = useKept<PanelSyncStatus>(memory, 'syncStatus', 'idle')
   const stale = syncStatus === 'stale'
   const syncing = syncStatus === 'syncing'
-  const [fetchedAt, setFetchedAt] = useState<string | null>(null)
+  const [fetchedAt, setFetchedAt] = useKept<string | null>(memory, 'fetchedAt', null)
   // A carga completa para em MAX_COMPLETE_QUERY_PAGES × MAX_PAGE_SIZE
   // (20.000 linhas) e diz isso em `hasMore` — sem exibir, ordenar/filtrar
   // parecia "certo" enquanto só mostrava parte da tabela, sem aviso nenhum.
-  const [hasMoreTasks, setHasMoreTasks] = useState(false)
+  const [hasMoreTasks, setHasMoreTasks] = useKept(memory, 'hasMoreTasks', false)
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(savedAutoSync)
   const [busy, setBusy] = useState(false)
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null)
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editingId, setEditingId] = useKept<string | null>(memory, 'editingId', null)
   // updatedAt da tarefa no momento em que a edição começou — enviado como
   // expectedUpdatedAt pro serviço recusar a escrita se a versão remota
   // mudou nesse meio tempo, em vez de sobrescrever silenciosamente.
-  const [editingUpdatedAt, setEditingUpdatedAt] = useState<string | null>(null)
+  const [editingUpdatedAt, setEditingUpdatedAt] = useKept<string | null>(memory, 'editingUpdatedAt', null)
   /** Os campos como estavam ao abrir a edição, para gravar só o que mudou. */
-  const editingOriginal = useRef<TaskDraft | null>(null)
-  const [showTaskComposer, setShowTaskComposer] = useState(false)
-  const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null)
-  const [taskContentById, setTaskContentById] = useState<Record<string, TaskContentState>>({})
+  const [editingOriginal, setEditingOriginal] = useKept<TaskDraft | null>(memory, 'editingOriginal', null)
+  const [showTaskComposer, setShowTaskComposer] = useKept(memory, 'showTaskComposer', false)
+  const [expandedTaskId, setExpandedTaskId] = useKept<string | null>(memory, 'expandedTaskId', null)
+  const [taskContentById, setTaskContentById] = useKept<Record<string, TaskContentState>>(memory, 'taskContentById', {})
   const [copiedTaskId, setCopiedTaskId] = useState<string | null>(null)
-  const [draft, setDraft] = useState<TaskDraft>(emptyDraft())
+  const [draft, setDraft] = useKept<TaskDraft>(memory, 'draft', emptyDraft)
   const [message, setMessage] = useState<string | null>(null)
   // Aviso de sucesso some sozinho: ele fica no rodapé e não empurra a tabela.
   useEffect(() => {
@@ -385,10 +407,10 @@ export function NotionTasksPanel({
   const selectedDatabase = databases.find((database) => database.id === dataSourceId) || null
 
   // Linhas montadas no DOM: uma página por vez (2.000 linhas × N colunas pesam); reinicia ao trocar de database.
-  const [rowLimitState, setRowLimitState] = useState<{ key: string; limit: number }>({ key: '', limit: ROW_PAGE_SIZE })
+  const [rowLimitState, setRowLimitState] = useKept<{ key: string; limit: number }>(memory, 'rowLimit', { key: '', limit: ROW_PAGE_SIZE })
   const rowLimit = rowLimitState.key === dataSourceId ? rowLimitState.limit : ROW_PAGE_SIZE
   // Linhas marcadas para o lote, na ordem em que foram marcadas; trocar de database zera.
-  const [batchState, setBatchState] = useState<{ key: string; ids: string[] }>({ key: '', ids: [] })
+  const [batchState, setBatchState] = useKept<{ key: string; ids: string[] }>(memory, 'batch', { key: '', ids: [] })
   const [batchBusy, setBatchBusy] = useState(false)
   const batchTasks = useMemo(() => {
     if (batchState.key !== dataSourceId) return []
@@ -473,8 +495,10 @@ export function NotionTasksPanel({
   const activeCustomView = isBoard ? undefined : customViews.find((view) => view.id === activeViewId)
   /** Andamento e tamanho da última carga, para a recarga automática. */
   const lastLoadRef = useRef({ loading: false, rows: 0, finishedAt: 0 })
+  // Lido uma vez, ao montar: ligar ou desligar depois não refaz a carga.
+  const [autoSyncAtMount] = useState(savedAutoSync)
   // Aba escolhida dentro de uma visão salva: troca o estado sem sair dela, e só vale enquanto ela está aberta.
-  const [statusTab, setStatusTab] = useState<{ viewId: string; status: NotionStatusScope } | null>(null)
+  const [statusTab, setStatusTab] = useKept<{ viewId: string; status: NotionStatusScope } | null>(memory, 'statusTab', null)
   const activeStatus = statusTab?.viewId === activeViewId ? statusTab.status : null
   const activeView = useMemo<NotionTaskView>(() => {
     if (isBoard) return REPO_BOARD_VIEW
@@ -493,6 +517,9 @@ export function NotionTasksPanel({
   // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
   // O Painel reabre se era a aba aberta da última vez nesta database.
   const dataScopeKey = `${connectionId}::${dataSourceId}`
+  useEffect(() => {
+    memory.set('scope', dataScopeKey)
+  }, [memory, dataScopeKey])
   const [lastDataScopeKey, setLastDataScopeKey] = useState(dataScopeKey)
   if (dataScopeKey !== lastDataScopeKey) {
     setLastDataScopeKey(dataScopeKey)
@@ -535,7 +562,7 @@ export function NotionTasksPanel({
     // A gravada no bloco pode ter sido removida em outra sessão: só vale se
     // ainda estiver na lista.
     setConnectionId((current) => keepIfListed(current, result.connections || []))
-  }, [api])
+  }, [api, setConnections])
 
   useEffect(() => {
     const timer = window.setTimeout(() => void loadConnections(), 0)
@@ -555,6 +582,7 @@ export function NotionTasksPanel({
   if (connectionId !== shownConnectionId) {
     setShownConnectionId(connectionId)
     setDatabases([])
+    setDatabasesKey('')
     setTasks([])
     setCompleteKey('')
     setSchema({})
@@ -585,15 +613,16 @@ export function NotionTasksPanel({
     }
     const nextDatabases = result.databases || []
     setDatabases(nextDatabases)
+    setDatabasesKey(`${connectionId}::${databaseQuery}`)
     setDataSourceId((current) => keepIfListed(current, nextDatabases))
     if (result.stale && result.message) setMessage(result.message)
-  }, [api, connectionId, databaseQuery, setMessage])
+  }, [api, connectionId, databaseQuery, setDatabases, setDatabasesKey, setMessage])
 
   useEffect(() => {
-    if (!connectionId) return undefined
+    if (!connectionId || databasesKey === `${connectionId}::${databaseQuery}`) return undefined
     const timer = window.setTimeout(() => void loadDatabases(), 0)
     return () => window.clearTimeout(timer)
-  }, [connectionId, loadDatabases])
+  }, [connectionId, databaseQuery, databasesKey, loadDatabases])
 
   // Sobe a escolha para o `data` do bloco. A ref guarda o último par gravado
   // (não regrava o mesmo) e o callback, que muda a cada gravação do bloco.
@@ -671,6 +700,7 @@ export function NotionTasksPanel({
         hasLocalSnapshot = hasUsableCachedSnapshot(cachedResult)
         if (hasLocalSnapshot) {
           setTasks(cachedResult.tasks || [])
+          setLoaded({ key, rows: cachedResult.tasks?.length ?? 0, at: 0 })
           // Um snapshot do tamanho exato do teto veio cortado: o placar espera a carga completa.
           if (cachedResult.tasks?.length !== TABLE_LOAD_ROW_LIMIT) setCompleteKey(key)
           setSchema(cachedResult.schema || {})
@@ -702,6 +732,7 @@ export function NotionTasksPanel({
         return finalStatus
       }
       setTasks(result.tasks || [])
+      setLoaded({ key, rows: result.tasks?.length ?? 0, at: Date.now() })
       if (!(result.stale && result.tasks?.length === TABLE_LOAD_ROW_LIMIT)) setCompleteKey(key)
       setSchema(result.schema || {})
       setFetchedAt(result.fetchedAt || null)
@@ -718,7 +749,7 @@ export function NotionTasksPanel({
       }
       return finalStatus
     })
-  }, [api, connectionId, dataSourceId, setMessage])
+  }, [api, connectionId, dataSourceId, setMessage, setCompleteKey, setExpandedTaskId, setFetchedAt, setHasMoreTasks, setLoaded, setSchema, setSyncStatus, setTaskContentById, setTasks])
 
   // A lista agora é a database inteira: filtrar a cada letra não pode travar a digitação.
   const deferredSearch = useDeferredValue(search)
@@ -751,7 +782,7 @@ export function NotionTasksPanel({
   const boardGroupIsRelation = schema[boardGroupBy]?.type === 'relation'
   const detailsTarget = useMemo(() => (boardDetailsVia ? relationTarget(schema, boardDetailsVia) : null), [schema, boardDetailsVia])
   const [detailsRefreshKey, setDetailsRefreshKey] = useState(0)
-  const detailsSource = useNotionDetailsSource({ api, connectionId, target: detailsTarget, enabled: isBoard, refreshKey: detailsRefreshKey })
+  const detailsSource = useNotionDetailsSource({ api, connectionId, target: detailsTarget, enabled: isBoard, refreshKey: detailsRefreshKey, memory })
   const detailsSchema = detailsSource.details?.schema
   const tagCandidates = useMemo(() => (detailsSchema ? listTagCandidates(detailsSchema) : []), [detailsSchema])
   const tagProperties = useMemo(() => (detailsSchema ? resolveTagProperties(detailsSchema, boardSettings) : []), [detailsSchema, boardSettings])
@@ -773,7 +804,7 @@ export function NotionTasksPanel({
     [isBoard, boardReady, tasks, schema, boardGroupBy, boardDetailsVia, detailsSource.details, tagProperties, boardSettings.showEmpty, locale],
   )
   // Lista de projetos que o app já mantém (mesmo IPC do painel Projetos); nada é varrido no disco.
-  const [localProjects, setLocalProjects] = useState<LocalProject[] | null>(null)
+  const [localProjects, setLocalProjects] = useKept<LocalProject[] | null>(memory, 'localProjects', null)
   useEffect(() => {
     if (!isBoard) return undefined
     let cancelled = false
@@ -783,7 +814,7 @@ export function NotionTasksPanel({
     return () => {
       cancelled = true
     }
-  }, [isBoard, canvasProjects])
+  }, [isBoard, canvasProjects, setLocalProjects])
   const boardCards = useMemo(
     () => filterRepoCards(markLocalFolders(allBoardCards, localProjects), deferredSearch),
     [allBoardCards, localProjects, deferredSearch],
@@ -920,11 +951,22 @@ export function NotionTasksPanel({
     setDetailsRefreshKey((value) => value + 1)
   }
 
+  const firstLoadRef = useRef(true)
   useEffect(() => {
     if (!connectionId || !dataSourceId) return undefined
-    const timer = window.setTimeout(() => void loadTasks(), 0)
+    // De volta à vista, a lista já está na tela: só atualiza por baixo, e se já passou o intervalo.
+    const kept = firstLoadRef.current ? (memory.get('loaded') as LoadedTasks | null) : null
+    firstLoadRef.current = false
+    const silent = kept?.key === `${connectionId}::${dataSourceId}`
+    if (silent && kept.at > 0) {
+      lastLoadRef.current = { loading: false, rows: kept.rows, finishedAt: kept.at }
+      const sinceLastLoadMs = Date.now() - kept.at
+      const recent = sinceLastLoadMs < AUTO_SYNC_BASE_INTERVAL_MS || shouldDeferAutoSync({ loading: false, rows: kept.rows, sinceLastLoadMs })
+      if (recent || !autoSyncAtMount) return undefined
+    }
+    const timer = window.setTimeout(() => void loadTasks({ silent }), 0)
     return () => window.clearTimeout(timer)
-  }, [connectionId, dataSourceId, loadTasks])
+  }, [autoSyncAtMount, connectionId, dataSourceId, loadTasks, memory])
 
   // Sincronização automática: revalida a lista com o Notion em segundo
   // plano, sem interromper o que a pessoa está fazendo (detalhe aberto,
@@ -1054,7 +1096,7 @@ export function NotionTasksPanel({
     event.preventDefault()
     if (!api || !connectionId || !dataSourceId || !draft.title.trim()) return
     const wasEditing = Boolean(editingId)
-    const changes = editingOriginal.current ? changedTaskFields(editingOriginal.current, draft) : draft
+    const changes = editingOriginal ? changedTaskFields(editingOriginal, draft) : draft
     if (wasEditing && !Object.keys(changes).length) {
       cancelTaskComposer()
       return
@@ -1138,7 +1180,7 @@ export function NotionTasksPanel({
     setEditingUpdatedAt(task.updatedAt)
     setShowTaskComposer(true)
     setExpandedTaskId(null)
-    editingOriginal.current = {
+    const original = {
       title: task.title,
       completed: task.completed,
       status: task.status,
@@ -1146,7 +1188,8 @@ export function NotionTasksPanel({
       priority: task.priority,
       text: task.text,
     }
-    setDraft(editingOriginal.current)
+    setEditingOriginal(original)
+    setDraft(original)
   }
 
   function startCreatingTask() {
@@ -1259,7 +1302,7 @@ export function NotionTasksPanel({
         content: result.content?.trim() || fallback,
       },
     }))
-  }, [api, connectionId])
+  }, [api, connectionId, setTaskContentById])
 
   /** Confere a CLI antes de enviar; ausente ou antiga, instala pelo pipx com o sim da pessoa. `ready: false` já deixou o motivo na tela. */
   async function prepareNotionCli() {
