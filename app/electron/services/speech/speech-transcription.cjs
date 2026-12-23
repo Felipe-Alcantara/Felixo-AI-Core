@@ -67,7 +67,8 @@ async function transcribeAudio({ audio, mimeType, config, apiKey, fetchImpl = gl
   form.append('file', new Blob([bytes], { type }), `ditado.${extension}`)
   form.append('model', config.model)
   // Idioma vazio = automático: sem o campo, a API detecta sozinha.
-  if (config.language) form.append('language', config.language)
+  // O gpt-transcribe recebe o idioma em `languages` (lista) e não aceita os dois campos juntos.
+  if (config.language) form.append(config.model === 'gpt-transcribe' ? 'languages[]' : 'language', config.language)
   form.append('response_format', 'json')
 
   const controller = new AbortController()

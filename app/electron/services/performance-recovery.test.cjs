@@ -24,6 +24,26 @@ test('primeira abertura e encerramento normal não ativam recuperação', (t) =>
   next.close()
 })
 
+test('app fechado pelo instalador ao atualizar não é queda; queda na mesma versão, ou já marcada, é', (t) => {
+  const abrirDepoisDe = (marcador, version) => {
+    const userData = profile(t)
+    fs.mkdirSync(path.join(userData, 'performance-recovery'))
+    fs.writeFileSync(path.join(userData, 'performance-recovery', '101.json'), marcador)
+    return startPerformanceRecovery({ userData, version, pid: 102 }).needsRecovery()
+  }
+  // Até a v0.1.719 o marcador não dizia a versão.
+  assert.equal(abrirDepoisDe('{"pending":false}', '0.1.720'), false)
+  assert.equal(abrirDepoisDe('{"pending":false,"version":"0.1.720"}', '0.1.721'), false)
+  assert.equal(abrirDepoisDe('{"pending":false,"version":"0.1.720"}', '0.1.720'), true)
+  assert.equal(abrirDepoisDe('{"pending":true}', '0.1.720'), true)
+  assert.equal(abrirDepoisDe('', '0.1.720'), true, 'arquivo cortado no meio é queda')
+})
+
+test('contrato: o app diz a própria versão ao marcador', () => {
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.cjs'), 'utf8')
+  assert.match(main, /startPerformanceRecovery\(\{ userData: app\.getPath\('userData'\), version: app\.getVersion\(\) \}\)/)
+})
+
 test('interrupção ativa recuperação e confirmação permite encerramento limpo', (t) => {
   const userData = profile(t)
   startPerformanceRecovery({ userData, pid: 101 })

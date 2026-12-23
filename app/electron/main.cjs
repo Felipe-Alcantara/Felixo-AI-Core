@@ -570,7 +570,7 @@ const { gpuStart, gpuLaunch } = startGpuPreference({
   softwareRendering: useSoftwareRendering,
   isDevelopment: Boolean(process.env.VITE_DEV_SERVER_URL),
 })
-const performanceRecovery = isReleaseSmoke ? null : startPerformanceRecovery({ userData: app.getPath('userData') })
+const performanceRecovery = isReleaseSmoke ? null : startPerformanceRecovery({ userData: app.getPath('userData'), version: app.getVersion() })
 // No smoke do pacote não há recuperação nem canais: a janela dele não é a principal.
 if (performanceRecovery) {
   ipcMain.handle('performance-recovery:status', () => Boolean(performanceRecovery.needsRecovery()))

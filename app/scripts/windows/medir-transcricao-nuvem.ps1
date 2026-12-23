@@ -12,9 +12,9 @@ if (-not (Test-Path (Join-Path $frases '12.txt'))) {
   python -I (Join-Path $scripts 'preparar-frases-ditado.py') $frases
   if ($LASTEXITCODE -ne 0) { throw 'Não consegui preparar as frases.' }
 }
-# Preços e mínimo conferidos em 26/11/2026 nas páginas dos provedores.
+# Preços nas páginas dos provedores: OpenAI conferida em 23/12/2026; Groq (preço e mínimo), em 26/11/2026.
 $provedores = @(
-  @{ Nome = 'OpenAI'; Argumentos = @('--base-url', 'https://api.openai.com/v1', '--modelo', 'whisper-1', '--preco-min', '0.006') },
+  @{ Nome = 'OpenAI'; Argumentos = @('--base-url', 'https://api.openai.com/v1', '--modelo', 'gpt-transcribe', '--preco-min', '0.0045') },
   @{ Nome = 'Groq'; Argumentos = @('--base-url', 'https://api.groq.com/openai/v1', '--modelo', 'whisper-large-v3-turbo', '--preco-min', '0.000667', '--minimo-s', '10') }
 )
 foreach ($p in $provedores) {

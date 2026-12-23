@@ -163,9 +163,11 @@ antes de o velho sair; por isso libera a trava antes de relançar e a retoma se 
 relançamento falhar.
 
 O marcador de sessão depende dessa trava: o `performance-recovery.cjs` trata todo
-marcador que encontra como sessão interrompida, sem consultar o PID (o sistema o
-reutiliza). Quem soltar a trava com o processo ainda vivo, depois do marcador
-gravado, precisa fechá-lo antes: é o que o "Reiniciar agora" faz no `main.cjs`.
+marcador da mesma versão como sessão interrompida, sem consultar o PID (o sistema o
+reutiliza). O de outra versão é do app que o instalador do Windows fechou à força
+para atualizar, e só conta se a queda já estava anotada nele. Quem soltar a trava
+com o processo ainda vivo, depois do marcador gravado, precisa fechá-lo antes: é o
+que o "Reiniciar agora" faz no `main.cjs`.
 
 ## DevTools isolado
 
@@ -1014,6 +1016,14 @@ com o pedido. O smoke da release
 (`scripts/release-smoke.cjs`) reprova `.app` do `.dmg` ou do `.zip` sem selo
 integro ou com requisito preso ao hash.
 
+### Modelo da nuvem
+
+O padrao e `gpt-transcribe` em `https://api.openai.com/v1`. A OpenAI desliga
+`whisper-1` e os `gpt-4o*-transcribe` em 2027: `normalizeConfig` troca esses
+nomes por `gpt-transcribe` so quando o host e `api.openai.com` (vale na leitura
+e ao salvar). Outro provedor ou servidor local fica com o nome que tem. A
+confirmacao de custo e por endereco e modelo, entao a troca pergunta de novo.
+
 ### Servidor local de transcricao (motor offline)
 
 Nao ha motor local embutido. O caminho local e um servidor de transcricao
@@ -1029,8 +1039,10 @@ Contrato que o servidor precisa cumprir (o que o cliente faz de fato, coberto
 por teste contra um servidor HTTP real em loopback): `POST {baseUrl}/audio/
 transcriptions`, corpo `multipart/form-data` com `file` (audio; nome
 `ditado.<ext>`; tipo `audio/webm` — o que o Chromium grava, sem parametros),
-`model`, `language` (2 letras) e `response_format=json`; resposta JSON
-`{ "text": "..." }`. Erros HTTP viram mensagem (401/403 chave, 404 modelo ou
+`model`, o idioma (2 letras) e `response_format=json`; resposta JSON
+`{ "text": "..." }`. O idioma vai em `languages[]` quando o modelo e
+`gpt-transcribe` e em `language` nos demais, nunca nos dois; sem idioma
+configurado, em nenhum. Erros HTTP viram mensagem (401/403 chave, 404 modelo ou
 endereco, 413 tamanho, 429 limite, demais com a mensagem da API redigida).
 Servidor desligado diz para conferir se ele esta rodando.
 

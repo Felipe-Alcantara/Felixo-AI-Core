@@ -60,8 +60,34 @@ test('normalizeConfig: idioma vazio = automático; inválido é recusado; modelo
   for (const ruim of ['12', 'xyz1', 'p', 7]) {
     assert.throws(() => normalizeConfig({ language: ruim }), /Idioma inválido/, String(ruim))
   }
-  assert.equal(normalizeConfig({ model: '  ' }).model, 'whisper-1')
+  assert.equal(normalizeConfig({ model: '  ' }).model, 'gpt-transcribe')
   assert.equal(normalizeConfig(undefined).baseUrl, DEFAULT_CONFIG.baseUrl)
+})
+
+test('modelo da OpenAI que vai ser desligado vira gpt-transcribe, só no endereço da OpenAI', () => {
+  const desligados = ['whisper-1', 'gpt-4o-transcribe', 'gpt-4o-mini-transcribe', 'gpt-4o-mini-transcribe-2025-12-15', 'gpt-4o-mini-transcribe-2025-03-20', 'gpt-4o-transcribe-diarize']
+  for (const model of desligados) {
+    assert.equal(normalizeConfig({ baseUrl: 'https://api.openai.com/v1/', model }).model, 'gpt-transcribe', model)
+  }
+  // Outro provedor ou servidor local com o mesmo nome de modelo fica como está.
+  for (const baseUrl of ['https://api.groq.com/openai/v1', 'http://127.0.0.1:8765/v1', 'https://api.openai.com.exemplo.com/v1']) {
+    for (const model of desligados) assert.equal(normalizeConfig({ baseUrl, model }).model, model, `${baseUrl} ${model}`)
+  }
+  assert.equal(normalizeConfig({ baseUrl: 'https://api.openai.com/v1', model: 'modelo-novo' }).model, 'modelo-novo')
+})
+
+test('quem já tinha salvo whisper-1 na OpenAI passa a usar gpt-transcribe sem salvar de novo', async () => {
+  await comPasta((userData) => {
+    const arquivo = path.join(userData, 'config', 'speech-config.json')
+    const salvo = JSON.stringify({ baseUrl: 'https://api.openai.com/v1', model: 'whisper-1', language: 'en' })
+    fs.mkdirSync(path.dirname(arquivo), { recursive: true })
+    fs.writeFileSync(arquivo, salvo)
+    const store = createSpeechSettingsStore({ userData, safeStorage })
+    assert.deepEqual(store.readConfig(), { baseUrl: 'https://api.openai.com/v1', model: 'gpt-transcribe', language: 'en' })
+    // É o que a tela usa para o preço e para a chave do "não perguntar de novo".
+    assert.equal(store.getConfig().model, 'gpt-transcribe')
+    assert.equal(fs.readFileSync(arquivo, 'utf8'), salvo, 'ler não regrava o arquivo')
+  })
 })
 
 test('salvar com idioma vazio grava idioma vazio (automático)', async () => {

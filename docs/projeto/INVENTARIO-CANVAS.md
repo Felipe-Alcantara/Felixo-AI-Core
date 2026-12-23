@@ -3105,7 +3105,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Motor (nuvem ou servidor local, deduzido do endereço), chave (só na nuvem), custo (só na nuvem: describeDictationCost e se o ditado pede confirmação antes de gravar), atalho e estado do microfone; endereço, modelo e idioma (seletor com "Automático") atrás de "Mostrar opções avançadas", com um Salvar só |
+| normal | Motor (nuvem ou servidor local, deduzido do endereço), chave (só na nuvem), custo (só na nuvem: describeDictationCost e se o ditado pede confirmação antes de gravar), atalho e estado do microfone; endereço, modelo (padrão gpt-transcribe; no endereço da OpenAI, um modelo que ela vai desligar volta como gpt-transcribe, lido ou salvo) e idioma (seletor com "Automático") atrás de "Mostrar opções avançadas", com um Salvar só |
 | error | Mensagem vermelha role=status: atalho sem Ctrl/Cmd ou Alt, falha ao salvar a configuração, ao trocar o motor ou ao guardar a chave |
 | pending | capturing: o botão do atalho mostra "Pressione as teclas… (Esc cancela)" e escuta o teclado da janela em fase de captura |
 | success | Mensagem verde: "Configuração salva.", "Chave guardada com criptografia do sistema.", "Chave removida." ou "Motor salvo." ao trocar o motor |

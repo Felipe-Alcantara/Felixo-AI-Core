@@ -151,6 +151,8 @@ function servidorLocal(responder) {
       authorization: req.headers.authorization,
       model: form.get('model'),
       language: form.get('language'),
+      // Todos os campos de idioma que foram no fio, com o nome exato.
+      idiomas: [...form.entries()].filter(([nome]) => nome.startsWith('language')),
       responseFormat: form.get('response_format'),
       filename: arquivo?.name,
       type: arquivo?.type,
@@ -190,11 +192,36 @@ test('o pedido chega a um servidor HTTP real como multipart válido, no caminho 
       authorization: undefined,
       model: 'base',
       language: 'pt',
+      idiomas: [['language', 'pt']],
       responseFormat: 'json',
       filename: 'ditado.webm',
       type: 'audio/webm',
       size: AUDIO.byteLength,
     })
+  } finally {
+    await servidor.fechar()
+  }
+})
+
+test('gpt-transcribe manda o idioma em languages[]; os outros modelos, em language; nunca os dois', async () => {
+  const servidor = await servidorLocal()
+  try {
+    const casos = [
+      ['gpt-transcribe', 'pt', [['languages[]', 'pt']]],
+      ['whisper-1', 'pt', [['language', 'pt']]],
+      ['gpt-4o-transcribe', 'pt', [['language', 'pt']]],
+      ['whisper-large-v3-turbo', 'pt', [['language', 'pt']]],
+      ['gpt-transcribe', '', []],
+      ['whisper-1', '', []],
+    ]
+    for (const [model, language, esperado] of casos) {
+      const config = { ...LOCAL(servidor.port), model, language }
+      await transcribeAudio({ audio: AUDIO, mimeType: 'audio/webm', config, apiKey: '' })
+      const pedido = servidor.recebidos.at(-1)
+      assert.deepEqual(pedido.idiomas, esperado, `${model} com idioma "${language}"`)
+      assert.equal(pedido.model, model)
+      assert.equal(pedido.responseFormat, 'json')
+    }
   } finally {
     await servidor.fechar()
   }

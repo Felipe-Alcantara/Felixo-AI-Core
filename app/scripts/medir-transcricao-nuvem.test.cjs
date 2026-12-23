@@ -85,7 +85,7 @@ test('parseArgs lê a pasta e as opções, e recusa preço inválido ou pasta au
   assert.equal(opcoes.pasta, 'pasta')
   assert.equal(opcoes.saida, 'r.json')
   assert.equal(opcoes.preco, 0.002)
-  assert.equal(opcoes.modelo, 'whisper-1')
+  assert.equal(opcoes.modelo, 'gpt-transcribe')
   assert.throws(() => parseArgs(['pasta', '--preco-min', 'abc']), /--preco-min/)
   assert.throws(() => parseArgs(['--saida', 'r.json']), /pasta/)
 })
@@ -223,6 +223,27 @@ test('main mede a pasta, grava o JSON e nunca imprime a chave', async () => {
     assert.ok(!json.includes(chave))
     assert.ok(!saidas.join('\n').includes(chave))
     assert.match(saidas.join('\n'), /Mediana de latência/)
+  } finally {
+    fs.rmSync(pasta, { recursive: true, force: true })
+  }
+})
+
+test('com os padrões (OpenAI, gpt-transcribe) o idioma vai em languages[] e o preço é o da tabela', async () => {
+  const pasta = pastaTemporaria()
+  try {
+    fs.writeFileSync(path.join(pasta, '01.wav'), wavDeTeste(60))
+    fs.writeFileSync(path.join(pasta, '01.txt'), 'oi')
+    const saida = path.join(pasta, 'resultado.json')
+    let corpo
+    const fetchImpl = async (_url, init) => {
+      corpo = init.body
+      return respostaFalsa(200, JSON.stringify({ text: 'oi' }))
+    }
+    await main(['--saida', saida, pasta], { ambiente: { FELIXO_CHAVE_TRANSCRICAO: 'chave-falsa-do-teste-0004' }, fetchImpl, imprimir: () => {} })
+    assert.equal(corpo.get('model'), 'gpt-transcribe')
+    assert.deepEqual(corpo.getAll('languages[]'), ['pt'])
+    assert.equal(corpo.has('language'), false)
+    assert.ok(Math.abs(JSON.parse(fs.readFileSync(saida, 'utf8')).resumo.custoUsd - 0.0045) < 1e-12)
   } finally {
     fs.rmSync(pasta, { recursive: true, force: true })
   }
