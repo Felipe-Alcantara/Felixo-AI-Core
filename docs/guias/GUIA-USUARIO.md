@@ -912,6 +912,7 @@ Se a sessão anterior não foi encerrada normalmente, o app liga o Modo
 Performance na próxima abertura e explica o motivo em um aviso. Nenhum bloco ou
 sessão é removido pelo modo; você pode desligá-lo nas Configurações. Uma
 interrupção repentina ainda pode impedir que alterações pendentes sejam salvas.
+Instalar uma versão nova com o app aberto não conta como interrupção.
 
 ### Placa de vídeo (opção avançada)
 

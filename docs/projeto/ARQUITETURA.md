@@ -163,9 +163,11 @@ antes de o velho sair; por isso libera a trava antes de relançar e a retoma se 
 relançamento falhar.
 
 O marcador de sessão depende dessa trava: o `performance-recovery.cjs` trata todo
-marcador que encontra como sessão interrompida, sem consultar o PID (o sistema o
-reutiliza). Quem soltar a trava com o processo ainda vivo, depois do marcador
-gravado, precisa fechá-lo antes: é o que o "Reiniciar agora" faz no `main.cjs`.
+marcador da mesma versão como sessão interrompida, sem consultar o PID (o sistema o
+reutiliza). O de outra versão é do app que o instalador do Windows fechou à força
+para atualizar, e só conta se a queda já estava anotada nele. Quem soltar a trava
+com o processo ainda vivo, depois do marcador gravado, precisa fechá-lo antes: é o
+que o "Reiniciar agora" faz no `main.cjs`.
 
 ## DevTools isolado
 
