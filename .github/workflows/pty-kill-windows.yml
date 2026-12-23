@@ -1,26 +1,24 @@
 name: Encerramento da PTY no Windows (repetido)
 
-# Ferramenta de validação da correção do `AttachConsole` no `kill()` do node-pty
-# (`app/electron/services/node-pty-windows-kill.cjs`). No Windows o `kill()` bifurcava
-# um auxiliar que chamava `AttachConsole` depois de o console já ter sido fechado:
-# ele falhava sempre, imprimia "Error: AttachConsole failed" e o timer de 5 s do
-# node-pty segurava o processo. Duas tentativas anteriores de corrigir (forçar a
-# `conpty.dll` e trocar o `kill()` por `taskkill`) pareciam resolver na primeira
+# Ferramenta de validação do que o app corrige no encerramento das PTYs
+# (`app/electron/services/node-pty-windows-kill.cjs`): com a `conpty.dll` o node-pty
+# não fecha o leitor da saída e o processo não sai; sem ela, o app evita o auxiliar
+# de lista do console. Duas tentativas anteriores de corrigir o encerramento (forçar
+# a `conpty.dll` e trocar o `kill()` por `taskkill`) pareciam resolver na primeira
 # execução e travavam na segunda, por isso esta validação REPETE, e a cada rodada
-# exige que o processo saia sozinho. A `conpty.dll` voltou em 12/2026, só nos terminais
-# do Claude, com a causa da trava corrigida no mesmo módulo (`repro:pty-kill -- --dll`;
-# coberta pelo `pty-kill.integration.test.cjs`).
+# exige que o processo saia sozinho.
 #
 # Roda três provas num `windows-latest`:
-#   1. `repro:pty-kill`: N execuções COM a correção e N SEM ela (o controle), cada
-#      uma num processo novo. O controle precisa reproduzir o defeito no runner, ou
-#      o "ok" não prova nada (veredito `controle-nao-reproduziu`, código 2).
+#   1. `repro:pty-kill --dll`: N execuções COM a correção e N SEM ela (o controle),
+#      cada uma num processo novo. O controle precisa travar no runner, ou o "ok" não
+#      prova nada (veredito `controle-nao-reproduziu`, código 2).
 #   2. `npm run test:native` (o passo do CI, que já inclui `pty-kill.integration.test.cjs`),
 #      repetidos N vezes: nenhuma execução pode falhar, passar de 10 min ou deixar
 #      `AttachConsole` no log.
 #   3. `repro:pty-kill --sessoes`: 100 fechamentos em lote de 5 e de 20 PTYs, com e
-#      sem o `spawn` do app, contando as quedas do processo (segfault na lista de
-#      sessões do node-pty 1.1.0). Com o app não pode cair nenhuma vez.
+#      sem o `spawn` do app, contando as quedas do processo. Com o app não pode cair
+#      nenhuma vez. Desde o node-pty 1.2.0-beta.19 o controle também não cai (a lista
+#      nativa de sessões tem trava).
 #
 # Rode ao mexer no caminho de encerramento de PTYs ou ao atualizar o node-pty (o
 # teste de unidade que fixa a forma interna do node-pty também avisa). Não roda em
@@ -81,7 +79,7 @@ jobs:
         timeout-minutes: 10
         shell: bash
         run: |
-          node scripts/repro-pty-kill.cjs --runs "$EXECUCOES" \
+          node scripts/repro-pty-kill.cjs --dll --runs "$EXECUCOES" \
             --summary "$GITHUB_STEP_SUMMARY" --report "$RUNNER_TEMP/pty-kill.json"
 
       - name: Fechar várias PTYs de uma vez (quedas por 100 lotes)

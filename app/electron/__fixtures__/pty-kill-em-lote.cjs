@@ -11,8 +11,8 @@
  * `FELIXO_PTY_KILL_DLL=1` abre com a `conpty.dll` do node-pty.
  *
  * `FELIXO_PTY_KILL_SOZINHAS=1` não chama `kill()`: cada PTY é um `node` que sai
- * por conta própria, todos no mesmo instante. É a queda do node-pty 1.1.0 no
- * Windows que o `kill()` do app não cobre (ver `node-pty-windows-kill.cjs`).
+ * por conta própria, todos no mesmo instante. É o que derrubava o processo
+ * inteiro no Windows com o node-pty 1.1.0 (lista nativa de sessões sem trava).
  */
 const fs = require('node:fs')
 const nodePty = require('node-pty')
