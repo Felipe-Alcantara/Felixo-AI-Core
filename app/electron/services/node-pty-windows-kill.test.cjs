@@ -1,6 +1,7 @@
 require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const { EventEmitter } = require('node:events')
 const fs = require('node:fs')
 const path = require('node:path')
 
@@ -72,6 +73,20 @@ test('with the conpty.dll the output reader is closed once the shell exits, or t
 
     assert.deepEqual(calls, useConptyDll ? [['node-pty exit', 1], ['dispose'], ['dispose']] : [['node-pty exit', 1]])
   }
+})
+
+test('once the last output was read, nothing of the session stays open', () => {
+  const { session } = createFakeSession()
+  const calls = []
+  const outSocket = new EventEmitter()
+  session._agent._outSocket = outSocket
+  session._agent._inSocket = { destroy: () => calls.push('input closed') }
+  session._agent._conoutSocketWorker = { dispose: () => calls.push('reader closed') }
+  answerConsoleListLocally(session, { platformName: 'win32' })
+
+  assert.deepEqual(calls, [])
+  outSocket.emit('close')
+  assert.deepEqual(calls, ['input closed', 'reader closed'])
 })
 
 test('never answers with an invalid pid', async () => {
@@ -203,6 +218,8 @@ test('the installed node-pty still has the helper this module replaces', () => {
   assert.match(agentSource, /this\._useConptyDll = /)
   assert.match(agentSource, /this\._conoutSocketWorker = /)
   assert.match(agentSource, /this\._outSocket = /)
+  assert.match(agentSource, /this\._inSocket = /)
+  assert.match(agentSource, /this\._outSocket\.destroy\(\)/, 'the close event this module waits for')
   assert.match(agentSource, /_this\._\$onProcessExit\(c\)/, 'the native callback must still go through the instance')
 
   // The connection watchdog this module makes longer.

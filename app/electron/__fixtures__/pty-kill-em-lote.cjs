@@ -65,8 +65,9 @@ async function main() {
     await Promise.all(abertas.map(({ saiu }) => saiu))
     fs.writeSync(1, `${JSON.stringify({ lote, vivos })}\n`)
   }
-  // O `spawn` cru deixa o timer de 5 s do node-pty armado.
-  process.exit(0)
+  // Terminal que acabou sozinho não pode deixar nada aberto: aqui o processo tem de sair por conta própria.
+  // No resto, o `spawn` cru deixa o timer de 5 s do node-pty armado.
+  if (!sozinhas || process.env.FELIXO_PTY_KILL_SEM_CORRECAO === '1') process.exit(0)
 }
 
 main()

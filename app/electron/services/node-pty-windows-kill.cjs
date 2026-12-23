@@ -18,6 +18,11 @@
  * forever (the hang that got the DLL reverted in 09/2026). The session now closes
  * it as the path without the DLL does: once the shell exits, after a quiet second.
  *
+ * A program that ends on its own (no `kill()`) leaves its input pipe, its worker thread
+ * and one conhost.exe behind for as long as the app runs, about 9 MB per terminal. The
+ * native side has already forgotten the session, so closing our two ends of the pipes is
+ * what makes conhost.exe leave: 10 of 10 stayed before, none after, on Windows 11.
+ *
  * Since 1.2.0-beta.15 node-pty gives a terminal up when its output reader takes more
  * than 5 s to answer (https://github.com/microsoft/node-pty/issues/955). The timer runs
  * before the answer is read, so an app busy for 6 s (many agents opening, a loaded
@@ -72,6 +77,12 @@ function answerConsoleListLocally(session, { platformName = process.platform } =
       agent._outSocket?.on('data', close) // more output restarts the quiet second
     }
   }
+
+  // node-pty destroys this socket once the last output was read, whatever ended the session.
+  agent._outSocket?.once?.('close', () => {
+    agent._inSocket?.destroy()
+    agent._conoutSocketWorker?.dispose()
+  })
 
   // Read one tick later, after `kill()` has closed the pseudo console; the pid is 0 until it connects.
   agent._getConsoleProcessList = () => Promise.resolve().then(() => (livePid() ? [livePid()] : []))
