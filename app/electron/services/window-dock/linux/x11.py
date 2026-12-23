@@ -125,6 +125,11 @@ def states(window):
     return set(prop(window, '_NET_WM_STATE') or [])
 
 
+def minimized(window):
+    icccm = prop(window, 'WM_STATE') or [NORMAL_STATE]
+    return atom('_NET_WM_STATE_HIDDEN') in states(window) or icccm[0] == ICONIC_STATE
+
+
 def resizable(window):
     hints, supplied = SizeHints(), c_long()
     if not get_hints(display, window, byref(hints), byref(supplied)):
@@ -141,7 +146,6 @@ def describe(window, active, stacking):
     wm_class = prop(window, 'WM_CLASS')
     names = wm_class.decode('latin-1').split('\0') if isinstance(wm_class, bytes) else []
     pid = prop(window, '_NET_WM_PID') or [0]
-    icccm = prop(window, 'WM_STATE') or [NORMAL_STATE]
     return {
         'id': str(window),
         'title': text(window),
@@ -152,7 +156,7 @@ def describe(window, active, stacking):
         'width': client[2] + left + right,
         'height': client[3] + top + bottom,
         'resizable': resizable(window),
-        'minimized': atom('_NET_WM_STATE_HIDDEN') in state or icccm[0] == ICONIC_STATE,
+        'minimized': minimized(window),
         'focused': window == active,
         'workspace': str((prop(window, '_NET_WM_DESKTOP') or [0])[0]),
         'z': stacking.index(window) if window in stacking else 0,
@@ -192,11 +196,16 @@ def change_states(window, action, names):
 
 
 def place(window, client, desktop):
+    active = (prop(root, '_NET_ACTIVE_WINDOW') or [0])[0]
+    keep_focus = active and active != window and minimized(window)
     change_states(window, 0, TO_RESTORE)
     if desktop is not None:  # a encaixada vem para a área de trabalho do Felixo
         message(window, '_NET_WM_DESKTOP', int(desktop), 2)
     map_window(display, window)  # mapear uma janela minimizada a restaura
     message(window, '_NET_MOVERESIZE_WINDOW', MOVERESIZE_FLAGS, *client)
+    # Há gerenciador que dá o foco a quem volta de minimizada: o teclado fica onde estava.
+    if keep_focus:
+        message(active, '_NET_ACTIVE_WINDOW', 2, 0, 0)
 
 
 def handle(request):
