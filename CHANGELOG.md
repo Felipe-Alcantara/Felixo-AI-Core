@@ -88,6 +88,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Ditado pela nuvem:** o modelo padrão agora é o `gpt-transcribe` (US$ 0,0045 por minuto). A OpenAI desliga o `whisper-1` e os `gpt-4o…transcribe` em 26/02/2027: quem usa um deles no endereço da OpenAI passa sozinho para o novo e vê o aviso de preço mais uma vez. Em outro provedor, nada muda.
 - **Canvas depois do Chat:** ele volta na posição e no zoom em que você o deixou, em vez de reenquadrar todos os blocos.
 - **Diálogos encolhidos:** em Projetos, Notas, Exportar, Automações, Skills e Code, o que não cabe passa a rolar por dentro, sem ficar cortado nem coberto. Em janela estreita, a lista de notas fica acima do editor em vez de sumir.
+- **Conversa certa ao reabrir:** se você trocou de conversa dentro do Claude com `/resume` ou `/clear`, é essa que volta quando o app reabre ou atualiza. Antes voltava a primeira do bloco, em geral vazia.
 - **Mensagens ao Codex:** o que o app manda a um agente do Codex (pedido do Diagrama, passagem de responsabilidade, retomada, mensagem a vários agentes) é enviado na hora. Antes ficava escrito na entrada dele, esperando você apertar Enter.
 - **Retomar workflow:** os agentes voltam sempre na ordem das ligações. Às vezes, ao reabrir o app, a ordem vinha trocada.
 - **Passar responsabilidade:** o Tab chega às alças que mudam o tamanho do diálogo.
