@@ -637,7 +637,7 @@ describe('catálogo de MCPs (tela)', () => {
       websiteUrl: undefined,
       felixo: { ...ZERNIO.felixo, id: 'reg-obsidian-abc12', nome: 'Obsidian', naoCurado: true, riscos: ['Ninguém da equipe do app conferiu este servidor.'] },
     }
-    const resultado = { description: 'x', version: '1.0.0', publicadoEm: '2026-05-25', obsoleto: false }
+    const resultado = { description: 'x', version: '1.0.0', publicadoEm: '2026-05-25', obsoleto: false, recusa: null }
     const { api } = montar({
       search: vi.fn(async () => ({
         ok: true,
@@ -672,11 +672,26 @@ describe('catálogo de MCPs (tela)', () => {
     expect(api.prepare).toHaveBeenCalledWith('reg-obsidian-abc12')
   })
 
+  it('serviço que o catálogo recusa aparece na busca com o motivo e sem botão de instalar', async () => {
+    montar({
+      search: vi.fn(async () => ({
+        ok: true,
+        resultados: [{ name: 'io.github.exemplo/soundcloud-mcp', title: 'SoundCloud', description: 'x', version: '1.0.0', publicadoEm: '', obsoleto: false, curadoComo: null, recusa: 'Os termos proíbem.' }],
+        proximo: null,
+      })),
+    })
+    await act(async () => {})
+    fireEvent.change(screen.getByLabelText('Nome do servidor no registro oficial'), { target: { value: 'soundcloud' } })
+    await clicar('Buscar')
+    expect(screen.getByText('Por que não: Os termos proíbem.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /soundcloud-mcp/ })).toBeNull()
+  })
+
   it('o resultado que já tem versão curada abre a curada', async () => {
     montar({
       search: vi.fn(async () => ({
         ok: true,
-        resultados: [{ name: 'com.zernio/zernio', title: 'Zernio no registro', description: 'x', version: '1.0.0', publicadoEm: '', obsoleto: false, curadoComo: 'zernio' }],
+        resultados: [{ name: 'com.zernio/zernio', title: 'Zernio no registro', description: 'x', version: '1.0.0', publicadoEm: '', obsoleto: false, recusa: null, curadoComo: 'zernio' }],
         proximo: null,
       })),
     })
@@ -760,7 +775,7 @@ describe('catálogo de MCPs (tela)', () => {
   })
 
   it('"Filesystem", no catálogo ou na busca do registro, leva às pastas do agente sem instalar nada', async () => {
-    const oficial = { name: FILESYSTEM.felixo.origem.registroOficial!, title: 'Filesystem', description: 'x', version: '2.5.0', publicadoEm: '', obsoleto: false, curadoComo: 'filesystem' }
+    const oficial = { name: FILESYSTEM.felixo.origem.registroOficial!, title: 'Filesystem', description: 'x', version: '2.5.0', publicadoEm: '', obsoleto: false, recusa: null, curadoComo: 'filesystem' }
     const { api } = montar({
       list: vi.fn(async () => ({ ok: true, items: [{ entrada: FILESYSTEM, instalado: false, compativel: true }] })),
       search: vi.fn(async () => ({ ok: true, resultados: [oficial], proximo: null })),

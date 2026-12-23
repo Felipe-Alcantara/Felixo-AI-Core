@@ -159,11 +159,13 @@ test('instalar um resultado do registro marca a origem, aparece como instalado e
       fetchImpl: async (url) =>
         url.includes('/versions/latest')
           ? resposta({ server: REMOTO })
-          : resposta({ servers: [{ server: REMOTO }, { server: { ...REMOTO, name: 'com.zernio/zernio' } }] }),
+          : resposta({ servers: [{ server: REMOTO }, { server: { ...REMOTO, name: 'com.zernio/zernio' } }, { server: { ...REMOTO, name: 'io.github.exemplo/SoundCloud-mcp' } }] }),
     }),
   })
   const busca = await catalog.buscar('x')
-  assert.deepEqual(busca.resultados.map((r) => r.curadoComo), [null, 'zernio'])
+  assert.deepEqual(busca.resultados.map((r) => r.curadoComo), [null, 'zernio', null])
+  // O que o catálogo recusa vem da busca com o motivo, qualquer que seja o autor do servidor.
+  assert.deepEqual(busca.resultados.map((r) => r.recusa?.slice(0, 27) ?? null), [null, null, 'Os termos da API do SoundCl'])
 
   const item = await catalog.rascunho('ai.exemplo/obsidian')
   const { id } = item.entrada.felixo
