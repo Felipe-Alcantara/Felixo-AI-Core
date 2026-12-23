@@ -691,6 +691,52 @@ async function checarInspectorElementos(page) {
   await irAPaginaWebEmJanelaPequena(page)
 }
 
+/** Elementos: arrastar a alça com o mouse leva a pasta quando o agente está sozinho nela, e só a linha dentro da pasta; a ordem fica gravada. */
+async function checarArrastarNaListaElementos(page) {
+  await prepararCenario(page)
+  const blocos = [['Um', 'alfa'], ['Dois', 'beta'], ['Tres', 'gama'], ['Quatro', 'gama']].map(([nome, pasta], indice) => ({
+    id: `ordem-${nome}`,
+    type: 'terminal',
+    position: { x: indice * 560, y: 0 },
+    width: 520,
+    height: 360,
+    data: { label: nome, command: 'mock', args: [], cwd: `/smoke/${pasta}`, launchMode: 'agent', orderIndex: indice },
+  }))
+  await page.evaluate(async (lista) => {
+    await window.felixo.canvas.clear()
+    for (const bloco of lista) await window.felixo.canvas.save(bloco)
+  }, blocos)
+  await page.reload()
+  const esperarOrdem = (ordem, motivo) =>
+    esperar(page, (alvo) => [...document.querySelectorAll('[data-element-row] > div > button')].map((linha) => linha.title).join(' ') === alvo, ordem, motivo)
+  await esperar(page, () => document.querySelector('[data-element-row]') || document.querySelector('button[aria-label="Abrir elementos"]')?.tabIndex === 0, null, 'a lista Elementos não montou')
+  await page.evaluate(() => {
+    const puck = document.querySelector('button[aria-label="Abrir elementos"]')
+    if (puck?.tabIndex === 0) puck.click()
+  })
+  await esperarOrdem('Um Dois Tres Quatro', 'a lista não abriu na ordem gravada')
+  await page.waitForTimeout(400)
+
+  const arrastar = async (de, ate) => {
+    const [origem, destino] = await page.evaluate((indices) => {
+      const alcas = [...document.querySelectorAll('[data-element-grip]')]
+      return indices.map((indice) => { const c = alcas[indice].getBoundingClientRect(); return { x: c.x + c.width / 2, y: c.y + c.height / 2 } })
+    }, [de, ate])
+    await page.mouse.move(origem.x, origem.y)
+    await page.mouse.down()
+    await page.mouse.move(origem.x, destino.y, { steps: 8 })
+    await page.mouse.up()
+  }
+  await arrastar(1, 0)
+  await esperarOrdem('Dois Um Tres Quatro', 'arrastar o único agente de uma pasta não levou a pasta para cima')
+  await page.waitForTimeout(300)
+  await arrastar(3, 2)
+  await esperarOrdem('Dois Um Quatro Tres', 'arrastar dentro da pasta não trocou as duas linhas')
+  await page.waitForTimeout(600)
+  await page.reload()
+  await esperarOrdem('Dois Um Quatro Tres', 'a ordem arrastada não ficou gravada')
+}
+
 // Roda no navegador: a Página Web da fixture contra a área livre (sem a sidebar, o topo, a lista e a barra de status).
 function medirPaginaWebNaAreaLivre() {
   const caixa = (seletor) => document.querySelector(seletor)?.getBoundingClientRect()
@@ -809,6 +855,7 @@ const CHECKS_DA_MOLDURA = [
   checarPilulaDeZoom,
   checarMiniMap,
   checarInspectorElementos,
+  checarArrastarNaListaElementos,
   checarTopoLegivelEmLarguras,
 ]
 
@@ -822,6 +869,7 @@ async function executarChecksDaMoldura(page) {
 module.exports = {
   CHECKS_DA_MOLDURA,
   executarChecksDaMoldura,
+  checarArrastarNaListaElementos,
   checarAlcaDaSidebar,
   checarAtalhosDoCanvas,
   checarBordaDeNotificacao,

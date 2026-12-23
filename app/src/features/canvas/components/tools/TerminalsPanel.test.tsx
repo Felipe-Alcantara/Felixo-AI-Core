@@ -178,3 +178,64 @@ describe('"Centralizar ao clicar" na lista Elementos', () => {
     expect(onSelectNode).toHaveBeenCalledWith('note', { center: true })
   })
 })
+
+describe('arrastar para reordenar na lista Elementos', () => {
+  beforeEach(() => {
+    instalarLocalStorageEmMemoria()
+    Element.prototype.setPointerCapture = () => {}
+    // O jsdom não desenha: cada título ou linha ocupa 60 px, na ordem em que aparece.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const itens = [...document.querySelectorAll('[data-element-row], [data-repository-heading]')]
+      return { top: itens.indexOf(this) * 60, height: 60 } as DOMRect
+    })
+  })
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  const agente = (id: string, cwd?: string) => bloco(id, 'terminal', { label: id, command: 'claude', ...(cwd && { cwd }) })
+  const abrir = (...blocos: object[]) => {
+    const onReorder = vi.fn()
+    const { container } = render(
+      <TerminalSessionContext.Provider value={store}>
+        <TerminalsPanel nodes={blocos as unknown as ComponentProps<typeof TerminalsPanel>['nodes']} activeTerminalId={null} onSelectNode={() => {}} onExpandNode={() => {}} onReorder={onReorder} />
+      </TerminalSessionContext.Provider>,
+    )
+    const alcas = [...container.querySelectorAll('[data-element-grip]')]
+    const arrastar = (linha: number, ate: number) => {
+      fireEvent.pointerDown(alcas[linha], { button: 0, clientY: 0 })
+      fireEvent.pointerMove(alcas[linha], { clientY: ate })
+      fireEvent.pointerUp(alcas[linha], { clientY: ate })
+    }
+    return { onReorder, arrastar, alcas, lista: container.querySelector('ul') as HTMLElement }
+  }
+
+  it('um agente por pasta: a pasta vai junto com a linha', () => {
+    const { onReorder, arrastar } = abrir(agente('a', '/p/a'), agente('b', '/p/b'), agente('c', '/p/c'), agente('nota'))
+    arrastar(2, -400)
+    expect(onReorder).toHaveBeenLastCalledWith(['c', 'a', 'b', 'nota'])
+    arrastar(0, 70)
+    expect(onReorder).toHaveBeenLastCalledWith(['b', 'a', 'c', 'nota'])
+  })
+
+  it('dois agentes na mesma pasta trocam de lugar', () => {
+    const { onReorder, arrastar } = abrir(agente('a', '/p/a'), agente('b', '/p/a'))
+    arrastar(1, -60)
+    expect(onReorder).toHaveBeenLastCalledWith(['b', 'a'])
+  })
+
+  it('Alt+↓ na borda da pasta leva a pasta', () => {
+    const { onReorder, lista } = abrir(agente('a', '/p/a'), agente('b', '/p/b'))
+    fireEvent.keyDown(lista, { key: 'ArrowDown', altKey: true })
+    expect(onReorder).toHaveBeenLastCalledWith(['b', 'a'])
+  })
+
+  it('soltar no mesmo lugar não grava, e quem não tem para onde ir não mostra a alça', () => {
+    const { onReorder, arrastar, alcas } = abrir(agente('a', '/p/a'), agente('b', '/p/b'), agente('nota'))
+    arrastar(0, 5)
+    arrastar(2, -400)
+    expect(onReorder).not.toHaveBeenCalled()
+    expect(alcas.map((alca) => alca.classList.contains('invisible'))).toEqual([false, false, true])
+  })
+})

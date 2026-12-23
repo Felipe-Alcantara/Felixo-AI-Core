@@ -99,6 +99,23 @@ describe('PromptsPanel: prompts personalizados', () => {
     }
   })
 
+  it('os prompts marcados continuam marcados ao fechar e abrir o painel, até desmarcar', async () => {
+    montarBanco([prompt('meu'), prompt('outro')])
+    const marcado = async (nome: string) => (await screen.findByLabelText<HTMLInputElement>(`Selecionar ${nome}`)).checked
+    const primeira = abrir()
+    fireEvent.click(await screen.findByLabelText('Selecionar meu'))
+    primeira.unmount()
+
+    const segunda = abrir()
+    expect(await marcado('meu')).toBe(true)
+    expect(await marcado('outro')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Desmarcar todos' }))
+    segunda.unmount()
+
+    abrir()
+    expect(await marcado('meu')).toBe(false)
+  })
+
   it('fechar o app dentro do debounce grava a edição pendente', async () => {
     const { linhas } = montarBanco([prompt('meu')])
     abrir()

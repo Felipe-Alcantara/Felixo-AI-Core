@@ -66,18 +66,33 @@ export function pointerEdge(clientY: number, rect: { top: number; height: number
 }
 
 /**
- * Where the row being dragged currently belongs, given the pointer's Y and the
- * on-screen box of every row (in list order, as laid out BEFORE the drag —
- * rows only shift visually, they are not re-measured mid-drag).
+ * Rebuilds the full list with the listed ids in the given order. They swap
+ * only among the slots they already hold; everything else stays put, because
+ * the dock renders a filtered view of the node list.
+ */
+export function applyOrder<T extends { id: string }>(items: readonly T[], ids: readonly string[]): T[] {
+  const byId = new Map(items.map((item) => [item.id, item]))
+  const queue = ids.flatMap((id) => byId.get(id) ?? [])
+  const listed = new Set(ids)
+  let next = 0
+  const ordered = items.map((item) => (listed.has(item.id) ? queue[next++] : item))
+  return ordered.every((item, index) => item === items[index]) ? (items as T[]) : ordered
+}
+
+/**
+ * Where the row being dragged currently belongs, given the Y of its LEADING
+ * edge (bottom when it travels down, top when it travels up) and the on-screen
+ * box of every row (in list order, as laid out BEFORE the drag — rows only
+ * shift visually, they are not re-measured mid-drag).
  *
- * The dragged row is treated as occupying the slot the pointer is over, so the
- * result is directly a target index in the list (no before/after edge to
- * resolve): the row is past a given slot once the pointer clears that slot's
- * midpoint, which is what makes the neighbours swap one at a time as the
- * pointer travels.
+ * The result is directly a target index in the list: the row takes a slot once
+ * its leading edge clears that slot's midpoint, which is what makes the
+ * neighbours swap one at a time. The leading edge, and not the row's centre:
+ * the travel stops at the first and last rows, where the centre only TIES with
+ * their midpoint, so the row could never take either end.
  */
 export function draggedRowIndex(
-  clientY: number,
+  leadingY: number,
   fromIndex: number,
   rects: readonly { top: number; height: number }[],
 ): number {
@@ -86,7 +101,7 @@ export function draggedRowIndex(
   // Moving down: step past every row below whose midpoint the pointer cleared.
   for (let candidate = fromIndex + 1; candidate < rects.length; candidate += 1) {
     const rect = rects[candidate]
-    if (clientY > rect.top + rect.height / 2) {
+    if (leadingY > rect.top + rect.height / 2) {
       index = candidate
     } else {
       break
@@ -96,7 +111,7 @@ export function draggedRowIndex(
   // Moving up: same, walking towards the top of the list.
   for (let candidate = fromIndex - 1; candidate >= 0; candidate -= 1) {
     const rect = rects[candidate]
-    if (clientY < rect.top + rect.height / 2) {
+    if (leadingY < rect.top + rect.height / 2) {
       index = candidate
     } else {
       break
@@ -145,6 +160,26 @@ export function previewIndex(index: number, fromIndex: number, toIndex: number):
     return index + 1
   }
   return index
+}
+
+type Box = { top: number; height: number }
+
+/** How far `from` may travel inside `[start, end]`, and the slot it takes for a pointer `delta`. */
+export function dragWithin(
+  delta: number,
+  from: number,
+  boxes: readonly Box[],
+  start: number,
+  end: number,
+): { offset: number; to: number } {
+  const own = boxes[from]
+  const offset = clamp(
+    delta,
+    boxes[start].top - own.top,
+    boxes[end].top + boxes[end].height - (own.top + own.height),
+  )
+  const leading = offset > 0 ? own.top + own.height + offset : own.top + offset
+  return { offset, to: clamp(draggedRowIndex(leading, from, boxes), start, end) }
 }
 
 /** Keeps a value inside `[min, max]`; `min` wins when the range is inverted. */

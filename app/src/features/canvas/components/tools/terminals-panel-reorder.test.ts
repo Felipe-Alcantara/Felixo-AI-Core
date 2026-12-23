@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyOrder,
   clamp,
+  dragWithin,
   draggedRowIndex,
   dropTargetIndex,
   moveById,
@@ -204,5 +206,36 @@ describe('pointerEdge', () => {
 
   it('treats the exact midpoint as "after" so the boundary is not ambiguous', () => {
     expect(pointerEdge(120, { top: 100, height: 40 })).toBe('after')
+  })
+})
+
+describe('dragWithin', () => {
+  const rows = (count: number) => Array.from({ length: count }, (_, index) => ({ top: index * 60, height: 60 }))
+
+  // O curso para na primeira e na última linha: o centro só empatava com o delas, e a troca nunca valia.
+  it('leva a linha até as duas pontas, também numa lista de duas', () => {
+    expect(dragWithin(-500, 1, rows(2), 0, 1)).toEqual({ offset: -60, to: 0 })
+    expect(dragWithin(500, 0, rows(2), 0, 1)).toEqual({ offset: 60, to: 1 })
+    expect(dragWithin(-500, 3, rows(4), 0, 3)).toEqual({ offset: -180, to: 0 })
+    expect(dragWithin(500, 0, rows(4), 0, 3)).toEqual({ offset: 180, to: 3 })
+  })
+
+  it('não sai do trecho permitido nem troca antes do meio da vizinha', () => {
+    expect(dragWithin(500, 1, rows(4), 0, 1)).toEqual({ offset: 0, to: 1 })
+    expect(dragWithin(29, 0, rows(4), 0, 3)).toEqual({ offset: 29, to: 0 })
+    expect(dragWithin(31, 0, rows(4), 0, 3)).toEqual({ offset: 31, to: 1 })
+  })
+})
+
+describe('applyOrder', () => {
+  const items = ['a', 'fora', 'b', 'c'].map((id) => ({ id }))
+
+  it('reordena só os listados e deixa os outros onde estão', () => {
+    expect(applyOrder(items, ['c', 'a', 'b']).map((item) => item.id)).toEqual(['c', 'fora', 'a', 'b'])
+  })
+
+  it('devolve a mesma lista quando nada mudou ou o bloco já saiu do canvas', () => {
+    expect(applyOrder(items, ['a', 'b', 'c'])).toBe(items)
+    expect(applyOrder(items, ['a', 'sumiu', 'b', 'c'])).toBe(items)
   })
 })
