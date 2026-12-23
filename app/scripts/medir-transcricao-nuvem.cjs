@@ -1,7 +1,7 @@
 'use strict'
 /**
  * Mede a API de transcrição na nuvem com a chave da pessoa, pelo mesmo pedido que
- * o ditado do app faz: POST {baseUrl}/audio/transcriptions com model, language=pt
+ * o ditado do app faz: POST {baseUrl}/audio/transcriptions com model, o idioma (pt)
  * e response_format=json. Para cada par de arquivos mede a latência do pedido, a
  * taxa de erro de palavras (WER) contra a transcrição oficial, a duração do áudio
  * e o custo pelo preço por minuto.
@@ -21,7 +21,7 @@
  *        PowerShell: $env:FELIXO_CHAVE_TRANSCRICAO = '<chave>'
  *        bash:       export FELIXO_CHAVE_TRANSCRICAO='<chave>'
  *   3. node app/scripts/medir-transcricao-nuvem.cjs <pasta> --saida <resultado.json>
- *      OpenAI é o padrão (whisper-1, 0,006 US$/min). Outro provedor compatível:
+ *      OpenAI é o padrão (gpt-transcribe, 0,0045 US$/min). Outro provedor compatível:
  *      --base-url <https://...> --modelo <nome> --preco-min <US$/min do painel>
  *      --minimo-s <segundos cobrados no mínimo por pedido>.
  *      No Windows, windows/medir-transcricao-nuvem.ps1 faz os passos 2 e 3.
@@ -34,9 +34,9 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const URL_PADRAO = 'https://api.openai.com/v1'
-const MODELO_PADRAO = 'whisper-1'
-// Tabela da OpenAI, a mesma do app (app/src/features/canvas/services/dictation.ts, conferida em 15/11/2026).
-const PRECO_OPENAI_WHISPER_1 = 0.006
+const MODELO_PADRAO = 'gpt-transcribe'
+// Tabela da OpenAI, a mesma do app (app/src/features/canvas/services/dictation.ts, conferida em 23/12/2026).
+const PRECO_OPENAI_PADRAO = 0.0045
 const CHAVE_ENV_PADRAO = 'FELIXO_CHAVE_TRANSCRICAO'
 const TIMEOUT_MS = 60_000
 const FLAGS = {
@@ -155,10 +155,10 @@ function parseArgs(argv) {
   return opcoes
 }
 
-/** Preço informado ou, para a OpenAI e o whisper-1, o da tabela. Outro provedor sem --preco-min não tem custo calculado. */
+/** Preço informado ou, para a OpenAI e o modelo padrão, o da tabela. Outro provedor sem --preco-min não tem custo calculado. */
 function precoDoPedido(baseUrl, modelo, precoInformado) {
   if (precoInformado !== undefined) return precoInformado
-  return new URL(baseUrl).host === 'api.openai.com' && modelo === MODELO_PADRAO ? PRECO_OPENAI_WHISPER_1 : null
+  return new URL(baseUrl).host === 'api.openai.com' && modelo === MODELO_PADRAO ? PRECO_OPENAI_PADRAO : null
 }
 
 /** Pares NN.wav + NN.txt, em ordem. Falta uma transcrição oficial? Para antes de gastar com a API. */
@@ -187,7 +187,8 @@ async function transcrever({ baseUrl, modelo, chave, audio, nome, fetchImpl = fe
   const corpo = new FormData()
   corpo.append('file', new Blob([audio], { type: 'audio/wav' }), nome)
   corpo.append('model', modelo)
-  corpo.append('language', 'pt')
+  // Como no app: o gpt-transcribe recebe o idioma em `languages`.
+  corpo.append(modelo === 'gpt-transcribe' ? 'languages[]' : 'language', 'pt')
   corpo.append('response_format', 'json')
   const inicio = performance.now()
   const decorrido = () => (performance.now() - inicio) / 1000
