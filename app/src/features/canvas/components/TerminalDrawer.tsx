@@ -97,7 +97,7 @@ import {
   writeWidthPreference,
 } from './terminal-drawer-pin'
 import { ATALHO_DE_DESTACAR, eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
-import { droppedOutside, outerDropSide, PANE_DRAG_TYPE, paneDropZone, type PaneDropZone } from './pane-drag'
+import { DRAG_SOURCE_ATTRIBUTE, droppedOutside, outerDropSide, PANE_DRAG_TYPE, paneDropZone, type PaneDropZone } from './pane-drag'
 import { useI18n } from '../../i18n/useI18n'
 import type { MessageKey } from '../../i18n/messages.pt-BR'
 
@@ -508,14 +508,29 @@ export function TerminalDrawer({
   // propósito, e o clique no canvas costuma ser para escolher o próximo.
   const keepOpenOnOutsideClick = pinned || !solo
   useEffect(() => {
-    const onPointerDown = (event: MouseEvent) => {
-      if (shouldCloseOnOutsideClick(keepOpenOnOutsideClick, containerRef.current, event.target as Node)) {
+    const fecharPorFora = (target: Node) => {
+      if (shouldCloseOnOutsideClick(keepOpenOnOutsideClick, containerRef.current, target)) {
         onOutsideClickClose?.()
         close()
       }
     }
+    // O nome que se arrasta para a gaveta só a fecha ao soltar o botão: num arraste o `mouseup` não chega.
+    let pego: Element | null = null
+    const onPointerDown = (event: MouseEvent) => {
+      pego = (event.target as Partial<Element>).closest?.(`[${DRAG_SOURCE_ATTRIBUTE}]`) ?? null
+      if (!pego) fecharPorFora(event.target as Node)
+    }
+    const onPointerUp = (event: MouseEvent) => {
+      if (pego?.contains(event.target as Node)) fecharPorFora(event.target as Node)
+      pego = null
+    }
     document.addEventListener('mousedown', onPointerDown)
-    return () => document.removeEventListener('mousedown', onPointerDown)
+    // Na captura, antes do clique que abre o agente: a ordem de sempre (fecha, depois abre).
+    document.addEventListener('mouseup', onPointerUp, true)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('mouseup', onPointerUp, true)
+    }
   }, [keepOpenOnOutsideClick, close, onOutsideClickClose])
 
   useEffect(() => {

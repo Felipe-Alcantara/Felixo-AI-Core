@@ -1144,3 +1144,23 @@ describe('TerminalDrawer (controles)', () => {
     })
   })
 })
+
+describe('clique fora e arraste da lista', () => {
+  it('pegar o nome de um agente não fecha a gaveta; um clique nele fecha como qualquer outro', () => {
+    const onOutsideClickClose = vi.fn()
+    render(<TerminalDrawer panes={[painel()]} focusedId="no-1" layout="colunas" zoomed={false} {...acoes()} onOutsideClickClose={onOutsideClickClose} />)
+    const fora = document.body.appendChild(document.createElement('div'))
+    fora.innerHTML = '<button data-felixo-drag-source>Agente</button><button>Outro</button>'
+    const [nome, outro] = Array.from(fora.querySelectorAll('button'))
+
+    fireEvent.mouseDown(nome)
+    expect(onOutsideClickClose).not.toHaveBeenCalled()
+    // Um arraste não devolve o `mouseup`; o clique devolve.
+    fireEvent.mouseUp(nome)
+    expect(onOutsideClickClose).toHaveBeenCalledTimes(1)
+
+    fireEvent.mouseDown(outro)
+    expect(onOutsideClickClose).toHaveBeenCalledTimes(2)
+    fora.remove()
+  })
+})

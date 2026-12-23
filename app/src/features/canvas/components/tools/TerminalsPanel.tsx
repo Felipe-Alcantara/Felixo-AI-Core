@@ -69,7 +69,7 @@ import {
   movableFolderCount,
   type DockDrop,
 } from './terminals-panel-groups'
-import { PANE_DRAG_TYPE } from '../pane-drag'
+import { DRAG_SOURCE_ATTRIBUTE, PANE_DRAG_TYPE } from '../pane-drag'
 import {
   browserStorage,
   readDockCollapsed,
@@ -1010,6 +1010,7 @@ function ElementRow({
           title={elementTitle(node)}
           // Segurar no nome e arrastar leva o bloco para a gaveta, para ver vários lado a lado.
           draggable={Boolean(onDragNode) && node.type !== 'group'}
+          {...(onDragNode && node.type !== 'group' ? { [DRAG_SOURCE_ATTRIBUTE]: true } : {})}
           onDragStart={(event) => {
             event.dataTransfer.setData(PANE_DRAG_TYPE, node.id)
             event.dataTransfer.effectAllowed = 'move'
