@@ -76,6 +76,7 @@ import {
   type DrawerPanes,
   type DrawerPanesAction,
 } from './terminal-drawer-panes'
+import { useArrasteDaLista } from '../hooks/useArrasteDaLista'
 import { isEmptyPane, newEmptyPaneId, type MosaicRect } from './terminal-mosaic'
 import { readingProfileFor } from '../terminal/reading/reading-profiles'
 import { TerminalDetailsPanel } from './TerminalDetailsPanel'
@@ -729,6 +730,13 @@ function CanvasInner({
     },
     [acknowledgeNodeNotifications, commitDrawerPanes, setNotificationHistory],
   )
+  const { listDrag, setListDrag, dropNodeOnDrawer, canvasDragProps } = useArrasteDaLista({
+    drawerPanesRef,
+    drawerAberta: drawerPanes !== null,
+    openTerminal,
+    commitDrawerPanes,
+  })
+
   // "Abrir em janela" pelo cartão: o painel da gaveta é quem destaca o xterm vivo.
   const openTerminalInWindow = useCallback(
     (nodeId: string) => {
@@ -3270,6 +3278,7 @@ function CanvasInner({
           onSelectNode={selectNode}
           onExpandNode={openTerminal}
           onReorder={reorderNodes}
+          onDragNode={setListDrag}
         />
       </SuperficieDestacavel>
 
@@ -3286,6 +3295,7 @@ function CanvasInner({
             flowInstanceRef.current = instance
             setFlowReady(true)
           }}
+          {...canvasDragProps}
           onNodesChange={onNodesChange}
           onNodeDragStop={onNodeDragStop}
           onNodeContextMenu={openColorMenu}
@@ -3413,6 +3423,8 @@ function CanvasInner({
           onToggleZoom={() => commitDrawerPanes({ type: 'toggle-zoom' })}
           onResizeSplit={(path, ratio) => commitDrawerPanes({ type: 'resize', path, ratio })}
           addablePanes={addableDrawerPanes}
+          draggedNode={listDrag}
+          onDropNode={dropNodeOnDrawer}
           onAddPane={(id, beside, area) => openTerminal(id, { sideBySide: true, beside, area })}
           onAddEmptyPane={(beside, area) => openTerminal(newEmptyPaneId(), { sideBySide: true, beside, area })}
           onFillPane={(emptyId, id) => openTerminal(id, { replace: emptyId })}

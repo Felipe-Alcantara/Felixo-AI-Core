@@ -394,6 +394,50 @@ function criarSessaoDaGaveta(deps) {
     log('cartão fora da vista: desmontado com a gaveta aberta e foco de volta nele ao fechar')
   }
 
+  /** Segurar no nome, na lista Elementos, e arrastar: abre na gaveta, divide pela borda e ocupa o lugar pelo meio. */
+  async function arrastarDaLista() {
+    const passo = 'N arrasto da lista'
+    await prepararCanvas(passo)
+    // Tela larga como a de uso real: em 1280 a gaveta é estreita demais para duas colunas e empilha.
+    await definirViewport(page, { width: 1920, height: 1000 }, { timeoutMs })
+    const nome = (id) => page.locator(`[data-element-row] > div > button[title="Agente ${id}"]`)
+    const painelDe = (id) => page.locator(`${DRAWER} [data-felixo-mosaic-pane="${id}"]`)
+    const soltarEm = async (id, alvo, ponto) => {
+      const caixa = await alvo.boundingBox()
+      await nome(id).dragTo(alvo, { targetPosition: ponto(caixa), timeout: timeoutMs })
+    }
+
+    // Com a gaveta fechada, soltar num pedaço livre do canvas abre o agente nela.
+    const livre = await page.evaluate(() => {
+      const area = document.querySelector('.react-flow__pane').getBoundingClientRect()
+      for (let y = area.bottom - 120; y > area.top + 120; y -= 20) {
+        for (let x = area.left + area.width / 2; x < area.right - 8; x += 20) {
+          if (document.elementFromPoint(x, y)?.classList.contains('react-flow__pane')) return { x: x - area.left, y: y - area.top }
+        }
+      }
+      return null
+    })
+    if (!livre) falhar(passo, 'nenhum pedaço livre do canvas para soltar')
+    await soltarEm(A, page.locator('.react-flow__pane'), () => livre)
+    await exigirMosaico(passo, [A])
+
+    await soltarEm(B, painelDe(A), (caixa) => ({ x: caixa.width - 24, y: caixa.height / 2 }))
+    await exigirMosaico(passo, [A, B])
+    const [a, b] = await arranjo()
+    if (!(b.x > a.x)) falhar(passo, 'solto na borda direita, o agente não entrou à direita', [a, b])
+
+    await soltarEm(C, painelDe(A), (caixa) => ({ x: caixa.width / 2, y: caixa.height / 2 }))
+    await exigirMosaico(passo, [B, C])
+    await clicarEDigitar(passo, C, 'arrastado-da-lista')
+    if (process.env.FELIXO_SMOKE_CAPTURAS) {
+      await page.screenshot({ path: path.join(process.env.FELIXO_SMOKE_CAPTURAS, 'gaveta-arrasto-da-lista.png') })
+    }
+    await page.locator(`${DRAWER} button[aria-label="Fechar terminal"]`).click({ timeout: timeoutMs })
+    await page.locator(DRAWER).waitFor({ state: 'detached', timeout: timeoutMs })
+    await definirViewport(page, VIEWPORT, { timeoutMs })
+    log('arrasto da lista: abriu pelo canvas, dividiu pela borda e ocupou o lugar pelo meio')
+  }
+
   return {
     async executar() {
       await prepararCanvas('N0 preparar')
@@ -401,6 +445,7 @@ function criarSessaoDaGaveta(deps) {
       await doisPaineis()
       await quatroPaineis()
       await cartaoForaDaVista()
+      await arrastarDaLista()
     },
   }
 }

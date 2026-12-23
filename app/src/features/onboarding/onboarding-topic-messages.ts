@@ -30,7 +30,7 @@ export const TOPIC_PT_BR = {
     'Em Elementos fica a lista de agentes e blocos. Clique num agente para abrir a gaveta com o terminal dele, escreva o pedido e aperte Enter. Ex.: veja quem ainda trabalha e quem já terminou.',
   'passo.agentes-gaveta.titulo': 'Dentro da gaveta',
   'passo.agentes-gaveta.corpo':
-    'Abra um agente por Elementos. Na gaveta, o + põe outro ao lado e o ⋯ copia, busca, reinicia ou passa o trabalho adiante. A aba Leitura mostra a resposta formatada. Ex.: compare dois lado a lado.',
+    'Na gaveta, segure o nome de outro agente em Elementos e solte na borda para dividir a tela, ou use o +. O ⋯ copia, busca ou reinicia, e a aba Leitura formata a resposta. Ex.: compare dois lado a lado.',
   'passo.agentes-avisos.titulo': 'Quando ele chama você',
   'passo.agentes-avisos.corpo':
     'Notificações mostra quem terminou ou espera sua resposta, e Alt+N (Option+N no Mac) vai ao próximo. Ex.: deixe três trabalhando, faça outra coisa e volte quando o sino acender.',
@@ -231,7 +231,7 @@ export const TOPIC_EN = {
     'Elements lists agents and blocks. Click an agent to open the drawer with its terminal, type your request and press Enter. E.g. see who is still working and who has finished.',
   'passo.agentes-gaveta.titulo': 'Inside the drawer',
   'passo.agentes-gaveta.corpo':
-    'Open an agent from Elements. In the drawer, + puts another beside it and ⋯ copies, searches, restarts or hands the work over. The Reading tab shows the reply formatted. E.g. compare two.',
+    'In the drawer, drag another agent’s name from Elements to an edge to split the screen, or use +. ⋯ copies, searches or restarts, and the Reading tab formats replies. E.g. compare two.',
   'passo.agentes-avisos.titulo': 'When it calls you',
   'passo.agentes-avisos.corpo':
     'Notifications shows who finished or waits for your answer, and Alt+N (Option+N on Mac) jumps to the next one. E.g. leave three working, do something else and come back when the bell lights up.',

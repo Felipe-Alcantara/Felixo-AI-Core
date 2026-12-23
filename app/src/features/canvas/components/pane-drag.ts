@@ -3,6 +3,9 @@ import type { MosaicSide } from './terminal-mosaic'
 /** Arrasto de um painel da gaveta pelo cabeçalho. */
 export const PANE_DRAG_TYPE = 'application/x-felixo-pane'
 
+/** Marca o que se pega para arrastar para a gaveta (o nome na lista Elementos): pegar não é clicar fora dela. */
+export const DRAG_SOURCE_ATTRIBUTE = 'data-felixo-drag-source'
+
 /** Onde um painel arrastado cai sobre outro: numa borda (divide para aquele lado) ou no meio (troca os dois). */
 export type PaneDropZone = 'left' | 'right' | 'top' | 'bottom' | 'center'
 

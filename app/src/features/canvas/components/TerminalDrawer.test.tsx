@@ -637,6 +637,55 @@ describe('TerminalDrawer (controles)', () => {
       const cabecalho = (id: string) => document.querySelector(`[data-felixo-pane-drag="${id}"]`) as HTMLElement
       const caixaDe = (id: string) => document.querySelector(`[data-felixo-mosaic-pane="${id}"]`) as HTMLElement
 
+      it('um agente arrastado da lista divide o painel solo pela borda, com a prévia', () => {
+        const onDropNode = vi.fn()
+        montarMosaico(['a'], 'colunas', { draggedNode: 'c', onDropNode })
+        medir()
+
+        arrastar('dragOver', caixaDe('a'), transferencia(), 390, 150)
+        const previa = caixaDe('a').querySelector('[data-felixo-pane-drop]') as HTMLElement
+        expect(previa.getAttribute('data-felixo-pane-drop')).toBe('right')
+        expect(previa.textContent).toBe('Dividir: à direita')
+
+        arrastar('drop', caixaDe('a'), transferencia(), 390, 150)
+        expect(onDropNode).toHaveBeenCalledWith('c', 'a', 'right', false, expect.anything())
+      })
+
+      it('em gaveta estreita, onde duas colunas não cabem, a borda direita avisa que vai para baixo', () => {
+        const largura = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400)
+        try {
+          const onDropNode = vi.fn()
+          montarMosaico(['a'], 'colunas', { draggedNode: 'c', onDropNode })
+          medir()
+          arrastar('dragOver', caixaDe('a'), transferencia(), 390, 150)
+          expect(caixaDe('a').querySelector('[data-felixo-pane-drop]')?.textContent).toBe('Dividir: embaixo')
+          arrastar('drop', caixaDe('a'), transferencia(), 390, 150)
+          expect(onDropNode).toHaveBeenCalledWith('c', 'a', 'bottom', false, expect.anything())
+        } finally {
+          largura.mockRestore()
+        }
+      })
+
+      it('solto no meio, o agente da lista ocupa o painel; o que já está na gaveta só muda de lugar', () => {
+        const onDropNode = vi.fn()
+        const props = montarMosaico(['a', 'b'], 'colunas', { draggedNode: 'c', onDropNode })
+        medir()
+        arrastar('dragOver', caixaDe('b'), transferencia(), 200, 150)
+        expect(caixaDe('b').querySelector('[data-felixo-pane-drop]')?.textContent).toBe('Abrir aqui')
+        arrastar('drop', caixaDe('b'), transferencia(), 200, 150)
+        expect(onDropNode).toHaveBeenCalledWith('c', 'b', 'center', false, expect.anything())
+        expect(props.onSwapPanes).not.toHaveBeenCalled()
+        cleanup()
+
+        const semUso = vi.fn()
+        const jaNaGaveta = montarMosaico(['a', 'b'], 'colunas', { draggedNode: 'a', onDropNode: semUso })
+        medir()
+        arrastar('dragOver', caixaDe('b'), transferencia(), 200, 150)
+        arrastar('drop', caixaDe('b'), transferencia(), 200, 150)
+        expect(jaNaGaveta.onSwapPanes).toHaveBeenCalledWith('a', 'b')
+        expect(semUso).not.toHaveBeenCalled()
+      })
+
       it('na borda de outro painel mostra a metade onde ele vai ficar e, ao soltar, divide aquele painel', () => {
         const props = montarMosaico(['a', 'b'], 'colunas')
         medir()
@@ -1108,5 +1157,25 @@ describe('TerminalDrawer (controles)', () => {
       expect(onOpenFilePreview).not.toHaveBeenCalled()
       expect(screen.getByText('Não achei nenhum arquivo aberto com nano/vim neste terminal.')).toBeTruthy()
     })
+  })
+})
+
+describe('clique fora e arraste da lista', () => {
+  it('pegar o nome de um agente não fecha a gaveta; um clique nele fecha como qualquer outro', () => {
+    const onOutsideClickClose = vi.fn()
+    render(<TerminalDrawer panes={[painel()]} focusedId="no-1" layout="colunas" zoomed={false} {...acoes()} onOutsideClickClose={onOutsideClickClose} />)
+    const fora = document.body.appendChild(document.createElement('div'))
+    fora.innerHTML = '<button data-felixo-drag-source>Agente</button><button>Outro</button>'
+    const [nome, outro] = Array.from(fora.querySelectorAll('button'))
+
+    fireEvent.mouseDown(nome)
+    expect(onOutsideClickClose).not.toHaveBeenCalled()
+    // Um arraste não devolve o `mouseup`; o clique devolve.
+    fireEvent.mouseUp(nome)
+    expect(onOutsideClickClose).toHaveBeenCalledTimes(1)
+
+    fireEvent.mouseDown(outro)
+    expect(onOutsideClickClose).toHaveBeenCalledTimes(2)
+    fora.remove()
   })
 })

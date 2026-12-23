@@ -70,6 +70,7 @@ import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { agentShortcutKeys, formatShortcutKeys } from '../services/canvas-shortcuts'
 import {
   clampMosaicRatio,
+  insertMosaicPane,
   layoutMosaic,
   MOSAIC_MIN_PANE,
   mosaicPaneIds,
@@ -96,7 +97,7 @@ import {
   writeWidthPreference,
 } from './terminal-drawer-pin'
 import { ATALHO_DE_DESTACAR, eAtalhoDeDestacar } from '../../shared/janelas/atalhos-de-janela'
-import { droppedOutside, outerDropSide, PANE_DRAG_TYPE, paneDropZone, type PaneDropZone } from './pane-drag'
+import { DRAG_SOURCE_ATTRIBUTE, droppedOutside, outerDropSide, PANE_DRAG_TYPE, paneDropZone, type PaneDropZone } from './pane-drag'
 import { useI18n } from '../../i18n/useI18n'
 import type { MessageKey } from '../../i18n/messages.pt-BR'
 
@@ -200,6 +201,10 @@ type TerminalDrawerProps = {
   onSwapPanes: (a: string, b: string) => void
   /** Um painel arrastado para a borda de outro divide aquele painel; sem `target`, para a borda da gaveta inteira. */
   onMovePane?: (id: string, target: string | null, side: MosaicSide, area: MosaicRect) => void
+  /** Bloco sendo arrastado pelo nome na lista Elementos: a gaveta o aceita mesmo sem ele estar nela. */
+  draggedNode?: string | null
+  /** Soltar na gaveta um bloco da lista: no meio ocupa o painel `target`; numa borda, divide (`outer`: a gaveta toda). */
+  onDropNode?: (id: string, target: string, zone: PaneDropZone, outer: boolean, area: MosaicRect) => void
   /** Fecha só o painel: o PTY do agente segue e o cartão continua com a prévia. */
   onClosePane: (sessionId: string) => void
   onLayoutChange: (layout: DrawerLayoutChoice, area?: MosaicRect) => void
@@ -404,6 +409,8 @@ export function TerminalDrawer({
   onAddPane,
   onAddEmptyPane,
   onFillPane,
+  draggedNode,
+  onDropNode,
   openRequest = 0,
   onClose,
   onOutsideClickClose,
@@ -501,14 +508,29 @@ export function TerminalDrawer({
   // propósito, e o clique no canvas costuma ser para escolher o próximo.
   const keepOpenOnOutsideClick = pinned || !solo
   useEffect(() => {
-    const onPointerDown = (event: MouseEvent) => {
-      if (shouldCloseOnOutsideClick(keepOpenOnOutsideClick, containerRef.current, event.target as Node)) {
+    const fecharPorFora = (target: Node) => {
+      if (shouldCloseOnOutsideClick(keepOpenOnOutsideClick, containerRef.current, target)) {
         onOutsideClickClose?.()
         close()
       }
     }
+    // O nome que se arrasta para a gaveta só a fecha ao soltar o botão: num arraste o `mouseup` não chega.
+    let pego: Element | null = null
+    const onPointerDown = (event: MouseEvent) => {
+      pego = (event.target as Partial<Element>).closest?.(`[${DRAG_SOURCE_ATTRIBUTE}]`) ?? null
+      if (!pego) fecharPorFora(event.target as Node)
+    }
+    const onPointerUp = (event: MouseEvent) => {
+      if (pego?.contains(event.target as Node)) fecharPorFora(event.target as Node)
+      pego = null
+    }
     document.addEventListener('mousedown', onPointerDown)
-    return () => document.removeEventListener('mousedown', onPointerDown)
+    // Na captura, antes do clique que abre o agente: a ordem de sempre (fecha, depois abre).
+    document.addEventListener('mouseup', onPointerUp, true)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('mouseup', onPointerUp, true)
+    }
   }, [keepOpenOnOutsideClick, close, onOutsideClickClose])
 
   useEffect(() => {
@@ -653,21 +675,46 @@ export function TerminalDrawer({
   // Arrastar um cabeçalho: quem está sendo arrastado e onde cairia (borda divide, meio troca).
   const arrastandoRef = useRef<string | null>(null)
   // `deFora`: o painel arrastado, quando o ponteiro está na borda da gaveta inteira; `area`, o tamanho da gaveta ali.
-  type Destino = { id: string; zone: PaneDropZone; deFora?: string; area?: { width: number; height: number } }
+  type Destino = { id: string; zone: PaneDropZone; deFora?: string; area?: { width: number; height: number }; daLista?: boolean }
   const [dropPreview, setDropPreview] = useState<Destino | null>(null)
   const [dragging, setDragging] = useState(false)
   const zonaDoArrasto = (event: React.DragEvent<HTMLDivElement>, alvo: string): Destino | null => {
-    const origem = arrastandoRef.current
-    if (solo || zoomed || !origem || !event.dataTransfer.types.includes(PANE_DRAG_TYPE)) return null
+    const origem = arrastandoRef.current ?? draggedNode ?? null
+    if (!origem || !event.dataTransfer.types.includes(PANE_DRAG_TYPE)) return null
+    // Da lista Elementos vem um bloco que ainda não está na gaveta: entra mesmo com um painel só ou com zoom.
+    if (!panes.some((pane) => pane.sessionId === origem)) {
+      if (!onDropNode) return null
+      // Sem lugar para dividir (no teto, empilhados ou com zoom), o bloco ocupa o painel.
+      if (zoomed || stacked || panes.length >= MAX_DRAWER_PANES) return { id: alvo, zone: 'center', daLista: true }
+      const destino = zonaNoMosaico(event, alvo, origem)
+      if (destino.zone === 'left' || destino.zone === 'right') {
+        // Gaveta estreita empilha: a prévia tem de dizer onde o bloco vai aparecer de fato.
+        const resultado = moveMosaicPane(insertMosaicPane(shownTree, origem, { target: alvo }), origem, destino.deFora ? null : alvo, destino.zone, destino.area)
+        const colunaMaisEstreita = Math.min(...layoutMosaic(resultado, MOSAIC_UNIT, 0).panes.map((rect) => rect.width))
+        if ((colunaMaisEstreita / MOSAIC_SIZE) * mosaicWidth < MOSAIC_MIN_PANE.width - 1) {
+          return { ...destino, zone: destino.zone === 'left' ? 'top' : 'bottom', daLista: true }
+        }
+      }
+      return { ...destino, daLista: true }
+    }
+    if (solo || zoomed) return null
     // Empilhados (gaveta estreita), o desenho não é a árvore guardada: só a troca faz sentido.
     if (stacked) return origem === alvo ? null : { id: alvo, zone: 'center' }
-    const corpo = bodyRef.current?.getBoundingClientRect()
-    const borda = corpo ? outerDropSide(corpo, event) : null
     // A borda da gaveta vale também sobre o próprio painel (descer o de baixo reto até ela). No cabeçalho dele não:
     // é onde o arrasto começa, e um tremor ali rearranjaria a gaveta.
     const noProprioCabecalho = origem === alvo && (event.target as Element).closest('[data-felixo-pane-drag]') !== null
-    if (corpo && borda && !noProprioCabecalho) return { id: alvo, zone: borda, deFora: origem, area: { width: corpo.width, height: corpo.height } }
-    if (origem === alvo) return null
+    if (origem === alvo && (noProprioCabecalho || !naBordaDaGaveta(event))) return null
+    return zonaNoMosaico(event, alvo, origem)
+  }
+  const naBordaDaGaveta = (event: React.DragEvent<HTMLDivElement>) => {
+    const corpo = bodyRef.current?.getBoundingClientRect()
+    const borda = corpo ? outerDropSide(corpo, event) : null
+    return corpo && borda ? { borda, area: { width: corpo.width, height: corpo.height } } : null
+  }
+  /** Na borda da gaveta inteira o bloco atravessa de fora a fora; senão, vale a zona do painel sob o ponteiro. */
+  const zonaNoMosaico = (event: React.DragEvent<HTMLDivElement>, alvo: string, origem: string): Destino => {
+    const fora = naBordaDaGaveta(event)
+    if (fora) return { id: alvo, zone: fora.borda, deFora: origem, area: fora.area }
     return { id: alvo, zone: paneDropZone(event.currentTarget.getBoundingClientRect(), event) }
   }
   const ids = panes.map((pane) => pane.sessionId)
@@ -687,11 +734,21 @@ export function TerminalDrawer({
         : shownTree
   const mosaic = layoutMosaic(displayTree, MOSAIC_UNIT, 0)
   // Na borda da gaveta inteira a prévia é o retângulo que o painel vai ocupar, não a metade de um painel.
+  // Um arrasto da lista cancelado (Esc) não passa pelos painéis: a prévia só vale enquanto algo está sendo arrastado.
+  const previa = dragging || draggedNode ? dropPreview : null
   const destinoDeFora =
-    dropPreview?.deFora && dropPreview.zone !== 'center'
-      ? layoutMosaic(moveMosaicPane(shownTree, dropPreview.deFora, null, dropPreview.zone, dropPreview.area), MOSAIC_UNIT, 0).panes.find(
-          (item) => item.id === dropPreview.deFora,
-        )
+    previa?.deFora && previa.zone !== 'center'
+      ? layoutMosaic(
+          moveMosaicPane(
+            ids.includes(previa.deFora) ? shownTree : insertMosaicPane(shownTree, previa.deFora, { target: focusedPane.sessionId }),
+            previa.deFora,
+            null,
+            previa.zone,
+            previa.area,
+          ),
+          MOSAIC_UNIT,
+          0,
+        ).panes.find((item) => item.id === previa.deFora)
       : undefined
   const showDividers = !solo && !zoomed && !stacked && !collapsed
   const visiblePanes = zoomed && !solo ? panes.filter((pane) => pane.sessionId === focusedPane.sessionId) : panes
@@ -829,7 +886,7 @@ export function TerminalDrawer({
       data-felixo-terminal-drawer-maximized={maximized ? 'true' : 'false'}
       data-felixo-drawer-panes={panes.length}
       // A Página Web da mesa fica na camada do topo: some ao arrastar um painel e não rouba o ponteiro das bordas.
-      data-felixo-mesa-arrastando={dragging ? 'painel' : draftSplit || resizing ? 'borda' : undefined}
+      data-felixo-mesa-arrastando={dragging || draggedNode ? 'painel' : draftSplit || resizing ? 'borda' : undefined}
       onKeyDownCapture={onShortcut}
       onKeyDown={(event) => {
         if (
@@ -970,7 +1027,7 @@ export function TerminalDrawer({
                 event.preventDefault()
                 event.dataTransfer.dropEffect = 'move'
                 setDropPreview((atual) =>
-                  atual?.id === destino.id && atual.zone === destino.zone && atual.deFora === destino.deFora ? atual : destino,
+                  atual?.id === destino.id && atual.zone === destino.zone && atual.deFora === destino.deFora && atual.daLista === destino.daLista ? atual : destino,
                 )
               }}
               onDragLeave={(event) => {
@@ -979,11 +1036,12 @@ export function TerminalDrawer({
               }}
               onDrop={(event) => {
                 const destino = zonaDoArrasto(event, pane.sessionId)
-                const origem = arrastandoRef.current
+                const origem = arrastandoRef.current ?? draggedNode
                 setDropPreview(null)
                 if (!destino || !origem) return
                 event.preventDefault()
-                if (destino.zone === 'center' || !onMovePane) onSwapPanes(origem, pane.sessionId)
+                if (destino.daLista) onDropNode?.(origem, pane.sessionId, destino.zone, Boolean(destino.deFora), realArea())
+                else if (destino.zone === 'center' || !onMovePane) onSwapPanes(origem, pane.sessionId)
                 else onMovePane(origem, destino.deFora ? null : pane.sessionId, destino.zone, realArea())
               }}
             >
@@ -999,7 +1057,7 @@ export function TerminalDrawer({
                   focused={pane.sessionId === focusedPane.sessionId}
                   collapsed={collapsed}
                   zoomed={zoomed}
-                  dragging={dragging}
+                  dragging={dragging || Boolean(draggedNode)}
                   soloHeading={soloHeading}
                   onFocus={() => onFocusPane(pane.sessionId)}
                   onDragPane={(arrastando) => dragPane(pane.sessionId, arrastando)}
@@ -1035,22 +1093,22 @@ export function TerminalDrawer({
                   onAddEmpty={onAddEmptyPane ? () => onAddEmptyPane(pane.sessionId, realArea()) : undefined}
                 />
               )}
-              {dropPreview?.id === pane.sessionId && !dropPreview.deFora && (
-                <div className="felixo-pane-drop-preview" data-felixo-pane-drop={dropPreview.zone} style={ZONA_DA_PREVIA[dropPreview.zone]} aria-hidden>
-                  <span>{dropPreview.zone === 'center' ? t('agentes.gaveta.trocarLugar') : t('agentes.gaveta.dividir', { lado: t(ROTULO_DO_LADO[dropPreview.zone]) })}</span>
+              {previa?.id === pane.sessionId && !previa.deFora && (
+                <div className="felixo-pane-drop-preview" data-felixo-pane-drop={previa.zone} style={ZONA_DA_PREVIA[previa.zone]} aria-hidden>
+                  <span>{previa.zone === 'center' ? t(previa.daLista ? 'agentes.gaveta.abrirAqui' : 'agentes.gaveta.trocarLugar') : t('agentes.gaveta.dividir', { lado: t(ROTULO_DO_LADO[previa.zone]) })}</span>
                 </div>
               )}
             </div>
           )
         })}
-        {destinoDeFora && dropPreview && dropPreview.zone !== 'center' && (
+        {destinoDeFora && previa && previa.zone !== 'center' && (
           <div
             className="felixo-pane-drop-preview"
-            data-felixo-pane-drop={dropPreview.zone}
+            data-felixo-pane-drop={previa.zone}
             style={{ left: pct(destinoDeFora.x), top: pct(destinoDeFora.y), width: pct(destinoDeFora.width), height: pct(destinoDeFora.height) }}
             aria-hidden
           >
-            <span>{t('agentes.gaveta.inteira', { lado: t(ROTULO_DO_LADO[dropPreview.zone]) })}</span>
+            <span>{t('agentes.gaveta.inteira', { lado: t(ROTULO_DO_LADO[previa.zone]) })}</span>
           </div>
         )}
         {showDividers &&
