@@ -76,6 +76,19 @@ test('com a conpty.dll o processo sai sozinho, fechando a PTY viva ou já encerr
   }
 })
 
+// O vigia de 5 s do node-pty 1.2 vencia antes de a resposta ser lida, e o terminal morria sem abrir.
+test('terminal aberto com o app ocupado por 6 s abre do mesmo jeito', async () => {
+  const { createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
+  const pty = createNodePtySpawn(require('node-pty'))(process.execPath, ['-e', 'console.log("abriu")'], { cols: 80, rows: 24, cwd: __dirname, env: process.env })
+  let saida = ''
+  pty.onData((dados) => (saida += dados))
+  const fim = new Promise((resolve) => pty.onExit(resolve))
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 6_000)
+
+  assert.equal((await fim).exitCode, 0)
+  assert.match(saida, /abriu/)
+})
+
 // Cada PTY é um `node` que sai por conta própria, todas no mesmo instante. No node-pty
 // 1.1.0 isso corrompia a lista nativa de sessões e derrubava o processo inteiro.
 test('várias PTYs terminando juntas não derrubam o processo', { skip: process.platform !== 'win32' }, async () => {

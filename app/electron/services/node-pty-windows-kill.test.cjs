@@ -140,6 +140,22 @@ test('createNodePtySpawn fixes the session on Windows only', () => {
   assert.equal(posix.session._agent._getConsoleProcessList, posix.originalHelper)
 })
 
+test('a terminal opened while the app is busy is not given up after 5 s', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { session } = createFakeSession()
+  const failures = []
+  const agent = session._agent
+  agent._failPtyConnection = (error) => failures.push(error.message)
+  agent._connectionTimeout = setTimeout(() => agent._failPtyConnection(new Error('node-pty gave up')), 5_000)
+
+  createNodePtySpawn({ spawn: () => session }, { platformName: 'win32' })('a', [], {})
+
+  t.mock.timers.tick(59_000)
+  assert.deepEqual(failures, [])
+  t.mock.timers.tick(1_000)
+  assert.equal(failures.length, 1, 'a reader that never answers still ends the session')
+})
+
 test('createNodePtySpawn reads nodePty.spawn on every call, so a swapped spawn is honoured', () => {
   const first = createFakeSession()
   const second = createFakeSession()
@@ -188,6 +204,11 @@ test('the installed node-pty still has the helper this module replaces', () => {
   assert.match(agentSource, /this\._conoutSocketWorker = /)
   assert.match(agentSource, /this\._outSocket = /)
   assert.match(agentSource, /_this\._\$onProcessExit\(c\)/, 'the native callback must still go through the instance')
+
+  // The connection watchdog this module makes longer.
+  assert.match(agentSource, /this\._connectionTimeout = setTimeout\(/)
+  assert.match(agentSource, /WindowsPtyAgent\.prototype\._failPtyConnection = function/)
+  assert.match(agentSource, /clearTimeout\(this\._connectionTimeout\)/, 'a connected session drops the timer we put there')
 
   const terminalSource = fs.readFileSync(require.resolve('node-pty/lib/windowsTerminal.js'), 'utf8')
   assert.match(terminalSource, /_this\._agent = new windowsPtyAgent_1\.WindowsPtyAgent\(/)
