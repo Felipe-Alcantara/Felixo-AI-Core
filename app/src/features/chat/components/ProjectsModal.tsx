@@ -131,7 +131,7 @@ export function ProjectsModal({
     >
       <div
         {...dialog.frameProps}
-        className="relative flex w-full max-w-lg flex-col rounded-2xl border border-white/8 bg-(--f-chat-dialog-alt) shadow-2xl"
+        className="relative flex max-h-[86vh] w-full max-w-lg flex-col rounded-2xl border border-white/8 bg-(--f-chat-dialog-alt) shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -140,6 +140,8 @@ export function ProjectsModal({
           <button
             type="button"
             onClick={closeModal}
+            title={t('comum.fechar')}
+            aria-label={t('comum.fechar')}
             className="felixo-btn-icon rounded-sm p-1 text-zinc-500 hover:text-zinc-300"
           >
             <X size={14} />
@@ -165,7 +167,7 @@ export function ProjectsModal({
           ))}
         </div>
 
-        <div className="flex flex-col gap-4 px-5 py-5">
+        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-5">
           {tab === 'repo' && (
             <>
               <p className="text-[12px] text-zinc-500">

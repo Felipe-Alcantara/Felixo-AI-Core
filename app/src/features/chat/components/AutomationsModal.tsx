@@ -89,7 +89,7 @@ export function AutomationsModal({
     >
       <section
         {...dialog.frameProps}
-        className="relative flex max-h-[86vh] w-full max-w-[860px] flex-col rounded-3xl border border-white/10 bg-(--f-chat-dialog) shadow-shell"
+        className="@container relative flex max-h-[86vh] w-full max-w-[860px] flex-col rounded-3xl border border-white/10 bg-(--f-chat-dialog) shadow-shell"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
@@ -113,7 +113,7 @@ export function AutomationsModal({
           </button>
         </header>
 
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-4 overflow-y-auto px-5 py-5 max-md:grid-cols-1">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-4 overflow-y-auto px-5 py-5 @max-3xl:grid-cols-1">
           <div className="space-y-3">
             {automations.map((automation) => (
               <article
