@@ -153,8 +153,9 @@ async function commitSelectedFiles(projectPath, { title, description, files } = 
   return { output: output.trim(), summary: await getGitProjectSummary(cwd) }
 }
 
+// `:(literal)` em cada um: um arquivo "[id].tsx" nao pode virar padrao e levar "i.tsx" junto.
 function toPathspecInput(paths) {
-  return paths.map((value) => `${assertSafeRepoRelativePath(value)}\0`).join('')
+  return paths.map((value) => `:(literal)${assertSafeRepoRelativePath(value)}\0`).join('')
 }
 
 function normalizeCommitBody(description) {
@@ -240,10 +241,20 @@ async function readDiff(cwd, args, options) {
   }
 }
 
-/** `GIT_LITERAL_PATHSPECS`: um arquivo "[id].tsx" nao pode virar padrao e pegar "i.tsx" junto no descarte. */
-function gitEnv(env) {
+/**
+ * Comandos que recebem o caminho de um arquivo e nao rodam hook. Neles "[id].tsx" e o arquivo, e nao o padrao que
+ * pegaria "i.tsx" junto no descarte. Nos demais a variavel nao entra: os hooks a herdariam, e um `pre-commit` que
+ * filtra por "*.ts" passaria a nao conferir nada.
+ */
+const LITERAL_PATH_COMMANDS = new Set(['restore', 'clean', 'rm', 'diff', 'show'])
+
+function gitEnv(env, command) {
   // env completo: a sessao ja tirou GH_TOKEN, nao reponha. Sem prompt de senha: sem terminal ele penduraria ate o timeout.
-  return { ...(env ?? process.env), GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1' }
+  return {
+    ...(env ?? process.env),
+    GIT_TERMINAL_PROMPT: '0',
+    ...(LITERAL_PATH_COMMANDS.has(command) ? { GIT_LITERAL_PATHSPECS: '1' } : {}),
+  }
 }
 
 function execGit(cwd, args, options) {
@@ -251,7 +262,7 @@ function execGit(cwd, args, options) {
     cwd,
     timeout: options.timeout ?? GIT_COMMAND_TIMEOUT_MS,
     maxBuffer: options.maxBuffer ?? GIT_COMMAND_MAX_BUFFER,
-    env: gitEnv(options.env),
+    env: gitEnv(options.env, args[0]),
   })
   if (options.input !== undefined) running.child.stdin.end(options.input)
   return running

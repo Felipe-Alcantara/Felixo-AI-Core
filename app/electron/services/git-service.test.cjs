@@ -265,6 +265,18 @@ test('commit seletivo: nome com colchete nao arrasta outro arquivo', async () =>
   assert.deepEqual(status(), ['?? i.txt'])
 })
 
+test('o modo literal dos caminhos nao vaza para os hooks da pessoa', async () => {
+  const { repo, escrever } = repositorio()
+  const marca = path.join(repo, '.git', 'vistos.txt')
+  // O que um lint-staged faz: filtra por padrao. Em modo literal "*.txt" nao casa com nada e o hook passa sem conferir.
+  fsp.writeFileSync(path.join(repo, '.git', 'hooks', 'pre-commit'), "#!/bin/sh\ngit ls-files -- '*.txt' > .git/vistos.txt\n", { mode: 0o755 })
+  escrever('a.txt', 'um\nmudou\n')
+
+  await commitSelectedFiles(repo, { title: 'com hook', files: ['a.txt'] })
+
+  assert.match(fsp.readFileSync(marca, 'utf8'), /a\.txt/)
+})
+
 test('commit seletivo recusa lista que mudou, lista vazia e arquivo em conflito', async () => {
   const { repo, git, escrever, status } = repositorio()
   escrever('a.txt', 'um\nmeu\n')
