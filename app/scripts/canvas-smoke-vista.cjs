@@ -125,7 +125,7 @@ async function checarVisaoDaPessoa({ page, checarMontagem, timeoutMs, log = (men
   }
 
   const recolher = 'button[aria-label="Recolher elementos"]'
-  const aberta = () => page.evaluate((seletor) => Boolean(document.querySelector(seletor)?.offsetParent), recolher)
+  const aberta = () => page.evaluate(() => document.querySelector('.felixo-elements-inspector')?.getAttribute('aria-hidden') === 'false')
   for (let vez = 0; vez < 2; vez += 1) {
     const antes = await aberta()
     await clicar(antes ? recolher : 'button[aria-label="Abrir elementos"]')

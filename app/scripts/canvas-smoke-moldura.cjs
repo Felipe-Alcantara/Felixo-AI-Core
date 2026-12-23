@@ -283,8 +283,12 @@ async function checarBordaDeNotificacao(page) {
     for (const aviso of AVISOS) {
       await exigirClique(page, painel, new RegExp(`^Marcar como lida: ${aviso.nome}$`), `marcar ${aviso.nome} como lida`)
       await esperar(page, (id) => !document.querySelector(`.react-flow__node[data-id="${id}"]`).className.includes('felixo-notify'), aviso.id, `marcar como lida não tirou a borda de ${aviso.id}`)
-      const cartao = await lerCartao(aviso.id)
-      if (Object.values(cores.dark).some((cor) => cartao.sombra.includes(`${cor} 0px 0px 0px`))) falhar(`${aviso.id} lido ainda tem o anel`, cartao)
+      // A sombra sai numa transição: espera o anel sumir.
+      const semAnel = await page.waitForFunction(([id, aneis]) => {
+        const sombra = getComputedStyle(document.querySelector(`.react-flow__node[data-id="${id}"]`).firstElementChild).boxShadow
+        return aneis.every((anel) => !sombra.includes(anel))
+      }, [aviso.id, Object.values(cores.dark).map((cor) => `${cor} 0px 0px 0px 3px`)], { timeout: TIMEOUT_MS, polling: POLLING_MS }).then(() => true, () => false)
+      if (!semAnel) falhar(`${aviso.id} lido ainda tem o anel`, await lerCartao(aviso.id))
     }
     await exigirAnel('aviso-terminou', COR_DA_MOLDURA_AZUL, 2, 'moldura depois de lido')
   } finally {
