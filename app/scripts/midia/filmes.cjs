@@ -105,7 +105,7 @@ const DEMONSTRACAO = {
     {
       cena: 'aparencia', trechos: [[0.6, 9.9, 0.85]], camera: [[0, 800, 450, 1], [3, 860, 400, 1.45, 1.2], [9.2, 800, 450, 1, 1.1]],
       legenda: [
-        { pt: 'E a cara do app é você quem escolhe: Colorido, Preto e branco, Discreto ou Clássico.', en: 'And you choose how the app looks: Colorful, Black and white, Discreet or Classic.' },
+        { pt: 'E a cara do app é você quem escolhe: Colorido, Preto e branco, Discreto ou Clássico.', en: 'And you choose how the app looks: Colorful, Black and white, Subtle or Classic.' },
       ],
     },
     {
