@@ -11,7 +11,7 @@ import type {
   ClaudeApiEvent,
   ClaudeApiTranscriptEntry,
 } from '../../shared/types/claude-api'
-import { getLocale, translate } from '../../i18n/i18n-store'
+import { decimalText, getLocale, translate } from '../../i18n/i18n-store'
 
 export type ClaudeApiItem =
   | {
@@ -347,9 +347,9 @@ export function fromPersisted(raw: unknown): ClaudeApiConversation {
 }
 
 export function formatUsd(value: number): string {
-  if (!value) return 'US$ 0,00'
+  if (!value) return `US$ ${decimalText('0.00')}`
   const digits = value < 0.01 ? 4 : 2
-  return `US$ ${value.toFixed(digits).replace('.', ',')}`
+  return `US$ ${decimalText(value.toFixed(digits))}`
 }
 
 /** Apelidos que o Claude Code aceita em `--model`; nomes completos também valem. */

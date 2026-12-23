@@ -67,6 +67,11 @@ export function initLocale() {
   if (current !== DEFAULT_LOCALE) applyDocumentLang(current)
 }
 
+/** Número já fixado por `toFixed`, com a vírgula do português. Sem `Intl`: ele agruparia o milhar e arredondaria diferente. */
+export function decimalText(fixed: string): string {
+  return current === 'pt-BR' ? fixed.replace('.', ',') : fixed
+}
+
 /** Traduz `key` para `locale`, com fallback no pt-BR e `{nome}` substituído por `params`. */
 export function translate(
   key: MessageKey,
