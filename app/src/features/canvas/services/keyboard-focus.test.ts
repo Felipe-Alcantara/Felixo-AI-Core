@@ -30,6 +30,20 @@ describe('tabTrapTarget', () => {
   })
 })
 
+describe('getFocusableElements', () => {
+  it('conta o summary de um <details>: fora da lista, o Tab nele voltava ao começo do diálogo', () => {
+    // O jsdom não desenha: todo elemento ganha uma caixa, como o recolhido também pode ter no Chromium.
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+    const panel = document.createElement('div')
+    panel.innerHTML = `<button>fechar</button>
+      <details open><summary>aberto</summary><button>campo</button></details>
+      <details><summary>recolhido</summary><button>escondido</button><details><summary>neto</summary></details></details>`
+
+    expect(getFocusableElements(panel).map((element) => element.textContent)).toEqual(['fechar', 'aberto', 'campo', 'recolhido'])
+    vi.restoreAllMocks()
+  })
+})
+
 describe('rovingIndex', () => {
   it('circula com as setas da orientação e vai às pontas com Home/End', () => {
     expect(rovingIndex(0, 'ArrowRight', 3)).toBe(1)
