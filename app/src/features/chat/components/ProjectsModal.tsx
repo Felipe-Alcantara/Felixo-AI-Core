@@ -277,6 +277,8 @@ export function ProjectsModal({
                       <button
                         type="button"
                         onClick={() => onRemoveProject(project)}
+                        title={t('projetos.removerDos', { name: project.name })}
+                        aria-label={t('projetos.removerDos', { name: project.name })}
                         className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-600 hover:text-theme-error"
                       >
                         <Trash2 size={11} />
