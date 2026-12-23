@@ -14,6 +14,9 @@ const TIMEOUT_MS = process.platform === 'win32' ? 20_000 : 5_000
 const POLLING_MS = 100
 const ALCA_DO_CANTO = '[data-felixo-dialog-handle="corner"]'
 
+// Alguns projetos, para o diálogo de Projetos ter uma lista que não cabe no mínimo.
+const PROJETOS = Array.from({ length: 6 }, (_, indice) => ({ id: `redim-${indice}`, name: `Projeto ${indice + 1}`, path: `/tmp/redim-projeto-${indice + 1}` }))
+
 const clicar = (alvo) => alvo.dispatchEvent('click')
 const botao = (nome) => (page) => clicar(page.getByRole('button', { name: nome, exact: true }).first())
 
@@ -98,7 +101,8 @@ function medirAlcance(alca) {
   for (const el of alvos) {
     const pais = []
     for (let pai = el.parentElement; pai && pai !== quadro.parentElement; pai = pai.parentElement) pais.push(pai)
-    const rolaveis = pais.filter((pai) => /auto|scroll/.test(`${getComputedStyle(pai).overflowX} ${getComputedStyle(pai).overflowY}`)).reverse()
+    // De dentro para fora: a caixa de fora precisa achar o elemento já onde a de dentro o deixou.
+    const rolaveis = pais.filter((pai) => /auto|scroll/.test(`${getComputedStyle(pai).overflowX} ${getComputedStyle(pai).overflowY}`))
     const antes = rolaveis.map((pai) => [pai, pai.scrollLeft, pai.scrollTop])
     const sobras = {}
     for (const ponta of ['comeco', 'fim']) {
@@ -197,17 +201,17 @@ async function medirDialogo(page, dialogo) {
   await dialogo.abrir(page)
   await page.locator(ALCA_DO_CANTO).waitFor({ state: 'visible', timeout: TIMEOUT_MS * 3 })
   await assentar(page)
-  if (dialogo.preparar) {
-    await dialogo.preparar(page)
-    await assentar(page)
-  }
+  if (dialogo.preparar) await dialogo.preparar(page)
+  // Seção recolhida também é conteúdo: aberta, tem de ser alcançável.
+  await page.evaluate((alca) => document.querySelector(alca).parentElement.querySelectorAll('details').forEach((secao) => { secao.open = true }), ALCA_DO_CANTO)
+  await assentar(page)
   if (dialogo.id === 'handoff') problemas.push(...(await medirTab(page)))
   await nasDuasJanelas('tamanho de abertura')
 
   const original = await moldura(page)
   const pouco = await arrastarCanto(page, (x, y) => ({ x: x - 20, y: y - 15 }))
   if (!pouco) return [...problemas, 'soltar o mouse depois do arrasto fechou o diálogo']
-  if (Math.abs(pouco.width - (original.width - 40)) > 2 || Math.abs(pouco.height - (original.height - 30)) > 2) problemas.push(`a alça não seguiu o mouse: de ${original.width}x${original.height} para ${pouco.width}x${pouco.height}`)
+  if (Math.abs(pouco.width - Math.max(320, original.width - 40)) > 2 || Math.abs(pouco.height - Math.max(240, original.height - 30)) > 2) problemas.push(`a alça não seguiu o mouse: de ${original.width}x${original.height} para ${pouco.width}x${pouco.height}`)
   const minimo = await arrastarCanto(page, () => ({ x: 4, y: 4 }))
   if (!minimo) return [...problemas, 'soltar o mouse fora do diálogo o fechou']
   if (minimo.width !== 320 || minimo.height !== 240) problemas.push(`o mínimo deu ${minimo.width}x${minimo.height}, e não 320x240`)
@@ -240,6 +244,10 @@ async function medirDialogosRedimensionaveis(page, { log = console.log } = {}) {
     for (const dialogo of DIALOGOS) {
       if (dialogo.tela !== 'canvas' && !noChat) {
         await redimensionarJanela(page, GRANDE)
+        await page.evaluate((lista) => {
+          localStorage.setItem('felixo-ai-core.projects', JSON.stringify(lista))
+          localStorage.removeItem('felixo-ai-core.projects.sqlite-migrated')
+        }, PROJETOS)
         // A gaveta do handoff fica aberta por cima do botão do chat.
         await clicar(page.getByRole('button', { name: 'Chat', exact: true }).first())
         await page.locator('button[title="Voltar para o canvas"]').waitFor({ state: 'visible', timeout: TIMEOUT_MS * 3 })
@@ -259,6 +267,10 @@ async function medirDialogosRedimensionaveis(page, { log = console.log } = {}) {
   } finally {
     if (noChat) await clicar(page.locator('button[title="Voltar para o canvas"]')).catch(() => {})
     await page.setViewportSize({ width: 1280, height: 800 }).catch(() => {})
+    await page.evaluate((ids) => {
+      localStorage.removeItem('felixo-ai-core.projects')
+      return Promise.all(ids.map((id) => window.felixo.projects.delete(id)))
+    }, PROJETOS.map((projeto) => projeto.id)).catch(() => {})
   }
   return achados
 }

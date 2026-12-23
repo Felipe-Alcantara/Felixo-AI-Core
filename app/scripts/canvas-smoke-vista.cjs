@@ -154,7 +154,8 @@ async function checarVisaoDaPessoa({ page, checarMontagem, timeoutMs, log = (men
   await intacta('abrir um agente pela lista, sem "Centralizar ao clicar"')
   await fecharGaveta()
 
-  // Aviso chegando sozinho: tudo lido antes, e o pedido de permissão vai direto ao PTY, sem gaveta.
+  // Aviso chegando com a pessoa olhando o canvas: tudo lido, o pedido digitado no Vista B e a gaveta fechada antes de a
+  // permissão chegar.
   await abrirAvisos()
   await intacta('abrir o painel de Notificações')
   const marcarTodas = page.locator(`${painelAvisos} button[aria-label="Marcar todas como lidas"]`)
@@ -162,7 +163,12 @@ async function checarVisaoDaPessoa({ page, checarMontagem, timeoutMs, log = (men
   await esperar('nenhum aviso por ler', async () => (await naoLidos()).length === 0)
   await fecharPainel(painelAvisos)
   await intacta('fechar o painel de Notificações')
-  await page.evaluate((dados) => window.felixo.pty.write({ sessionId: 'canvas:vista-b', data: dados }), `${SMOKE_PERMISSION_TRIGGER}\r`)
+  await linha('Vista B')
+  await naTela(gaveta)
+  await page.locator(`${gaveta} .xterm-helper-textarea`).first().focus()
+  await page.keyboard.type(SMOKE_PERMISSION_TRIGGER)
+  await page.keyboard.press('Enter')
+  await fecharGaveta()
   await esperar('o aviso de permissão do Vista B', async () => (await naoLidos()).includes('vista-b:waiting_approval'))
   await intacta('notificação chegando')
 
