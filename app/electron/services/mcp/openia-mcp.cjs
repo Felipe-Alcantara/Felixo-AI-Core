@@ -37,9 +37,11 @@ const TAMANHO_DO_BILHETE = 36
 function createOpeniaMcp({ pastaDoBloco, platformName = process.platform, execPath = process.execPath }) {
   /** bilhete → { segredos, emUso }. Vale enquanto o terminal existir, para um servidor por vez. */
   const bilhetes = new Map()
+  const windows = platformName === 'win32'
   const nome = `felixo-${randomUUID().slice(0, 13)}`
-  // Caminho curto: o do macOS para num socket acima de 104 letras.
-  const canal = platformName === 'win32' ? `\\\\.\\pipe\\${nome}` : path.join(os.tmpdir(), `${nome}.sock`)
+  // O sistema recusa socket com caminho longo (104 letras no macOS): temporário fundo cai no /tmp.
+  const temporario = Buffer.byteLength(os.tmpdir()) > 70 ? '/tmp' : os.tmpdir()
+  const canal = windows ? `\\\\.\\pipe\\${nome}` : path.join(temporario, `${nome}.sock`)
   let servidor = null
 
   function atender(conexao) {
@@ -61,13 +63,19 @@ function createOpeniaMcp({ pastaDoBloco, platformName = process.platform, execPa
   }
 
   function abrirCanal() {
-    if (servidor) return
-    servidor = net.createServer(atender)
-    servidor.on('error', (error) => console.warn(`[felixo] canal do Openia: ${error.message}`))
-    servidor.listen(canal, () => {
-      if (platformName !== 'win32') fs.chmodSync(canal, 0o600)
+    // Com o app aberto por dias, o sistema pode limpar o temporário e levar o socket.
+    if (servidor && (windows || fs.existsSync(canal))) return
+    servidor?.close()
+    const novo = net.createServer(atender)
+    servidor = novo
+    novo.on('error', (error) => {
+      console.warn(`[felixo] canal do Openia: ${error.message}`)
+      if (servidor === novo) servidor = null
     })
-    servidor.unref()
+    novo.listen(canal, () => {
+      if (!windows) fs.chmodSync(canal, 0o600)
+    })
+    novo.unref()
   }
 
   /** O Openia como vai para a sessão do agente, sem a chave; os outros MCPs passam como vieram. */

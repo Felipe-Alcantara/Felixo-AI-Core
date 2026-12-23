@@ -87,7 +87,7 @@ test('Codex e Gemini não recebem o Openia; e, se um dia receberem, vão sem ger
   codex.dispose()
 })
 
-test('a chave chega ao servidor sem passar pelo ambiente, pelo arquivo nem pela linha de comando do agente', async (t) => {
+test('a chave chega ao servidor sem passar pelo ambiente, pelo arquivo nem pela linha de comando do agente', { timeout: 60_000 }, async (t) => {
   const { abrir, userData } = await instalado(t)
   const injection = abrir('claude')
   assert.equal(JSON.stringify([injection.args, injection.env]).includes(CHAVE), false)
@@ -117,4 +117,12 @@ test('a chave chega ao servidor sem passar pelo ambiente, pelo arquivo nem pela 
   injection.dispose()
   fs.writeFileSync(injection.args[1], arquivo)
   assert.deepEqual(await once(abrirServidor(t, injection).processo, 'close'), [1, null])
+})
+
+test('o sistema limpou o temporário com o app aberto: o próximo agente ainda recebe a chave', { timeout: 60_000, skip: process.platform === 'win32' && 'no Windows o canal não é arquivo' }, async (t) => {
+  const { abrir } = await instalado(t)
+  const canal = abrirServidor(t, abrir('claude')).args[1]
+  fs.rmSync(canal)
+  const { processo } = abrirServidor(t, abrir('claude'))
+  assert.equal(JSON.parse((await once(processo.stdout, 'data'))[0]).chave, CHAVE)
 })
