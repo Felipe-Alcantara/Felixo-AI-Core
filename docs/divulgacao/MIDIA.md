@@ -14,7 +14,7 @@ Tudo aqui é refeito por script: quando a interface mudar, rode de novo em vez d
 | Modelo de thumbnail | `pecas/thumbnail-modelo.png` | 1280×720 |
 | Capturas oficiais e molduras de janela | `pecas/capturas/`, `pecas/moldura-*.webp` | 1920×1080 e 1600×1000 |
 | Kit de imprensa | [`pecas/IMPRENSA.md`](pecas/IMPRENSA.md) | texto e links |
-| Animações do README | `pecas/animacao-*.webp` | 960×540, até 1 MB cada |
+| Animações do README (PT e EN) | `pecas/animacao-*.webp`, `-en.webp` | 960×540, até 1 MB cada |
 | Roteiro da demonstração | [`ROTEIRO-DEMONSTRACAO.md`](ROTEIRO-DEMONSTRACAO.md) | texto |
 | Vídeos (loop, cortes verticais, demonstração) e os GIFs | fora do repositório, pelo tamanho | ver "Como refazer" |
 
@@ -25,7 +25,9 @@ Os scripts ficam em `app/scripts/midia/`:
 | Arquivo | O que faz |
 | --- | --- |
 | `preparar-runner.sh` | fontes, tela virtual e pasta pessoal neutra, num Linux descartável |
-| `projeto-demo.cjs` | o projeto fictício: site, cartaz, blocos, tarefas e o que cada agente "diz" |
+| `projeto-demo.cjs` | o projeto fictício: site, cartaz, blocos, tarefas e terminais |
+| `textos-demo.cjs` | o que o projeto e os agentes dizem, em português e em inglês |
+| `rotulos.cjs` | o rótulo de cada botão, lido do catálogo de tradução do app |
 | `palco.cjs` | abre o app num perfil isolado e grava em câmera lenta |
 | `gravar.cjs` | as cenas |
 | `filmes.cjs` | os cortes, a câmera e as falas de cada vídeo |
@@ -40,6 +42,19 @@ node scripts/midia/gravar.cjs /tmp/cenas --ritmo 8
 node scripts/midia/marca.cjs --cenas /tmp/cenas
 node scripts/midia/montagem.cjs /tmp/cenas /tmp/filmes
 ```
+
+Em inglês, com o app e o projeto fictício em inglês:
+
+```bash
+source scripts/midia/preparar-runner.sh en_US
+node scripts/midia/gravar.cjs /tmp/scenes --idioma en --ritmo 8
+node scripts/midia/marca.cjs --cenas /tmp/scenes --idioma en
+node scripts/midia/montagem.cjs /tmp/scenes /tmp/films --idioma en --so animacao-agentes,animacao-pagina,animacao-imagem,animacao-escrita
+```
+
+Isso refaz só o que leva `-en` no nome: as animações, a captura do canvas, a prévia social, a imagem OG e o banner. O loop, os cortes e a demonstração têm a interface em português; a demonstração tem legenda em inglês.
+
+O roteiro acha os botões pela chave do catálogo (`app/src/features/i18n/`), então mudar um texto do app não quebra a gravação. Uma chave que sumir reprova o teste.
 
 Gravar todas as cenas leva uns 12 minutos, e montar todos os vídeos, uns 15. Com limite de tempo no runner, divida com `--so` (os nomes estão em `gravar.cjs` e `filmes.cjs`).
 

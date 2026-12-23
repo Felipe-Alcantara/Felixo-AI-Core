@@ -8,7 +8,9 @@ const test = require('node:test')
 const { TELA } = require('./palco.cjs')
 const { camadas, camera, duracao, enquadrar, falas, instanteDaCena, roteiro, srt } = require('./montagem.cjs')
 const { FILMES } = require('./filmes.cjs')
-const { ROTEIROS, gravacao } = require('./projeto-demo.cjs')
+const { CLI_DO_AGENTE, gravacao, projetoDemo } = require('./projeto-demo.cjs')
+const { CATALOGOS, comeca, exato, rotulos } = require('./rotulos.cjs')
+const { TEXTOS } = require('./textos-demo.cjs')
 
 test('os trechos cortam e aceleram a cena', () => {
   const trechos = [[1, 3], [10, 14, 2]]
@@ -62,7 +64,7 @@ test('as legendas têm par nas duas línguas, não se atropelam e dão tempo de 
 })
 
 test('as gravações do terminal cabem no intervalo do PTY roteirizado e o ritmo as estica', () => {
-  for (const [cli, passos] of Object.values(ROTEIROS)) {
+  for (const [cli, passos] of Object.values(TEXTOS).flatMap(({ roteiros }) => Object.entries(roteiros).map(([nome, passos]) => [CLI_DO_AGENTE[nome], passos]))) {
     const normal = gravacao(cli, passos, 1).chunks
     normal.reduce((antes, { t }) => { assert.ok(t - antes <= 40); return t }, 0)
     assert.ok(Math.abs(gravacao(cli, passos, 6).chunks.at(-1).t / normal.at(-1).t - 6) < 0.01)
@@ -70,8 +72,33 @@ test('as gravações do terminal cabem no intervalo do PTY roteirizado e o ritmo
   }
 })
 
+test('o projeto fictício diz a mesma coisa nos dois idiomas, na mesma ordem', () => {
+  const forma = (valor) => {
+    if (Array.isArray(valor)) return valor.map(forma)
+    if (valor && typeof valor === 'object') return Object.fromEntries(Object.entries(valor).map(([chave, item]) => [chave, forma(item)]))
+    return typeof valor
+  }
+  const passos = (idioma) => Object.values(TEXTOS[idioma].roteiros).map((lista) => lista.map(([tipo, , ms]) => [tipo, ms]))
+  assert.deepEqual(forma(TEXTOS.en), forma(TEXTOS['pt-BR']))
+  assert.deepEqual(passos('en'), passos('pt-BR'))
+  assert.deepEqual(Object.keys(TEXTOS), Object.keys(CATALOGOS))
+  assert.doesNotMatch(JSON.stringify(TEXTOS.en), /[ãõçáíóúâê]/i)
+  assert.match(projetoDemo('en').blocos('/x').briefing.data.text, /^Three Clouds Café\n/)
+})
+
+test('todo rótulo que o roteiro procura existe nos dois catálogos do app', () => {
+  const fonte = fs.readFileSync(path.join(__dirname, 'gravar.cjs'), 'utf8')
+  const chaves = [...fonte.matchAll(/\bt\('([\w.-]+)'/g)].map(([, chave]) => chave)
+  const estilos = ['preto-e-branco', 'discreto', 'classico', 'colorido'].map((estilo) => `aparencia.estilo.${estilo}`)
+  assert.ok(chaves.length > 15)
+  for (const idioma of Object.keys(CATALOGOS)) for (const chave of [...chaves, ...estilos]) assert.ok(rotulos(idioma)(chave), chave)
+  assert.throws(() => rotulos('en')('chave.que.nao.existe'), /rótulo ausente/)
+  assert.equal(rotulos('en')('agentes.cartao.abrirNome', { nome: 'Copy' }), 'Open Copy')
+  assert.ok(exato('A (b)?').test('A (b)?') && !exato('A').test('Ab') && comeca('A').test('Ab'))
+})
+
 test('nada do que aparece na tela carrega e-mail, chave ou pasta pessoal', () => {
-  const fontes = ['projeto-demo.cjs', 'filmes.cjs', 'gravar.cjs'].map((nome) => fs.readFileSync(path.join(__dirname, nome), 'utf8')).join('\n')
+  const fontes = ['projeto-demo.cjs', 'textos-demo.cjs', 'filmes.cjs', 'gravar.cjs'].map((nome) => fs.readFileSync(path.join(__dirname, nome), 'utf8')).join('\n')
   assert.doesNotMatch(fontes, /[\w.]+@[\w-]+\.\w+|sk-[\w-]{8}|ntn_|ghp_|C:\\\\Users|\/Users\//)
 })
 

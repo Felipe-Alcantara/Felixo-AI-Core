@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Prepara um Linux descartável (runner do GitHub Actions) para gravar: fontes, tela virtual com o dobro da densidade e uma pasta pessoal
-# neutra, para nenhum caminho de máquina real aparecer. Uso: source scripts/midia/preparar-runner.sh
+# neutra, para nenhum caminho de máquina real aparecer. Uso: source scripts/midia/preparar-runner.sh [en_US]
+# O idioma do sistema decide o formato das datas na tela; sem ele, português do Brasil.
+idioma=${1:-pt_BR}
 sudo apt-get update -qq
 sudo apt-get install -y -qq ffmpeg xvfb fonts-inter fonts-jetbrains-mono fonts-noto-color-emoji locales >/dev/null
-sudo locale-gen pt_BR.UTF-8 >/dev/null
+sudo locale-gen "$idioma.UTF-8" >/dev/null
 sudo mkdir -p "/home/demo" && sudo chown "$(id -u):$(id -g)" "/home/demo"
-export HOME="/home/demo" LANG=pt_BR.UTF-8 LC_ALL=pt_BR.UTF-8 LANGUAGE=pt_BR TZ=America/Sao_Paulo XDG_CONFIG_HOME=/home/demo/.config
+export HOME="/home/demo" LANG="$idioma.UTF-8" LC_ALL="$idioma.UTF-8" LANGUAGE="$idioma" TZ=America/Sao_Paulo XDG_CONFIG_HOME=/home/demo/.config
 mkdir -p "$XDG_CONFIG_HOME/fontconfig"
 # O terminal do app pede ui-monospace, SFMono, Menlo...: num Linux sem elas, cai na JetBrains Mono.
 cat > "$XDG_CONFIG_HOME/fontconfig/fonts.conf" <<'XML'
