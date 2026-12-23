@@ -26,7 +26,8 @@
  * (sessão L, com a CLI roteirizada). O envio em
  * massa (só os marcados recebem) e a gaveta dividida (2 e 4 agentes: foco, zoom
  * e fechar painel, e o foco que volta a um cartão desmontado fora da vista)
- * ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem). A lista
+ * ficam em `canvas-smoke-gaveta.cjs` (sessão N, idem), seguidos da vista da pessoa
+ * que não se reposiciona sozinha (`canvas-smoke-vista.cjs`). A lista
  * de conversas da faixa de retomada fica em `canvas-smoke-conversas.cjs`
  * (sessão O, com a CLI roteirizada e um histórico de mentira do Codex).
  *
@@ -83,6 +84,7 @@ const { criarSessaoDePrompts } = require('./canvas-smoke-prompts.cjs')
 const { RECORDINGS_DIR, criarSessaoDaLeitura } = require('./canvas-smoke-leitura.cjs')
 const { criarSessaoDoNotion } = require('./canvas-smoke-notion.cjs')
 const { criarSessaoDaGaveta } = require('./canvas-smoke-gaveta.cjs')
+const { checarVisaoDaPessoa } = require('./canvas-smoke-vista.cjs')
 const { criarSessaoDeJanelas } = require('./canvas-smoke-janelas.cjs')
 const { checarSafeModeDepoisDoEncerramento } = require('./canvas-smoke-recuperacao.cjs')
 const { checarRetomadaDepoisDaQueda } = require('./canvas-smoke-retomada.cjs')
@@ -2924,9 +2926,12 @@ const SESSIONS = [
     // A gaveta dividida, em canvas-smoke-gaveta.cjs, com a CLI roteirizada: o eco diz qual PTY recebeu a digitação.
     letter: 'N',
     failureName: 'canvas-smoke-failure-gaveta',
-    summary: 'envio em massa só aos marcados (N0) e gaveta dividida (N1–N7): 2 e 4 agentes por Ctrl+clique, foco, zoom e fechar painel',
+    summary: 'envio em massa só aos marcados (N0), gaveta dividida (N1–N7): 2 e 4 agentes por Ctrl+clique, foco, zoom e fechar painel; e a vista da pessoa que não se move sozinha',
     env: CONTAS_SESSION_ENV,
-    run: (page) => criarSessaoDaGaveta({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: 30_000 }).executar(),
+    run: async (page) => {
+      await criarSessaoDaGaveta({ page, checarMontagem, estadoDaSessao: readState, timeoutMs: 30_000 }).executar()
+      await checarVisaoDaPessoa({ page, checarMontagem, timeoutMs: 30_000 })
+    },
   },
   {
     // A lista de "Escolher outra conversa…", em canvas-smoke-conversas.cjs: sessão própria porque o app
