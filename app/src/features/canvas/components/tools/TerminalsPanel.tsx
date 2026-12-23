@@ -69,6 +69,7 @@ import {
   movableFolderCount,
   type DockDrop,
 } from './terminals-panel-groups'
+import { PANE_DRAG_TYPE } from '../pane-drag'
 import {
   browserStorage,
   readDockCollapsed,
@@ -97,6 +98,8 @@ type TerminalsPanelProps = {
    * `nodes`, so its row indices are not guaranteed to be node array indices. */
   /** The dock blocks in their new order. */
   onReorder: (nodeIds: string[]) => void
+  /** Quem está sendo arrastado pelo nome para a gaveta (ou para o canvas), ou `null` ao soltar. */
+  onDragNode?: (id: string | null) => void
 }
 
 const ACTIVITY_DOT_CLASS: Record<SessionActivity, string> = {
@@ -164,6 +167,7 @@ function TerminalsPanelComponent({
   onSelectNode,
   onExpandNode,
   onReorder,
+  onDragNode,
 }: TerminalsPanelProps) {
   const { t } = useI18n()
   const elements = useMemo(() => nodes.filter((node) => node.type != null), [nodes])
@@ -835,6 +839,7 @@ function TerminalsPanelComponent({
                     setActiveIndex(index)
                     activateNode(node, sideBySide)
                   }}
+                  onDragNode={onDragNode}
                   onGrabPointerDown={(event) => startDrag(rowIndex, event)}
                   onGrabPointerMove={updateDrag}
                   onGrabPointerUp={endDrag}
@@ -921,6 +926,7 @@ function ElementRow({
   onGrabPointerDown,
   onGrabPointerMove,
   onGrabPointerUp,
+  onDragNode,
 }: {
   node: Node<CanvasNodeData>
   index: number
@@ -945,6 +951,7 @@ function ElementRow({
   onGrabPointerDown: (event: ReactPointerEvent<HTMLElement>) => void
   onGrabPointerMove: (event: ReactPointerEvent<HTMLElement>) => void
   onGrabPointerUp: () => void
+  onDragNode?: (id: string | null) => void
 }) {
   const { t } = useI18n()
   const isTerminal = node.type === 'terminal'
@@ -1001,6 +1008,14 @@ function ElementRow({
           type="button"
           onClick={(event) => onSelect(event.ctrlKey || event.metaKey)}
           title={elementTitle(node)}
+          // Segurar no nome e arrastar leva o bloco para a gaveta, para ver vários lado a lado.
+          draggable={Boolean(onDragNode) && node.type !== 'group'}
+          onDragStart={(event) => {
+            event.dataTransfer.setData(PANE_DRAG_TYPE, node.id)
+            event.dataTransfer.effectAllowed = 'move'
+            onDragNode?.(node.id)
+          }}
+          onDragEnd={() => onDragNode?.(null)}
           className={`felixo-btn flex w-full min-w-0 items-start gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-white/5 ${
             active ? 'felixo-inspector-row-active classico:bg-white/10' : ''
           }`}

@@ -239,3 +239,30 @@ describe('arrastar para reordenar na lista Elementos', () => {
     expect(alcas.map((alca) => alca.classList.contains('invisible'))).toEqual([false, false, true])
   })
 })
+
+describe('arrastar um agente da lista para a gaveta', () => {
+  beforeEach(() => instalarLocalStorageEmMemoria())
+  afterEach(cleanup)
+
+  it('o nome é arrastável e avisa quem está sendo arrastado; grupo não', () => {
+    const onDragNode = vi.fn()
+    const dados: Record<string, string> = {}
+    const comGrupo = [...nodes, bloco('g', 'group', { label: 'Grupo' })] as unknown as ComponentProps<typeof TerminalsPanel>['nodes']
+    const { container } = render(
+      <TerminalSessionContext.Provider value={store}>
+        <TerminalsPanel nodes={comGrupo} activeTerminalId={null} onSelectNode={() => {}} onExpandNode={() => {}} onReorder={() => {}} onDragNode={onDragNode} />
+      </TerminalSessionContext.Provider>,
+    )
+    const nome = (titulo: string) => container.querySelector(`[data-element-row] > div > button[title="${titulo}"]`) as HTMLButtonElement
+    expect(nome('Grupo').getAttribute('draggable')).toBe('false')
+    expect(nome('Revisor').getAttribute('draggable')).toBe('true')
+
+    const dataTransfer = { setData: (tipo: string, valor: string) => void (dados[tipo] = valor), effectAllowed: '' }
+    fireEvent.dragStart(nome('Revisor'), { dataTransfer })
+    expect(onDragNode).toHaveBeenLastCalledWith('a')
+    expect(dados['application/x-felixo-pane']).toBe('a')
+
+    fireEvent.dragEnd(nome('Revisor'), { dataTransfer })
+    expect(onDragNode).toHaveBeenLastCalledWith(null)
+  })
+})

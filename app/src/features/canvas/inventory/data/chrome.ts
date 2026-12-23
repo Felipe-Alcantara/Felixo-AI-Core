@@ -1188,7 +1188,7 @@ export const chromeSurfaces: InventoryElement[] = [
       {
         locator: 'onSelect(event.ctrlKey || event.metaKey)',
         kind: 'button',
-        effect: 'Linha do bloco: marca a linha ativa, selectNode seleciona o bloco sem mover nem dar zoom no canvas (a vista organizada fica como está; com "Centralizar ao clicar" ligado, useFocusAfterLayout espera a gaveta abrir e chama focusNode) e, se for terminal, openTerminal abre a gaveta (Ctrl/Cmd+clique abre ao lado dos agentes já abertos) e marca as notificações dele como lidas. Shift+↑/↓ faz o mesmo de qualquer lugar; Alt+↑/↓ e a alça trocam a linha de lugar dentro da pasta; além dela, ou com um bloco só na pasta, levam a pasta inteira (orderIndex salvo). Desligado, quem leva a vista até o bloco é a Busca.',
+        effect: 'Linha do bloco: marca a linha ativa, selectNode seleciona o bloco sem mover nem dar zoom no canvas (a vista organizada fica como está; com "Centralizar ao clicar" ligado, useFocusAfterLayout espera a gaveta abrir e chama focusNode) e, se for terminal, openTerminal abre a gaveta (Ctrl/Cmd+clique abre ao lado dos agentes já abertos) e marca as notificações dele como lidas. Shift+↑/↓ faz o mesmo de qualquer lugar; Alt+↑/↓ e a alça trocam a linha de lugar dentro da pasta; além dela, ou com um bloco só na pasta, levam a pasta inteira (orderIndex salvo). Segurar no nome e arrastar para a gaveta abre o bloco nela (na borda de um painel divide; no meio ocupa); com a gaveta fechada, soltar no canvas a abre. Desligado, quem leva a vista até o bloco é a Busca.',
         failure: 'Com "Centralizar ao clicar" desligado, bloco fora da vista fica selecionado sem aparecer na tela; a Busca (Ctrl/Cmd+K) centraliza.',
         test: { file: 'scripts/canvas-smoke-links.cjs', check: 'focar' },
       },
@@ -1211,6 +1211,7 @@ export const chromeSurfaces: InventoryElement[] = [
     tests: [
       { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarInspectorElementos' },
       { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarArrastarNaListaElementos' },
+      { file: 'scripts/canvas-smoke-gaveta.cjs', check: 'arrastarDaLista' },
       { file: 'src/features/shared/ipc/ipc-failures-2.test.ts' },
       { file: 'scripts/canvas-smoke.cjs', check: 'checarDockRecolhidaSemBloqueio' },
       { file: 'scripts/canvas-smoke-onboarding.cjs', check: 'recolherInspector' },
