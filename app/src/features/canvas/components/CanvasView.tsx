@@ -120,7 +120,7 @@ import { CliSetupToast } from '../../setup/CliSetupNotice'
 import { useUpdateStatus } from '../../updates/useUpdateStatus'
 import { CanvasToolPanels } from './CanvasToolPanels'
 import { TerminalsPanel } from './tools/TerminalsPanel'
-import { moveById } from './tools/terminals-panel-reorder'
+import { applyOrder } from './tools/terminals-panel-reorder'
 import { CanvasPanel } from './tools/CanvasPanel'
 import { NotificationsPanel } from './NotificationsPanel'
 import { TerminalSessionProvider } from '../terminal/TerminalSessionProvider'
@@ -1603,9 +1603,9 @@ function CanvasInner({
   // persisted, because the storage layer lists nodes by `updated_at` — without
   // an explicit index the order would reshuffle on the next save/restart.
   const reorderNodes = useCallback(
-    (nodeId: string, targetId: string, edge: 'before' | 'after') => {
+    (nodeIds: string[]) => {
       setNodes((current) => {
-        const moved = moveById(current, nodeId, targetId, edge)
+        const moved = applyOrder(current, nodeIds)
         if (moved === current) {
           return current
         }

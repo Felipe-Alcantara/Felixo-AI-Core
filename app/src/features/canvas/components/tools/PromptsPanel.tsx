@@ -4,6 +4,7 @@ import { resultadoDeIpc } from '../../../shared/ipc/ipc-result'
 import { Check, CircleAlert, Download, Eye, FolderUp, ListFilter, Plus, SendHorizontal, Sparkles, Trash2, Upload, Wand2 } from 'lucide-react'
 import { CanvasPanel } from './CanvasPanel'
 import { createDebouncedSaveQueue } from '../../services/debounced-save-queue'
+import { loadSelectedPrompts, saveSelectedPrompts } from '../../services/prompt-selection-preference'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
 import { PromptDetailPanel } from './PromptDetailPanel'
 import { PromptGeneratorForm } from './PromptGeneratorForm'
@@ -121,7 +122,8 @@ export function PromptsPanel({
   const [detailId, setDetailId] = useState<string | null>(null)
   // "Salvo" do detalhe: aqui, porque a primeira gravação troca a `key` do detalhe e o remonta.
   const [detailSaved, setDetailSaved] = useState(false)
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(loadSelectedPrompts)
+  useEffect(() => saveSelectedPrompts(selectedIds), [selectedIds])
   const [query, setQuery] = useState('')
   const [transfer, setTransfer] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [importRows, setImportRows] = useState<PromptImportRow[] | null>(null)
@@ -772,6 +774,15 @@ export function PromptsPanel({
               ? t('prompts.nenhumSelecionado')
               : t(selectedPrompts.length === 1 ? 'prompts.selecionado.um' : 'prompts.selecionado.varios', { total: selectedPrompts.length })}
           </span>
+          {selectedPrompts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set())}
+              className="felixo-btn ml-auto rounded-sm px-2 py-1 text-xs hover:bg-white/10"
+            >
+              {t('prompts.desmarcarTodos')}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void insertSelected()}

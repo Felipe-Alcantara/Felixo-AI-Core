@@ -60,16 +60,14 @@ import {
   toggleSelected,
   type BroadcastResults,
 } from './terminals-panel-broadcast'
+import { dragWithin, rowShift } from './terminals-panel-reorder'
 import {
-  clamp,
-  draggedRowIndex,
-  moveById,
-  rowShift,
-} from './terminals-panel-reorder'
-import {
-  canReorderDockRows,
+  canMoveDockRow,
   dockGroupRange,
+  dockOrderAfterDrop,
   groupDockElements,
+  movableFolderCount,
+  type DockDrop,
 } from './terminals-panel-groups'
 import {
   browserStorage,
@@ -97,7 +95,8 @@ type TerminalsPanelProps = {
   /** Moves `nodeId` so it lands immediately before/after `targetId` in the
    * canvas node order. Ids, not indices: the dock renders a filtered view of
    * `nodes`, so its row indices are not guaranteed to be node array indices. */
-  onReorder: (nodeId: string, targetId: string, edge: 'before' | 'after') => void
+  /** The dock blocks in their new order. */
+  onReorder: (nodeIds: string[]) => void
 }
 
 const ACTIVITY_DOT_CLASS: Record<SessionActivity, string> = {
@@ -151,10 +150,10 @@ function elementTitle(node: Node<CanvasNodeData>) {
  * focus, and immediately focus + expand the newly selected block.
  *
  * Rows can be dragged (by the grip, or by Alt+Arrow from the keyboard) to
- * pick which block is 1st, 2nd, … inside its folder — the order is still the
- * canvas node order, so the terminals' "#N" badges renumber to match and the
- * choice is persisted. A folder header is visual only and never participates
- * in the list indices.
+ * pick which block is 1st, 2nd, … inside its folder; past the edge of the
+ * folder, the drag carries the whole folder. The order is still the canvas
+ * node order, so the terminals' "#N" badges renumber to match and the choice
+ * is persisted. A folder header never takes a number of its own.
  */
 /** Um pouco além da dobra da dock (220 ms), para as linhas sumirem só depois dela. */
 const DOCK_FOLD_MS = 260
@@ -225,7 +224,18 @@ function TerminalsPanelComponent({
     toRowIndex: number
     offsetY: number
     rects: { top: number; height: number }[]
+    /** The folder of the row, where it currently belongs, and how far it was carried. */
+    groupIndex: number
+    toGroupIndex: number
+    folderOffsetY: number
+    bands: { top: number; height: number }[]
   } | null>(null)
+  /** The whole folder carried by the drag follows the pointer; the ones it passes make room. */
+  const folderShift = (groupIndex: number) => {
+    if (!drag) return 0
+    if (groupIndex === drag.groupIndex) return drag.folderOffsetY
+    return rowShift(groupIndex, drag.groupIndex, drag.toGroupIndex, drag.bands)
+  }
   const store = useTerminalSessions()
   const listRef = useRef<HTMLUListElement>(null)
   /** Pointer Y where the current drag began, so moves are a pure delta. */
@@ -401,32 +411,14 @@ function TerminalsPanelComponent({
     }
   }
 
-  /**
-   * Reorders two visual rows only when they belong to the same folder. The
-   * callback still receives ids, and the resulting active index is calculated
-   * against the flat list that the canvas persists.
-   */
-  const reorderDockRows = (fromRowIndex: number, toRowIndex: number) => {
-    if (fromRowIndex === toRowIndex) {
+  /** Applies a drop: hands the canvas the new order and keeps the cursor on the block that moved. */
+  const dropRow = (nodeId: string, drop: DockDrop) => {
+    if (drop.from === drop.to && drop.groupIndex === drop.toGroupIndex) {
       return
     }
-    const from = dockRows[fromRowIndex]
-    const to = dockRows[toRowIndex]
-    if (!from || !to || !canReorderDockRows(dockRows, fromRowIndex, toRowIndex)) {
-      return
-    }
-
-    const edge = toRowIndex > fromRowIndex ? 'after' : 'before'
-    const moved = moveById(elements, from.node.id, to.node.id, edge)
-    if (moved === elements) {
-      return
-    }
-
-    onReorder(from.node.id, to.node.id, edge)
-    const movedIndex = moved.findIndex((node) => node.id === from.node.id)
-    if (movedIndex !== -1) {
-      setActiveIndex(movedIndex)
-    }
+    const order = dockOrderAfterDrop(elements, dockGroups, drop)
+    onReorder(order)
+    setActiveIndex(order.indexOf(nodeId))
   }
 
   /**
@@ -438,82 +430,88 @@ function TerminalsPanelComponent({
     if (!list || event.button !== 0 || !dockRows[rowIndex]) {
       return
     }
-    const rects = Array.from(list.querySelectorAll('[data-element-row]')).map((row) => {
-      const box = row.getBoundingClientRect()
-      return { top: box.top, height: box.height }
-    })
+    const boxesOf = (selector: string) =>
+      Array.from(list.querySelectorAll(selector)).map((element) => {
+        const box = element.getBoundingClientRect()
+        return { top: box.top, height: box.height }
+      })
+    const rects = boxesOf('[data-element-row]')
     if (rects.length !== dockRows.length) {
       return
     }
+    // The band of a folder runs from its heading (or first row) to its last row.
+    const headings = boxesOf('[data-repository-heading]')
+    let firstRow = 0
+    const bands = dockGroups.map((group, index) => {
+      const last = rects[firstRow + group.nodes.length - 1]
+      const top = headings[index]?.top ?? rects[firstRow].top
+      firstRow += group.nodes.length
+      return { top, height: last.top + last.height - top }
+    })
     // Keeps receiving move/up events even when the pointer outruns the row
     // (fast drags) or leaves the dock entirely.
     event.currentTarget.setPointerCapture(event.pointerId)
     event.preventDefault()
-    setDrag({ fromRowIndex: rowIndex, toRowIndex: rowIndex, offsetY: 0, rects })
+    const groupIndex = dockGroups.findIndex((group) => group.key === dockRows[rowIndex].groupKey)
+    setDrag({ fromRowIndex: rowIndex, toRowIndex: rowIndex, groupIndex, toGroupIndex: groupIndex, offsetY: 0, folderOffsetY: 0, rects, bands })
     dragStartYRef.current = event.clientY
   }
 
   const updateDrag = (event: ReactPointerEvent<HTMLElement>) => {
+    const delta = event.clientY - dragStartYRef.current
     setDrag((current) => {
-      if (!current) {
+      const range = current && dockGroupRange(dockRows, current.fromRowIndex)
+      if (!current || !range) {
         return current
       }
-      const { rects, fromRowIndex } = current
-      const source = dockRows[fromRowIndex]
-      const own = rects[fromRowIndex]
-      if (!source || !own) {
-        return current
-      }
-
-      // The visual group is contiguous even when the persisted flat list was
-      // interleaved. Clamping to its first/last row makes a pointer over a
-      // different folder's header a no-op instead of a cross-folder reorder.
-      const groupRange = dockGroupRange(dockRows, fromRowIndex)
-      const groupStart = groupRange?.start ?? -1
-      const groupEnd = groupRange?.end ?? -1
-      const first = rects[groupStart]
-      const last = rects[groupEnd]
-      if (!first || !last || groupStart === -1 || groupEnd === -1) {
-        return current
-      }
-
-      // The row never leaves the list: its travel is capped at the top of the
-      // first and last row of its folder, including the header gap between
-      // folders in the measured layout.
-      const offsetY = clamp(
-        event.clientY - dragStartYRef.current,
-        first.top - own.top,
-        last.top + last.height - (own.top + own.height),
-      )
-      const toRowIndex = clamp(
-        draggedRowIndex(own.top + own.height / 2 + offsetY, fromRowIndex, rects),
-        groupStart,
-        groupEnd,
-      )
-      return toRowIndex === current.toRowIndex && offsetY === current.offsetY
-        ? current
-        : { ...current, offsetY, toRowIndex }
+      // First the row travels inside its folder; what the pointer goes beyond
+      // it carries the whole folder, because a block never leaves its `cwd`.
+      const row = dragWithin(delta, current.fromRowIndex, current.rects, range.start, range.end)
+      const folders = movableFolderCount(dockGroups)
+      const folder = current.groupIndex < folders
+        ? dragWithin(delta - row.offset, current.groupIndex, current.bands, 0, folders - 1)
+        : { offset: 0, to: current.groupIndex }
+      return { ...current, offsetY: row.offset, toRowIndex: row.to, folderOffsetY: folder.offset, toGroupIndex: folder.to }
     })
+  }
+
+  /** The drop of the row `fromRowIndex` as positions inside its folder. */
+  const dropOf = (fromRowIndex: number, toRowIndex: number, groupIndex: number, toGroupIndex: number): DockDrop => {
+    const start = dockGroupRange(dockRows, fromRowIndex)?.start ?? 0
+    return { groupIndex, toGroupIndex, from: fromRowIndex - start, to: toRowIndex - start }
   }
 
   /** Drops the row where it currently sits, keeping the highlight (and the
    * keyboard cursor) on the block that moved. */
   const endDrag = () => {
-    if (drag) {
-      reorderDockRows(drag.fromRowIndex, drag.toRowIndex)
+    const moved = drag && dockRows[drag.fromRowIndex]
+    if (moved) {
+      dropRow(moved.node.id, dropOf(drag.fromRowIndex, drag.toRowIndex, drag.groupIndex, drag.toGroupIndex))
     }
     setDrag(null)
   }
 
   /** Keyboard equivalent of dragging: Alt+Arrow moves the ACTIVE row itself
-   * (Shift+Arrow moves the cursor between rows). */
+   * (Shift+Arrow moves the cursor between rows). Past the edge of its folder,
+   * it moves the folder, like the drag. */
   const moveActiveRow = (delta: number) => {
     const fromRowIndex = dockRows.findIndex((row) => row.index === activeIndex)
-    const toRowIndex = fromRowIndex + delta
-    if (fromRowIndex < 0 || toRowIndex < 0 || toRowIndex >= dockRows.length) {
+    const range = dockGroupRange(dockRows, fromRowIndex)
+    if (!range) {
       return
     }
-    reorderDockRows(fromRowIndex, toRowIndex)
+    const { node, groupKey } = dockRows[fromRowIndex]
+    const groupIndex = dockGroups.findIndex((group) => group.key === groupKey)
+    const toRowIndex = fromRowIndex + delta
+    if (toRowIndex >= range.start && toRowIndex <= range.end) {
+      dropRow(node.id, dropOf(fromRowIndex, toRowIndex, groupIndex, groupIndex))
+      return
+    }
+    const folders = movableFolderCount(dockGroups)
+    const toGroupIndex = groupIndex + delta
+    if (groupIndex < folders && toGroupIndex >= 0 && toGroupIndex < folders) {
+      dropRow(node.id, dropOf(fromRowIndex, fromRowIndex, groupIndex, toGroupIndex))
+    }
   }
 
   // Always holds the latest moveActive so the window-level listener (mounted
@@ -559,19 +557,13 @@ function TerminalsPanelComponent({
   // The dock is grouped visually, but the badge still represents the flat
   // persisted canvas order. During a drag, preview that same order by id so a
   // folder with interleaved source indices does not show misleading numbers.
-  const dragPreviewIndexes = useMemo(() => {
-    if (!drag) {
-      return null
-    }
-    const from = dockRows[drag.fromRowIndex]
-    const to = dockRows[drag.toRowIndex]
-    if (!from || !to || !canReorderDockRows(dockRows, drag.fromRowIndex, drag.toRowIndex)) {
-      return null
-    }
-    const edge = drag.toRowIndex > drag.fromRowIndex ? 'after' : 'before'
-    const moved = moveById(elements, from.node.id, to.node.id, edge)
-    return new Map(moved.map((node, index) => [node.id, index]))
-  }, [drag, dockRows, elements])
+  const dragPreviewIndexes = drag
+    ? new Map(
+        dockOrderAfterDrop(elements, dockGroups, dropOf(drag.fromRowIndex, drag.toRowIndex, drag.groupIndex, drag.toGroupIndex)).map(
+          (id, index) => [id, index],
+        ),
+      )
+    : null
 
   const commitActive = () => {
     const active = elements[activeIndex]
@@ -784,13 +776,15 @@ function TerminalsPanelComponent({
             <span>{t('terminais.canvasLivre')}</span>
             <p>{t('terminais.comece')}</p>
           </li>
-        ) : !rowsMounted ? null : dockGroups.map((group) => (
+        ) : !rowsMounted ? null : dockGroups.map((group, groupIndex) => (
           <Fragment key={`repository-${group.key || 'none'}`}>
             {showRepositoryHeaders && (
               <RepositoryHeading
                 label={group.label || t('terminais.semPasta')}
                 path={group.key}
                 count={group.nodes.length}
+                translateY={folderShift(groupIndex)}
+                carried={drag?.groupIndex === groupIndex}
                 onSelectGroup={
                   composeMode
                     ? () => setSelected((current) => toggleGroup(current, selectGroupIds(group.nodes)))
@@ -817,16 +811,19 @@ function TerminalsPanelComponent({
                   // slide out of the way by exactly one row height.
                   translateY={
                     drag
-                      ? drag.fromRowIndex === rowIndex
-                        ? drag.offsetY
-                        : rowShift(
-                            rowIndex,
-                            drag.fromRowIndex,
-                            drag.toRowIndex,
-                            drag.rects,
-                          )
+                      ? folderShift(groupIndex) +
+                        (drag.fromRowIndex === rowIndex
+                          ? drag.offsetY
+                          : rowShift(
+                              rowIndex,
+                              drag.fromRowIndex,
+                              drag.toRowIndex,
+                              drag.rects,
+                            ))
                       : 0
                   }
+                  carried={drag?.groupIndex === groupIndex && drag.folderOffsetY !== 0}
+                  movable={canMoveDockRow(dockGroups, groupIndex)}
                   composeMode={composeMode}
                   checked={liveSelected.includes(node.id)}
                   onToggleChecked={() => setSelected((current) => toggleSelected(current, node.id))}
@@ -859,17 +856,27 @@ function RepositoryHeading({
   label,
   path,
   count,
+  translateY,
+  carried,
   onSelectGroup,
 }: {
   label: string
   path: string
   count: number
+  /** Displacement while a folder is dragged; `carried` tracks the pointer, without the animation. */
+  translateY: number
+  carried: boolean
   /** Só no modo de envio em massa: marca (ou desmarca) os terminais da pasta. */
   onSelectGroup?: () => void
 }) {
   const { t } = useI18n()
   return (
-    <li data-repository-heading role="presentation" className="px-1 pb-0.5 pt-2 first:pt-0">
+    <li
+      data-repository-heading
+      role="presentation"
+      style={{ transform: translateY ? `translateY(${translateY}px)` : undefined }}
+      className={`px-1 pb-0.5 pt-2 first:pt-0 ${carried ? 'relative z-10' : 'transition-transform duration-180 ease-[cubic-bezier(0.16,1,0.3,1)]'}`}
+    >
       <div
         title={path || t('terminais.blocosSemPasta')}
         className="flex items-center gap-2 text-[11px] font-medium text-zinc-500 classico:text-[10px] classico:font-semibold classico:tracking-[0.08em] classico:uppercase"
@@ -901,6 +908,8 @@ function ElementRow({
   active,
   dragging,
   translateY,
+  carried,
+  movable,
   composeMode,
   checked,
   onToggleChecked,
@@ -921,6 +930,10 @@ function ElementRow({
   /** How far this row is currently displaced, in px: the pointer delta for
    * the dragged row, one row height for the ones making room for it. */
   translateY: number
+  /** Its folder is being carried by the drag of a sibling row. */
+  carried: boolean
+  /** There is somewhere to take this row; without it the grip would promise what it cannot do. */
+  movable: boolean
   composeMode: boolean
   checked: boolean
   onToggleChecked: () => void
@@ -955,7 +968,9 @@ function ElementRow({
           ? // No transition on the dragged row: it must track the pointer
             // 1:1, while the rows making room animate into place.
             'relative z-10 bg-zinc-800 shadow-lg ring-1 ring-white/25'
-          : 'transition-transform duration-180 ease-[cubic-bezier(0.16,1,0.3,1)]'
+          : carried
+            ? 'relative z-10'
+            : 'transition-transform duration-180 ease-[cubic-bezier(0.16,1,0.3,1)]'
       }`}
     >
       <div className="flex items-start">
@@ -971,13 +986,14 @@ function ElementRow({
         <span
           // Drag starts on the grip only, so clicking anywhere else in the row
           // still just focuses the block.
-          onPointerDown={onGrabPointerDown}
+          data-element-grip
+          onPointerDown={movable ? onGrabPointerDown : undefined}
           onPointerMove={onGrabPointerMove}
           onPointerUp={onGrabPointerUp}
           onPointerCancel={onGrabPointerUp}
-          title={t('terminais.reordenar')}
+          title={movable ? t('terminais.reordenar') : undefined}
           aria-hidden
-          className="mt-4 shrink-0 cursor-grab touch-none classico:mt-1.5 classico:pl-1 text-zinc-600 hover:text-zinc-300 active:cursor-grabbing"
+          className={`mt-4 shrink-0 cursor-grab touch-none classico:mt-1.5 classico:pl-1 text-zinc-600 hover:text-zinc-300 active:cursor-grabbing ${movable ? '' : 'invisible'}`}
         >
           <GripVertical size={12} />
         </span>

@@ -22,7 +22,10 @@ linhas são separadas por cabeçalhos visuais com o nome da última pasta do
 `cwd`, e a seção sem pasta fica por último. Com apenas uma pasta, os cabeçalhos
 somem para não acrescentar ruído. A numeração continua sendo a lista plana do
 canvas; portanto, os cabeçalhos não ocupam posição nem mudam o `#N`. Arrastar
-um bloco pode reordená-lo dentro da própria pasta, mas nunca muda o seu `cwd`.
+uma linha troca a ordem dentro da própria pasta; puxada para além dela, a linha
+leva a pasta inteira, e os números passam a seguir a tela de cima para baixo. O
+`cwd` nunca muda. **Alt+↑/↓** faz o mesmo pelo teclado. A seção sem pasta fica
+sempre por último, e a alça só aparece onde há para onde levar.
 Clicar numa linha do dock seleciona o bloco (e abre a gaveta, se for terminal).
 A vista do canvas só se move com **Centralizar ao clicar** ligado, no cabeçalho
 do dock: o bloco vai para o centro da área que sobra depois de a gaveta abrir.

@@ -386,6 +386,14 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
         disabledWhen: 'criação em andamento (isCreatingDraft)',
       },
       {
+        locator: 'onClick={() => setSelectedIds(new Set())}',
+        kind: 'button',
+        effect: 'Desmarcar todos: esvazia a seleção, que fica gravada (localStorage) e volta igual ao reabrir o painel ou o app',
+        failure: 'sem armazenamento, a seleção vale só até fechar o painel',
+        disabledWhen: 'some sem nenhum prompt marcado',
+        test: { file: 'src/features/canvas/components/tools/PromptsPanel.test.tsx' },
+      },
+      {
         locator: 'onClick={() => void insertSelected()}',
         kind: 'button',
         effect:
@@ -440,7 +448,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
       'canvas salvo: lastPromptInsertion do bloco de terminal (nome e origem, sem o corpo)',
       'arquivo temporário de contexto em <userData>/context-deliveries (context-file:write)',
       'localStorage felixo:canvas-panel-width:prompts e felixo:canvas-panel-height:prompts',
-      'nenhuma para filtro, seleção e rascunho',
+      'localStorage felixo-ai-core.prompts-selected (prompts marcados); nenhuma para filtro e rascunho',
     ],
     ipc: ['automations:list', 'automations:save', 'automations:delete', 'context-file:write', 'pty:write', 'files:save-text', 'files:save-text-folder'],
     dependsOn: [
