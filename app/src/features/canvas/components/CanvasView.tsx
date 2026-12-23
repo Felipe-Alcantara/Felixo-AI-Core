@@ -420,7 +420,7 @@ function CanvasInner({
   onSidebarCollapsedChange: onParentSidebarCollapsedChange,
   sidebarResize,
 }: CanvasInnerProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const store = useTerminalSessions()
   // minimap já vem pronto do provider — computado uma vez a partir de
   // occupancy/viewport internamente, não recalculado aqui.
@@ -2073,7 +2073,7 @@ function CanvasInner({
   )
 
   // Seleção lida do próprio estado (campo `selected`), para a barra de status.
-  const selection = useMemo(() => summarizeCanvasSelection(nodes, edges), [nodes, edges])
+  const selection = useMemo(() => (void locale, summarizeCanvasSelection(nodes, edges)), [nodes, edges, locale])
 
   // "Remover" da barra de status: o mesmo deleteElements que a tecla
   // Delete/Backspace chama, então passa por onEdgesChange → deleteCanvasEdge
