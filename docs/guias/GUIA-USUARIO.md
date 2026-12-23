@@ -113,7 +113,7 @@ xattr -dr com.apple.quarantine "/Applications/Felixo AI Core.app"
 
 **Senha do chaveiro depois de cada atualização.** Na primeira abertura de uma versão nova, aparece **Felixo AI Core deseja acessar a chave “felixo-ai-core Safe Storage” de suas chaves**, mesmo que você não tenha salvado nenhuma chave no app. Digite a senha do seu usuário do Mac e clique em **Permitir Sempre** (em inglês, *Always Allow*). O pedido volta na atualização seguinte: sem o certificado da Apple, o chaveiro trata cada versão como um programa novo.
 
-**Se você já usava o app no Mac (até a versão 0.1.702).** Essas versões saíam sem o pacote selado: o macOS dizia que o app estava “danificado” e a atualização pelo app falhava (**Falha ao atualizar**). Baixe o `.dmg` mais novo uma vez e arraste por cima, em **Aplicativos**; daí em diante o app volta a se atualizar sozinho.
+**Se você já usava o app no Mac e a atualização falha.** As versões antigas saíam sem o pacote selado: o macOS dizia que o app estava “danificado” e a atualização pelo app falhava (**Falha ao atualizar**). Baixe o `.dmg` mais novo uma vez e arraste por cima, em **Aplicativos**; daí em diante o app volta a se atualizar sozinho.
 
 ## 3. CLIs externas e contas de IA
 
@@ -3595,7 +3595,7 @@ Esperado: o app não tem certificado da Apple. Clique em **OK** no aviso e liber
 
 **O macOS diz que o app está "danificado" ou manda procurar um aplicativo na App Store.**
 
-É uma versão antiga, publicada sem o pacote selado (até a 0.1.702); o download não está corrompido. Baixe o `.dmg` mais novo. Para abrir a antiga mesmo assim, use `xattr -dr com.apple.quarantine "/Applications/Felixo AI Core.app"`.
+É uma versão antiga, publicada antes de o pacote passar a sair selado; o download não está corrompido. Baixe o `.dmg` mais novo. Para abrir a antiga mesmo assim, use `xattr -dr com.apple.quarantine "/Applications/Felixo AI Core.app"`.
 
 **Uma CLI não foi detectada.**
 
