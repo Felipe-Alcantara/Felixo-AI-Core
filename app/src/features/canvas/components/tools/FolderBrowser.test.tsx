@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLocale } from '../../../i18n/i18n-store'
 import { FolderBrowser } from './FolderBrowser'
+import type { DirectoryEntry } from './folder-view'
 
 const item = (name: string, isDirectory = false, dir = '/proj'): DirectoryEntry => ({
   name,

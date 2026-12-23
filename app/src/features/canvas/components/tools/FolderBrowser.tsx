@@ -37,6 +37,7 @@ import {
   visibleRange,
   writeViewPrefs,
   type BrowserRow,
+  type DirectoryEntry,
   type Listing,
   type SortKey,
   type ViewMode,

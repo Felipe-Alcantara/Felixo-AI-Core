@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 
+import type { DirectoryEntry } from './features/canvas/components/tools/folder-view'
 import type { AgentDailySummaryData } from './features/canvas/services/agent-daily-summary'
 import type { AgentSchedule, AgentScheduleNotice } from './features/canvas/services/agent-schedule'
 import type { N8nActionResult, N8nExecutionsResult, N8nFailure, N8nProgress, N8nStatus } from './features/settings/topicos/n8n-types'
@@ -104,15 +105,6 @@ import type {
 } from './features/shared/types/notion'
 
 type DetectedRepo = { name: string; path: string }
-type DirectoryEntry = {
-  name: string
-  isDirectory: boolean
-  path: string
-  /** `null` em pasta. */
-  size: number | null
-  modifiedAt: number
-  hidden: boolean
-}
 
 type PersistedCanvasEdge = {
   id: string

@@ -7,6 +7,7 @@ import {
   visibleRange,
   VIEW_PREFS_KEY,
   writeViewPrefs,
+  type DirectoryEntry,
   type Listing,
   type ViewPrefs,
 } from './folder-view'

@@ -3,6 +3,16 @@
  * linhas da árvore, janela visível de uma pasta grande e a escolha lembrada.
  */
 
+/** Um item de `projects:list-directory`. */
+export type DirectoryEntry = {
+  name: string
+  isDirectory: boolean
+  path: string
+  /** `null` em pasta. */
+  size: number | null
+  modifiedAt: number
+  hidden: boolean
+}
 export type ViewMode = 'tree' | 'list' | 'grid'
 export type SortKey = 'name' | 'date' | 'size' | 'type'
 export type ViewPrefs = {
