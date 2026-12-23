@@ -15,7 +15,7 @@
       "tipo": "wheel",
       "pacote": "https://github.com/Felipe-Alcantara/Openia/releases/download/v0.3.0/openia-0.3.0-py3-none-any.whl",
       "versao": "0.3.0",
-      "sha256": "5105363b1d5177d15362c46785e2ee96de4b48012aff537eaced7458f7c2ea10",
+      "sha256": "1b436a419dc5044da306590cc2d16b04f38fd67c174ec55bff8ed3e1b966adf9",
       "comando": "openia",
       "args": ["mcp"],
       "arvoreTravada": "openia.requisitos.txt",
