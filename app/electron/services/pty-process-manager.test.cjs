@@ -133,7 +133,7 @@ test('processo que o Windows não criou (fim sem pid, node-pty 1.2) é falha de 
   fakePty.exitListeners.forEach((listener) => listener({ exitCode: 193 }))
 
   assert.equal(calls.length, 1)
-  assert.match(received.join(''), /Não foi possível criar a sessão do terminal \(erro 193 do Windows\)\./)
+  assert.match(received.join(''), /Não foi possível criar a sessão do terminal \(erro 193\)\./)
   assert.equal(exits.length, 1)
 })
 

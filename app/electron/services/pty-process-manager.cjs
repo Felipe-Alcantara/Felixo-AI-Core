@@ -693,7 +693,7 @@ class PtyProcessManager {
           { ...options, onData: entry.onData },
           cwd,
           new Error(`Cannot create process, error code: ${event.exitCode}`),
-          `Não foi possível criar a sessão do terminal (erro ${event.exitCode} do Windows).`,
+          `Não foi possível criar a sessão do terminal (erro ${event.exitCode}).`,
         )
       }
 
