@@ -723,7 +723,7 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     await entregue(harness.store.sendText(SESSION_ID, `${longPrompt}\r`, { kind: 'catalog-prompt' }))
 
     const fallback = harness.writes.find((data) =>
-      data.startsWith('AVISO DO FELIXO AI CORE'),
+      data.startsWith('\u001b[200~AVISO DO FELIXO AI CORE'),
     )
     expect(fallback).toContain('catálogo começo')
     expect(fallback).toContain('catálogo fim')
@@ -1113,8 +1113,10 @@ describe('TerminalSessionStore: entrega do texto de contexto', () => {
     await entregue(harness.store.sendText(SESSION_ID, 'linha 1\r\nlinha 2\n\nlinha 4\r', { kind: 'manual-prompt' }))
 
     expect(harness.writes).toHaveLength(2)
-    expect(harness.writes[0]).toContain('linha 1\nlinha 2\n\nlinha 4')
-    expect(harness.writes[0]).not.toContain('\r')
+    // O Codex liga as marcas de colagem ao abrir: sem elas, ele segura o Enter que vem logo depois do texto.
+    expect(harness.writes[0]).toSatisfy((data: string) => data.startsWith('\u001b[200~'))
+    expect(harness.writes[0]).toContain('linha 1\rlinha 2\r\rlinha 4')
+    expect(harness.writes[0].endsWith('\u001b[201~')).toBe(true)
     expect(harness.writes[1]).toBe('\r')
   })
 

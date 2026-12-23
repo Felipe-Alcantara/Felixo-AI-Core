@@ -1,4 +1,5 @@
 import { containsControlChars } from '../services/dictation'
+import { bracketedPasteText } from './terminal-input'
 import type { SendTextResult } from './terminal-session-api'
 import { translate } from '../../i18n/i18n-store'
 
@@ -35,9 +36,7 @@ export async function pasteIntoTerminal(
       message: translate('agentes.terminal.semColagem'),
     }
   }
-  // Como o xterm cola: a quebra vira CR, que entre as marcas é texto e não Enter.
-  const escape = String.fromCharCode(27)
-  const body = bracketed ? `${escape}[200~${text.replace(/\n/g, '\r')}${escape}[201~` : text
+  const body = bracketed ? bracketedPasteText(text) : text
   const pasted = await target.write(body, false)
   if (!pasted?.ok || pasted.delivered === false) return { delivered: false, reason: 'rejected', message: pasted?.message }
   target.onPasted()

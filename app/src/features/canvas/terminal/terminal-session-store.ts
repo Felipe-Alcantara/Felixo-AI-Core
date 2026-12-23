@@ -1756,7 +1756,8 @@ export class TerminalSessionStore {
       // Sem tipo próprio: o da ponte (vite-env.d.ts) faz o typecheck recusar um campo que o main não manda.
       let ptyResult
       try {
-        ptyResult = await writeWithSeparateEnter(delivered, INITIAL_TEXT_SUBMIT_DELAY_MS, () => session.disposed, async (data, last) =>
+        const how = { delayMs: INITIAL_TEXT_SUBMIT_DELAY_MS, bracketed: session.terminal.modes.bracketedPasteMode }
+        ptyResult = await writeWithSeparateEnter(delivered, how, () => session.disposed, async (data, last) =>
           window.felixo?.pty?.write({
             sessionId: session.ptySessionId,
             data,

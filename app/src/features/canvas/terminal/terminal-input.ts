@@ -49,20 +49,32 @@ export function splitTerminalSubmission(text: string): { text: string; submit: '
   }
 }
 
+/** O texto como o xterm cola: entre as marcas, com a quebra em CR, que ali é texto e não Enter. */
+export function bracketedPasteText(text: string): string {
+  const escape = String.fromCharCode(27)
+  return `${escape}[200~${text.replace(/\r\n?|\n/g, '\r')}${escape}[201~`
+}
+
 /**
  * Escreve o texto e, se ele pede envio, o Enter sozinho depois de uma pausa. Na mesma escrita, o Claude e o Codex
- * leem o conjunto como colagem, e o Enter vira quebra de linha. Pelo mesmo motivo, as quebras de dentro vão como LF:
- * um CR no meio partiria o pedido em dois. `last` marca a escrita que fecha a entrega.
+ * leem o conjunto como colagem, e o Enter vira quebra de linha.
+ *
+ * Com `bracketed` (a CLI pediu as marcas de colagem), o texto vai entre elas. Sem as marcas, o Codex deduz a colagem
+ * pela velocidade e segura o Enter que chega logo depois: medido em 23/12/2026 no 0.180, nenhum de 24 envios saiu
+ * com 75 ms de pausa em cada sistema; com as marcas, todos. Quem não as pede recebe as quebras como LF: um CR no
+ * meio partiria o pedido em dois. `last` marca a escrita que fecha a entrega.
  */
 export async function writeWithSeparateEnter<R extends { ok?: boolean; delivered?: boolean }>(
   text: string,
-  delayMs: number,
+  { delayMs, bracketed }: { delayMs: number; bracketed: boolean },
   isDisposed: () => boolean,
   write: (data: string, last: boolean) => Promise<R | undefined>,
 ): Promise<R | undefined> {
   const { text: body, submit } = splitTerminalSubmission(text)
   if (!submit || !body) return write(text, true)
-  const typed = await write(body.replace(/\r\n?/g, '\n'), false)
+  // Um Esc no texto fecharia a colagem e o resto viraria tecla: esse vai como antes.
+  const paste = bracketed && !body.includes(String.fromCharCode(27))
+  const typed = await write(paste ? bracketedPasteText(body) : body.replace(/\r\n?/g, '\n'), false)
   if (!typed?.ok || typed.delivered === false) return typed
   await new Promise((resolve) => setTimeout(resolve, delayMs))
   return isDisposed() ? { ...typed, delivered: false } : write(submit, true)
