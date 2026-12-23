@@ -277,8 +277,7 @@ antes da bancada de scrollback e não mediram nada. Se a perda voltar, o
 `forensics` de `terminal-scrollback-windows-latest.json` diz como.
 
 **Não medido.** O mecanismo dentro do ConPTY (por que a leitura para num limite
-de 4 KiB); se o app real, com 20 agentes e outro trabalho criando processos ao
-mesmo tempo no Windows, perde saída do mesmo jeito.
+de 4 KiB). No app de verdade a perda não apareceu (ver **No app de verdade**).
 
 ### Quedas ao fechar várias PTYs
 
@@ -305,6 +304,19 @@ amostra, e o `windows-latest` não foi medido: o workflow `pty-kill-windows.yml`
 100 lotes de 5 e de 20, com e sem o `kill()` do app
 (`npm run repro:pty-kill -- --sessoes 20`).
 
+**Terminais que saem sozinhos juntos.** Medido em 22/12/2026 no `windows-latest`,
+sem o app: `FELIXO_PTY_KILL_SOZINHAS=1 node electron/__fixtures__/pty-kill-em-lote.cjs 20 25`
+(20 terminais por lote, 25 lotes, sem `kill()`), 8 execuções por versão.
+
+| `node-pty` | Execuções que caíram | Lotes concluídos |
+| --- | ---: | ---: |
+| 1.1.0 (a do app) | **8 de 8** (código 139) | 37 de 200 |
+| 1.2.0-beta.19 | 0 de 8 | 200 de 200 |
+
+É o pior caso (todos no mesmo instante), não uma taxa de uso real. A beta não é
+só trocar o número: a espera do `kill()` em `node-pty-windows-kill.cjs` depende de
+um campo que ela não tem (2 de 139 testes de PTY falham, os dois desse módulo).
+
 ### No app de verdade
 
 `npm run benchmark:pty-loss` (Windows, depois de `npx vite build`) abre o app
@@ -328,7 +340,29 @@ npm run benchmark:pty-loss -- --cpus 4 --rounds 20 \
 imitar o `windows-latest` num PC maior (o `cpus=` de cada rodada é o que o
 terminal enxergou). A casa e o `PATH` do app medido são isolados, para a rodada
 de instalação nunca tocar nas CLIs de quem roda. O resultado é o número de
-sessões incompletas por 100 rodadas, por condição.
+sessões incompletas por 100 rodadas, por condição. Se o app cair no meio, a
+queda é contada com o código de saída, o app reabre e a rodada é repetida.
+
+Medido em 22/12/2026 no `windows-latest` (4 processadores lógicos, 16 GiB,
+Electron 45), 20 terminais de 2.000 linhas por rodada:
+
+| Condição | `node-pty` | Rodadas medidas | Incompletas por 100 rodadas | Quedas do app |
+| --- | --- | ---: | ---: | ---: |
+| sem carga | 1.1.0 | 30 | 0 | 4 |
+| processos | 1.1.0 | 30 | 0 | 3 |
+| instalação das CLIs | 1.1.0 | 24 | 0 | 1 |
+| sem carga | 1.2.0-beta.19 | 30 | 0 | 0 |
+| processos | 1.2.0-beta.19 | 30 | 0 | 0 |
+
+- **Perda de saída: não apareceu.** Com 0 em 30 rodadas, a chance de uma rodada
+  perder linhas fica abaixo de uns 10% (95% de confiança); a bancada perdia em 8
+  de 28 tentativas (29%) com carga.
+- **Queda do app: apareceu**, com `0xC0000005` na maioria. Os emissores terminam
+  quase juntos, que é o caso de **Quedas ao fechar várias PTYs**. A taxa varia
+  muito de máquina para máquina: outra rodada de instalação teve 9 quedas em 28
+  tentativas (19 medidas, nenhuma incompleta).
+- A rodada em que o app cai não conta linhas e fica fora da taxa de perda. Os
+  terminais são abertos pela ponte, sem xterm desenhando.
 
 ## Fim da saída do PTY com pausa (Linux e macOS)
 
