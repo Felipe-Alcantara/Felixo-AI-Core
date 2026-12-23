@@ -31,6 +31,22 @@
       "mantenedor": "Felixo AI Core"
     },
     "verificadoEm": "2026-12-22",
-    "fontes": ["https://github.com/PhialsBasement/scheduler-mcp", "https://github.com/foxtrottwist/shortcuts-mcp"]
+    "fontes": ["https://github.com/PhialsBasement/scheduler-mcp", "https://github.com/foxtrottwist/shortcuts-mcp"],
+    "en": {
+      "description": "Schedule with Task Scheduler, launchd or systemd without an automation MCP.",
+      "nome": "Computer routines (Task Scheduler, Shortcuts, cron)",
+      "riscos": [
+        "Creates an item that runs by itself on this computer; the antivirus or macOS may warn you.",
+        "Does not run free-form commands or Power Automate flows."
+      ],
+      "naoOferecidos": [
+        "scheduler-mcp (schedules free-form shell commands; stalled since 07/2025)",
+        "shortcuts-mcp (only wraps the shortcuts command, which the native routine already uses)",
+        "windows-admin-mcp (42 tools with firewall and services, a single maintainer)"
+      ],
+      "funcao": {
+        "descricao": "Installs nothing: use the “PC routines” preset. The agent proposes, you confirm and turn it off in Settings, General, Routines. Today: open a program, run a macOS shortcut or repeat a setting (such as the theme), at a set time or at sign-in, with the app closed."
+      }
+    }
   }
 }
