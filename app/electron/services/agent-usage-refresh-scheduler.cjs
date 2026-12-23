@@ -15,8 +15,8 @@ const MAX_BACKOFF_MS = 15 * 60_000
 const AUTH_RETRY_MS = 15 * 60_000
 // Piso entre duas consultas de uma fonte `slow-command`, tenha a anterior funcionado ou não.
 const SLOW_REFRESH_INTERVAL_MS = 5 * 60_000
-// O Claude relê o histórico inteiro a cada consulta (3,1 GB e 59 s num PC com 1.437 conversas): quanto mais ela demora,
-// mais espaçada fica. O teto fica antes dos 15 minutos em que o número passa a aparecer como antigo.
+// Numa CLI que não atende o pedido de limites, o `/usage` relê o histórico inteiro a cada consulta (3,1 GB e 59 s num
+// PC com 1.437 conversas): quanto mais ela demora, mais espaçada fica. O teto fica antes dos 15 minutos em que o número passa a aparecer como antigo.
 const SLOW_REFRESH_MAX_MS = 14 * 60_000
 const SLOW_REFRESH_DURATION_FACTOR = 20
 const SCHEDULED_REFRESH_TYPES = new Set(['app-server', 'command', 'slow-command'])

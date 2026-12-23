@@ -38,7 +38,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Agente em horário marcado:** defina os horários e um pedido fixo nos detalhes do bloco. Na hora, o app avisa e só envia quando você clica em Rodar.
 - **Orquestrador:** o teto de custo vale também para os agentes Claude abertos em terminal, "Agentes no total" conta os últimos "Minutos de execução", e as tasks que esperam vaga podem abrir sozinhas. O campo "Tokens de contexto" saiu, porque não limitava nada.
 - **Relatórios:** em Limites e uso, a aba Resumo mostra dia, semana, mês, ano ou um intervalo, o modelo e o esforço usados e o que cada agente entregou. Dá para gerar o relatório da sessão e exportar o registro em CSV ou JSON.
-- **Limites do Claude:** com a tela aberta, as contas se atualizam sozinhas a cada 5 minutos, ou até 14 quando o histórico de conversas é grande e a consulta demora.
+- **Limites do Claude:** com a tela aberta, as contas se atualizam sozinhas a cada 5 minutos, sem reler o seu histórico de conversas.
 - **Aprovações:** ao recusar um pedido, você pode escrever o motivo, e o agente o recebe.
 - **Conversas:** "Escolher outra conversa" mostra o nome de cada uma e esconde as vazias. A busca do Chat acha também as antigas e as arquivadas.
 - **Canvas:** "Tirar do grupo" no botão direito do bloco, e atalhos e gestos visíveis nos próprios controles.
