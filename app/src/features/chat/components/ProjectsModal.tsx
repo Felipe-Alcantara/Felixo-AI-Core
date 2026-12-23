@@ -167,135 +167,137 @@ export function ProjectsModal({
           ))}
         </div>
 
-        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-5">
-          {tab === 'repo' && (
-            <>
-              <p className="text-[12px] text-zinc-500">
-                {t('chat.proj.selecioneRepo')}
-              </p>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={pickRepo}
-                className="felixo-btn flex h-9 items-center gap-2 rounded-lg border border-white/8 bg-white/4 px-3 text-[12px] text-zinc-300 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {loading ? <Loader2 size={13} className="animate-spin" /> : <FolderOpen size={13} />}
-                {t('chat.proj.selecionarPasta')}
-              </button>
-            </>
-          )}
-
-          {tab === 'workspace' && (
-            <>
-              <p className="text-[12px] text-zinc-500">
-                {t('chat.proj.workspace.antes')} <code className="rounded-sm bg-white/6 px-1 text-zinc-400">.git</code> {t('chat.proj.workspace.depois')}
-              </p>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={pickWorkspace}
-                className="felixo-btn flex h-9 items-center gap-2 rounded-lg border border-white/8 bg-white/4 px-3 text-[12px] text-zinc-300 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {loading ? <Loader2 size={13} className="animate-spin" /> : <FolderOpen size={13} />}
-                {t('chat.proj.selecionarWorkspace')}
-              </button>
-
-              {detected.length > 0 && (
-                <>
-                  <div className="max-h-48 overflow-y-auto rounded-lg border border-white/8">
-                    {detected.map((repo) => (
-                      <label
-                        key={repo.path}
-                        className="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition hover:bg-white/4"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selected.has(repo.path)}
-                          onChange={() => toggleSelected(repo.path)}
-                          className="accent-amber-400"
-                        />
-                        <GitBranch size={12} className="shrink-0 text-zinc-500" />
-                        <span className="min-w-0">
-                          <span className="block truncate text-[12px] text-zinc-300">{repo.name}</span>
-                          <span className="block truncate text-[10px] text-zinc-600">{repo.path}</span>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={selected.size === 0}
-                    onClick={confirmWorkspace}
-                    className="felixo-btn flex h-9 items-center gap-2 self-end rounded-lg bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-4 text-[12px] text-(--color-warning) hover:bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <Plus size={13} />
-                    {t(selected.size === 1 ? 'chat.proj.adicionar.um' : 'chat.proj.adicionar.varios', { total: selected.size })}
-                  </button>
-                </>
-              )}
-
-              {detected.length === 0 && !loading && (
-                <p className="text-center text-[11px] text-zinc-700">
-                  {t('chat.proj.nenhum')}
+        <div className="min-h-0 overflow-y-auto">
+          <div className="flex flex-col gap-4 px-5 py-5">
+            {tab === 'repo' && (
+              <>
+                <p className="text-[12px] text-zinc-500">
+                  {t('chat.proj.selecioneRepo')}
                 </p>
-              )}
-            </>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={pickRepo}
+                  className="felixo-btn flex h-9 items-center gap-2 rounded-lg border border-white/8 bg-white/4 px-3 text-[12px] text-zinc-300 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {loading ? <Loader2 size={13} className="animate-spin" /> : <FolderOpen size={13} />}
+                  {t('chat.proj.selecionarPasta')}
+                </button>
+              </>
+            )}
+
+            {tab === 'workspace' && (
+              <>
+                <p className="text-[12px] text-zinc-500">
+                  {t('chat.proj.workspace.antes')} <code className="rounded-sm bg-white/6 px-1 text-zinc-400">.git</code> {t('chat.proj.workspace.depois')}
+                </p>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={pickWorkspace}
+                  className="felixo-btn flex h-9 items-center gap-2 rounded-lg border border-white/8 bg-white/4 px-3 text-[12px] text-zinc-300 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {loading ? <Loader2 size={13} className="animate-spin" /> : <FolderOpen size={13} />}
+                  {t('chat.proj.selecionarWorkspace')}
+                </button>
+
+                {detected.length > 0 && (
+                  <>
+                    <div className="max-h-48 overflow-y-auto rounded-lg border border-white/8">
+                      {detected.map((repo) => (
+                        <label
+                          key={repo.path}
+                          className="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition hover:bg-white/4"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selected.has(repo.path)}
+                            onChange={() => toggleSelected(repo.path)}
+                            className="accent-amber-400"
+                          />
+                          <GitBranch size={12} className="shrink-0 text-zinc-500" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-[12px] text-zinc-300">{repo.name}</span>
+                            <span className="block truncate text-[10px] text-zinc-600">{repo.path}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={selected.size === 0}
+                      onClick={confirmWorkspace}
+                      className="felixo-btn flex h-9 items-center gap-2 self-end rounded-lg bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-4 text-[12px] text-(--color-warning) hover:bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Plus size={13} />
+                      {t(selected.size === 1 ? 'chat.proj.adicionar.um' : 'chat.proj.adicionar.varios', { total: selected.size })}
+                    </button>
+                  </>
+                )}
+
+                {detected.length === 0 && !loading && (
+                  <p className="text-center text-[11px] text-zinc-700">
+                    {t('chat.proj.nenhum')}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Project list */}
+          {projects.length > 0 && (
+            <div className="border-t border-white/8 px-5 py-4">
+              <p className="mb-2 text-[11px] text-zinc-600">{t('chat.proj.adicionados')}</p>
+              <div className="max-h-64 space-y-1 overflow-y-auto">
+                {projects.map((project) => (
+                  <div key={project.id}>
+                    <div className="flex items-center gap-2 rounded-lg px-2 py-1.5">
+                      <GitBranch size={12} className="shrink-0 text-zinc-600" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12px] text-zinc-300">{project.name}</span>
+                        <span className="block truncate text-[10px] text-zinc-600">{project.path}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingProjectId(
+                            editingProjectId === project.id ? null : project.id,
+                          )
+                        }
+                        className={[
+                          'felixo-btn-icon shrink-0 rounded-sm p-1',
+                          editingProjectId === project.id
+                            ? 'text-(--color-warning)'
+                            : 'text-zinc-600 hover:text-zinc-300',
+                        ].join(' ')}
+                        title={t('chat.proj.configurar')}
+                      >
+                        <Settings size={11} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onRemoveProject(project)}
+                        className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-600 hover:text-theme-error"
+                      >
+                        <Trash2 size={11} />
+                      </button>
+                    </div>
+
+                    {editingProjectId === project.id && (
+                      <ProjectInstructionsEditor
+                        project={project}
+                        onSave={(updated) => {
+                          onUpdateProject(updated)
+                          setEditingProjectId(null)
+                        }}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </div>
-
-        {/* Project list */}
-        {projects.length > 0 && (
-          <div className="border-t border-white/8 px-5 py-4">
-            <p className="mb-2 text-[11px] text-zinc-600">{t('chat.proj.adicionados')}</p>
-            <div className="max-h-64 space-y-1 overflow-y-auto">
-              {projects.map((project) => (
-                <div key={project.id}>
-                  <div className="flex items-center gap-2 rounded-lg px-2 py-1.5">
-                    <GitBranch size={12} className="shrink-0 text-zinc-600" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12px] text-zinc-300">{project.name}</span>
-                      <span className="block truncate text-[10px] text-zinc-600">{project.path}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEditingProjectId(
-                          editingProjectId === project.id ? null : project.id,
-                        )
-                      }
-                      className={[
-                        'felixo-btn-icon shrink-0 rounded-sm p-1',
-                        editingProjectId === project.id
-                          ? 'text-(--color-warning)'
-                          : 'text-zinc-600 hover:text-zinc-300',
-                      ].join(' ')}
-                      title={t('chat.proj.configurar')}
-                    >
-                      <Settings size={11} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onRemoveProject(project)}
-                      className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-600 hover:text-theme-error"
-                    >
-                      <Trash2 size={11} />
-                    </button>
-                  </div>
-
-                  {editingProjectId === project.id && (
-                    <ProjectInstructionsEditor
-                      project={project}
-                      onSave={(updated) => {
-                        onUpdateProject(updated)
-                        setEditingProjectId(null)
-                      }}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
         <DialogResizeHandles dialog={dialog} />
       </div>
     </div>

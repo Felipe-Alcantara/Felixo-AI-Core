@@ -613,7 +613,8 @@ function CanvasInner({
       performance.now(),
       event !== null && event !== undefined,
     )
-    if (autoFitStateRef.current.userMoved) vistaDaPessoa = viewport
+    // O enquadramento de um canvas importado ou limpo esquece a vista do anterior.
+    vistaDaPessoa = autoFitStateRef.current.userMoved ? viewport : undefined
     const nextZoomPercent = Math.round(viewport.zoom * 100)
     if (nextZoomPercent === zoomPercentRef.current) return
     zoomPercentRef.current = nextZoomPercent
