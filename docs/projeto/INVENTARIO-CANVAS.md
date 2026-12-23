@@ -2162,7 +2162,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Atualizar, Recomeçar e a conta criada, renomeada e removida nas Configurações são exercitados (checarLimitesEUso); a busca e "Atualizar a conta", com seis contas locais (checarFiltroDasContas); o saldo do Openia, com um OpenRouter falso (medirSaldo). Ligar e desligar a coleta têm teste do handler (agent-usage-ipc-handlers.test.cjs), mas o clique não: ele escreve na status line do Claude do usuário. | médio | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
-| A rodada de todas as contas usa o app-server do Codex (4 a 11 s por conta, quatro por vez) e claude -p /usage (1 a 2 s); a tela do /status do Codex (~11 s e um PTY por conta) só é lida no "Atualizar a conta". Com contas reais, a rodada completa ainda não foi cronometrada depois dessa mudança. | médio | `3fa91f95-497e-81fc-b87c-e65a5bdce2a5` |
+| A rodada de todas as contas usa o app-server do Codex e o get_usage do Claude, quatro por vez (9 a 15 s com 9 ou 10 logins reais no Windows, 22/12/2026); a tela do /status do Codex (um PTY por conta) só é lida no "Atualizar a conta", que leva 5 a 18 s no Codex e 3 a 6 s no Claude. macOS e Linux não foram cronometrados. | médio | `3fa91f95-497e-81fc-b87c-e65a5bdce2a5` |
 
 ### Orquestrador
 
