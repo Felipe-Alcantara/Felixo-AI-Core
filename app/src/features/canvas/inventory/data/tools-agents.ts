@@ -1900,7 +1900,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: 'label={TITLE}',
+        locator: 'label={title}',
         kind: 'toggle',
         effect: 'ptyHost.setEnabled grava app.keepAgentsAlive. Ligar copia o runtime e o node-pty para a pasta de dados e sobe o serviço de terminais, onde nascem os terminais abertos depois; desligar apaga a cópia (com agente ainda no serviço, quando o app sair ou na próxima abertura)',
         failure: 'Falha na cópia ou ao abrir o serviço mantém a chave desligada e mostra o motivo; os terminais seguem nascendo no próprio app',

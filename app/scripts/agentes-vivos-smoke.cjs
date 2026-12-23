@@ -238,6 +238,10 @@ async function openApp(env) {
   const browser = await until('a janela do app', () => chromium.connectOverCDP(`http://127.0.0.1:${PAGE_PORT}`), 120_000)
   // Há janelas descartáveis antes (a migração de origem): vale a que desenha o canvas, procurada de novo a cada vez.
   const page = await until('o canvas do app', async () => {
+    // Perfil novo abre perguntando o idioma: o roteiro responde português, como a pessoa responderia.
+    for (const aberta of browser.contexts().flatMap((contexto) => contexto.pages())) {
+      await aberta.locator('[data-felixo-language-question] button[lang="pt-BR"]').click({ timeout: 200 }).catch(() => {})
+    }
     for (const item of browser.contexts()[0].pages()) {
       if (await item.evaluate(() => Boolean(window.felixo?.canvas && document.querySelector('.react-flow'))).catch(() => false)) return item
     }

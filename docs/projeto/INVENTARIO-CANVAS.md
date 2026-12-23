@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 184 (12 blocos, 19 ferramentas, 153 outras superfícies)
-- **Controles:** 728, dos quais 168 com teste específico
+- **Elementos:** 185 (12 blocos, 19 ferramentas, 154 outras superfícies)
+- **Controles:** 729, dos quais 168 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 94 (alto 2, médio 52, baixo 40), em 65 tasks
 
@@ -4016,6 +4016,26 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `blocos.notion.rotuloConexao` (select) | clique | Troca a conexão e limpa o database até a lista nova chegar | Lista que falha mostra a mensagem do Notion | — |
 | `blocos.notion.rotuloDatabase` (select) | clique | Escolhe o database; o agente recebe o database_id e a conexão vira NOTION_TOKEN só no terminal dele (desabilitado: sem lista de databases) | Sem database, a entrada fica vazia e a abertura pede de novo | — |
+
+### Manter os agentes vivos quando o app atualiza ou trava (Configurações, tópico Agentes, opções avançadas)
+
+- **ID:** `settings-agentes-sempre-vivos` · **Dono:** `src/features/settings/KeepAgentsAliveField.tsx`
+- **Persistência:** processo principal: settings do SQLite app.keepAgentsAlive; a cópia em userData/pty-host
+- **IPC:** `pty-host:status`, `pty-host:set-enabled`
+- **Depende de:** `window.felixo.ptyHost`, `SettingsHeader`, `FelixoToggle`, `resultadoDeIpc`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria
+- **Testes:** `src/features/settings/KeepAgentsAliveField.test.tsx`, `electron/services/pty-host-keeper.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Chave desligada por padrão, com a explicação, o tamanho da cópia que o app faz ao ligar e o selo "Vale em terminais novos" |
+| error | role=alert com o motivo (falta de espaço, arquivo bloqueado) e a chave como estava |
+| pending | Enquanto copia, "Preparando…" e depois "Copiando os arquivos… N%" (role=status), com a chave travada; também na abertura do app quando a cópia é de uma versão nova |
+| disabled | Sem a ponte do app, ou antes de o processo principal responder, a chave fica desabilitada |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `label={title}` (toggle) | clique | ptyHost.setEnabled grava app.keepAgentsAlive. Ligar copia o runtime e o node-pty para a pasta de dados e sobe o serviço de terminais, onde nascem os terminais abertos depois; desligar apaga a cópia (com agente ainda no serviço, quando o app sair ou na próxima abertura) (desabilitado: Copiando, sem a ponte ou antes da primeira resposta) | Falha na cópia ou ao abrir o serviço mantém a chave desligada e mostra o motivo; os terminais seguem nascendo no próprio app | — |
 
 ### Alças de redimensionar dos modais
 
