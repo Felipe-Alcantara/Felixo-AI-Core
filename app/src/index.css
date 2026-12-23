@@ -4753,6 +4753,11 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   .felixo-scm-head-field.is-sync {
     margin-left: 0;
   }
+
+  /* A caixa do commit inteira cabe sem rolar; quem precisa de mais descrição puxa o canto. */
+  .felixo-scm-commit-box textarea.felixo-scm-message {
+    height: 3.2rem;
+  }
 }
 
 .felixo-scm-side {

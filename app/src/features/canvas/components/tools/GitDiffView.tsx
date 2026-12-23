@@ -154,7 +154,7 @@ function readableLines(lines: DiffLine[]): DiffLine[] {
   )
 }
 
-const HEADER_NOISE = /^(index [0-9a-f]+\.\.|--- |\+\+\+ )/
+const HEADER_NOISE = /^(index [0-9a-f]+\.\.|--- |\+\+\+ |(new|deleted) file mode )/
 
 /** Quebra em linhas sem inventar uma linha vazia extra no final do arquivo. */
 function splitLines(text: string): string[] {
