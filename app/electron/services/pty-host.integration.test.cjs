@@ -15,11 +15,19 @@ const path = require('node:path')
 const test = require('node:test')
 
 const wire = require('./pty-host-wire.cjs')
-const { connectPtyHost } = require('./pty-host-client.cjs')
+const { connectPtyHost, launchPtyHost } = require('./pty-host-client.cjs')
 const { removeTreeSync } = require('../../scripts/build-output.cjs')
 const { esperarAte } = require('../../scripts/test-support/esperar-ate.cjs')
 
 const FIXTURE = path.join(__dirname, '..', '__fixtures__', 'pty-host-app.cjs')
+const vivo = (pid) => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
 const lastTick = (text) => Number([...text.matchAll(/tick (\d+)/g)].pop()?.[1] ?? 0)
 
 test('matar o processo principal deixa o agente vivo, e quem reabre reanexa', { timeout: 90_000 }, async (t) => {
@@ -64,6 +72,7 @@ test('matar o processo principal deixa o agente vivo, e quem reabre reanexa', { 
 
   pty.kill('SIGKILL')
   await esperarAte(() => exit, 'o fim do agente chegar')
+  const servico = client.server.pid
   client.close()
 
   // Sem processo vivo nem cliente o serviço sai sozinho (10 s).
@@ -77,4 +86,33 @@ test('matar o processo principal deixa o agente vivo, e quem reabre reanexa', { 
     )
   }
   assert.ok(gone, 'o serviço continuou rodando sem nada para segurar')
+  // Não atender mais não basta: no Windows 11 o processo parava no meio da saída e ficava no computador.
+  await esperarAte(() => !vivo(servico), 'o processo do serviço sair')
 })
+
+for (const [caso, encerrar] of [
+  ['o app manda sair', (client) => client.shutdown()],
+  ['o app não volta no prazo', (client) => client.close()],
+]) {
+  test(`${caso}: o agente e o próprio serviço saem do computador`, { timeout: 60_000 }, async (t) => {
+    const posix = process.platform !== 'win32'
+    const dir = fs.mkdtempSync(path.join(posix ? '/tmp' : os.tmpdir(), 'fx-'))
+    const address = posix ? path.join(dir, 's', 'host.sock') : wire.hostAddress(dir)
+    const tokenFile = path.join(dir, 'token')
+    const client = await connectPtyHost({ address, token: wire.readOrCreateToken(tokenFile), timeoutMs: 30_000, launch: () => launchPtyHost({ address, tokenFile, orphanMs: 2_000 }) })
+    const servico = client.server.pid
+    t.after(() => {
+      if (vivo(servico)) process.kill(servico, 'SIGKILL')
+      removeTreeSync(dir)
+    })
+    const pty = client.spawnPty(process.execPath, ['-e', 'setInterval(() => console.log("x".repeat(200)), 20)'], { cwd: dir, env: process.env, cols: 80, rows: 24 })
+    let output = ''
+    pty.onData((data) => (output += data))
+    await esperarAte(() => output.length > 20_000, 'o agente escrever')
+
+    await encerrar(client)
+    await esperarAte(() => !vivo(pty.pid), 'o agente sair', { prazoMs: 15_000 })
+    // Não atender mais não basta: no Windows 11 o processo parava no meio da saída e ficava no computador.
+    await esperarAte(() => !vivo(servico), 'o processo do serviço sair')
+  })
+}

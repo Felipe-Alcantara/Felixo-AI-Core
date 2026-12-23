@@ -337,7 +337,9 @@ async function main(argv) {
     token: wire.readOrCreateToken(tokenFile),
     ...(Number(orphanMs) > 0 ? { orphanMs: Number(orphanMs) } : {}),
     runtime: path.dirname(__dirname),
-    onIdle: () => process.exit(0),
+    // No Windows 11 o `process.exit` espera para sempre a thread de leitura da ConPTY recém-fechada: o serviço ficava
+    // parado no computador a cada "Sair" (5 de 5 medidos). Já está tudo encerrado aqui, então o processo só termina.
+    onIdle: () => (process.platform === 'win32' ? process.kill(process.pid, 'SIGKILL') : process.exit(0)),
   })
   await host.listen(address)
 }
