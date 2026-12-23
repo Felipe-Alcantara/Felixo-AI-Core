@@ -34,8 +34,8 @@
  */
 const { execFileSync, spawn } = require('node:child_process')
 const fs = require('node:fs')
-const http = require('node:http')
 const path = require('node:path')
+const { controlesDoDitado, servidorQueRecusa, wait } = require('./ditado-na-tela.cjs')
 
 const APP = path.resolve(__dirname, '..')
 const [OUT, FASE = 'principal', AUDIO = path.join(process.cwd(), 'audio')] = process.argv.slice(2)
@@ -47,7 +47,6 @@ fs.mkdirSync(OUT, { recursive: true })
 const { connect, readState } = require(path.join(APP, 'electron/cli/felixo-devtools.cjs'))
 const cli = (...args) =>
   execFileSync('node', [path.join(APP, 'electron/cli/felixo.cjs'), 'devtools', ...args], { cwd: APP, encoding: 'utf8', timeout: 240_000 }).trim()
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 /** Ensaio sem pessoa (CI): este WAV é tocado no microfone virtual no lugar da fala. */
 const ENSAIO = process.env.FELIXO_DITADO_ENSAIO ?? ''
 const FRASES = [
@@ -156,31 +155,7 @@ async function main() {
   console.log('launch:', cli('launch', '--visible', '--timeout', '150000').split('\n').slice(-1)[0])
   const { browser, page } = await connect(readState())
   const shot = (nome) => page.screenshot({ path: path.join(OUT, `${FASE}-${nome}.png`) })
-  const estado = () => page.evaluate(() => document.querySelector('[data-dictation-state]')?.getAttribute('data-dictation-state') ?? 'sem-botao')
-  const mensagem = () => page.evaluate(() => [...document.querySelectorAll('[role="alert"],[role="status"]')]
-    .find((el) => [...el.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Fechar'))?.querySelector('p')?.textContent ?? null)
-  const atalho = () => page.keyboard.press('Control+Shift+M')
-  const esperarEstado = async (alvo, ms = 60_000) => {
-    const fim = Date.now() + ms
-    while (Date.now() < fim) {
-      if (alvo.includes(await estado())) return true
-      await wait(150)
-    }
-    return false
-  }
-  const configurar = (config) => page.evaluate((c) => window.felixo.speech.saveConfig(c), config)
-  /** Começa a gravar; na nuvem, confirma antes o balão de custo (como no roteiro do Windows). */
-  const gravar = async () => {
-    await atalho()
-    await esperarEstado(['recording', 'confirming', 'error'], 15_000)
-    const confirmou = (await estado()) === 'confirming'
-    if (confirmou) await page.getByRole('button', { name: 'Gravar', exact: true }).click()
-    await esperarEstado(['recording', 'error'], 15_000)
-    return { confirmou, gravando: (await estado()) === 'recording' }
-  }
-  const fecharAviso = () => page.evaluate(() => {
-    ;[...document.querySelectorAll('[role="alert"] button,[role="status"] button')].find((b) => b.textContent.trim() === 'Fechar')?.click()
-  })
+  const { estado, mensagem, atalho, esperarEstado, configurar, gravar, fecharAviso, abrirTerminal, textoTerminal, cronometro } = controlesDoDitado(page, 'Control+Shift+M')
 
   let servidor401 = null
   try {
@@ -222,20 +197,7 @@ async function main() {
 
     // ── preparo: servidor local e um terminal bash de verdade aberto ──────
     registrar('preparo', { config: await configurar(LOCAL) })
-    await page.evaluate(async () => {
-      const bridge = window.felixo.canvas
-      await bridge.clear()
-      await bridge.save({
-        id: 'ditado-shell', type: 'terminal', position: { x: 200, y: 200 }, width: 560, height: 360,
-        data: { label: 'Shell do ditado', command: 'bash', args: ['--norc', '--noprofile'], cwd: '' },
-      })
-    })
-    await page.reload()
-    await page.waitForSelector('[data-terminal-expand-trigger="ditado-shell"]', { timeout: 60_000 })
-    await page.locator('[data-terminal-expand-trigger="ditado-shell"]').first().click()
-    await page.waitForSelector('[data-canvas-terminal-drawer] .xterm-rows', { timeout: 60_000 })
-    await wait(2500)
-    const textoTerminal = () => page.evaluate(() => document.querySelector('[data-canvas-terminal-drawer] .xterm-rows')?.innerText ?? '')
+    await abrirTerminal('bash', ['--norc', '--noprofile'])
     registrar('6-mediarecorder', {
       suportados: await page.evaluate(() => ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
         .map((t) => `${t}=${MediaRecorder.isTypeSupported(t)}`)),
@@ -250,7 +212,7 @@ async function main() {
       registrar('8-microfone', { capturasAntes: antes, capturasGravando: capturasAbertas(), nomesDurante: nomesDasCapturas() })
       await shot('1-gravando')
       await pessoaFala(FRASES[0])
-      registrar('2-indicador', { cronometro: await page.evaluate(() => document.querySelector('[role="timer"]')?.textContent ?? null) })
+      registrar('2-indicador', { cronometro: await cronometro() })
       await atalho()
       const transcrevendo = await esperarEstado(['transcribing'], 5_000)
       await esperarEstado(['idle', 'error'], 180_000)
@@ -285,7 +247,7 @@ async function main() {
     const durante = capturasAbertas()
     const nomesDurante = nomesDasCapturas()
     await shot('1-gravando')
-    const cronometro = await page.evaluate(() => document.querySelector('[role="timer"]')?.textContent ?? null)
+    const tempo = await cronometro()
     await tocar('f1.wav')
     await wait(500)
     const t0 = Date.now()
@@ -300,7 +262,7 @@ async function main() {
     await shot('3-texto-no-terminal')
     registrar('1-fluxo', { gravando, transcrevendo, terminou, estadoFinal: await estado(), aviso: await mensagem(), latenciaMs,
       linhaDoTerminal: terminal.split('\n').filter((l) => l.trim()).slice(-3) })
-    registrar('2-indicador', { cronometro })
+    registrar('2-indicador', { cronometro: tempo })
     registrar('8-microfone', { capturasAntes: antes, capturasGravando: durante, nomesDurante, capturasDepoisDeParar: depois })
 
     // ── item 8: cancelar libera o microfone ────────────────────────────────
@@ -328,19 +290,7 @@ async function main() {
 
     // ── item 5: chave inválida, sem internet, endereço errado ──────────────
     // O 401 no formato da OpenAI, com a chave mascarada no texto como ela faz.
-    let autorizacao = null
-    servidor401 = http.createServer((req, res) => {
-      autorizacao = req.headers.authorization ?? null
-      req.resume()
-      req.on('end', () => {
-        res.writeHead(401, { 'content-type': 'application/json' })
-        res.end(JSON.stringify({ error: {
-          message: 'Incorrect API key provided: sk-teste*********0000. You can find your API key at https://platform.openai.com/account/api-keys.',
-          type: 'invalid_request_error', param: null, code: 'invalid_api_key',
-        } }))
-      })
-    })
-    await new Promise((resolve, reject) => servidor401.once('error', reject).listen(8766, '127.0.0.1', resolve))
+    servidor401 = await servidorQueRecusa()
     const casos = [
       { nome: 'endereco-local-desligado', config: { ...LOCAL, baseUrl: 'http://127.0.0.1:9/v1' } },
       { nome: 'rota-inexistente-404', config: { ...LOCAL, baseUrl: 'http://127.0.0.1:8765/v2' } },
@@ -360,7 +310,7 @@ async function main() {
       registrar(`5-${caso.nome}`, { confirmouCusto: confirmou, gravou, estado: await estado(), mensagem: texto, vazaChave: Boolean(caso.chave && texto?.includes(caso.chave)) })
       await fecharAviso()
     }
-    registrar('5-chave-invalida-401', { chaveChegouAoServidor: autorizacao === `Bearer ${CHAVE_FALSA}` })
+    registrar('5-chave-invalida-401', { chaveChegouAoServidor: servidor401.autorizacao() === `Bearer ${CHAVE_FALSA}` })
     await page.evaluate(() => window.felixo.speech.clearKey())
 
     // ── item 3: permissão negada (o handler da sessão recusa 'media') ──────
