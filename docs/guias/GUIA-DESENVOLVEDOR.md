@@ -1369,7 +1369,7 @@ O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
 instalador. Hoje há as entradas `atlassian`, `blender`, `blender-oficial`, `canva`,
 `chrome-devtools`, `context7`, `controle-da-tela`, `descript`, `elevenlabs`, `excel`, `figma`,
 `firecrawl`, `github`, `godaddy`, `higgsfield`, `microsoft-365`, `notion`, `notion-oauth`, `obs`, `office`,
-`playwright`, `porkbun`, `railway`, `shopify-dev`, `shopify-loja`, `slack`, `stripe`,
+`openia`, `playwright`, `porkbun`, `railway`, `shopify-dev`, `shopify-loja`, `slack`, `stripe`,
 `supabase`, `vercel`, `whatsapp-business`, `youtube`, `zapier` e `zernio`; a `filesystem`, a `registro-br`, a `gmail`, a
 `google-agenda`, a `google-drive`, a `sistema` e a `storybook`, que levam a uma
 função do app
@@ -1511,6 +1511,17 @@ dado guardado por mais de 30 dias (III.E.4.c) nem raspagem (III.E.6).
 `instalacao.tipo: "mcpb"` é o pacote `.mcpb` com o código Python (o servidor oficial
 do Blender): endereço https, `sha256`, `arvoreTravada` e `python`; o zip é aberto
 pelo Python do ambiente e `comando` é o módulo rodado com `python -P -m`.
+
+A `openia` (`instalacao.tipo: "wheel"`) é a única cuja chave não vai para o ambiente
+do terminal: o agente abre a ponte de `openia-mcp.cjs`, que busca a chave no app por
+um canal local (pipe nomeado no Windows, socket nos outros) com um bilhete que serve a
+um servidor por vez e morre com o terminal. Ela usa `confirmacao` e lista só o Claude em
+`agentes`. A imagem e o recibo (`openia-image-<id>.json`, com o envelope do Openia, a
+descrição e o `custoUsd`) vão para a pasta vigiada do bloco; `readImageReceipt`
+(`openia-image-service.cjs`) os confere. O teto, a estimativa e o "não repetir" ficam no
+servidor, no repositório do Openia. Ao subir a versão: publique o wheel numa Release do
+Openia, troque `version`, `pacote`, `versao` e `sha256`, e refaça
+`openia.requisitos.txt` com o comando do cabeçalho.
 
 O `chrome-devtools` também tem o que o contrato genérico não cobre, reconhecido
 pela `origem` do cadastro (`CHROME_DEVTOOLS` em `mcp-registry.cjs`): no Codex,

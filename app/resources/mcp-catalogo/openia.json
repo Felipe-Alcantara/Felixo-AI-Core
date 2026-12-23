@@ -1,0 +1,96 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.felipe-alcantara/openia",
+  "title": "Openia",
+  "description": "Gera imagem pelo OpenRouter, com custo antes e depois e teto na chave.",
+  "version": "0.3.0",
+  "repository": { "url": "https://github.com/Felipe-Alcantara/Openia", "source": "github" },
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "openia",
+    "nome": "Openia (imagens pelo OpenRouter)",
+    "categoria": "criativo/imagem",
+    "origem": { "oficial": false, "licenca": "MIT", "mantenedor": "Felipe Alcantara (o mesmo do Felixo AI Core)" },
+    "instalacao": {
+      "tipo": "wheel",
+      "pacote": "https://github.com/Felipe-Alcantara/Openia/releases/download/v0.3.0/openia-0.3.0-py3-none-any.whl",
+      "versao": "0.3.0",
+      "sha256": "1b436a419dc5044da306590cc2d16b04f38fd67c174ec55bff8ed3e1b966adf9",
+      "comando": "openia",
+      "args": ["mcp"],
+      "arvoreTravada": "openia.requisitos.txt",
+      "python": "3.12"
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": { "tipo": "chave" },
+    "segredos": [
+      {
+        "nome": "OPENROUTER_API_KEY",
+        "rotulo": "Chave do OpenRouter só para os agentes",
+        "comoObter": "Em openrouter.ai → Keys, crie uma chave só para os agentes, com limite de crédito (ex.: US$ 2) e renovação diária. Esse limite é o teto de gasto: chave sem limite é recusada.",
+        "obrigatorio": true
+      }
+    ],
+    "preRequisitos": [
+      "Conta no OpenRouter com créditos: gerar imagem exige saldo mínimo na conta (US$ 1,00 em 09/10/2026)",
+      "Internet na instalação (o app baixa o Python que precisar)"
+    ],
+    "saude": {
+      "tipo": "ferramenta",
+      "ferramenta": "consultar_saldo",
+      "ajuda": "Confira a chave em openrouter.ai → Keys: ela precisa estar ativa e ter limite de crédito."
+    },
+    "sistemas": ["win32", "darwin", "linux"],
+    "agentes": [{ "id": "claude" }],
+    "ferramentasQueAgemFora": ["gerar_imagem"],
+    "confirmacao": {
+      "ferramentas": ["gerar_imagem"],
+      "aviso": "Isto gera uma imagem e gasta crédito da sua conta do OpenRouter. Antes de aprovar, confira o custo_estimado_usd, em dólares: é uma estimativa, e o custo real aparece depois, no bloco da imagem. Se a tentativa anterior falhou ou demorou demais, ela pode já ter sido cobrada: confira o saldo antes de aprovar de novo."
+    },
+    "ferramentasLivres": ["listar_modelos_de_imagem", "preco_do_modelo", "consultar_saldo"],
+    "riscos": [
+      "Cada imagem gasta crédito do OpenRouter. No Claude, cada uma pede o seu sim, até no modo yolo.",
+      "O teto é o limite da chave no OpenRouter: ao chegar nele, nenhuma imagem é gerada. Em modelo cobrado por token, a estimativa é aproximada.",
+      "O Codex e o Gemini não recebem este MCP: no acesso total eles não pedem o seu sim.",
+      "A descrição da imagem vai para o OpenRouter e para o provedor do modelo. Rosto de pessoa real e marca de terceiros são responsabilidade de quem pede."
+    ],
+    "naoOferecidos": ["Imagem de referência, várias imagens de uma vez e perguntas a modelos de texto."],
+    "desinstalacao": {
+      "pastas": ["userData/mcp/servidores/openia"],
+      "foraDoApp": ["Apagar a chave dos agentes em openrouter.ai → Keys."]
+    },
+    "verificadoEm": "2026-12-23",
+    "fontes": [
+      "https://github.com/Felipe-Alcantara/Openia",
+      "https://openrouter.ai/docs/guides/overview/multimodal/image-generation",
+      "https://openrouter.ai/docs/api-reference/limits"
+    ],
+    "en": {
+      "description": "Generates images through OpenRouter, with cost before and after and a cap on the key.",
+      "nome": "Openia (images through OpenRouter)",
+      "segredos": [
+        {
+          "rotulo": "OpenRouter key just for the agents",
+          "comoObter": "At openrouter.ai → Keys, create a key just for the agents, with a credit limit (e.g. US$ 2) and daily reset. That limit is the spending cap: a key without a limit is refused."
+        }
+      ],
+      "preRequisitos": [
+        "OpenRouter account with credits: generating images requires a minimum account balance (US$ 1.00 on 2026-10-09)",
+        "Internet during installation (the app downloads the Python it needs)"
+      ],
+      "saude": { "ajuda": "Check the key at openrouter.ai → Keys: it must be active and have a credit limit." },
+      "confirmacao": {
+        "aviso": "This generates an image and spends credit from your OpenRouter account. Before approving, check custo_estimado_usd, in dollars: it is an estimate, and the actual cost shows up afterwards, on the image block. If the previous attempt failed or took too long, it may already have been charged: check the balance before approving again."
+      },
+      "riscos": [
+        "Each image spends OpenRouter credit. In Claude, each one asks for your approval, even in yolo mode.",
+        "The cap is the key's limit at OpenRouter: once reached, no image is generated. For models billed per token, the estimate is approximate.",
+        "Codex and Gemini do not receive this MCP: with full access they do not ask for your approval.",
+        "The image description goes to OpenRouter and to the model's provider. Real people's faces and third-party brands are the responsibility of whoever asks."
+      ],
+      "naoOferecidos": ["Reference images, several images at once and questions to text models."],
+      "desinstalacao": { "foraDoApp": ["Delete the agents' key at openrouter.ai → Keys."] }
+    }
+  }
+}

@@ -60,7 +60,8 @@ openia image --json --model <empresa/modelo> --prompt=<texto> --output-dir <past
 ### stdout: um envelope JSON versionado (`version: 1`)
 
 - Sucesso: `{ "version": 1, "ok": true, "requestId", "model", "outputs": [ { "path": "<absoluto>", "mime", "bytes" } ], "createdAt", "completedAt" }`.
-  **Não há custo** no envelope (o Openia não o inventa) e o Felixo também não.
+  O Openia 0.3.0 acrescenta `custoUsd`, o valor cobrado, quando o OpenRouter o informa. A geração pela tela ainda
+  não o usa; quem usa é a imagem pedida por um agente (`readImageReceipt`).
 - Falha: `{ "version": 1, "ok": false, "error": { "code", "message" }, "requestId"? }`.
   **Texto livre de erro é ignorado**: só o código de saída e uma lista fechada de `error.code` são usados.
 
@@ -87,14 +88,13 @@ O `key_limit` é o outro limite que não é de requisições: o OpenRouter respo
 (medido no smoke do Openia em 07/10/2026). Antes dele o Openia devolvia `authentication_error` (saída 3,
 "chave rejeitada") e a pessoa trocava uma chave que estava certa; a ação certa é aumentar o limite da chave no
 OpenRouter, não adicionar créditos nem recadastrar a chave. O 401 e os demais 403 continuam
-`authentication_error`. O `key_limit` só existe no Openia **depois da 0.2.1** (commit `49beefc`, 26/10/2026): com o
-pino atual do catálogo (`6f75f8f`, 0.2.1) o Openia ainda manda `authentication_error` nesse caso, e o Felixo só
-passa a mostrar a mensagem própria quando o pino subir.
+`authentication_error`. O `key_limit` só existe no Openia **a partir da 0.3.0**, a do pino atual: um Openia mais
+antigo ainda manda `authentication_error` nesse caso, e o aviso de Openia desatualizado oferece a atualização.
 
 **Openia antigo.** Um Openia anterior à 0.2.0 não tem `openia image`: o Typer sai com código 2 e nada em stdout.
 Nesse caso, e só nele, o Felixo consulta `openia --version`; abaixo de 0.2.0 o código público é
 `openia_outdated`, e o painel oferece atualizar pelo `cli:install-official` (o mesmo pino do catálogo de CLIs,
-hoje o commit `6f75f8f`, versão 0.2.1).
+hoje o commit `70e6923`, versão 0.3.0).
 
 Cancelamento pelo Felixo: cria o `--cancel-file`; se o Openia não sair em 2,5 s, `SIGTERM` ao grupo de
 processos (Windows: `taskkill /T /F`) e, depois de 2 s, `SIGKILL`.

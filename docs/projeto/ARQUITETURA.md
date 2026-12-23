@@ -325,7 +325,7 @@ concessao mantida em memoria durante a sessao.
 mesma regra da raiz exata e entrega ao sistema so diretorios, porque abrir um
 arquivo o executaria.
 
-## Audio e video gerados por agentes (pasta vigiada)
+## Audio, video e imagem gerados por agentes (pasta vigiada)
 
 Cada terminal do canvas recebe em `FELIXO_MEDIA_DIR` a pasta
 `<userData>/generated-media/<id do bloco>/`. `generated-media-watcher.cjs` vigia
@@ -336,6 +336,12 @@ temporario ao lado do terminal. O que ja estava na pasta quando o app abriu nao
 e avisado de novo. O reprodutor le essa pasta sem projeto registrado
 (`appMediaDir`); leitura e escrita como texto continuam negadas. Remover o bloco
 apaga o arquivo (`files:remove-generated-image`, so dentro das pastas geradas).
+
+Imagem so entra pelo recibo que o `openia mcp` grava depois dela
+(`openia-image-<id>.json`): `readImageReceipt` faz as checagens da geracao pela tela
+(arquivo direto na pasta, comum, no limite de tamanho, bytes de imagem raster) e o
+bloco nasce com modelo, descricao e custo cobrado. Lido, o recibo e apagado. Uma
+imagem solta na pasta, sem recibo, nao vira bloco.
 
 ## Agente le outros elementos do canvas
 

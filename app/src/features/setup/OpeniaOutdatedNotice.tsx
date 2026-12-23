@@ -1,4 +1,4 @@
-// Aviso de Openia anterior à versão mínima do catálogo (sem o teste da chave).
+// Aviso de Openia anterior à versão mínima do catálogo.
 // Não atualiza sozinho: o pip executa código remoto, então o botão pede um
 // segundo clique de confirmação, como o "Gerar imagem" já faz.
 import { useEffect, useState } from 'react'

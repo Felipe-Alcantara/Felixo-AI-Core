@@ -11,22 +11,27 @@ const { mediaMimeTypeFromFileName } = require('./media-mime-types.cjs')
 const SETTLE_MS = 1500
 /** Id de bloco que pode virar nome de pasta: nada de separador, `.` ou `..`. */
 const NODE_ID_PATTERN = /^[\w-][\w.-]*$/
+/** Recibo que o `openia mcp` grava depois da imagem. */
+const RECEIPT_PATTERN = /^openia-image-[\w.-]+\.json$/
 
 /**
- * Pasta vigiada dos áudios e vídeos gerados por agentes: `<root>/<id do bloco>/arquivo`.
+ * Pasta vigiada dos áudios, vídeos e imagens gerados por agentes: `<root>/<id do bloco>/arquivo`.
  * Cada terminal do canvas recebe a sua em FELIXO_MEDIA_DIR; o que aparecer ali e parar de
- * mudar é avisado uma vez, para virar um bloco temporário ao lado daquele agente.
+ * mudar é avisado uma vez, para virar um bloco temporário ao lado daquele agente. Imagem só entra
+ * com o recibo do Openia, que traz modelo e custo; lido, o recibo é apagado.
  *
  * @param {object} deps
  * @param {string} deps.root
  * @param {(artifact: object) => void} deps.notify
+ * @param {(folder: string, name: string) => Promise<object[]>} [deps.readReceipt]
  * @param {number} [deps.settleMs]
  */
-function createGeneratedMediaWatcher({ root, notify, settleMs = SETTLE_MS }) {
+function createGeneratedMediaWatcher({ root, notify, readReceipt = async () => [], settleMs = SETTLE_MS }) {
   /** Já avisados, ou que já estavam lá quando o app abriu. */
   const announced = new Set()
   /** caminho -> "tamanho:mtime" da última olhada. */
   const waiting = new Map()
+  const reading = new Set()
   let timer = null
   let watcher = null
 
@@ -57,8 +62,29 @@ function createGeneratedMediaWatcher({ root, notify, settleMs = SETTLE_MS }) {
     return found
   }
 
+  async function receive(folder, name, agentNodeId) {
+    const receiptPath = path.join(folder, name)
+    if (reading.has(receiptPath)) return
+    reading.add(receiptPath)
+    try {
+      for (const artifact of await readReceipt(folder, name)) notify({ ...artifact, agentNodeId })
+    } catch {
+      // Recibo ilegível: a imagem continua na pasta, para o agente.
+    } finally {
+      await fs.promises.rm(receiptPath, { force: true }).catch(() => {})
+      reading.delete(receiptPath)
+    }
+  }
+
   function scan() {
     timer = null
+    for (const folder of readEntries(root)) {
+      if (!folder.isDirectory()) continue
+      const folderPath = path.join(root, folder.name)
+      for (const item of readEntries(folderPath)) {
+        if (item.isFile() && RECEIPT_PATTERN.test(item.name)) void receive(folderPath, item.name, folder.name)
+      }
+    }
     const files = listFiles()
     const present = new Set(files.map((file) => file.filePath))
     // Apagado (bloco removido): o mesmo nome pode voltar a aparecer.

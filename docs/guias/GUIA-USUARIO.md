@@ -1721,6 +1721,34 @@ mostrando o custo antes".
 - O login dá acesso à conta inteira. Para tirar, revogue o conector na sua conta
   Higgsfield.
 
+#### Openia (imagens pelo OpenRouter, com teto na chave)
+
+A entrada **Openia** deixa um agente do **Claude** gerar imagem com o seu crédito do
+OpenRouter. A imagem aparece sozinha num bloco temporário ao lado do agente, com o
+modelo e o **custo real**. O Codex e o Gemini não recebem este MCP: no acesso total
+eles não pedem o seu sim.
+
+1. Em [openrouter.ai → Keys](https://openrouter.ai/settings/keys), crie uma chave só
+   para os agentes, com **limite de crédito** (por exemplo, US$ 2) e renovação diária.
+2. Em **Configurações**, no catálogo de MCPs, instale o **Openia** e cole a chave.
+3. Marque o Openia nos **MCPs do agente** e peça, por exemplo: "gere uma capa 16:9
+   para o vídeo de amanhã e me diga quanto vai custar antes".
+
+- **Nada é gasto sozinho.** Cada imagem pede o seu sim, até no modo yolo. A pergunta
+  mostra o `custo_estimado_usd`, em dólares; se o agente mostrar um valor menor do que
+  a estimativa, a geração é recusada.
+- **O teto é o limite da chave.** Quem o aplica é o OpenRouter. Chave sem limite é
+  recusada já na instalação, e a imagem que não cabe no que resta não é gerada.
+- **Estimativa não é preço fechado.** Em modelo cobrado por token, ela é aproximada e
+  costuma ser maior do que o custo real.
+- **Demorou demais ou deu erro?** O pedido não é repetido sozinho, porque a imagem pode já
+  ter sido cobrada. Peça ao agente para consultar o saldo antes de tentar de novo.
+- A conta precisa do saldo mínimo do OpenRouter para imagem (US$ 1,00 em 09/10/2026).
+- **Remover temporário** apaga o arquivo. Para guardar, use **Salvar cópia** ou
+  peça ao agente para copiar a imagem para o projeto.
+- A chave não vai para o ambiente nem para a conversa do agente. Para tirar o acesso,
+  desinstale e apague a chave no OpenRouter.
+
 #### Storybook do próprio projeto (componentes)
 
 Se o projeto usa o [Storybook](https://storybook.js.org/) com o addon

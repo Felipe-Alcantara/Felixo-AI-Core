@@ -203,10 +203,10 @@ const OFFICIAL_AI_CLIS = Object.freeze([
     command: 'openia',
     windowsAliases: ['openia.exe', 'openia.cmd', 'openia.ps1'],
     versionFlag: '--version',
-    // Versão mínima que o pino abaixo entrega, para o aviso "atualizar": a 0.2.0
-    // traz o teste da chave (sem ele a ferramenta fica calada com chave recusada).
+    // Versão mínima que o pino abaixo entrega, para o aviso "atualizar": a 0.3.0
+    // traz as datas dos modelos e separa a chave no limite de gasto da recusada.
     // Se o pino subir para uma versão com correção que importa, suba esta junto.
-    minimumVersion: '0.2.0',
+    minimumVersion: '0.3.0',
     category: 'ai-provider',
     kind: 'launcher',
     isLauncher: true,
@@ -218,15 +218,16 @@ const OFFICIAL_AI_CLIS = Object.freeze([
     // Pino num commit do Openia. O `--upgrade` do pip só reinstala quando a
     // versão do pacote sobe: com a mesma versão ele mantém o código antigo sem
     // avisar (medido em 08/10/2026, 0.1.0 → 0.1.0). Trocar o pino exige um
-    // commit do Openia com versão nova — o 6f75f8f é a 0.2.1: a 0.2.0 trouxe o
+    // commit do Openia com versão nova — o 70e6923 é a 0.3.0: a 0.2.0 trouxe o
     // `openia image` e o teste da chave antes do `run` (código 3 quando o
     // OpenRouter a recusa); a 0.2.1 separa o saldo abaixo do mínimo para imagem
-    // (`minimum_balance`) do "sem saldo".
+    // (`minimum_balance`) do "sem saldo"; a 0.3.0, o limite de gasto da chave
+    // (`key_limit`) da chave recusada, e traz as datas no `models --json`.
     //
     // `runtime`: o instalador procura um Python que sirva ANTES de rodar o pip
     // (ver `core/python-runtime`), e o `command`/`windowsCommand` abaixo viram só
     // o palpite inicial. `minVersion` é o `requires-python` do pyproject do
-    // Openia no commit pinado (>=3.10, lido em 22/10/2026); trocar o pino exige
+    // Openia no commit pinado (>=3.10, lido em 23/12/2026); trocar o pino exige
     // reler esse campo.
     install: {
       label: 'python3 -m pip install --user --upgrade Openia (GitHub)',
@@ -239,7 +240,7 @@ const OFFICIAL_AI_CLIS = Object.freeze([
         'install',
         '--user',
         '--upgrade',
-        'https://github.com/Felipe-Alcantara/Openia/archive/6f75f8f.zip',
+        'https://github.com/Felipe-Alcantara/Openia/archive/70e6923.zip',
       ],
       requiresConfirmation: true,
     },
@@ -253,7 +254,7 @@ const OFFICIAL_AI_CLIS = Object.freeze([
         'install',
         '--user',
         '--upgrade',
-        'https://github.com/Felipe-Alcantara/Openia/archive/6f75f8f.zip',
+        'https://github.com/Felipe-Alcantara/Openia/archive/70e6923.zip',
       ],
     },
     login: {
