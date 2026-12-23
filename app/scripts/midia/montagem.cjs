@@ -5,7 +5,7 @@
  * página e fotografadas quadro a quadro pelo Playwright que o projeto já usa. Legenda entra depois, por cima, para o
  * mesmo filme sair limpo, em português e em inglês.
  *
- *   node scripts/midia/montagem.cjs <pasta das cenas> <saida> [--so loop-landing,demonstracao]
+ *   node scripts/midia/montagem.cjs <pasta das cenas> <saida> [--so loop-landing,demonstracao] [--idioma en]
  *   node scripts/midia/montagem.cjs --roteiro   (a tabela de `docs/divulgacao/ROTEIRO-DEMONSTRACAO.md`)
  */
 
@@ -222,6 +222,8 @@ async function principal() {
   const { chromium } = require('playwright-core')
   const [cenas, saida] = args.slice(0, 2).map((p) => path.resolve(p))
   const so = args.includes('--so') ? args[args.indexOf('--so') + 1].split(',') : null
+  // As cenas em inglês servem às animações, que não têm texto por cima; os outros filmes têm cartela em português.
+  const sufixo = args.includes('--idioma') && args[args.indexOf('--idioma') + 1] === 'en' ? '-en' : ''
   fs.mkdirSync(saida, { recursive: true })
   const quadros = fs.mkdtempSync(path.join(os.tmpdir(), 'midia-'))
   const navegador = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : 'chrome' })
@@ -232,8 +234,8 @@ async function principal() {
       const inicio = Date.now()
       const video = await montar(filme, contexto)
       if (filme.animacao) {
-        paraWebp(video, path.join(saida, `${filme.nome}.webp`), filme.animacao)
-        paraGif(video, path.join(saida, `${filme.nome}.gif`), filme.animacao)
+        paraWebp(video, path.join(saida, `${filme.nome}${sufixo}.webp`), filme.animacao)
+        paraGif(video, path.join(saida, `${filme.nome}${sufixo}.gif`), filme.animacao)
       }
       if (filme.web) {
         // Versão leve para o topo de uma página, com a foto que aparece antes de o vídeo carregar.
