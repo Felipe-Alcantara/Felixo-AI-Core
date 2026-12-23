@@ -210,7 +210,8 @@ test('Gemini que demorou a abrir: o arquivo nascido antes da mensagem ainda é d
   const item = fixture()
   try {
     const cwd = path.join(item.root, 'repo-lento')
-    const spawnEm = Date.now()
+    // No Linux a data do arquivo vem de um relógio até 4 ms atrasado: sem a folga ele "nasceria" antes do spawn.
+    const spawnEm = Date.now() - 50
     // O Gemini cria o arquivo quando abre; a pessoa só escreve depois.
     writeGeminiSession(item.root, 'repo-lento', cwd, 'gemini-deste-terminal')
     sleepSync(1200)
