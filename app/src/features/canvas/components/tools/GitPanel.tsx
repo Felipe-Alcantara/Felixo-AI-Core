@@ -495,6 +495,8 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
     return options
   }, [noGitPath, projects, remembered, repoPath])
 
+  // O seletor casa o valor por igualdade: a mesma pasta escrita com a outra barra precisa virar o valor da opção.
+  const shownPath = repoOptions.find((option) => samePath(option.value, repoPath || noGitPath))?.value ?? ''
   const ahead = summary?.ahead ?? 0
   const shownCommit = commits.find((item) => item.hash === commitHash) ?? commits[0] ?? null
 
@@ -510,7 +512,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
       <div className="felixo-scm">
         <GitRepoBar
           repos={repoOptions}
-          repoPath={repoPath || noGitPath}
+          repoPath={shownPath}
           summary={summary}
           branches={branches}
           busy={busy}

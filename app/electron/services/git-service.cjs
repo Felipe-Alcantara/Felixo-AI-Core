@@ -298,7 +298,12 @@ function resolveDirectory(projectPath) {
   }
 
   const resolvedPath = path.resolve(projectPath)
-  const stat = fs.statSync(resolvedPath)
+  // O painel reabre a ultima pasta, que pode ter sido apagada ou estar num disco desligado.
+  const stat = fs.statSync(resolvedPath, { throwIfNoEntry: false })
+
+  if (!stat) {
+    throw new Error(appText('A pasta nao existe mais ou esta fora do alcance.', 'The folder no longer exists or can\'t be reached.'))
+  }
 
   if (!stat.isDirectory()) {
     throw new Error(appText('O caminho selecionado nao e uma pasta.', 'The selected path isn\'t a folder.'))
@@ -801,11 +806,21 @@ async function pushCurrentBranch(projectPath, options = {}) {
 
 async function pullCurrentBranch(projectPath, options = {}) {
   const cwd = normalizeGitProjectPath(projectPath)
-  const output = await runGitWithStderr(cwd, ['pull', '--ff-only'], {
-    timeout: NETWORK_TIMEOUT_MS,
-    env: options.env,
-  })
-  return { output, summary: await getGitProjectSummary(cwd) }
+  try {
+    const output = await runGitWithStderr(cwd, ['pull', '--ff-only'], {
+      timeout: NETWORK_TIMEOUT_MS,
+      env: options.env,
+    })
+    return { output, summary: await getGitProjectSummary(cwd) }
+  } catch (error) {
+    // Pelos numeros, e nao pelo texto do git, que muda com o idioma dele.
+    const { ahead, behind } = await getGitProjectSummary(cwd)
+    if (ahead === 0 || behind === 0) throw error
+    throw new Error(appText(
+      'Os dois lados tem commits novos, e o app so puxa quando da para avancar sem juntar. Faca o merge ou o rebase no terminal.',
+      'Both sides have new commits, and the app only pulls when it can fast-forward. Merge or rebase in a terminal.',
+    ))
+  }
 }
 
 /**

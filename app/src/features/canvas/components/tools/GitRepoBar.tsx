@@ -178,7 +178,7 @@ export function GitRepoBar({
                 {behind > 0 && <span className="felixo-scm-head-count">↓{behind}</span>}
               </button>
               {/* Envio recusado porque o remoto andou só se resolve buscando: o "Buscar" nunca pode sumir. */}
-              {sync.kind !== 'fetch' && summary.hasOrigin && (
+              {sync.kind !== 'fetch' && (summary.hasOrigin || summary.upstream) && (
                 <button
                   type="button"
                   onClick={() => onSync('fetch')}

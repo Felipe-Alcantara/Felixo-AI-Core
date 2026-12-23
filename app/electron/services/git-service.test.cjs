@@ -25,6 +25,7 @@ const {
   assertSafeRepoRelativePath,
   parseGitStatusEntries,
   parseGitStatusLines,
+  pullCurrentBranch,
   pushCurrentBranch,
   readRepoFile,
 } = require('./git-service.cjs')
@@ -430,6 +431,14 @@ test('fetch atualiza o que ha para puxar, sem mexer nos arquivos', async () => {
   assert.equal(summary.behind, 1)
   assert.equal(summary.hasOrigin, true)
   assert.equal(fsp.readFileSync(path.join(copia, 'a.txt'), 'utf8').replace(/\r/g, ''), 'um\n')
+
+  // Com commit novo dos dois lados o `--ff-only` recusa: o app diz o que fazer, em vez do texto do git.
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.dev', 'commit', '-q', '--allow-empty', '-m', 'so na copia'], { cwd: copia })
+  await assert.rejects(() => pullCurrentBranch(copia), /merge ou o rebase no terminal/)
+})
+
+test('pasta que sumiu diz isso, sem o erro cru do sistema', () => {
+  assert.throws(() => findRepositoryRoot(path.join(os.tmpdir(), 'felixo-nao-existe-mais')), /nao existe mais/)
 })
 
 test('listRepoFiles lista o repositorio sem o que o .gitignore exclui', async () => {
