@@ -47,23 +47,29 @@ export function parseDiff(diff: string | null): DiffLine[] {
   const lines: DiffLine[] = []
   let oldNumber = 0
   let newNumber = 0
+  // Dentro de um trecho, "--- x" é uma linha removida que começa com "-- ", não o cabeçalho do arquivo.
+  let inHunk = false
 
-  for (const raw of diff.split(/\r?\n/)) {
+  // Sem a quebra final, que viraria uma linha vazia numerada (linha vazia de verdade vem como " ").
+  for (const raw of diff.replace(/\r?\n$/, '').split(/\r?\n/)) {
+    if (raw.startsWith('diff --git')) inHunk = false
+
     if (raw.startsWith('@@')) {
       const start = readHunkHeader(raw)
       oldNumber = start.old
       newNumber = start.new
+      inHunk = true
       lines.push({ kind: 'hunk', text: raw, oldNumber: null, newNumber: null })
       continue
     }
 
-    if (META_PREFIXES.some((prefix) => raw.startsWith(prefix))) {
+    if (!inHunk && META_PREFIXES.some((prefix) => raw.startsWith(prefix))) {
       lines.push({ kind: 'meta', text: raw, oldNumber: null, newNumber: null })
       continue
     }
 
     // Antes do primeiro trecho não há numeração a atribuir.
-    if (oldNumber === 0 && newNumber === 0) {
+    if (!inHunk) {
       if (raw.trim() === '') continue
       lines.push({ kind: 'meta', text: raw, oldNumber: null, newNumber: null })
       continue
