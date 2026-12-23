@@ -98,6 +98,15 @@ test('o pid que só existe depois de a ConPTY conectar chega a quem abriu no pri
   await esperarAte(() => seen.output === 'oi', 'o pedaço chegar')
 
   assert.equal(pty.pid, 4242)
+
+  // Sem nenhuma saída, o pid tem de chegar junto do fim.
+  const mudo = client.spawnPty('conecta-depois', [], {})
+  const fim = watch(mudo)
+  await esperarAte(() => mudo.pid === 0, 'o aviso de abertura chegar')
+  fake.all[1].pid = 4343
+  fake.all[1].end(3)
+  await esperarAte(() => fim.exit, 'o fim chegar')
+  assert.equal(mudo.pid, 4343)
 })
 
 test('abre, escreve, redimensiona e encerra pelo serviço como um IPty', async (t) => {

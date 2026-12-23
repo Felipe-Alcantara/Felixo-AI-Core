@@ -184,19 +184,23 @@ function createPtyHost({
       exit: null,
     }
     sessions.set(id, session)
-    // No Windows o pid é 0 até a ConPTY conectar (node-pty 1.2): quem abriu recebe o real no primeiro pedaço.
+    // No Windows o pid é 0 até a ConPTY conectar (node-pty 1.2). O real vai antes da saída e do fim: sem ele
+    // no fim, o app entenderia que o processo nem abriu.
     let pidPendente = !pty.pid
+    const anunciarPid = () => {
+      if (!pidPendente || !pty.pid) return
+      pidPendente = false
+      broadcast(session, { t: 'spawned', id, pid: pty.pid })
+    }
     pty.onData((data) => {
-      if (pidPendente && pty.pid) {
-        pidPendente = false
-        broadcast(session, { t: 'spawned', id, pid: pty.pid })
-      }
+      anunciarPid()
       const text = String(data)
       session.tail.append(text)
       session.chars += text.length
       broadcast(session, { t: 'data', id, data: text })
     })
     pty.onExit(({ exitCode, signal }) => {
+      anunciarPid()
       session.exit = { exitCode, signal }
       // Sem ninguém ouvindo, o fim fica guardado para quem reanexar.
       if (session.clients.size > 0) {
