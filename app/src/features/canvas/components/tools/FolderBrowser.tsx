@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   ChevronDown,
   ChevronRight,
@@ -69,9 +70,10 @@ const VIEWS: { view: ViewMode; icon: typeof List; label: 'pastas.vistaArvore' | 
 ]
 
 const SORTS: { key: SortKey; label: 'pastas.nome' | 'pastas.data' | 'pastas.tamanho' | 'pastas.tipo' }[] = [
+  // Na ordem das colunas da lista: o cabeçalho e o campo "Ordenar por" saem daqui.
   { key: 'name', label: 'pastas.nome' },
-  { key: 'date', label: 'pastas.data' },
   { key: 'size', label: 'pastas.tamanho' },
+  { key: 'date', label: 'pastas.data' },
   { key: 'type', label: 'pastas.tipo' },
 ]
 
@@ -354,7 +356,7 @@ export function FolderBrowser({ root, onExit, onClose, onRunFile, onOpenFileInCa
             title={t('projetos.voltar')}
             aria-label={t('projetos.voltarAnterior')}
           >
-            <ChevronRight size={14} className="rotate-180" />
+            <ArrowLeft size={14} />
           </button>
           <nav aria-label={t('pastas.caminho')} className="min-w-0 flex-1">
             <ol className="flex flex-wrap items-center">

@@ -163,6 +163,14 @@ describe('navegador de arquivos', () => {
     expect(screen.getByText('Nenhum item com esse nome.')).toBeTruthy()
   })
 
+  it('o cabeçalho das colunas segue a ordem das células', async () => {
+    abrir()
+    const celulas = [...(await linha(/^leia\.md/)).querySelectorAll('span')].map((el) => el.textContent)
+    expect(celulas).toEqual(['leia.md', '2 KB', '22/12/26', 'Arquivo MD'])
+    const cabecalho = [...botao('Tamanho').parentElement!.children].map((el) => el.textContent)
+    expect(cabecalho).toEqual(['Nome', 'Tamanho', 'Data', 'Tipo'])
+  })
+
   it('na grade a imagem tem miniatura, e a vista escolhida fica lembrada', async () => {
     const primeira = abrir()
     await linha(/^leia\.md/)
