@@ -5546,7 +5546,7 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
 /* Menu Ajuda: o conteúdo do FelixoPopoverSurface (portal, z 1000). Posição pela
    ref, como o card; invisível até ser posicionado. */
 .felixo-onboarding-help-menu {
-  width: min(18rem, calc(100vw - 16px));
+  width: min(20rem, calc(100vw - 16px));
   overflow: auto;
   padding: 0.75rem;
   font-size: 0.8125rem;
@@ -5616,6 +5616,22 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
+}
+
+/* Tour por assunto: nome e estado à esquerda, ação à direita (desce quando não cabe). */
+.felixo-onboarding-help__topic {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.felixo-onboarding-help__topic[data-felixo-onboarding-status='concluido'] .felixo-onboarding-help__title::before {
+  content: '✓ ';
+}
+
+.felixo-onboarding-card__hint {
+  margin: 0.5rem 0 0;
 }
 
 .felixo-onboarding-help__footer {

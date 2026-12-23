@@ -4255,7 +4255,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** nenhuma: top/left/width/max-height e data-modo são escritos no DOM pela ref, sem estado React por quadro; sessionStorage felixo:onboarding:sessao (tour e passo abertos, para retomar depois de um reload; apagado ao pular ou concluir)
 - **IPC:** `onboarding:write`
 - **Depende de:** `useOnboardingSnapshot`, `useSurfacePlacement`, `useYieldToModal`, `computeCardPlacement`, `computeRingRect`, `resolveStepTarget`, `OnboardingFocusHold`
-- **Sobreposição:** position: fixed fora de splitHorizontalSpace (não reserva largura). Anel em --felixo-z-onboarding-ring (54), card e aviso em --felixo-z-onboarding (55): acima dos toasts (50), abaixo dos diálogos (60), do menu de link (70) e do menu Ajuda/FelixoSelect (1000). Desvia de [data-felixo-tour-avoid] e [data-canvas-layout-warning]; sem lado livre, cobre o obstáculo (limitação declarada).
+- **Sobreposição:** position: fixed fora de splitHorizontalSpace (não reserva largura). Anel em --felixo-z-onboarding-ring (54), card e aviso em --felixo-z-onboarding (55): acima dos toasts (50), abaixo dos diálogos (60), do menu de link (70) e do menu Ajuda/FelixoSelect (1000). Desvia de [data-felixo-tour-avoid] (avisos, o painel de ferramenta que não é de página inteira, Perguntar, Telas e o aviso do ditado) e [data-canvas-layout-warning]; sem lado livre, cobre o obstáculo (limitação declarada).
 - **Testes:** `src/features/onboarding/onboarding-layout.test.ts`, `src/features/onboarding/OnboardingUi.test.ts`, `src/features/onboarding/onboarding-css.test.ts`, `scripts/canvas-smoke-onboarding-geometry.test.cjs`, `scripts/canvas-smoke-onboarding.cjs` → `sa3`, `scripts/canvas-smoke-onboarding.cjs` → `conferirPerguntaSobreOTour`, `scripts/canvas-smoke-onboarding.cjs` → `sa5`, `scripts/canvas-smoke-onboarding.cjs` → `sa8`, `scripts/canvas-smoke-onboarding.cjs` → `sa10`
 
 | Estado | Quando |
@@ -4283,7 +4283,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Passo n de N: título do tour, contador, título e corpo do passo e os botões Pular … Voltar, Próximo; role="dialog" com aria-modal="false" e nokey. |
+| normal | Passo n de N: título do tour, contador, título e corpo do passo e os botões Pular (Sair do tour, nos tours por assunto) … Voltar, Próximo; role="dialog" com aria-modal="false" e nokey. Com o controle numa seção fechada, o card aponta a seção e acrescenta a linha que diz o que abrir. |
 | pending | Nasce invisível (CSS sem data-modo) até ser medido e posicionado no mesmo quadro. |
 | success | Último passo: o botão principal vira Concluir (nextAction "concluir"); concluído, a região live anuncia "Tutorial concluído. Reabra em Ajuda." e o foco volta ao botão Ajuda. |
 | disabled | Passo 1: Voltar com aria-disabled="true" e sem onClick. Com um diálogo modal por cima: o card inteiro fica inert e os três handlers saem sem efeito (hasOpenModal). |
@@ -4318,7 +4318,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `data-felixo-onboarding-action="ver"` (button) | clique | store.viewNotice → open(tourId, "novidade"): o aviso dá lugar ao mini-tour da feature com o foco no card; ABRIR enfileirado para onboarding:write. (desabilitado: diálogo modal aberto (aviso inert)) | Escrita recusada: o mini-tour abre em memória, persistência "indisponivel" e warn no QA Logger. | `scripts/canvas-smoke-onboarding.cjs` → `sb5` |
 | `data-felixo-onboarding-action="agora-nao"` (button) | clique, ou Esc com o foco no aviso | store.dismissNotice: fase volta a "ocioso" sem gravar nada (o anúncio já foi gravado ao aparecer); a novidade fica "Novo" no menu Ajuda e não volta sozinha. O foco volta a quem o tinha. Se houver outra novidade ainda não anunciada, ela aparece em seguida, uma de cada vez. (desabilitado: diálogo modal aberto (aviso inert)) | Sem falha própria (estado da sessão). | `scripts/canvas-smoke-onboarding.cjs` → `sb6` |
 
-### Menu Ajuda (tutorial, novidades, Atalhos do teclado e Redefinir tutoriais)
+### Menu Ajuda (tutorial, tours por assunto, novidades, Atalhos do teclado e Redefinir tutoriais)
 
 - **ID:** `onboarding-menu-ajuda` · **Dono:** `src/features/onboarding/OnboardingHelpMenu.tsx`
 - **Persistência:** processo principal: SQLite, tabela settings, chave onboarding.state (compare-and-set via onboarding:write); sessionStorage felixo:onboarding:sessao (tour e passo abertos, para retomar depois de um reload; apagado ao pular ou concluir); confirmação de redefinir: nenhuma (estado do componente)
@@ -4329,7 +4329,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Aberto pelo botão Ajuda do rail: FelixoPopoverSurface (portal) à direita do botão, role="group", com o estado do tutorial e a ação certa (Iniciar, Continuar do passo n, Recomeçar, Rever), as novidades, "Atalhos do teclado" e "Redefinir tutoriais". |
+| normal | Aberto pelo botão Ajuda do rail: FelixoPopoverSurface (portal) à direita do botão, role="group", com o estado do tutorial e de cada tour por assunto (Agentes, Notas e arquivos, Organizar, Source Control, Projetos, Notion e operação, Contas, Voz e Configurações; ✓ nos concluídos) e a ação certa (Iniciar, Continuar do passo n, Recomeçar, Rever), as novidades, "Atalhos do teclado" e "Redefinir tutoriais". |
 | loading | Chunk preguiçoso carregando (Suspense com fallback null) e visibility hidden até data-posicionado. |
 | empty | Seção Novidades sem itens: mostra o texto ajuda.novidades.vazio. |
 | error | Falha no render ou no chunk: o OnboardingErrorBoundary do CanvasToolbar (resetKey = sessão do menu) devolve null e a store desativa o tutorial na sessão. |
@@ -4338,7 +4338,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `data-felixo-onboarding-action={action.id}` (button) | clique | Fecha o menu (foco no botão Ajuda) e, no quadro seguinte, store.open(tourId, "ajuda", { stepId }): o card abre no passo (Continuar do passo n reabre exatamente onde parou), sessão gravada e ABRIR enfileirado para onboarding:write. Na seção Novidades, Ver abre o mini-tour. | Tour sem nenhum passo visível (capabilities indisponíveis): showTour devolve false e nada abre, sem aviso, com o menu já fechado. Escrita recusada: abre em memória e registra warn no QA Logger. | `scripts/canvas-smoke-onboarding.cjs` → `clicarAcaoDoTutorial` |
+| `data-felixo-onboarding-action={action.id}` (button) | clique | Fecha o menu (foco no botão Ajuda) e, no quadro seguinte, store.open(tourId, "ajuda", { stepId }): o card abre no passo (Continuar do passo n reabre exatamente onde parou), sessão gravada e ABRIR enfileirado para onboarding:write. Nos tours por assunto é a mesma ação (um pulado no meio também oferece Continuar do passo n); na seção Novidades, Ver abre o mini-tour. | Tour sem nenhum passo visível (capabilities indisponíveis): showTour devolve false e nada abre, sem aviso, com o menu já fechado. Escrita recusada: abre em memória e registra warn no QA Logger. | `scripts/canvas-smoke-onboarding.cjs` → `clicarAcaoDoTutorial` |
 | `data-felixo-onboarding-action="atalhos"` (button) | clique | Fecha o menu (foco no botão Ajuda) e, no quadro seguinte, abre a folha "Atalhos do teclado" (a mesma da tecla ?); ao fechá-la o foco volta ao botão Ajuda. | Sem falha própria (estado local). | `src/features/onboarding/OnboardingHelpMenu.test.ts` |
 | `data-felixo-onboarding-action="confirmar-redefinir"` (button) | clique | Fecha o menu e, no quadro seguinte, store.reset(): REDEFINIR grava resetAt preservando knownFeatures e o tour inicial abre no passo 1 com o foco no card. (desabilitado: só existe depois de "Redefinir tutoriais" (confirming)) | Escrita recusada: o tour abre do mesmo jeito em memória, persistência "indisponivel" e warn no QA Logger. | `scripts/canvas-smoke-onboarding.cjs` → `sb8` |
 | `data-felixo-onboarding-action="cancelar-redefinir"` (button) | clique | confirming volta a falso: some a pergunta, volta "Redefinir tutoriais" e o foco vai para ele no quadro seguinte; nada gravado. (desabilitado: só existe durante a confirmação) | Sem falha própria (estado local). | — |

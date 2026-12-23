@@ -130,7 +130,7 @@ export const overlaySurfaces: InventoryElement[] = [
       },
     ],
     overlap:
-      'position: fixed fora de splitHorizontalSpace (não reserva largura). Anel em --felixo-z-onboarding-ring (54), card e aviso em --felixo-z-onboarding (55): acima dos toasts (50), abaixo dos diálogos (60), do menu de link (70) e do menu Ajuda/FelixoSelect (1000). Desvia de [data-felixo-tour-avoid] e [data-canvas-layout-warning]; sem lado livre, cobre o obstáculo (limitação declarada).',
+      'position: fixed fora de splitHorizontalSpace (não reserva largura). Anel em --felixo-z-onboarding-ring (54), card e aviso em --felixo-z-onboarding (55): acima dos toasts (50), abaixo dos diálogos (60), do menu de link (70) e do menu Ajuda/FelixoSelect (1000). Desvia de [data-felixo-tour-avoid] (avisos, o painel de ferramenta que não é de página inteira, Perguntar, Telas e o aviso do ditado) e [data-canvas-layout-warning]; sem lado livre, cobre o obstáculo (limitação declarada).',
   },
   {
     id: 'onboarding-card-tour',
@@ -139,7 +139,7 @@ export const overlaySurfaces: InventoryElement[] = [
     owner: 'src/features/onboarding/OnboardingTourCard.tsx',
     states: {
       normal:
-        'Passo n de N: título do tour, contador, título e corpo do passo e os botões Pular … Voltar, Próximo; role="dialog" com aria-modal="false" e nokey.',
+        'Passo n de N: título do tour, contador, título e corpo do passo e os botões Pular (Sair do tour, nos tours por assunto) … Voltar, Próximo; role="dialog" com aria-modal="false" e nokey. Com o controle numa seção fechada, o card aponta a seção e acrescenta a linha que diz o que abrir.',
       pending: 'Nasce invisível (CSS sem data-modo) até ser medido e posicionado no mesmo quadro.',
       disabled:
         'Passo 1: Voltar com aria-disabled="true" e sem onClick. Com um diálogo modal por cima: o card inteiro fica inert e os três handlers saem sem efeito (hasOpenModal).',
@@ -250,12 +250,12 @@ export const overlaySurfaces: InventoryElement[] = [
   },
   {
     id: 'onboarding-menu-ajuda',
-    name: 'Menu Ajuda (tutorial, novidades, Atalhos do teclado e Redefinir tutoriais)',
+    name: 'Menu Ajuda (tutorial, tours por assunto, novidades, Atalhos do teclado e Redefinir tutoriais)',
     layer: 'overlay',
     owner: 'src/features/onboarding/OnboardingHelpMenu.tsx',
     states: {
       normal:
-        'Aberto pelo botão Ajuda do rail: FelixoPopoverSurface (portal) à direita do botão, role="group", com o estado do tutorial e a ação certa (Iniciar, Continuar do passo n, Recomeçar, Rever), as novidades, "Atalhos do teclado" e "Redefinir tutoriais".',
+        'Aberto pelo botão Ajuda do rail: FelixoPopoverSurface (portal) à direita do botão, role="group", com o estado do tutorial e de cada tour por assunto (Agentes, Notas e arquivos, Organizar, Source Control, Projetos, Notion e operação, Contas, Voz e Configurações; ✓ nos concluídos) e a ação certa (Iniciar, Continuar do passo n, Recomeçar, Rever), as novidades, "Atalhos do teclado" e "Redefinir tutoriais".',
       loading: 'Chunk preguiçoso carregando (Suspense com fallback null) e visibility hidden até data-posicionado.',
       empty: 'Seção Novidades sem itens: mostra o texto ajuda.novidades.vazio.',
       pending: 'Confirmação de redefinir na própria tela (confirming): pergunta, Confirmar e Cancelar, com o foco em Cancelar.',
@@ -269,7 +269,7 @@ export const overlaySurfaces: InventoryElement[] = [
         locator: 'data-felixo-onboarding-action={action.id}',
         kind: 'button',
         effect:
-          'Fecha o menu (foco no botão Ajuda) e, no quadro seguinte, store.open(tourId, "ajuda", { stepId }): o card abre no passo (Continuar do passo n reabre exatamente onde parou), sessão gravada e ABRIR enfileirado para onboarding:write. Na seção Novidades, Ver abre o mini-tour.',
+          'Fecha o menu (foco no botão Ajuda) e, no quadro seguinte, store.open(tourId, "ajuda", { stepId }): o card abre no passo (Continuar do passo n reabre exatamente onde parou), sessão gravada e ABRIR enfileirado para onboarding:write. Nos tours por assunto é a mesma ação (um pulado no meio também oferece Continuar do passo n); na seção Novidades, Ver abre o mini-tour.',
         failure:
           'Tour sem nenhum passo visível (capabilities indisponíveis): showTour devolve false e nada abre, sem aviso, com o menu já fechado. Escrita recusada: abre em memória e registra warn no QA Logger.',
         test: { file: SMOKE_TUTORIAL, check: 'clicarAcaoDoTutorial' },

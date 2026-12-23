@@ -3321,13 +3321,33 @@ usa um PTY fake para não executar comandos externos.
 
 Na primeira vez que o app abre num computador, com o canvas vazio, um tutorial
 curto aparece sozinho ao lado da barra lateral, depois que o canvas termina de
-carregar. São dez passos: **Projeto**, **Agente**, **Contexto**, **Página Web**,
-**Gerar imagem**, **Organizar**, **Terminais**, **Ferramentas** (com Tarefas Notion)
-e **Onde rever**. Cada passo destaca um controle de verdade com um
-contorno e explica para que ele serve.
+carregar. São seis passos, só o essencial para começar: **Projeto**, **Agente**,
+**Contexto**, **Organizar**, **Terminais** e **Onde rever**. Cada passo destaca um
+controle de verdade com um contorno e explica para que ele serve.
 
-- O tutorial só mostra. Ele não clica, não abre seção nem painel e não cria nada:
-  não abre agente, não roda comando e não gasta crédito.
+Para que serve o resto fica nos **tours por assunto**, abertos pela **Ajuda**
+quando você quiser. Cada passo diz para que serve e dá um exemplo:
+
+| Tour | O que explica |
+|---|---|
+| **Agentes** | abrir, permissões, vários ao mesmo tempo, Elementos, a gaveta do terminal, notificações e voltar depois |
+| **Prompts, Skills e presets** | pedidos prontos, Skills, Presets de agente e Modelos |
+| **Notas e arquivos** | Novo bloco, ligar texto a um agente, Notas, Abrir imagem, Gerar imagem e Página Web |
+| **Organizar o canvas** | Organizar, Selecionar/Mover, Grupo, Buscar, zoom e cadeado, Mini Map, Telas, exportar e importar |
+| **Source Control** | ver o que mudou, guardar versões e o Fetch All |
+| **Projetos e arquivos** | as pastas de trabalho, ver e editar arquivos e a pasta de cada agente |
+| **Notion e operação** | Tarefas Notion, Execuções do n8n, Orquestrador, Pedidos de escrita, Plugins, Celular Android e QA Logger |
+| **Contas e limites** | Limites e uso, custo, várias contas e a cadeia de contas |
+| **Voz e Perguntar** | ditado, Perguntar e a tela antiga de Chat |
+| **Configurações** | o que há em cada tópico e os atalhos |
+
+Num tour por assunto, o botão de saída é **Sair do tour**. Quem sai no meio
+encontra **Continuar do passo n** na Ajuda, e os tours concluídos aparecem com
+**✓** e a data. Com a seção **Ferramentas** (ou **Criar**) fechada, o passo aponta
+o título dela e diz para abrir; quando você abre, o destaque vai para o botão.
+
+- O tutorial e os tours só mostram. Não clicam, não abrem seção nem painel e não
+  criam nada: não abrem agente, não rodam comando e não gastam crédito.
 - Ele não bloqueia o canvas: dá para continuar trabalhando com ele aberto, sem
   escurecer a tela. **Pular tutorial**, **Voltar**, **Próximo** e **Concluir** ficam
   no rodapé do card, e `Esc` com o foco no card fecha o tutorial. Se um diálogo
@@ -3364,6 +3384,8 @@ logo abaixo de Notificações. Ela reúne:
 - **Tutorial do canvas**, com o estado (Não visto, Em andamento, Interrompido no
   passo n, Pulado, Concluído em uma data ou Atualizado) e a ação que faz sentido:
   Iniciar, Continuar do passo n, Rever ou Recomeçar.
+- **Tours por assunto**, cada um com o mesmo estado e as mesmas ações. Quem já
+  usava o app vê uma vez o aviso **Novidade: tours por assunto**.
 - **Novidades**: funções novas que ganharam um tour curto. Uma novidade que você
   ainda não viu aparece como "Novo" e deixa um ponto no botão Ajuda.
 - **Atalhos do teclado**, que abre a mesma lista da tecla **?**. Ao fechá-la, o foco
@@ -3385,8 +3407,7 @@ O progresso fica no banco local (`database/felixo.sqlite`, na chave
 Windows, preserva a pasta de dados, então o tutorial não reabre. Só um perfil novo
 (a pasta de dados apagada à mão ou outro usuário do sistema) conta como primeiro
 uso. Várias janelas, ou duas instâncias do app abertas ao mesmo tempo, nunca
-mostram o tutorial automático duas vezes. Os textos existem só em português por
-enquanto.
+mostram o tutorial automático duas vezes. Os textos existem em português e em inglês.
 
 ### Zoom da janela
 

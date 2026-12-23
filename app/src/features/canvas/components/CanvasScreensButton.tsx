@@ -115,6 +115,7 @@ export function CanvasScreensButton() {
         title={t('blocos.telas.abrirOutro')}
         className="felixo-btn-icon flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs text-(--f-core-white-soft) hover:bg-white/10"
         data-canvas-screens-trigger
+        data-felixo-tour-anchor="topo-telas"
       >
         <Monitor size={14} aria-hidden />
         {t('blocos.telas.telas')}{abertas.length > 0 ? ` · ${abertas.length + 1}` : ''}
@@ -125,6 +126,7 @@ export function CanvasScreensButton() {
           ref={panelRef}
           id={panelId}
           role="dialog"
+          data-felixo-tour-avoid
           aria-label={t('blocos.telas.variasTelas')}
           style={{ top: anchor.top, right: anchor.right }}
           className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[26rem] max-w-[90vw] flex-col gap-2 felixo-flyout rounded-lg bg-zinc-800 p-3 classico:p-2 shadow-xl ring-1 ring-white/10"

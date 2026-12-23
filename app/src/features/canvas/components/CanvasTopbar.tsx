@@ -43,6 +43,7 @@ export function CanvasTopbar({ onOpenSearch, trailing }: CanvasTopbarProps) {
       <button
         type="button"
         className="felixo-command-trigger"
+        data-felixo-tour-anchor="topo-buscar"
         onClick={onOpenSearch}
         title={t('blocos.topo.buscarDica', { atalho: searchKeys })}
         aria-keyshortcuts={platform === 'darwin' ? 'Meta+K' : 'Control+K'}

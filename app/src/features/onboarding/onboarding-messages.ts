@@ -22,6 +22,7 @@ import {
   HELP_BUTTON_LABEL_WITH_NEWS,
   HELP_BUTTON_LABEL_WITH_NEWS_EN,
 } from './onboarding-help-label'
+import { TOPIC_EN, TOPIC_PT_BR } from './onboarding-topic-messages'
 
 export type Message = string | { one: string; other: string }
 
@@ -45,16 +46,6 @@ export const PT_BR = {
     'Novo bloco cria um arquivo .md no canvas. Ligue o bloco a um agente para ele ler e editar esse contexto.',
   'passo.contexto.corpo-secao': 'Abra a seção Criar para ver o botão Novo bloco.',
   'passo.contexto.corpo-menu': 'Abra o menu do canvas para ver Criar e o botão Novo bloco.',
-  'passo.pagina-web.titulo': 'Página Web',
-  'passo.pagina-web.corpo':
-    'Em Criar, Página Web abre um site num bloco do canvas, com um navegador de verdade. Você informa o endereço e, se quiser, o perfil. O tutorial não abre nenhum site.',
-  'passo.pagina-web.corpo-secao': 'Abra a seção Criar para ver o botão Página Web.',
-  'passo.pagina-web.corpo-menu': 'Abra o menu do canvas para ver Criar e o botão Página Web.',
-  'passo.gerar-imagem.titulo': 'Gerar imagem',
-  'passo.gerar-imagem.corpo':
-    'Em Criar, Gerar imagem pede uma imagem a uma IA pela sua descrição e a coloca no canvas. O tutorial não gera nada.',
-  'passo.gerar-imagem.corpo-secao': 'Abra a seção Criar para ver o botão Gerar imagem.',
-  'passo.gerar-imagem.corpo-menu': 'Abra o menu do canvas para ver Criar e o botão Gerar imagem.',
   'passo.organizar.titulo': 'Organizar',
   'passo.organizar.corpo':
     'Em Organizar, o botão Organizar arruma os blocos do canvas em uma matriz, e Enquadrar mostra todos de uma vez. O tutorial não move nenhum bloco.',
@@ -64,19 +55,9 @@ export const PT_BR = {
     'Cada agente é um terminal de verdade. Em Elementos você acompanha os terminais do canvas. Para um terminal comum, escolha Nenhum (shell) ao configurar o agente.',
   'passo.terminal.corpo-puck': 'Elementos está recolhido neste botão. Abra para ver os terminais.',
   'passo.terminal.corpo-canvas': 'Os terminais aparecem como blocos aqui no canvas.',
-  'passo.ferramentas.titulo': 'Ferramentas',
-  'passo.ferramentas.corpo':
-    'Ferramentas reúne os painéis de apoio, como Notas e Prompts. Abra a seção quando precisar.',
-  'passo.ferramentas.corpo-menu':
-    'Abra o menu do canvas para ver Ferramentas, com painéis de apoio como Notas e Prompts.',
-  'passo.tarefas-notion.titulo': 'Tarefas Notion',
-  'passo.tarefas-notion.corpo':
-    'Em Ferramentas, Tarefas Notion mostra as suas tarefas do Notion dentro do canvas. Abra a seção quando precisar. O tutorial não abre nenhuma ferramenta.',
-  'passo.tarefas-notion.corpo-menu':
-    'Abra o menu do canvas para ver Ferramentas e, nela, Tarefas Notion.',
   'passo.ajuda.titulo': 'Onde rever',
   'passo.ajuda.corpo':
-    'Pronto. Para rever este tutorial ou ver novidades, use Ajuda nesta barra. O tutorial não criou nada nem abriu agentes.',
+    'Pronto. Em Ajuda, nesta barra, há um tour por assunto (agentes, notas, contas e outros) e dá para rever este. O tutorial não criou nada nem abriu agentes.',
 
   // Mini-tour da novidade "Ajuda"
   'passo.ajuda-novidade.titulo': 'Ajuda',
@@ -90,8 +71,16 @@ export const PT_BR = {
   'passo.cadeia-contas-novidade.corpo':
     'Novidade: quando uma conta bate o limite, a cadeia de contas propõe outra, sempre com a sua confirmação. Vem desligada; ligue em Configurações, Contas e limites.',
 
+  // Mini-tour da novidade "Tours por assunto"
+  'tour.novidade-tours.titulo': 'Novidade: tours por assunto',
+  'novidade.tours.titulo': 'Tours por assunto',
+  'passo.tours-novidade.titulo': 'Tours por assunto',
+  'passo.tours-novidade.corpo':
+    'Novidade: em Ajuda há um tour para cada assunto, como Agentes, Notas e arquivos e Contas e limites. Cada passo diz para que serve e dá um exemplo.',
+
   // Card do tour
   'card.contador': 'Passo {n} de {m}',
+  'card.sair': 'Sair do tour',
   'card.pular': 'Pular tutorial',
   'card.voltar': 'Voltar',
   'card.proximo': 'Próximo',
@@ -117,6 +106,7 @@ export const PT_BR = {
   'ajuda.botao-novidades': { ...HELP_BUTTON_LABEL_WITH_NEWS },
   'ajuda.menu.rotulo': 'Ajuda',
   'ajuda.secao.tutorial': 'Tutorial do canvas',
+  'ajuda.secao.assuntos': 'Tours por assunto',
   'ajuda.secao.novidades': 'Novidades',
   'ajuda.status.nao-visto': 'Não visto',
   'ajuda.status.em-andamento': 'Em andamento',
@@ -139,6 +129,7 @@ export const PT_BR = {
   'ajuda.redefinir.confirmar': 'Redefinir',
   'ajuda.redefinir.cancelar': 'Cancelar',
   'ajuda.sem-persistencia': 'O progresso não será salvo nesta sessão.',
+  ...TOPIC_PT_BR,
 } satisfies Record<string, Message>
 
 /** Toda chave de mensagem; pt-BR é completo por construção. */
@@ -169,16 +160,6 @@ export const EN = {
     'New block creates an .md file on the canvas. Link the block to an agent so it can read and edit that context.',
   'passo.contexto.corpo-secao': 'Open the Create section to see the New block button.',
   'passo.contexto.corpo-menu': 'Open the canvas menu to see Create and the New block button.',
-  'passo.pagina-web.titulo': 'Web Page',
-  'passo.pagina-web.corpo':
-    'In Create, Web Page opens a site in a canvas block, with a real browser. You enter the address and, if you like, the profile. The tutorial opens no site.',
-  'passo.pagina-web.corpo-secao': 'Open the Create section to see the Web Page button.',
-  'passo.pagina-web.corpo-menu': 'Open the canvas menu to see Create and the Web Page button.',
-  'passo.gerar-imagem.titulo': 'Generate image',
-  'passo.gerar-imagem.corpo':
-    'In Create, Generate image asks an AI for an image from your description and puts it on the canvas. The tutorial generates nothing.',
-  'passo.gerar-imagem.corpo-secao': 'Open the Create section to see the Generate image button.',
-  'passo.gerar-imagem.corpo-menu': 'Open the canvas menu to see Create and the Generate image button.',
   'passo.organizar.titulo': 'Organize',
   'passo.organizar.corpo':
     'In Organize, the Organize button arranges the canvas blocks in a grid, and Fit view shows them all at once. The tutorial moves no block.',
@@ -188,16 +169,9 @@ export const EN = {
     'Each agent is a real terminal. In Elements you follow the terminals on the canvas. For a plain terminal, choose None (shell) when configuring the agent.',
   'passo.terminal.corpo-puck': 'Elements is collapsed into this button. Open it to see the terminals.',
   'passo.terminal.corpo-canvas': 'Terminals show up as blocks here on the canvas.',
-  'passo.ferramentas.titulo': 'Tools',
-  'passo.ferramentas.corpo': 'Tools gathers the support panels, such as Notes and Prompts. Open the section when you need it.',
-  'passo.ferramentas.corpo-menu': 'Open the canvas menu to see Tools, with support panels such as Notes and Prompts.',
-  'passo.tarefas-notion.titulo': 'Notion Tasks',
-  'passo.tarefas-notion.corpo':
-    'In Tools, Notion Tasks shows your Notion tasks inside the canvas. Open the section when you need it. The tutorial opens no tool.',
-  'passo.tarefas-notion.corpo-menu': 'Open the canvas menu to see Tools and, inside it, Notion Tasks.',
   'passo.ajuda.titulo': 'Where to review',
   'passo.ajuda.corpo':
-    'Done. To replay this tutorial or see what is new, use Help on this bar. The tutorial created nothing and opened no agents.',
+    'Done. In Help, on this bar, there is a tour for each subject (agents, notes, accounts and more), and you can replay this one. The tutorial created nothing and opened no agents.',
   'passo.ajuda-novidade.titulo': 'Help',
   'passo.ajuda-novidade.corpo':
     'New: Help brings together the canvas tutorial and what is new. Reopen the tutorial whenever you want.',
@@ -206,7 +180,13 @@ export const EN = {
   'passo.cadeia-contas-novidade.titulo': 'Account chain',
   'passo.cadeia-contas-novidade.corpo':
     'New: when an account hits its limit, the account chain suggests another, always with your confirmation. It is off; turn it on in Settings, Accounts and limits.',
+  'tour.novidade-tours.titulo': 'New: tours by subject',
+  'novidade.tours.titulo': 'Tours by subject',
+  'passo.tours-novidade.titulo': 'Tours by subject',
+  'passo.tours-novidade.corpo':
+    'New: Help has a tour for each subject, such as Agents, Notes and files and Accounts and limits. Each step says what it is for and gives an example.',
   'card.contador': 'Step {n} of {m}',
+  'card.sair': 'Leave tour',
   'card.pular': 'Skip tutorial',
   'card.voltar': 'Back',
   'card.proximo': 'Next',
@@ -225,6 +205,7 @@ export const EN = {
   'ajuda.botao-novidades': { ...HELP_BUTTON_LABEL_WITH_NEWS_EN },
   'ajuda.menu.rotulo': 'Help',
   'ajuda.secao.tutorial': 'Canvas tutorial',
+  'ajuda.secao.assuntos': 'Tours by subject',
   'ajuda.secao.novidades': "What's new",
   'ajuda.status.nao-visto': 'Not seen',
   'ajuda.status.em-andamento': 'In progress',
@@ -247,6 +228,7 @@ export const EN = {
   'ajuda.redefinir.confirmar': 'Reset',
   'ajuda.redefinir.cancelar': 'Cancel',
   'ajuda.sem-persistencia': 'Progress will not be saved in this session.',
+  ...TOPIC_EN,
 } satisfies Record<MessageKey, Message>
 
 export type MessageParams = Readonly<Record<string, string | number>>

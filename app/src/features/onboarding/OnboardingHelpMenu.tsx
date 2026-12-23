@@ -25,7 +25,7 @@ type ContentProps = {
 
 /**
  * Conteúdo do menu Ajuda, só apresentação (testável sem portal): o tutorial do
- * canvas com o estado e a ação, as novidades, "Atalhos do teclado" e "Redefinir
+ * canvas e os tours por assunto, cada um com o estado e a ação, as novidades, "Atalhos do teclado" e "Redefinir
  * tutoriais" com a confirmação na própria tela, em dois cliques. Nunca
  * `window.confirm`, que trava o renderer e a automação.
  */
@@ -41,7 +41,7 @@ export function OnboardingHelpMenuContent({
   onCancelReset,
 }: ContentProps) {
   const id = useId()
-  const ids = { tutorial: `${id}-tutorial`, novidades: `${id}-novidades`, pergunta: `${id}-pergunta` }
+  const ids = { tutorial: `${id}-tutorial`, assuntos: `${id}-assuntos`, novidades: `${id}-novidades`, pergunta: `${id}-pergunta` }
 
   const renderActions = (actions: HelpActionModel[], describedBy: string) =>
     actions.length > 0 && (
@@ -52,6 +52,7 @@ export function OnboardingHelpMenuContent({
             type="button"
             className="felixo-onboarding-button"
             data-felixo-onboarding-action={action.id}
+            data-felixo-onboarding-tour={action.tourId}
             aria-describedby={describedBy}
             onClick={() => onAction?.(action)}
           >
@@ -75,6 +76,33 @@ export function OnboardingHelpMenuContent({
                 {item.status}
               </p>
               {renderActions(item.actions, `${ids.tutorial} ${statusId}`)}
+            </div>
+          )
+        })}
+      </section>
+
+      <section className="felixo-onboarding-help__section" aria-labelledby={ids.assuntos}>
+        <h3 id={ids.assuntos} className="felixo-onboarding-help__heading">
+          {model.assuntos.titulo}
+        </h3>
+        {model.assuntos.itens.map((item) => {
+          const titleId = `${id}-${item.tourId}-titulo`
+          const statusId = `${id}-${item.tourId}-status`
+          return (
+            <div
+              key={item.tourId}
+              className="felixo-onboarding-help__item felixo-onboarding-help__topic"
+              data-felixo-onboarding-status={item.statusKind}
+            >
+              <div>
+                <p id={titleId} className="felixo-onboarding-help__title">
+                  {item.titulo}
+                </p>
+                <p id={statusId} className="felixo-onboarding-help__status">
+                  {item.status}
+                </p>
+              </div>
+              {renderActions(item.actions, `${titleId} ${statusId}`)}
             </div>
           )
         })}
@@ -190,12 +218,12 @@ export function OnboardingHelpMenu({ id, triggerRef, onClose, onOpenShortcuts, s
       const trigger = triggerRef.current
       if (!trigger) return
       const anchor = trigger.getBoundingClientRect()
-      const box = surface.getBoundingClientRect()
-      const left = Math.max(VIEWPORT_GAP, Math.min(anchor.right + VIEWPORT_GAP, window.innerWidth - box.width - VIEWPORT_GAP))
-      const top = Math.max(VIEWPORT_GAP, Math.min(anchor.top, window.innerHeight - box.height - VIEWPORT_GAP))
+      surface.style.maxHeight = `${Math.max(0, window.innerHeight - VIEWPORT_GAP * 2)}px`
+      // offset*, e não getBoundingClientRect: a animação de abertura encolhe o retângulo, e um menu alto passava da janela.
+      const left = Math.max(VIEWPORT_GAP, Math.min(anchor.right + VIEWPORT_GAP, window.innerWidth - surface.offsetWidth - VIEWPORT_GAP))
+      const top = Math.max(VIEWPORT_GAP, Math.min(anchor.top, window.innerHeight - surface.offsetHeight - VIEWPORT_GAP))
       surface.style.left = `${left}px`
       surface.style.top = `${top}px`
-      surface.style.maxHeight = `${Math.max(0, window.innerHeight - VIEWPORT_GAP * 2)}px`
       surface.dataset.posicionado = 'true'
     }
     place()

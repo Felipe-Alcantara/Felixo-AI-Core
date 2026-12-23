@@ -72,6 +72,7 @@ describe('catálogo do tutorial: ids e âncoras', () => {
   it('cada seletor aponta o atributo estável da âncora (o canvas usa a própria região)', () => {
     for (const [id, selector] of Object.entries(ONBOARDING_ANCHORS) as Array<[AnchorId, string]>) {
       if (id === 'canvas') expect(selector).toBe('[data-felixo-region="canvas"]')
+      else if (id === 'canvas-minimapa') expect(selector).toBe('.react-flow__minimap.felixo-canvas-minimap')
       else expect(selector).toBe(`[data-felixo-tour-anchor="${id}"]`)
     }
   })
@@ -82,7 +83,7 @@ describe('catálogo do tutorial: textos', () => {
     const keys: MessageKey[] = [
       ...tours.map((tour) => tour.title),
       ...ONBOARDING_FEATURES.map((feature) => feature.title),
-      ...steps.flatMap((step) => [step.title, ...step.targets.map((target) => target.body)]),
+      ...steps.flatMap((step) => [step.title, ...step.targets.flatMap((target) => [target.body, ...(target.hint ? [target.hint] : [])])]),
     ]
     for (const key of keys) expect(Object.hasOwn(PT_BR, key)).toBe(true)
   })
@@ -91,7 +92,8 @@ describe('catálogo do tutorial: textos', () => {
     for (const step of steps) {
       for (const target of step.targets) {
         expect(target.label.trim()).not.toBe('')
-        expect(contains(text(target.body), target.label), `${step.id} → ${target.anchor}`).toBe(true)
+        const lido = `${text(target.body)} ${target.hint ? text(target.hint) : ''}`
+        expect(contains(lido, target.label), `${step.id} → ${target.anchor}`).toBe(true)
       }
     }
   })
@@ -106,24 +108,14 @@ describe('catálogo do tutorial: textos', () => {
     }
   })
 
-  it('as ferramentas citadas existem em TOOL_LABELS e aparecem pelo nome em todo corpo do passo', () => {
-    const citing = steps.filter((step) => step.citaFerramentas?.length)
-    expect(citing.length).toBeGreaterThan(0)
-    for (const step of citing) {
-      for (const tool of step.citaFerramentas ?? []) {
-        expect(Object.hasOwn(TOOL_LABELS, tool)).toBe(true)
-        for (const target of step.targets) expect(text(target.body)).toContain(toolLabels()[tool])
-      }
-    }
-  })
-
-  it('nenhuma âncora, chave ou texto do tutorial leva ao chat (T2.d)', () => {
+  it('o tutorial não manda ninguém ao chat (T2.d): só o passo que explica o botão Chat fala nele', () => {
+    const outros = steps.filter((step) => step.targets.every((target) => target.anchor !== 'rail-chat'))
+    expect(steps.length - outros.length).toBe(1)
+    expect(ONBOARDING_TOURS.inicial.steps.some((step) => outros.includes(step) === false)).toBe(false)
     const everything = [
-      ...Object.keys(ONBOARDING_ANCHORS),
-      ...Object.values(ONBOARDING_ANCHORS),
       ...tours.flatMap((tour) => [tour.id, tour.title, text(tour.title)]),
       ...ONBOARDING_FEATURES.flatMap((feature) => [feature.id, feature.title, text(feature.title)]),
-      ...steps.flatMap((step) => [
+      ...outros.flatMap((step) => [
         step.id,
         step.title,
         text(step.title),
@@ -133,9 +125,27 @@ describe('catálogo do tutorial: textos', () => {
     for (const item of everything) expect(item).not.toMatch(/chat/i)
   })
 
+  it('todo tour por assunto tem passos, e cada passo dá um exemplo nos dois idiomas', () => {
+    const assuntos = tours.filter((tour) => tour.kind === 'assunto')
+    expect(assuntos.length).toBeGreaterThanOrEqual(9)
+    for (const tour of assuntos) {
+      expect(tour.steps.length, tour.id).toBeGreaterThanOrEqual(3)
+      for (const step of tour.steps) {
+        expect(formatOnboardingMessage('pt-BR', step.targets[0].body), `${tour.id}/${step.id}`).toContain('Ex.:')
+        expect(formatOnboardingMessage('en', step.targets[0].body), `${tour.id}/${step.id}`).toContain('E.g.')
+      }
+    }
+  })
+
+  it('toda ferramenta do canvas é explicada em algum passo, pelo nome que aparece na tela', () => {
+    const corpos = steps.map((step) => text(step.targets[0].body))
+    const semPasso = Object.values(toolLabels()).filter((label) => !corpos.some((corpo) => contains(corpo, label)))
+    expect(semPasso).toEqual([])
+  })
+
   it('nenhum passo tem campo de ação: o tour só destaca, nunca clica nem cria nada', () => {
-    const allowedStep = new Set(['id', 'title', 'targets', 'requires', 'citaFerramentas'])
-    const allowedTarget = new Set(['anchor', 'body', 'label', 'side'])
+    const allowedStep = new Set(['id', 'title', 'targets', 'requires'])
+    const allowedTarget = new Set(['anchor', 'body', 'hint', 'label', 'side'])
     for (const step of steps) {
       for (const key of Object.keys(step)) expect(allowedStep.has(key), `${step.id}.${key}`).toBe(true)
       for (const target of step.targets) {
@@ -157,24 +167,23 @@ describe('catálogo do tutorial: textos', () => {
   // Lê do disco, de forma síncrona, todos os .tsx de canvas/components: em disco lento passa dos 5 s padrão.
   it('toda âncora do catálogo está marcada no código da interface do canvas', { timeout: 30_000 }, () => {
     const sources = canvasSources().join('\n')
+    // `region` e o Mini Map (do React Flow) são seletores próprios, sem o atributo.
+    const semAtributo: AnchorId[] = ['canvas', 'canvas-minimapa']
     const missing = (Object.keys(ONBOARDING_ANCHORS) as AnchorId[])
-      .filter((anchor) => anchor !== 'canvas')
-      .filter((anchor) => !new RegExp(`(tourAnchor|anchorId|data-felixo-tour-anchor)="${anchor}"`).test(sources))
+      .filter((anchor) => !semAtributo.includes(anchor))
+      .filter((anchor) => !new RegExp(`(tourAnchor|anchorId|data-felixo-tour-anchor)(=|: )["']${anchor}["']`).test(sources))
     expect(missing).toEqual([])
     expect(sources).toContain('data-felixo-region="canvas"')
+    expect(sources).toContain('className="felixo-canvas-minimap')
   })
 
-  it('o roteiro inicial tem os 10 passos na ordem do plano (roteiro longo, decisão e)', () => {
+  it('o roteiro inicial é curto: só o essencial para começar', () => {
     expect(ONBOARDING_TOURS.inicial.steps.map((step) => step.id)).toEqual([
       'projeto',
       'agente',
       'contexto',
-      'pagina-web',
-      'gerar-imagem',
       'organizar',
       'terminal',
-      'ferramentas',
-      'tarefas-notion',
       'ajuda',
     ])
   })

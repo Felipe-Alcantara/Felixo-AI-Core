@@ -873,7 +873,7 @@ export type HelpStatus =
 
 export type HelpEntry = {
   tourId: string
-  tipo: 'tutorial' | 'novidade'
+  tipo: 'tutorial' | 'assunto' | 'novidade'
   titulo: MessageKey
   featureId: string | null
   status: HelpStatus
@@ -923,8 +923,8 @@ function stepPosition(tour: TourDef, steps: StepDef[], record: TourRecord | unde
 
 /**
  * Cruza o que a pessoa viu (estado) com o que este build oferece (catálogo e
- * disponibilidade) e devolve as entradas da Ajuda: o tutorial de primeiro uso
- * sempre, e as novidades já anunciadas ou vistas.
+ * disponibilidade) e devolve as entradas da Ajuda: o tutorial de primeiro uso e
+ * os tours por assunto sempre, e as novidades já anunciadas ou vistas.
  */
 export function describeHelpEntries(
   state: OnboardingState | null,
@@ -938,12 +938,12 @@ export function describeHelpEntries(
   const entries: HelpEntry[] = []
 
   for (const tour of Object.values(catalog.tours)) {
-    if (tour.retired || tour.kind !== 'primeiro-uso') continue
+    if (tour.retired || tour.kind === 'novidade') continue
     const record = own(state?.tours, tour.id)
     const steps = visibleSteps(tour, options.availability)
     entries.push({
       tourId: tour.id,
-      tipo: 'tutorial',
+      tipo: tour.kind === 'assunto' ? 'assunto' : 'tutorial',
       titulo: tour.title,
       featureId: null,
       status: helpStatus(tour, record, options.live, steps.length > 0),
