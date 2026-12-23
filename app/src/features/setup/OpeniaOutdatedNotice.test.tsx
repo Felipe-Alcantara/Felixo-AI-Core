@@ -7,7 +7,7 @@ function ponte(version: string, outdated: boolean) {
   const installOfficial = vi.fn(async () => ({ ok: true }))
   const listOfficial = vi.fn(async () => ({
     ok: true,
-    clis: [{ id: 'openia', version, outdated, minimumVersion: '0.2.0' }],
+    clis: [{ id: 'openia', version, outdated, minimumVersion: '0.3.0' }],
   }))
   ;(window as unknown as { felixo: unknown }).felixo = { cli: { listOfficial, installOfficial } }
   return { installOfficial }
@@ -33,8 +33,8 @@ describe('OpeniaOutdatedNotice', () => {
     expect(screen.getByText(/Openia atualizado/)).toBeTruthy()
   })
 
-  it('com 0.2.0 não mostra nada', async () => {
-    ponte('0.2.0', false)
+  it('com 0.3.0 não mostra nada', async () => {
+    ponte('0.3.0', false)
     let container!: HTMLElement
     await act(async () => {
       container = render(<OpeniaOutdatedNotice />).container
