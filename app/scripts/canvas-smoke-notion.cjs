@@ -21,7 +21,9 @@
  *   filtra a tabela e volta para todos;
  * - N5 "Exportar": com a coluna "Repositório" escolhida, o CSV gravado pelo
  *   "Salvar como" de automação (`FELIXO_DEVTOOLS_SAVE_FILE`) traz o que está na
- *   tabela, e o Excel grava um zip. Perfil e canvas novos.
+ *   tabela, e o Excel grava um zip. Perfil e canvas novos;
+ * - N6 sair da vista e voltar: o canvas desmonta o bloco, e a volta mostra a
+ *   mesma lista e a mesma busca sem nenhum pedido novo ao Notion.
  *
  * O `canvas-smoke.cjs` sobe esta sessão num perfil isolado novo. O
  * `window.confirm` é trocado por um gravador dentro da página.
@@ -342,6 +344,45 @@ function criarSessaoDoNotion(deps) {
     exigir(planilha.subarray(0, 2).toString() === 'PK', passo, 'o Excel gravado não é um zip', planilha.length)
   }
 
+  async function sairDaVistaEVoltar() {
+    const passo = 'N6 volta'
+    await prepararCanvas(passo)
+    const abertas = TAREFAS.filter((tarefa) => !tarefa.completed).map((tarefa) => tarefa.title)
+    await esperarTabela(passo, 'a tabela antes de sair', abertas)
+    const [procurada] = abertas
+    await painel().getByRole('textbox', { name: 'Buscar tarefas Notion' }).fill(procurada)
+    await esperarTabela(passo, 'a busca antes de sair', [procurada])
+    const pedidos = async () => {
+      const contagem = await page.evaluate(() => window.felixo.devtools.mainEval('ipcProbe.snapshot()'))
+      return ['notion:tasks:list', 'notion:tasks:cached', 'notion:databases:list'].map((canal) => contagem[canal] ?? 0)
+    }
+    const antes = await pedidos()
+
+    // Arrasta o fundo do canvas até o bloco sair da vista.
+    for (let i = 0; i < 6 && (await painel().count()) > 0; i += 1) {
+      const fundo = await page.evaluate(() => {
+        for (let y = innerHeight - 90; y > 90; y -= 20) {
+          for (let x = innerWidth - 20; x > 60; x -= 20) if (document.elementFromPoint(x, y)?.classList.contains('react-flow__pane')) return { x, y }
+        }
+        return null
+      })
+      exigir(fundo, passo, 'nenhum pedaço do fundo do canvas à vista para arrastar')
+      await page.mouse.move(fundo.x, fundo.y)
+      await page.mouse.down()
+      await page.mouse.move(fundo.x, fundo.y - 2_000, { steps: 8 })
+      await page.mouse.up()
+      await pausa(200)
+    }
+    exigir((await painel().count()) === 0, passo, 'o bloco não saiu da vista')
+
+    await page.evaluate(() => document.querySelector('.felixo-zoom-pill button[aria-label^="Enquadrar"], .felixo-zoom-pill button[title^="Enquadrar"]').click())
+    await painel().waitFor({ state: 'attached', timeout }).catch(() => falhar(passo, 'o bloco não voltou à vista'))
+    await esperarTabela(passo, 'a busca depois de voltar', [procurada])
+    await pausa(500)
+    const depois = await pedidos()
+    exigir(JSON.stringify(depois) === JSON.stringify(antes), passo, 'voltar à vista pediu tudo de novo ao Notion', { antes, depois })
+  }
+
   async function executar() {
     await prepararCanvas('N0 canvas')
     await umaPorRepositorio()
@@ -349,7 +390,8 @@ function criarSessaoDoNotion(deps) {
     await editarExcluirESeletor()
     await relacaoEscondeOBotao()
     await exportar()
-    log('N1–N5 ok: "Uma por repositório" (confirm, mensagem, repetição), chip "Sem Repositório" e a aba criada, edição, exclusão, seletor de repositório, ligação sem o botão, exportação em CSV e Excel')
+    await sairDaVistaEVoltar()
+    log('N1–N6 ok: "Uma por repositório" (confirm, mensagem, repetição), chip "Sem Repositório" e a aba criada, edição, exclusão, seletor de repositório, ligação sem o botão, exportação em CSV e Excel, e a volta à vista sem recarregar')
   }
 
   return { executar }

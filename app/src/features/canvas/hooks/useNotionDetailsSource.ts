@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { nextDetailsSyncDelayMs } from '../services/notion-sync-backoff'
+import { DETAILS_SYNC_BASE_INTERVAL_MS, nextDetailsSyncDelayMs } from '../services/notion-sync-backoff'
+import type { PanelMemory } from '../services/panel-memory'
+import { useKept } from './useKept'
 import type { RepoBoardDetails } from '../services/notion-repo-board'
 import { translate } from '../../i18n/i18n-store'
 
@@ -12,6 +14,9 @@ export type DetailsSourceState = {
   status: 'idle' | 'loading' | 'ready' | 'error'
   message: string | null
 }
+
+/** `at`: quando o Notion respondeu, para não reler o que ainda é recente. */
+type KeyedState = DetailsSourceState & { key: string; at: number }
 
 const IDLE: DetailsSourceState = { details: null, status: 'idle', message: null }
 
@@ -29,22 +34,25 @@ export function useNotionDetailsSource({
   target,
   enabled,
   refreshKey,
+  memory,
 }: {
   api: NotionBridge | undefined
   connectionId: string
   target: DetailsSourceTarget | null
   enabled: boolean
   refreshKey: number
+  memory: PanelMemory
 }): DetailsSourceState {
   // `key` diz de qual alvo veio o estado: ao trocar de alvo, o que veio do
   // anterior some na hora em vez de enfeitar os cartões novos com links velhos.
-  const [state, setState] = useState<DetailsSourceState & { key: string }>({ ...IDLE, key: '' })
+  const [state, setState] = useKept<KeyedState>(memory, 'details', { ...IDLE, key: '', at: 0 })
   const dataSourceId = target?.dataSourceId || undefined
   const databaseId = target?.databaseId || undefined
   const key = `${connectionId}::${dataSourceId || ''}::${databaseId || ''}`
   const active = Boolean(enabled && api && connectionId && (dataSourceId || databaseId))
   const [autoTick, setAutoTick] = useState(0)
   const failures = useRef(0)
+  const firstLoad = useRef(true)
   const settled = state.key === key && (state.status === 'ready' || state.status === 'error')
 
   // Depois de cada carga concluída, agenda a próxima; fechar o Painel (active=false) cancela.
@@ -57,19 +65,23 @@ export function useNotionDetailsSource({
 
   useEffect(() => {
     if (!active || !api) return undefined
+    // De volta à vista com os detalhes ainda recentes: o Painel já está completo.
+    const kept = firstLoad.current ? (memory.get('details') as KeyedState) : null
+    firstLoad.current = false
+    if (refreshKey === 0 && kept?.key === key && kept.status === 'ready' && Date.now() - kept.at < DETAILS_SYNC_BASE_INTERVAL_MS) return undefined
     let cancelled = false
     const input = { connectionId, dataSourceId, databaseId }
 
     const timer = window.setTimeout(() => {
       void (async () => {
-        setState((current) => ({ ...(current.key === key ? current : IDLE), key, status: 'loading', message: null }))
+        setState((current) => ({ ...(current.key === key ? current : { ...IDLE, at: 0 }), key, status: 'loading', message: null }))
         let cached: RepoBoardDetails | null = null
         try {
           const local = await api.getCachedTasks(input)
           if (cancelled) return
           if (local.ok && local.hasCache && local.tasks) {
             cached = { rows: local.tasks, schema: local.schema || {} }
-            setState({ key, details: cached, status: 'loading', message: null })
+            setState({ key, details: cached, status: 'loading', message: null, at: 0 })
           }
         } catch {
           // Snapshot local é atalho; sem ele a rede ainda responde.
@@ -79,13 +91,13 @@ export function useNotionDetailsSource({
           const result = await api.listTasks(input)
           if (cancelled) return
           if (result.ok && result.tasks) {
-            setState({ key, details: { rows: result.tasks, schema: result.schema || {} }, status: 'ready', message: null })
+            setState({ key, details: { rows: result.tasks, schema: result.schema || {} }, status: 'ready', message: null, at: Date.now() })
             return
           }
-          setState({ key, details: cached, status: 'error', message: result.message || translate('notion.falhaDetalhes') })
+          setState({ key, details: cached, status: 'error', message: result.message || translate('notion.falhaDetalhes'), at: 0 })
         } catch (error) {
           if (cancelled) return
-          setState({ key, details: cached, status: 'error', message: error instanceof Error ? error.message : translate('notion.falhaDetalhes') })
+          setState({ key, details: cached, status: 'error', message: error instanceof Error ? error.message : translate('notion.falhaDetalhes'), at: 0 })
         }
       })()
     }, 0)
@@ -94,7 +106,7 @@ export function useNotionDetailsSource({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [active, api, connectionId, dataSourceId, databaseId, key, refreshKey, autoTick])
+  }, [active, api, connectionId, dataSourceId, databaseId, key, refreshKey, autoTick, memory, setState])
 
   if (!active || state.key !== key) return active ? { ...IDLE, status: 'loading' } : IDLE
   return { details: state.details, status: state.status, message: state.message }

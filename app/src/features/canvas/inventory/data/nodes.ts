@@ -1347,6 +1347,7 @@ export const notionTasksTool: InventoryElement = {
   persistence: [
     'processo principal: notion-connections.json (rótulo e perfil; token cifrado com safeStorage)',
     'processo principal: SQLite notion_task_cache (snapshot por conexão e database)',
+    'memória do app, por bloco (panel-memory.ts): lista, busca, aba, tarefa aberta, rolagem e edição em andamento, para voltar à vista sem recarregar; some ao fechar o app',
     'localStorage felixo:notion-task-views:<conexão>:<database>',
     'localStorage felixo:notion-task-sort:<conexão>:<database>',
     'localStorage felixo:notion-table-columns:<conexão>:<database>',
@@ -1384,6 +1385,8 @@ export const notionTasksTool: InventoryElement = {
   ],
   tests: [
     { file: 'src/features/shared/ipc/ipc-failures-2.test.ts' },
+    unit(`${COMPONENTS}/NotionTasksNode.volta.test.tsx`),
+    { file: 'scripts/canvas-smoke-notion.cjs', check: 'sairDaVistaEVoltar' },
     unit(`${COMPONENTS}/tools/NotionTasksPanel.batch.test.tsx`),
     unit(`${COMPONENTS}/tools/NotionTasksPanel.export.test.tsx`),
     unit(`${SERVICES}/notion-table-export.test.ts`),

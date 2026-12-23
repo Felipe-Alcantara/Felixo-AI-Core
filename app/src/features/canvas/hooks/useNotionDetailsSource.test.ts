@@ -29,8 +29,9 @@ describe('useNotionDetailsSource: recarga automática', () => {
   it('recarrega a cada 10 min com o Painel aberto e para quando ele fecha', async () => {
     const listTasks = vi.fn().mockResolvedValue({ ok: true, tasks: [], schema: {} })
     const api = criarApi(listTasks)
+    const memory = new Map()
     const { rerender } = renderHook((p: { enabled: boolean }) =>
-      useNotionDetailsSource({ api, connectionId: 'c', target, enabled: p.enabled, refreshKey: 0 }), { initialProps: { enabled: true } })
+      useNotionDetailsSource({ api, connectionId: 'c', target, enabled: p.enabled, refreshKey: 0, memory }), { initialProps: { enabled: true } })
     await avancar(1)
     expect(listTasks).toHaveBeenCalledTimes(1)
     await avancar(DETAILS_SYNC_BASE_INTERVAL_MS - 1000)
@@ -43,10 +44,34 @@ describe('useNotionDetailsSource: recarga automática', () => {
     expect(listTasks).toHaveBeenCalledTimes(2)
   })
 
+  it('de volta à vista usa os detalhes que já tinha, e só relê depois de 10 min', async () => {
+    const listTasks = vi.fn().mockResolvedValue({ ok: true, tasks: [], schema: {} })
+    const api = criarApi(listTasks)
+    const memory = new Map()
+    const abrir = () => renderHook(() => useNotionDetailsSource({ api, connectionId: 'c', target, enabled: true, refreshKey: 0, memory }))
+    const primeira = abrir()
+    await avancar(1)
+    primeira.unmount()
+    await avancar(DETAILS_SYNC_BASE_INTERVAL_MS / 2)
+
+    const segunda = abrir()
+    expect(segunda.result.current.status).toBe('ready')
+    await avancar(1)
+    expect(listTasks).toHaveBeenCalledTimes(1)
+    segunda.unmount()
+    await avancar(DETAILS_SYNC_BASE_INTERVAL_MS)
+
+    const terceira = abrir()
+    await avancar(1)
+    expect(listTasks).toHaveBeenCalledTimes(2)
+    expect(terceira.result.current.status).toBe('ready')
+  })
+
   it('depois de uma falha espera mais (backoff)', async () => {
     const listTasks = vi.fn().mockResolvedValue({ ok: false, message: 'rede' })
     const api = criarApi(listTasks)
-    renderHook(() => useNotionDetailsSource({ api, connectionId: 'c', target, enabled: true, refreshKey: 0 }))
+    const memory = new Map()
+    renderHook(() => useNotionDetailsSource({ api, connectionId: 'c', target, enabled: true, refreshKey: 0, memory }))
     await avancar(1)
     expect(listTasks).toHaveBeenCalledTimes(1)
     await avancar(DETAILS_SYNC_BASE_INTERVAL_MS)

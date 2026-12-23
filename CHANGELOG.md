@@ -78,6 +78,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
+- **Tarefas Notion:** sair da vista e voltar não recarrega mais o bloco. A lista, a busca, a rolagem e a edição pela metade ficam como estavam, e a atualização acontece por trás.
 - **Seleção no painel Prompts:** os prompts marcados continuam marcados ao fechar e abrir o painel ou o app. "Desmarcar todos" limpa a seleção.
 - **Mudar a ordem no painel Elementos:** arrastar uma linha voltou a funcionar, também com um agente por pasta: nesse caso a pasta inteira muda de lugar.
 - **Pedidos aos agentes:** o texto enviado pelo app parte sozinho, sem esperar um Enter seu, e um envio vazio não responde mais uma pergunta do agente.

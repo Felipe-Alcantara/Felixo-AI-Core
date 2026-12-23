@@ -1,5 +1,5 @@
 import { useI18n } from '../../i18n/useI18n'
-import { Suspense } from 'react'
+import { Suspense, useCallback, useState } from 'react'
 import { NODE_MIN_SIZE } from '../services/node-geometry'
 import {
   Handle,
@@ -13,6 +13,7 @@ import { NodeHeader } from './NodeHeader'
 import { BlockErrorBoundary } from './BlockErrorBoundary'
 import { lazyRecarregavel } from './lazy-recarregavel'
 import { readNotionAutoSync, readNotionTasksSelection, type NotionTasksSelection, type NotionTasksSelectionPatch } from '../services/notion-tasks-selection'
+import { panelMemory } from '../services/panel-memory'
 import type { NewTerminalOptions } from '../services/new-terminal-options'
 import type { CanvasAgentLaunchTask, NotionTasksNodeData } from '../types'
 
@@ -46,6 +47,10 @@ export function NotionTasksNode({ id, data, selected }: NodeProps) {
   const { deleteElements } = useReactFlow()
   const nodeData = data as NotionTasksNodeDataWithHandler
   const savedSelection = readNotionTasksSelection(nodeData)
+  const [memory] = useState(() => panelMemory(id, `${savedSelection?.connectionId ?? ''}::${savedSelection?.dataSourceId ?? ''}`))
+  const restoreScroll = useCallback((body: HTMLDivElement | null) => {
+    if (body) body.scrollTop = Number(memory.get('scrollTop') ?? 0)
+  }, [memory])
   const saveSelection = (patch: NotionTasksSelectionPatch) => nodeData.onDataChange?.(id, patch)
 
   return (
@@ -62,7 +67,11 @@ export function NotionTasksNode({ id, data, selected }: NodeProps) {
         className="bg-white/4 text-(--f-core-white)"
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
       />
-      <div className="nodrag nowheel nopan min-h-0 flex-1 overflow-auto bg-zinc-900 p-3">
+      <div
+        ref={restoreScroll}
+        onScroll={(event) => memory.set('scrollTop', event.currentTarget.scrollTop)}
+        className="nodrag nowheel nopan min-h-0 flex-1 overflow-auto bg-zinc-900 p-3"
+      >
         <BlockErrorBoundary rotulo={t('blocos.erroBloco.tarefasNotion')} aoTentarDeNovo={notionTasksPanel.renovar}>
           {() => {
             const Panel = notionTasksPanel.atual()
@@ -74,7 +83,7 @@ export function NotionTasksNode({ id, data, selected }: NodeProps) {
                   </div>
                 }
               >
-                <Panel savedSelection={savedSelection} onSelectionChange={saveSelection} savedAutoSync={readNotionAutoSync(nodeData)} onAutoSyncChange={(enabled) => nodeData.onDataChange?.(id, { notionAutoSync: enabled })} onSendToAgent={nodeData.onSendToAgent} onWriteTasks={nodeData.onWriteTasks} onOpenBatch={nodeData.onOpenBatch} canvasProjects={nodeData.canvasProjects} />
+                <Panel savedSelection={savedSelection} onSelectionChange={saveSelection} savedAutoSync={readNotionAutoSync(nodeData)} onAutoSyncChange={(enabled) => nodeData.onDataChange?.(id, { notionAutoSync: enabled })} onSendToAgent={nodeData.onSendToAgent} onWriteTasks={nodeData.onWriteTasks} onOpenBatch={nodeData.onOpenBatch} canvasProjects={nodeData.canvasProjects} memory={memory} />
               </Suspense>
             )
           }}
