@@ -27,17 +27,18 @@ const { test } = require('node:test')
 
 const FIXTURE = path.join(__dirname, '..', '__fixtures__', 'pty-kill-and-exit.cjs')
 const FIXTURE_EM_LOTE = path.join(__dirname, '..', '__fixtures__', 'pty-kill-em-lote.cjs')
+const FIXTURE_SAIR = path.join(__dirname, '..', '__fixtures__', 'pty-sair-com-terminais.cjs')
 
 // O timer do node-pty é de 5 s a partir do kill(); com a correção o processo sai
 // em cerca de 1 s. 4,5 s separa os dois com folga para um runner lento.
 const LIMITE_DEPOIS_DO_KILL_MS = 4_500
 const TEMPO_LIMITE_DO_FILHO_MS = 30_000
 
-function executarFixture(ambiente = {}) {
+function executarFixture(ambiente = {}, fixture = FIXTURE) {
   return new Promise((resolve) => {
     execFile(
       process.execPath,
-      [FIXTURE],
+      [fixture],
       { env: { ...process.env, ...ambiente }, timeout: TEMPO_LIMITE_DO_FILHO_MS, encoding: 'utf8', windowsHide: true },
       (erro, stdout, stderr) => resolve({ erro, stdout, stderr }),
     )
@@ -73,6 +74,14 @@ test('com a conpty.dll o processo sai sozinho, fechando a PTY viva ou já encerr
     assert.equal(typeof relatorio.usouEmMs, 'number', 'o eco da PTY nunca chegou')
     assert.equal(typeof relatorio.onExitEmMs, 'number', 'o evento de saída da PTY nunca chegou')
     assert.ok(relatorio.saiuEmMs - relatorio.killEmMs < LIMITE_DEPOIS_DO_KILL_MS, JSON.stringify(relatorio))
+  }
+})
+
+// Sair com um Claude e outro terminal abertos abortava o app (0xC0000409) em vez de encerrar.
+test('sair logo depois de encerrar os terminais espera o fim de cada shell', { skip: process.platform !== 'win32' }, async () => {
+  for (let vez = 1; vez <= 5; vez += 1) {
+    const { erro, stderr } = await executarFixture({}, FIXTURE_SAIR)
+    assert.equal(erro, null, `vez ${vez}: o filho saiu com ${erro?.code}\n${stderr}`)
   }
 })
 

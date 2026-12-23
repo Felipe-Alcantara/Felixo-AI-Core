@@ -27,12 +27,22 @@
  * than 5 s to answer (https://github.com/microsoft/node-pty/issues/955). The timer runs
  * before the answer is read, so an app busy for 6 s (many agents opening, a loaded
  * computer) lost a terminal that was fine: 2 of 2 on Windows 11. It gets 60 s here.
+ *
+ * The end of a shell reaches JS from a native thread. When Electron is already taking Node
+ * down, that call throws a C++ exception nobody catches and the app aborts (0xC0000409)
+ * instead of exiting: quitting v0.1.714 with a Claude terminal plus another one open did it
+ * in 7 of 12. `holdQuitForShells` keeps the app up until every shell has reported its end.
  */
 
 const { holdTerminalUntilRead, readPausedOutputBeforeClose } = require('./node-pty-unix-exit.cjs')
 
 const WINDOWS = 'win32'
 const CONNECTION_LIMIT_MS = 60_000
+// A killed shell reports in tens of ms; past this the app quits anyway.
+const SHELL_END_LIMIT_MS = 3_000
+
+/** Agents of the Windows sessions whose end has not reached JS yet. */
+const openAgents = new Set()
 
 /**
  * Replace the console-list helper of one Windows session. The method is a
@@ -97,6 +107,45 @@ function waitLongerForConnection(session, { platformName = process.platform } = 
   agent._connectionTimeout = setTimeout(() => agent._failPtyConnection(new Error('Timed out waiting for ConPTY output worker')), CONNECTION_LIMIT_MS)
 }
 
+/** `_$onProcessExit` is what the native thread calls; the public `onExit` may come before it. */
+function trackShellEnd(session, { platformName = process.platform } = {}) {
+  const agent = session?._agent
+  if (platformName !== WINDOWS || typeof agent?._$onProcessExit !== 'function') return
+  const onProcessExit = agent._$onProcessExit.bind(agent)
+  openAgents.add(agent)
+  agent._$onProcessExit = (exitCode) => {
+    openAgents.delete(agent)
+    onProcessExit(exitCode)
+  }
+  // Closed before the shell was created: no thread is waiting, so no call will come.
+  session.onExit?.(() => {
+    if (!(agent.innerPid > 0)) openAgents.delete(agent)
+  })
+}
+
+/**
+ * For `will-quit`, after the terminals were killed: with a shell still to report its end,
+ * holds the quit until it does and then asks to quit again.
+ *
+ * @param {{ preventDefault: () => void }} event
+ * @param {{ quit: () => void }} app
+ * @param {{ limitMs?: number }} [options]
+ * @returns {boolean} Whether the quit was held.
+ */
+function holdQuitForShells(event, app, { limitMs = SHELL_END_LIMIT_MS } = {}) {
+  const waiting = () => [...openAgents].some((agent) => agent.innerPid > 0)
+  if (!waiting()) return false
+  event.preventDefault()
+  const deadline = Date.now() + limitMs
+  const timer = setInterval(() => {
+    if (waiting() && Date.now() < deadline) return
+    clearInterval(timer)
+    openAgents.clear() // past the limit, the next `will-quit` must not hold again
+    app.quit()
+  }, 10)
+  return true
+}
+
 /**
  * node-pty's `spawn` with the Windows kill path and the Unix paused exit fixed
  * on every session it returns. `nodePty.spawn` is read on each call, so a test that swaps it keeps
@@ -110,6 +159,7 @@ function createNodePtySpawn(nodePty, { platformName = process.platform } = {}) {
   return (file, args, options) => {
     const session = nodePty.spawn(file, args, options)
     answerConsoleListLocally(session, { platformName })
+    trackShellEnd(session, { platformName })
     waitLongerForConnection(session, { platformName })
     readPausedOutputBeforeClose(session, { platformName })
     holdTerminalUntilRead(session, { platformName })
@@ -117,4 +167,4 @@ function createNodePtySpawn(nodePty, { platformName = process.platform } = {}) {
   }
 }
 
-module.exports = { answerConsoleListLocally, createNodePtySpawn }
+module.exports = { answerConsoleListLocally, createNodePtySpawn, holdQuitForShells }

@@ -5,7 +5,7 @@ const { EventEmitter } = require('node:events')
 const fs = require('node:fs')
 const path = require('node:path')
 
-const { answerConsoleListLocally, createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
+const { answerConsoleListLocally, createNodePtySpawn, holdQuitForShells } = require('./node-pty-windows-kill.cjs')
 
 /** A session shaped like node-pty's `WindowsTerminal`, with a recording helper. */
 function createFakeSession({ innerPid = 4321, pid = innerPid } = {}) {
@@ -180,6 +180,38 @@ test('createNodePtySpawn reads nodePty.spawn on every call, so a swapped spawn i
   nodePty.spawn = () => second.session
 
   assert.equal(spawn('a', [], {}), second.session)
+})
+
+test('quitting waits for the native end of every killed shell, and never past the limit', async () => {
+  const quits = []
+  const app = { quit: () => quits.push('quit') }
+  const event = { preventDefault: () => quits.push('held') }
+  const open = (innerPid, platformName = 'win32') => {
+    const { session } = createFakeSession()
+    Object.assign(session._agent, { innerPid, _$onProcessExit: () => {} })
+    return createNodePtySpawn({ spawn: () => session }, { platformName })('cmd.exe', [], {})._agent
+  }
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  open(0) // never connected: no native thread will call
+  open(11, 'linux')
+  assert.equal(holdQuitForShells(event, app), false)
+
+  const [first, second] = [open(21), open(22)]
+  assert.equal(holdQuitForShells(event, app), true)
+  first._$onProcessExit(0)
+  await pause(40)
+  assert.deepEqual(quits, ['held'], 'one shell has not reported yet')
+  second._$onProcessExit(0)
+  await pause(40)
+  assert.deepEqual(quits, ['held', 'quit'])
+  assert.equal(holdQuitForShells(event, app), false)
+
+  open(31)
+  assert.equal(holdQuitForShells(event, app, { limitMs: 30 }), true)
+  await pause(80)
+  assert.deepEqual(quits, ['held', 'quit', 'held', 'quit'])
+  assert.equal(holdQuitForShells(event, app), false, 'the quit asked past the limit is not held again')
 })
 
 test('every production module that loads node-pty spawns through createNodePtySpawn', () => {
