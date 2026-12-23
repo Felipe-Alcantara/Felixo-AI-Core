@@ -89,6 +89,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Canvas depois do Chat:** ele volta na posição e no zoom em que você o deixou, em vez de reenquadrar todos os blocos.
 - **Diálogos encolhidos:** em Projetos, Notas, Exportar, Automações, Skills e Code, o que não cabe passa a rolar por dentro, sem ficar cortado nem coberto. Em janela estreita, a lista de notas fica acima do editor em vez de sumir.
 - **Retomar workflow:** os agentes voltam sempre na ordem das ligações. Às vezes, ao reabrir o app, a ordem vinha trocada.
+- **Ditado pelo botão do microfone:** clicar no microfone, ou em descartar, não fecha mais o terminal aberto ao lado: o texto ditado entra nele e o Enter seguinte já é do terminal. Antes o texto ia para a área de transferência.
 - **Passar responsabilidade:** o Tab chega às alças que mudam o tamanho do diálogo.
 - **Mac:** o app baixado deixa de aparecer como "danificado" e volta a se atualizar sozinho. Quem já o tem precisa baixar o .dmg mais uma vez. Depois de cada atualização, o Mac pede a senha do chaveiro.
 - **Limites e uso:** atualizar uma conta mexe só nela e responde em poucos segundos, também para quem tem muito histórico no Claude.

@@ -92,8 +92,9 @@ export function writeWidthPreference(
 
 
 /**
- * Controle que só rearranja a moldura (abre ou recolhe a sidebar ou a lista Elementos). Clicar nele não é "clicar
- * fora": a gaveta solta fechava junto, e o que se abre à mão nunca chegava a dividir a janela com ela.
+ * Controle que só rearranja a moldura (abre ou recolhe a sidebar ou a lista Elementos) ou age no terminal aberto
+ * (o microfone do ditado). Clicar nele não é "clicar fora": a gaveta solta fechava junto, o que se abre à mão nunca
+ * chegava a dividir a janela com ela e o texto ditado ia para a área de transferência.
  */
 export const KEEPS_DRAWER_ATTRIBUTE = 'data-felixo-keeps-drawer'
 

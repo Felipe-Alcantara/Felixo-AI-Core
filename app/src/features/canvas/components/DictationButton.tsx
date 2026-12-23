@@ -5,8 +5,11 @@ import type { Dictation } from '../hooks/useDictation'
 import { formatElapsed } from '../services/dictation'
 import { useDismissOnOutside } from '../../shared/focus/useDismissOnOutside'
 import { FelixoPopoverSurface } from '../../shared/components/FelixoPopoverSurface'
+import { KEEPS_DRAWER_ATTRIBUTE } from './terminal-drawer-pin'
 
 const VIEWPORT_GAP = 8
+/** O texto ditado vai para o terminal em que a pessoa está: o clique não leva o foco para o botão. */
+const mantemOFoco = (event: { preventDefault: () => void }) => event.preventDefault()
 
 type Props = { dictation: Dictation; shortcutLabel: string }
 
@@ -37,9 +40,10 @@ export function DictationButton({ dictation, shortcutLabel }: Props) {
       : t('blocos.ditado.ditar', { atalho: shortcutLabel })
 
   return (
-    <div ref={containerRef} className="relative flex items-center gap-1">
+    <div ref={containerRef} {...{ [KEEPS_DRAWER_ATTRIBUTE]: true }} className="relative flex items-center gap-1">
       <button
         type="button"
+        onMouseDown={mantemOFoco}
         onClick={toggle}
         disabled={transcribing}
         aria-pressed={recording}
@@ -67,6 +71,7 @@ export function DictationButton({ dictation, shortcutLabel }: Props) {
       {recording && (
         <button
           type="button"
+          onMouseDown={mantemOFoco}
           onClick={cancel}
           aria-label={t('blocos.ditado.descartar')}
           title={t('blocos.ditado.descartar')}

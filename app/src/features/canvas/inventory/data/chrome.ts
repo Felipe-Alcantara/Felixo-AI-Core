@@ -862,7 +862,7 @@ export const chromeSurfaces: InventoryElement[] = [
       {
         locator: 'data-dictation-state={state.phase}',
         kind: 'button',
-        effect: 'toggle: parado ou com erro, confere a configuração (speech:get-config) e o microfone (speech:microphone-status, speech:request-microphone) e começa a gravar; gravando, para, transcreve no processo principal (speech:transcribe) e entrega o texto sem Enter: digita na gaveta aberta (pty:write via typeText) ou, sem gaveta, copia para a área de transferência.',
+        effect: 'toggle: parado ou com erro, confere a configuração (speech:get-config) e o microfone (speech:microphone-status, speech:request-microphone) e começa a gravar; gravando, para, transcreve no processo principal (speech:transcribe) e entrega o texto sem Enter: digita na gaveta aberta (pty:write via typeText) ou, sem gaveta, copia para a área de transferência. Clicar no microfone ou em descartar não fecha a gaveta nem tira o foco do terminal.',
         failure: 'Cada recusa vira state.phase "error" com a mensagem; a entrega que falha no terminal diz "O texto foi copiado." sem copiar (ver lacuna).',
         disabledWhen: 'transcrevendo',
       },
@@ -904,6 +904,7 @@ export const chromeSurfaces: InventoryElement[] = [
     dependsOn: ['useDictation', 'useDictationShortcut', 'createVoiceRecorder', 'useTerminalSessions (typeText)'],
     tests: [
       { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarBotaoDeDitado' },
+      { file: 'src/features/canvas/components/DictationButton.test.tsx' },
       { file: 'src/features/shared/ipc/ipc-failures.test.ts' },
       { file: 'src/features/canvas/services/dictation.test.ts' },
       { file: 'src/features/canvas/services/voice-recorder.test.ts' },
@@ -911,7 +912,7 @@ export const chromeSurfaces: InventoryElement[] = [
     ],
     gaps: [
       {
-        what: 'O clique no botão é exercitado (checarBotaoDeDitado: o estado muda na tela); gravar, transcrever, descartar e o atalho global dependem de microfone e de chave de transcrição, que o smoke não tem: seguem sem teste de interface.',
+        what: 'O clique no botão é exercitado (checarBotaoDeDitado: o estado muda na tela); gravar, transcrever, descartar e o atalho global dependem de microfone e de transcrição, que o smoke não tem. Há roteiros de ponta a ponta fora da CI, com microfone virtual e servidor local (scripts/validar-ditado-{linux,windows,macos}.cjs), rodados sob demanda.',
         risk: 'baixo',
         task: '3ec91f95-497e-818f-b9f2-f9710605c303',
       },
