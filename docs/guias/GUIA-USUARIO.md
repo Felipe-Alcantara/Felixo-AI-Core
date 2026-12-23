@@ -90,44 +90,26 @@ Baixe o arquivo adequado à arquitetura publicada na release, abra o `.dmg` e ar
 
 #### A primeira abertura é bloqueada — isso é esperado
 
-A distribuição pública **não é assinada nem notarizada** pela Apple. O macOS marca todo arquivo baixado da internet com um atributo de quarentena e, como o app não tem assinatura reconhecida, o Gatekeeper recusa abri-lo.
+O Felixo AI Core não tem o certificado pago da Apple (o pacote leva só uma assinatura *ad-hoc*), então o macOS não consegue conferir quem o publicou e barra a primeira abertura de cada download. Para liberar:
 
-A mensagem varia conforme a versão do macOS, e nem sempre ela deixa claro que se trata de bloqueio de segurança. Você pode ver:
+1. Abra o app. Aparece o aviso **“Felixo AI Core” Não Aberto** (“A Apple não pôde verificar se o app “Felixo AI Core” está livre de malware…”), com os botões **Mover para o Lixo** e **OK**. Clique em **OK**, não no Lixo.
+2. Abra **Ajustes do Sistema > Privacidade e Segurança** e role até **Segurança**. Está escrito **O app “Felixo AI Core” foi bloqueado para proteger o Mac.**, com o botão **Abrir Mesmo Assim**.
+3. Clique nele. O macOS pergunta **Abrir “Felixo AI Core”?**; clique em **Abrir Mesmo Assim**.
+4. Digite o nome e a senha de um administrador do Mac (ou use o Touch ID). O app abre.
 
-- "Não é possível abrir porque a Apple não pode verificar se ele está livre de malware."
-- "O app está danificado e não pode ser aberto."
-- Uma janela pedindo para **escolher um aplicativo na App Store** para abrir o arquivo.
+Com o sistema em inglês: **Done** no aviso, depois **System Settings > Privacy & Security > Open Anyway**, **Open Anyway** de novo e a senha.
 
-A terceira é a mais confusa: o macOS não reconhece o `.app` como aplicativo executável e o trata como um arquivo qualquer. Não significa que o Felixo precise ser instalado pela App Store, nem que o download esteja corrompido.
+As atualizações instaladas pelo próprio app não pedem isso de novo. Se você baixar o `.dmg` outra vez pelo navegador, o macOS volta a perguntar. Se o botão **Abrir Mesmo Assim** não aparecer, tente abrir o app mais uma vez e volte aos Ajustes. No macOS 13 e 14 também vale clicar com o botão direito no app e escolher **Abrir**.
 
-**Para abrir (escolha um caminho):**
-
-*Caminho 1 — Ajustes do Sistema (macOS Ventura ou mais recente):*
-
-1. Tente abrir o app normalmente e feche o aviso.
-2. Vá em **Ajustes do Sistema > Privacidade e Segurança**.
-3. Role até o final: haverá uma linha citando o Felixo AI Core, com o botão **Abrir Assim Mesmo**.
-4. Clique nele e confirme com sua senha ou Touch ID.
-
-Este passo só é necessário uma vez por versão instalada.
-
-*Caminho 2 — Terminal (funciona em qualquer versão, inclusive quando o app aparece como "danificado"):*
+Quem preferir o Terminal pode, em vez dos passos acima, tirar a marca de quarentena do app já instalado:
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Felixo AI Core.app"
 ```
 
-O comando remove o atributo de quarentena do app já instalado. Depois disso ele abre normalmente pelo Launchpad ou pelo Finder.
-
-*Caminho 3 — Botão direito (macOS mais antigos):*
-
-Clique com o botão direito no app, escolha **Abrir** e confirme novamente em **Abrir**. Em versões recentes do macOS este caminho deixou de funcionar de forma confiável; use o caminho 1 ou 2.
-
 > **Só faça isso com arquivos baixados da [página oficial de Releases](https://github.com/Felipe-Alcantara/Felixo-AI-Core/releases).** Esses passos desativam uma proteção real do sistema — a verificação existe justamente para barrar software de origem desconhecida. Confira o `sha256` publicado na release se quiser validar o download.
 
-Cada atualização baixada recria a quarentena, então o procedimento pode precisar ser repetido quando você instalar uma versão nova manualmente.
-
-**Senha do Keychain depois de atualizar.** Se você salvou alguma chave no app, uma versão nova que troque o motor dele (o Electron) faz o macOS perguntar se o Felixo AI Core pode usar "felixo-ai-core Safe Storage". É o app abrindo as suas próprias chaves: digite a senha do seu usuário do Mac e escolha permitir sempre (*Always Allow*). Atualizações que não trocam o Electron não perguntam.
+**Se você já usava o app no Mac (até a versão 0.1.702).** Essas versões saíam sem o pacote selado: o macOS dizia que o app estava “danificado” e a atualização pelo app falhava (**Falha ao atualizar**). Baixe o `.dmg` mais novo uma vez e arraste por cima, em **Aplicativos**; daí em diante o app volta a se atualizar sozinho. Se você tinha alguma chave salva no app, o macOS pergunta **uma vez**, nessa troca, se o Felixo AI Core pode usar "felixo-ai-core Safe Storage": digite a senha do seu usuário do Mac e escolha permitir sempre (*Always Allow*).
 
 ## 3. CLIs externas e contas de IA
 
@@ -3503,7 +3485,7 @@ Se estiver reportando um problema, inclua a versão do app, sistema operacional,
     **Terminal** (ver [Buscar texto no terminal](#buscar-texto-no-terminal)).
 - O auto-update silencioso também existe no launcher do código-fonte; no macOS, o prompt de atualização forçada vem confirmado por padrão. `npm run dev` direto não executa atualização Git.
 - No Linux, prefira AppImage para o fluxo de auto-update. `.deb` exige reinstalação/atualização tradicional.
-- **macOS bloqueia a primeira execução.** Os artefatos não são assinados nem notarizados, então o Gatekeeper barra o app até que ele seja liberado manualmente (ver a [seção de instalação para macOS](#macos)). Não há como evitar isso sem uma conta paga do Apple Developer Program.
+- **macOS bloqueia a primeira execução.** Os artefatos têm só assinatura *ad-hoc*, sem certificado da Apple nem notarização, então o Gatekeeper barra cada download até que ele seja liberado à mão (ver a [seção de instalação para macOS](#macos)). Não há como evitar isso sem uma conta paga do Apple Developer Program.
 - No Windows, o SmartScreen pode exibir um alerta enquanto a distribuição não tiver assinatura, mas o app abre após confirmar.
 - Ambientes corporativos com antivírus, bloqueio de shell ou políticas rígidas podem impedir automações locais.
 - O painel Code atual é read-only; ações Git com escrita ainda dependem de política de confirmação.
@@ -3605,15 +3587,11 @@ Se estiver usando AppImage, confirme a permissão de execução com `chmod +x Fe
 
 **O macOS bloqueou a primeira abertura.**
 
-Esperado: a distribuição pública ainda não é notarizada. Libere o app em **Ajustes do Sistema > Privacidade e Segurança > Abrir Assim Mesmo**, ou rode `xattr -dr com.apple.quarantine "/Applications/Felixo AI Core.app"`. O procedimento completo está na [seção de instalação para macOS](#macos).
+Esperado: o app não tem certificado da Apple. Clique em **OK** no aviso e libere em **Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim**. O passo a passo está na [seção de instalação para macOS](#macos).
 
-**O macOS pede para escolher um aplicativo na App Store.**
+**O macOS diz que o app está "danificado" ou manda procurar um aplicativo na App Store.**
 
-É o mesmo bloqueio acima, com outra mensagem: o sistema não reconhece o `.app` como executável porque ele não tem assinatura. O Felixo não é distribuído pela App Store e não precisa de nenhum aplicativo adicional — siga os passos da [seção de instalação para macOS](#macos).
-
-**O macOS diz que o app está "danificado".**
-
-Também é o mesmo bloqueio, e o download não está corrompido. Neste caso o botão **Abrir Assim Mesmo** costuma não aparecer; use `xattr -dr com.apple.quarantine "/Applications/Felixo AI Core.app"`.
+É uma versão antiga, publicada sem o pacote selado (até a 0.1.702); o download não está corrompido. Baixe o `.dmg` mais novo. Para abrir a antiga mesmo assim, use `xattr -dr com.apple.quarantine "/Applications/Felixo AI Core.app"`.
 
 **Uma CLI não foi detectada.**
 

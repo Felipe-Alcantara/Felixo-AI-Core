@@ -396,11 +396,10 @@ jobs:
           BASE_VERSION="$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")"
           echo "RELEASE_TAG=v${BASE_VERSION}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
 
-      # Os artefatos de macOS não são assinados nem notarizados, então o
-      # Gatekeeper bloqueia a primeira abertura — às vezes com uma mensagem que
-      # sugere procurar um app na App Store, sem deixar claro que é bloqueio de
-      # segurança. Quem baixa o .dmg lê a página da release, não o repositório,
-      # então a instrução precisa estar aqui.
+      # Os artefatos de macOS têm só assinatura ad-hoc (sem certificado nem
+      # notarização), então o Gatekeeper bloqueia a primeira abertura. Quem
+      # baixa o .dmg lê a página da release, não o repositório, então a
+      # instrução precisa estar aqui.
       #
       # Fica aqui, e não no job de matriz, por dois motivos: é uma edição de
       # metadados da release, igual à publicação logo abaixo, e no job de
@@ -424,12 +423,13 @@ jobs:
             printf '\n%s\n' "$NOTICE_MARKER"
             printf '\n---\n\n'
             printf '### ⚠️ macOS: a primeira abertura é bloqueada\n\n'
-            printf 'Esta build **não é assinada nem notarizada** pela Apple. O macOS bloqueia a primeira execução e pode exibir uma mensagem confusa — inclusive uma janela pedindo para **escolher um aplicativo na App Store**. O Felixo não é distribuído pela App Store; é apenas o bloqueio de segurança.\n\n'
-            printf 'Para abrir, depois de arrastar o app para **Aplicativos**:\n\n'
-            printf '1. **Ajustes do Sistema > Privacidade e Segurança**, role até o final e clique em **Abrir Assim Mesmo**; ou\n'
-            printf '2. rode no Terminal:\n\n'
-            printf '   ```bash\n   xattr -dr com.apple.quarantine "/Applications/Felixo AI Core.app"\n   ```\n\n'
-            printf 'Se o macOS disser que o app está **"danificado"**, é o mesmo bloqueio — use o comando acima. Passo a passo completo no [Guia do Usuário](https://github.com/Felipe-Alcantara/Felixo-AI-Core/blob/main/docs/guias/GUIA-USUARIO.md#macos).\n\n'
+            printf 'Este app não tem o certificado pago da Apple, então o macOS bloqueia a primeira abertura com o aviso **“Felixo AI Core” Não Aberto**. Para liberar, depois de arrastar o app para **Aplicativos**:\n\n'
+            printf '1. abra o app e clique em **OK** (não em **Mover para o Lixo**);\n'
+            printf '2. em **Ajustes do Sistema > Privacidade e Segurança**, role até **Segurança** e clique em **Abrir Mesmo Assim**;\n'
+            printf '3. clique em **Abrir Mesmo Assim** de novo e digite a senha de administrador.\n\n'
+            printf 'Em inglês: **Done**, **System Settings > Privacy & Security > Open Anyway**.\n\n'
+            printf '**Já usava o app no Mac, em versão até a 0.1.702?** Baixe o `.dmg` uma vez e arraste por cima: a atualização pelo app não funcionava nessas versões.\n\n'
+            printf 'Passo a passo completo no [Guia do Usuário](https://github.com/Felipe-Alcantara/Felixo-AI-Core/blob/main/docs/guias/GUIA-USUARIO.md#macos).\n\n'
             printf 'Faça isso apenas com arquivos baixados desta página oficial de Releases.\n'
           } > release-notes-body.md
 
