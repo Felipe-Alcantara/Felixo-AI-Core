@@ -809,6 +809,24 @@ pessoal e gastaria cota. A consulta ao vivo de uma conta logada (`get_usage`, ou
 `claude -p /usage` na CLI antiga) só é coberta pela fixture; em 22/12/2026, à mão, o
 `get_usage` respondeu em 3 a 6 s na 2.1.356 (até 26 s com o PC lotado).
 
+### Validar o ditado por voz
+
+Três roteiros dirigem o app de ponta a ponta com o servidor local
+(`scripts/servidor-transcricao-local.py`) e nenhuma chave de verdade. Não rodam
+na CI: o cabeçalho de cada um diz o preparo. Os passos de tela comuns ficam em
+`scripts/ditado-na-tela.cjs`.
+
+| Roteiro | O que dirige | Microfone |
+| --- | --- | --- |
+| `validar-ditado-linux.cjs` | fonte, por `felixo devtools` | virtual (PipeWire); a fase `fisico` usa o real |
+| `validar-ditado-windows.cjs` | fonte, por `felixo devtools` | arquivo WAV; a fase `sistema` usa o do Windows |
+| `validar-ditado-macos.cjs` | o `.app` empacotado, aberto pelo LaunchServices | virtual (BlackHole) |
+
+O do Mac zera a permissão de microfone do app e clica no diálogo do macOS e nos
+Ajustes do Sistema: rode só em máquina descartável. No GitHub, um runner
+`macos-latest` serve; o `python3` de lá pode ser novo demais para o PyAV, então
+crie a venv com o 3.13.
+
 ### Typecheck e cache incremental
 
 `tsconfig.app.json` e `tsconfig.node.json` mantêm o typecheck completo, mas
