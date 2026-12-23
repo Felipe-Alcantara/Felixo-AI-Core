@@ -60,7 +60,7 @@ export const TOPIC_PT_BR = {
     'Novo bloco cria um arquivo de texto no canvas ou abre um que já existe. Ex.: escreva ali o plano do trabalho, com o que precisa ser feito e o que não pode mudar.',
   'passo.notas-ligar.titulo': 'Entregar o texto ao agente',
   'passo.notas-ligar.corpo':
-    'Depois de criar um com Novo bloco, puxe uma linha da bolinha dele até um agente: ele passa a ler e editar o texto. Ex.: ligue o mesmo plano a dois agentes para seguirem o combinado.',
+    'No bloco criado por Novo bloco, clique em Ligar agente (ou puxe uma linha até ele): o agente é avisado e passa a ler e editar o texto. Ex.: o mesmo plano para dois agentes seguirem.',
   'passo.notas-notas.titulo': 'Lembretes e desenhos',
   'passo.notas-notas.corpo':
     'Notas junta os lembretes do canvas e as notas salvas, e cria notas, desenhos e diagramas. Ex.: anote uma ideia sem parar o que está fazendo, ou desenhe o caminho das telas de um site.',
@@ -90,7 +90,7 @@ export const TOPIC_PT_BR = {
     'Buscar (Ctrl+K, ou ⌘K no Mac) procura blocos, notas e o que os terminais escreveram, e leva você até lá. Ex.: digite “erro” para descobrir qual agente falou nisso.',
   'passo.organizar-zoom.titulo': 'Zoom e cadeado',
   'passo.organizar-zoom.corpo':
-    'Zoom: no canvas, − e + aproximam, um botão enquadra tudo e o cadeado impede mover ou apagar blocos sem querer. Ex.: trave antes de mostrar a sua tela para alguém.',
+    'Os botões de zoom ficam no canto de baixo: − e + afastam e aproximam, um enquadra tudo e o cadeado impede mover ou apagar blocos sem querer. Ex.: trave antes de mostrar a sua tela.',
   'passo.organizar-mapa.titulo': 'Mapa em miniatura',
   'passo.organizar-mapa.corpo':
     'O Mini Map mostra o canvas inteiro em miniatura: arraste nele para andar e role para aproximar. Ex.: num quadro grande, volte ao grupo certo sem procurar.',
@@ -259,7 +259,7 @@ export const TOPIC_EN = {
     'New block creates a text file on the canvas or opens one that exists. E.g. write the work plan there, with what must be done and what must not change.',
   'passo.notas-ligar.titulo': 'Hand the text to an agent',
   'passo.notas-ligar.corpo':
-    'After creating one with New block, drag a line from its dot to an agent: it can then read and edit the text. E.g. link the same plan to two agents so both follow it.',
+    'On a block made with New block, click Link agent (or drag a line to the agent): it is told about it and can read and edit the text. E.g. the same plan for two agents to follow.',
   'passo.notas-notas.titulo': 'Reminders and drawings',
   'passo.notas-notas.corpo':
     'Notes gathers the canvas reminders and saved notes, and creates notes, drawings and diagrams. E.g. jot down an idea without stopping, or sketch the path between a site’s screens.',
@@ -288,7 +288,7 @@ export const TOPIC_EN = {
     'Search (Ctrl+K, or ⌘K on Mac) looks through blocks, notes and what the terminals wrote, and takes you there. E.g. type “error” to find out which agent mentioned it.',
   'passo.organizar-zoom.titulo': 'Zoom and padlock',
   'passo.organizar-zoom.corpo':
-    'Zoom: on the canvas, − and + get closer or farther, one button fits everything and the padlock stops blocks from being moved or deleted by accident. E.g. lock it before sharing your screen.',
+    'The zoom buttons sit at the bottom corner: − and + zoom out and in, one fits everything and the padlock stops blocks from being moved or deleted by accident. E.g. lock before sharing.',
   'passo.organizar-mapa.titulo': 'Miniature map',
   'passo.organizar-mapa.corpo':
     'The Mini Map shows the whole canvas in miniature: drag it to move and scroll to zoom. E.g. on a big board, go back to the right group without searching.',
