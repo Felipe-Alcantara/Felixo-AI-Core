@@ -779,7 +779,7 @@ Essa lista inclui `pty-kill.integration.test.cjs`, que abre PTYs reais e reprova
 com a `conpty.dll` aberta, ou se várias PTYs terminando juntas derrubarem o processo (era o
 que acontecia no `node-pty` 1.1.0). O que o app ainda corrige no Windows está em
 `app/electron/services/node-pty-windows-kill.cjs`. Para medir o encerramento com a
-`conpty.dll`, com e sem a correção: `npm run repro:pty-kill -- --dll --runs 5`; para contar
+`conpty.dll`, com e sem a correção: `npm run repro:pty-kill -- --dll --sozinha --runs 5`; para contar
 quedas em fechamentos em lote: `npm run repro:pty-kill -- --sessoes 20 --lotes 100`.
 
 A lista também inclui `pty-saida-final.integration.test.cjs`: um processo que termina com o

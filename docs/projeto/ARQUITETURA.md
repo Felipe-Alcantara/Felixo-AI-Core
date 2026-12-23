@@ -1163,7 +1163,7 @@ quando ela não aparece.
   `conpty-dll-fallback`. Com a DLL o node-pty não fecha o leitor da saída
   quando o shell termina e o processo ficava preso para sempre (a trava que
   reverteu a DLL em 09/2026); quem fecha é `node-pty-windows-kill.cjs`. Medir com
-  `npm run repro:pty-kill -- --dll` (e `--sozinha`).
+  `npm run repro:pty-kill -- --dll --sozinha`.
 - O `node-pty` é fixado numa versão exata, a 1.2.0-beta.19 (não há 1.2 estável; é a
   que o VS Code estável usa): no 1.1.0 a lista nativa de sessões não tinha trava e o
   app inteiro caía no Windows quando vários terminais terminavam juntos. O pacote

@@ -9,7 +9,7 @@ name: Encerramento da PTY no Windows (repetido)
 # exige que o processo saia sozinho.
 #
 # Roda três provas num `windows-latest`:
-#   1. `repro:pty-kill --dll`: N execuções COM a correção e N SEM ela (o controle),
+#   1. `repro:pty-kill --dll --sozinha`: N execuções COM a correção e N SEM ela (o controle),
 #      cada uma num processo novo. O controle precisa travar no runner, ou o "ok" não
 #      prova nada (veredito `controle-nao-reproduziu`, código 2).
 #   2. `npm run test:native` (o passo do CI, que já inclui `pty-kill.integration.test.cjs`),
@@ -79,7 +79,7 @@ jobs:
         timeout-minutes: 10
         shell: bash
         run: |
-          node scripts/repro-pty-kill.cjs --dll --runs "$EXECUCOES" \
+          node scripts/repro-pty-kill.cjs --dll --sozinha --runs "$EXECUCOES" \
             --summary "$GITHUB_STEP_SUMMARY" --report "$RUNNER_TEMP/pty-kill.json"
 
       - name: Fechar várias PTYs de uma vez (quedas por 100 lotes)
