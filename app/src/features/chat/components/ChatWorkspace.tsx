@@ -89,6 +89,7 @@ import {
 import { useAutomations } from '../hooks/useAutomations'
 import { useNotes } from '../hooks/useNotes'
 import { withReplyLanguage } from '../../i18n/reply-language'
+import { useI18n } from '../../i18n/useI18n'
 import { useProjects } from '../hooks/useProjects'
 import { useProviderSwitchRequests } from '../hooks/useProviderSwitchRequests'
 import { useChatAccount } from '../hooks/useChatAccount'
@@ -119,6 +120,8 @@ type ChatWorkspaceProps = {
 }
 
 export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
+  // O `t` do hook, e não `translate()`: é ele que redesenha a tela quando o idioma troca.
+  const { t } = useI18n()
   const [models, setModels] = useState<Model[]>(() => loadModels(initialModels))
   const [selectedModelId, setSelectedModelId] = useState<ModelId>(
     initialModels[0]?.id ?? '',
@@ -1368,7 +1371,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
           >
             <button
               type="button"
-              title={translate('chat.abrirSidebar')}
+              title={t('chat.abrirSidebar')}
               onClick={() => setIsSidebarOpen(true)}
               className="felixo-btn-icon rounded-sm p-0.5 hover:text-zinc-300"
             >
@@ -1380,7 +1383,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
               <button
                 type="button"
                 onClick={onBack}
-                title={translate('chat.voltarCanvas')}
+                title={t('chat.voltarCanvas')}
                 className="felixo-btn flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-[11px] hover:text-zinc-300"
               >
                 <LayoutGrid size={12} />
@@ -1441,7 +1444,7 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
                     className="felixo-chat-hero-logo"
                   />
                   <span className="felixo-chat-hero-eyebrow">Felixo AI Core</span>
-                  <h1>{translate('chat.oQueConstruir')}</h1>
+                  <h1>{t('chat.oQueConstruir')}</h1>
                 </div>
 
                 <ProviderSwitchRequestList

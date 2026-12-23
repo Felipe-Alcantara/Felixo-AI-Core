@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLocale } from '../../i18n/i18n-store'
 import { ThemeProvider } from '../../shared/theme/ThemeProvider'
 import type { Model } from '../types'
 import { ChatWorkspace } from './ChatWorkspace'
@@ -61,6 +62,7 @@ describe('ChatWorkspace: o modelo mostrado é o modelo usado', () => {
 
   afterEach(() => {
     cleanup()
+    setLocale('pt-BR', null)
     vi.unstubAllGlobals()
   })
 
@@ -108,6 +110,15 @@ describe('ChatWorkspace: o modelo mostrado é o modelo usado', () => {
 
     escrever('analise o auth.py')
     expect(aviso()).toBe('')
+  })
+
+  it('trocar o idioma com o chat aberto troca o título e o botão de voltar', () => {
+    montar(HAIKU)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('O que vamos construir hoje?')
+
+    act(() => void setLocale('en', null))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('What shall we build today?')
+    expect(screen.getByTitle('Back to the canvas')).toBeTruthy()
   })
 
   it('no Gemini não promete um esforço que a CLI não recebe', () => {
