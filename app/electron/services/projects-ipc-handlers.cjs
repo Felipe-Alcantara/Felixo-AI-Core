@@ -1,6 +1,7 @@
 const { ipcMain, dialog } = require('electron')
 const fs = require('fs')
 const path = require('path')
+const { promisify } = require('util')
 const { toErrorResult } = require('./ipc-result.cjs')
 const {
   createProjectsRepository,
@@ -15,15 +16,29 @@ const {
 
 const ACTIVE_PROJECT_IDS_KEY = 'projects.activeIds'
 
-/**
- * Ordem dos arquivos e pastas mostrados ao navegar um projeto.
- *
- * `numeric` para `script2.sh` vir antes de `script10.sh`, como a lista de
- * projetos do painel — sem isso, as duas listas da mesma aba discordam sobre
- * numeros na tela. Um collator so, no modulo, porque `readdir` de uma pasta
- * grande faz muitas comparacoes.
- */
-const entryCollator = new Intl.Collator(undefined, { numeric: true })
+/** Além do ponto inicial: o que o navegador só mostra com "ocultos" ligado. */
+const HIDDEN_NAMES = new Set(['node_modules', 'thumbs.db', 'desktop.ini'])
+/** Quantos itens são consultados no disco por vez: uma pasta grande não ocupa o processo principal de uma vez. */
+const STAT_BATCH = 64
+
+const IMAGE_MIME_BY_EXTENSION = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.bmp': 'image/bmp',
+  '.avif': 'image/avif',
+  '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml',
+}
+/** Sem miniatura do sistema (Linux), a imagem vai inteira; acima disto fica o ícone. */
+const MAX_INLINE_IMAGE_BYTES = 1024 * 1024
+const THUMBNAIL_SIZE = { width: 128, height: 128 }
+
+// A versão com callback é a mesma implementação do `realpathSync` usado nas raízes; `fs.promises.realpath` é a nativa,
+// que no Windows pode trocar a letra de um disco `subst`/mapeado e reprovar um link que está dentro.
+const realpathAsync = promisify(fs.realpath)
 
 function registerProjectsIpcHandlers(getMainWindow, options = {}) {
   const projectsRepository = options.projectsRepository ?? (options.database
@@ -42,6 +57,9 @@ function registerProjectsIpcHandlers(getMainWindow, options = {}) {
     listProjectRoots: () =>
       (projectsRepository?.list() ?? []).map((project) => project.path),
   })
+  const createThumbnail =
+    options.createThumbnail ??
+    ((filePath, size) => require('electron').nativeImage.createThumbnailFromPath(filePath, size))
 
   projectIpcMain.handle('projects:pick-folder', async (_event) => {
     const win =
@@ -57,6 +75,22 @@ function registerProjectsIpcHandlers(getMainWindow, options = {}) {
       // Este canal devolve somente o caminho ou cancelamento; uma selecao
       // invalida nao deve virar uma permissao silenciosa.
       return null
+    }
+  })
+
+  // Abrir uma pasta só para navegar, sem cadastrar como projeto. A escolha é sempre no seletor nativo.
+  projectIpcMain.handle('projects:pick-browse-folder', async () => {
+    const win =
+      getFocusedWindow() ??
+      (typeof getMainWindow === 'function' ? getMainWindow() : getMainWindow)
+    try {
+      const result = await projectDialog.showOpenDialog(win, {
+        properties: ['openDirectory'],
+      })
+      if (result.canceled || result.filePaths.length === 0) return { ok: true, path: null }
+      return { ok: true, path: projectPathAccess.grantBrowseDirectory(result.filePaths[0]) }
+    } catch (error) {
+      return toErrorResult(error, 'Nao foi possivel abrir a pasta.')
     }
   })
 
@@ -99,6 +133,7 @@ function registerProjectsIpcHandlers(getMainWindow, options = {}) {
       return {
         ok: true,
         projects: listAuthorizedProjects(),
+        openedFolders: projectPathAccess.listBrowsedDirectories(),
       }
     } catch (error) {
       return toErrorResult(error, 'Nao foi possivel carregar os projetos.')
@@ -173,62 +208,63 @@ function registerProjectsIpcHandlers(getMainWindow, options = {}) {
     }
   })
 
-  // Lists a project's own directory (or a subfolder inside it, via `subPath`)
-  // so the canvas can offer a "browse and run a file" panel without spawning
-  // a terminal first. Resolves `subPath` relative to `rootPath` and rejects
-  // anything that escapes it (defence against a stray `..` reaching outside
-  // the folder the user actually picked).
-  projectIpcMain.handle('projects:list-directory', (_event, params) => {
+  // Lists a registered or opened folder (or a subfolder inside it, via
+  // `subPath`) for the file browser. Resolves `subPath` relative to `rootPath`
+  // and rejects anything that escapes it (defence against a stray `..` reaching
+  // outside the folder the user actually picked).
+  projectIpcMain.handle('projects:list-directory', async (_event, params) => {
     try {
       if (!params || typeof params.rootPath !== 'string') {
         return { ok: false, message: 'Caminho do projeto invalido.' }
       }
 
-      const registeredRoot = projectPathAccess.authorizeRegisteredRoot(
+      const authorizedRoot = projectPathAccess.authorizeBrowsableRoot(
         params.rootPath,
       )
       const { rootPath, targetPath } = resolvePathInside(
-        registeredRoot,
+        authorizedRoot,
         typeof params.subPath === 'string' ? params.subPath : '',
       )
-
-      const entries = fs
-        .readdirSync(targetPath, { withFileTypes: true })
-        .filter((entry) => !entry.name.startsWith('.') && entry.name !== 'node_modules')
-        .map((entry) => {
-          const entryPath = path.join(targetPath, entry.name)
-          let realEntryPath
-          try {
-            realEntryPath = fs.realpathSync(entryPath)
-            if (!isPathInside(rootPath, realEntryPath)) {
-              return null
-            }
-          } catch {
-            return null
-          }
-          return {
-            name: entry.name,
-            isDirectory: entry.isDirectory(),
-            path: realEntryPath,
-          }
-        })
-        .filter(Boolean)
-        .sort((a, b) =>
-          a.isDirectory !== b.isDirectory
-            ? a.isDirectory
-              ? -1
-              : 1
-            : entryCollator.compare(a.name, b.name),
-        )
 
       return {
         ok: true,
         path: targetPath,
         relativePath: path.relative(rootPath, targetPath),
-        entries,
+        entries: await readEntries(rootPath, targetPath),
       }
     } catch (error) {
       return toErrorResult(error, 'Nao foi possivel listar o diretorio.')
+    }
+  })
+
+  // Miniatura de imagem para a grade, com a mesma régua da listagem: só dentro da raiz, pelo caminho real.
+  projectIpcMain.handle('projects:thumbnail', async (_event, params) => {
+    try {
+      const authorizedRoot = projectPathAccess.authorizeBrowsableRoot(params?.rootPath)
+      const filePath = fs.realpathSync(path.resolve(authorizedRoot, String(params?.path ?? '')))
+      if (!isPathInside(authorizedRoot, filePath)) {
+        return { ok: false, message: 'Arquivo fora do projeto.' }
+      }
+      const mimeType = IMAGE_MIME_BY_EXTENSION[path.extname(filePath).toLowerCase()]
+      const stats = fs.statSync(filePath)
+      if (!mimeType || !stats.isFile()) {
+        return { ok: false, message: 'O arquivo nao e uma imagem.' }
+      }
+
+      try {
+        const image = await createThumbnail(filePath, THUMBNAIL_SIZE)
+        if (!image.isEmpty()) return { ok: true, dataUrl: image.toDataURL() }
+      } catch {
+        // Linux não tem miniatura do sistema, e o Windows não a tem para todo formato.
+      }
+
+      if (stats.size > MAX_INLINE_IMAGE_BYTES) {
+        return { ok: false, message: 'Imagem grande demais para miniatura.' }
+      }
+      const content = await fs.promises.readFile(filePath)
+      return { ok: true, dataUrl: `data:${mimeType};base64,${content.toString('base64')}` }
+    } catch (error) {
+      return toErrorResult(error, 'Nao foi possivel gerar a miniatura.')
     }
   })
 
@@ -314,6 +350,15 @@ function registerProjectsIpcHandlers(getMainWindow, options = {}) {
      */
     listProjectRoots: () => projectPathAccess.listProjectRoots(),
     /**
+     * Raízes cujos arquivos o app pode abrir: os projetos e as pastas que a
+     * pessoa abriu no seletor para navegar (até fechar o app ou limpar o canvas).
+     */
+    listFileRoots: () => [
+      ...projectPathAccess.listProjectRoots(),
+      ...projectPathAccess.listBrowsedDirectories(),
+    ],
+    revokeBrowsedFolders: () => projectPathAccess.revokeBrowsedDirectories(),
+    /**
      * Confere (sem conceder nada) se um caminho está numa pasta escolhida no
      * seletor ou num projeto registrado; devolve o caminho resolvido ou lança.
      * A camada de projeto do System Design lê arquivos do repositório com esta
@@ -322,6 +367,39 @@ function registerProjectsIpcHandlers(getMainWindow, options = {}) {
     authorizeProjectDirectory: (directoryPath) =>
       projectPathAccess.authorizeProjectDirectory(directoryPath),
   }
+}
+
+/** Itens de uma pasta já autorizada, com tamanho e data; link que sai da raiz fica de fora. */
+async function readEntries(rootPath, targetPath) {
+  const dirents = await fs.promises.readdir(targetPath, { withFileTypes: true })
+
+  async function describe(dirent) {
+    const entryPath = path.join(targetPath, dirent.name)
+    try {
+      // Só link (e junção, no Windows) pode sair de uma pasta já resolvida.
+      const realEntryPath = dirent.isSymbolicLink() ? await realpathAsync(entryPath) : entryPath
+      if (!isPathInside(rootPath, realEntryPath)) return null
+      const stats = await fs.promises.stat(realEntryPath)
+      const isDirectory = stats.isDirectory()
+      return {
+        name: dirent.name,
+        path: realEntryPath,
+        isDirectory,
+        size: isDirectory ? null : stats.size,
+        modifiedAt: stats.mtimeMs,
+        hidden: dirent.name.startsWith('.') || HIDDEN_NAMES.has(dirent.name.toLowerCase()),
+      }
+    } catch {
+      return null
+    }
+  }
+
+  const entries = []
+  for (let start = 0; start < dirents.length; start += STAT_BATCH) {
+    const batch = await Promise.all(dirents.slice(start, start + STAT_BATCH).map(describe))
+    entries.push(...batch.filter(Boolean))
+  }
+  return entries
 }
 
 /** Resolves an existing path and rejects lexical or symlink escapes. */

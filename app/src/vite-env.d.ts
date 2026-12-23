@@ -104,7 +104,15 @@ import type {
 } from './features/shared/types/notion'
 
 type DetectedRepo = { name: string; path: string }
-type DirectoryEntry = { name: string; isDirectory: boolean; path: string }
+type DirectoryEntry = {
+  name: string
+  isDirectory: boolean
+  path: string
+  /** `null` em pasta. */
+  size: number | null
+  modifiedAt: number
+  hidden: boolean
+}
 
 type PersistedCanvasEdge = {
   id: string
@@ -850,7 +858,15 @@ declare global {
         pickFolder: () => Promise<string | null>
         detectRepos: (folderPath: string) => Promise<DetectedRepo[]>
         openFolder: (folderPath: string) => Promise<CliInvokeResult>
-        list: () => Promise<CliInvokeResult & { projects?: unknown[] }>
+        /** Seletor nativo para navegar numa pasta sem cadastrá-la; `path: null` é cancelar. */
+        pickBrowseFolder: () => Promise<CliInvokeResult & { path?: string | null }>
+        thumbnail: (params: {
+          rootPath: string
+          path: string
+        }) => Promise<CliInvokeResult & { dataUrl?: string }>
+        list: () => Promise<
+          CliInvokeResult & { projects?: unknown[]; openedFolders?: string[] }
+        >
         save: (project: Project) => Promise<CliInvokeResult>
         delete: (projectId: string) => Promise<CliInvokeResult & { deleted?: boolean }>
         loadActiveIds: () => Promise<
