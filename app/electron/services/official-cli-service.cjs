@@ -541,7 +541,7 @@ async function runBufferedCommand({
   killTree,
 }) {
   const run = await runSupervisedProcess({
-    command, args, cwd, env, input, timeoutMs, outputLimit, signal, input, platformName, spawn, killTree,
+    command, args, cwd, env, input, timeoutMs, outputLimit, signal, platformName, spawn, killTree,
   })
   const { stdout, stderr, errorCode } = run
   const failed = (message, extra) => ({ stdout, stderr, ok: false, message, ...extra })

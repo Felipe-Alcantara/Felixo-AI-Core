@@ -148,12 +148,6 @@ function runSupervisedProcess({
         onOutput?.(String(chunk))
       })
     }
-    if (input !== undefined) {
-      // Filho que sai sem ler devolve EPIPE aqui; quem decide o resultado é o código de saída.
-      child.stdin?.on('error', () => {})
-      child.stdin?.end(input)
-    }
-
     child.on('error', (error) => {
       outcome.error = error
       if (typeof error?.code === 'string') outcome.errorCode = error.code
