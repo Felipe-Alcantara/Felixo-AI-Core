@@ -239,28 +239,31 @@ async function garantirProjetoDeFixture(page) {
 // ---------------------------------------------------------------------------
 
 /**
- * Source Control de ponta a ponta no repositório de fixture: escolher o repositório, o explorador (filtro, "só o que
- * mudou", abrir arquivo limpo e com alteração), stage e unstage por arquivo e em massa, descartar (destrutivo, com
- * confirmação), commit, Histórico (marca "não enviado"), trocar de branch, Push e Pull.
+ * Source Control de ponta a ponta no repositório de fixture: abrir a pasta pelo seletor, o explorador (filtro, "só o que
+ * mudou", abrir arquivo limpo e com alteração), as caixas de incluir no commit, descartar (destrutivo, com confirmação),
+ * commit com título e descrição, o commit no Histórico (marca "não enviado", arquivos e diff), Enviar, Buscar e Puxar o
+ * que outra cópia publicou, criar branch e trocar de branch.
  */
 async function checarSourceControl(page) {
   const dir = criarRepositorioDeFixture()
   const nome = path.basename(dir)
+  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
   restaurarFixture(dir)
   await prepararJanela(page)
   await garantirProjetoDeFixture(page)
   await abrirFerramenta(page, 'Source Control', 'git')
   const painel = '[data-felixo-canvas-panel="git"]'
+  const marcado = (caminho) => `${painel} input[aria-label="Incluir no commit: ${caminho}"]`
   const aceitar = (dialogo) => void dialogo.accept().catch(() => {})
   page.on('dialog', aceitar)
   try {
-    // Escolher o repositório.
-    await exigirClique(page, painel, /^Repositório$/, 'seletor de repositório')
-    await exigirClique(page, 'body', new RegExp(nome), 'opção do repositório')
-    await esperar(page, ([sel, n]) => (document.querySelector(sel)?.innerText ?? '').includes(n) && /Alterações/i.test(document.querySelector(sel)?.innerText ?? ''), [painel, nome], 'o painel não carregou o repositório escolhido')
+    // Abrir a pasta pelo seletor nativo (na automação ele "escolhe" a fixture).
+    await exigirClique(page, painel, /^Abrir pasta$/, 'Abrir pasta')
+    await esperar(page, ([sel, n]) => (document.querySelector(sel)?.innerText ?? '').includes(n) && /Alterações/i.test(document.querySelector(sel)?.innerText ?? ''), [painel, nome], 'o painel não carregou a pasta escolhida')
     await esperar(page, (sel) => /novo\.txt/.test(document.querySelector(sel)?.innerText ?? ''), painel, 'as alterações do repositório não apareceram')
 
-    // Explorador: filtro e "só o que mudou".
+    // Explorador (fechado de início): filtro e "só o que mudou".
+    await exigirClique(page, painel, /^Mostrar o explorador$/, 'mostrar o explorador')
     await preencher(page, `${painel} input[aria-label="Filtrar arquivos do repositório"]`, 'b.tx')
     await esperar(page, (sel) => !/novo\.txt/.test(document.querySelector(`${sel} [role="tree"]`)?.innerText ?? '') && /b\.txt/.test(document.querySelector(`${sel} [role="tree"]`)?.innerText ?? ''), painel, 'o filtro do explorador não filtrou')
     await preencher(page, `${painel} input[aria-label="Filtrar arquivos do repositório"]`, '')
@@ -271,44 +274,61 @@ async function checarSourceControl(page) {
 
     // Abrir arquivo limpo (conteúdo) e com alteração (diff).
     await exigirClique(page, `${painel} [role="tree"]`, /^b\.txt/, 'arquivo limpo b.txt')
-    await esperar(page, (sel) => /dois/.test(document.querySelector(sel)?.innerText ?? ''), painel, 'abrir o arquivo limpo não mostrou o conteúdo')
+    await esperar(page, (sel) => /dois/.test(document.querySelector(`${sel} .felixo-scm-diff`)?.innerText ?? ''), painel, 'abrir o arquivo limpo não mostrou o conteúdo')
     await exigirClique(page, `${painel} [role="tree"]`, /^src\/a\.txt|^a\.txt/, 'arquivo alterado a.txt')
-    await esperar(page, (sel) => /mudou/.test(document.querySelector(sel)?.innerText ?? ''), painel, 'abrir o arquivo alterado não mostrou o diff')
+    await esperar(page, (sel) => /mudou/.test(document.querySelector(`${sel} .felixo-scm-diff`)?.innerText ?? ''), painel, 'abrir o arquivo alterado não mostrou o diff')
+    await exigirClique(page, painel, /^Esconder o explorador$/, 'esconder o explorador')
 
-    // Stage por arquivo, descartar (confirmado) e stage em massa.
-    await exigirClique(page, painel, /^Adicionar ao stage: src\/a\.txt$/, 'stage de a.txt')
-    await esperar(page, (sel) => Boolean(document.querySelector(`${sel} button[aria-label^="Tirar do stage: src/a.txt"]`)), painel, 'o stage de a.txt não mostrou o controle de remover do stage')
-    await exigirClique(page, painel, /^Tirar do stage: src\/a\.txt$/, 'unstage de a.txt')
-    await esperar(page, (sel) => Boolean(document.querySelector(`${sel} button[aria-label^="Adicionar ao stage: src/a.txt"]`)), painel, 'o unstage de a.txt não devolveu o arquivo às alterações')
-    // Um clique durante outra operação do painel (busy) é ignorado: espera os botões voltarem a ficar habilitados.
-    await esperar(page, (sel) => [...document.querySelectorAll(`${sel} button[aria-label^="Descartar"]`)].every((b) => !b.disabled), painel, 'os botões de descartar seguiram desabilitados')
-    await page.waitForTimeout(600)
+    // Descartar (confirmado) e desmarcar o que não entra no commit.
     await exigirClique(page, painel, /^Descartar alterações: novo\.txt$/, 'descartar novo.txt')
     await esperarArquivoAusente(path.join(dir, 'novo.txt'), 'descartar não removeu o arquivo novo do disco')
-    await exigirClique(page, painel, /^Adicionar tudo ao stage$/, 'adicionar tudo ao stage')
+    fs.writeFileSync(path.join(dir, 'fora.txt'), 'fica de fora\n')
+    await exigirClique(page, painel, /^Atualizar$/, 'Atualizar')
+    await page.locator(marcado('fora.txt')).waitFor({ state: 'attached', timeout: TIMEOUT_MS })
+    await page.locator(marcado('fora.txt')).dispatchEvent('click')
+    await esperar(page, (sel) => document.querySelector(sel)?.checked === false, marcado('fora.txt'), 'a caixa não desmarcou')
 
-    // Commit: a mensagem habilita o botão e o Histórico mostra o commit com a marca "não enviado".
-    await preencher(page, `${painel} textarea[aria-label="Mensagem do commit"], ${painel} input[aria-label="Mensagem do commit"]`, 'commit do smoke')
-    await exigirClique(page, painel, /^Criar commit/, 'Criar commit')
+    // Commit com título e descrição: leva só o marcado.
+    await preencher(page, `${painel} input[aria-label="Título do commit"]`, 'commit do smoke')
+    await preencher(page, `${painel} textarea[aria-label="Descrição do commit"]`, 'descrição do smoke')
+    await exigirClique(page, painel, /^Commit em main$/, 'Commit em main')
+    await esperarGit(dir, ['log', '-1', '--format=%s|%b'], (saida) => saida === 'commit do smoke|descrição do smoke', 'o commit não saiu com título e descrição')
+    await esperarGit(dir, ['status', '--short'], (saida) => saida === '?? fora.txt', 'o commit não levou só o que estava marcado')
+
+    // Histórico: o commit novo vem escolhido, com os arquivos e o diff dele.
     await exigirClique(page, painel, /^Histórico/, 'aba Histórico')
     // A saída do commit também traz o texto, então vale só a linha da lista. E o painel relê o log e o `ahead` em paralelo:
     // a linha pode aparecer antes da marca, por isso se espera as duas juntas.
     await esperar(page, (sel) => [...document.querySelectorAll(`${sel} .felixo-scm-log-item`)].some((item) => /commit do smoke[\s\S]*não enviado/.test(item.textContent ?? '')), painel, 'o commit novo não apareceu no Histórico com a marca "não enviado"')
+    await esperar(page, (sel) => { const texto = document.querySelector(`${sel} .felixo-scm-commit-view`)?.innerText ?? ''; return /descrição do smoke/.test(texto) && /src\/a\.txt/.test(texto) && /mudou/.test(texto) }, painel, 'o commit escolhido não mostrou descrição, arquivo e diff')
     const historico = await textoDoPainel(page, painel)
     if (!/inicial/.test(historico)) falhar('o Histórico não trouxe o commit anterior', historico.slice(0, 300))
 
-    // Push envia; a marca some.
-    await exigirClique(page, painel, /^Push/, 'Push')
-    await esperar(page, (sel) => !/não enviado|nao enviado/i.test(document.querySelector(sel)?.innerText ?? ''), painel, 'o Push não limpou a marca "não enviado"')
+    // Enviar leva o commit; a marca some.
+    await exigirClique(page, painel, /^Enviar/, 'Enviar')
+    await esperar(page, (sel) => !/não enviado|nao enviado/i.test(document.querySelector(sel)?.innerText ?? ''), painel, 'o Enviar não limpou a marca "não enviado"')
     const noRemoto = execFileSync('git', ['log', '--oneline', 'origin/main'], { cwd: dir, encoding: 'utf8' })
-    if (!/commit do smoke/.test(noRemoto)) falhar('o Push não levou o commit ao remoto', noRemoto)
+    if (!/commit do smoke/.test(noRemoto)) falhar('o Enviar não levou o commit ao remoto', noRemoto)
 
-    // Pull com o remoto em dia não pode falhar.
-    await exigirClique(page, painel, /^Pull/, 'Pull')
-    await page.waitForTimeout(800)
-    if (/erro|falha/i.test(await page.evaluate((sel) => document.querySelector(`${sel} [role="alert"]`)?.innerText ?? '', painel))) falhar('o Pull com o remoto em dia mostrou erro')
+    // Outra cópia publica: Buscar mostra o que há para puxar, e Puxar traz.
+    const outra = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-gitfx-outra-')))
+    git('clone', '-q', `${dir}-remoto.git`, outra)
+    fs.writeFileSync(path.join(outra, 'da-outra.txt'), 'oi\n')
+    const naOutra = (...args) => execFileSync('git', ['-c', 'user.name=Outra', '-c', 'user.email=outra@felixo.test', ...args], { cwd: outra, stdio: 'ignore' })
+    naOutra('add', '.')
+    naOutra('commit', '-qm', 'da outra copia')
+    naOutra('push', '-q')
+    await exigirClique(page, painel, /^Buscar$/, 'Buscar')
+    await exigirClique(page, painel, /^Puxar ↓1$/, 'Puxar')
+    for (let i = 0; i < 60 && !fs.existsSync(path.join(dir, 'da-outra.txt')); i += 1) await page.waitForTimeout(100)
+    if (!fs.existsSync(path.join(dir, 'da-outra.txt'))) falhar('o Puxar não trouxe o arquivo da outra cópia')
 
-    // Trocar de branch.
+    // Criar branch (nome novo a cada rodada) e trocar para outra.
+    const branch = `smoke-${Date.now()}`
+    await exigirClique(page, painel, /^Nova branch$/, 'Nova branch')
+    await preencher(page, `${painel} input[aria-label="Nome da nova branch"]`, branch)
+    await exigirClique(page, painel, /^Criar branch$/, 'Criar branch')
+    await esperarGit(dir, ['branch', '--show-current'], (saida) => saida === branch, 'criar a branch pelo painel não a criou nem trocou para ela')
     await exigirClique(page, painel, /^Branch$/, 'seletor de branch')
     await exigirClique(page, 'body', /^outra$/, 'branch "outra"')
     await esperarGit(dir, ['branch', '--show-current'], (saida) => saida === 'outra', 'trocar de branch pelo painel não mudou a branch do repositório')
@@ -1588,9 +1608,12 @@ async function checarDiffGrandeDoGit(page) {
     await exigirClique(page, painel, /^Repositório$/, 'seletor de repositório')
     await exigirClique(page, 'body', new RegExp(nome), 'opção do repositório')
     await esperar(page, ([sel, n]) => (document.querySelector(sel)?.innerText ?? '').includes(n) && /Alterações/i.test(document.querySelector(sel)?.innerText ?? ''), [painel, nome], 'o painel não carregou o repositório escolhido')
-    await esperar(page, (sel) => /b\.txt/.test(document.querySelector(`${sel} [role="tree"]`)?.innerText ?? ''), painel, 'o arquivo grande não apareceu no explorador')
+    await esperar(page, (sel) => /b\.txt/.test(document.querySelector(sel)?.innerText ?? ''), painel, 'o arquivo grande não apareceu nas alterações')
+    // Com outro arquivo no leitor, o clique no grande mede a leitura dele do zero.
+    await exigirClique(page, painel, /^src\/a\.txt$/, 'abrir outro arquivo antes')
+    await esperar(page, (sel) => /mudou/.test(document.querySelector(`${sel} .felixo-scm-diff`)?.innerText ?? ''), painel, 'o outro arquivo não abriu')
     const inicio = Date.now()
-    await exigirClique(page, `${painel} [role="tree"]`, /^b\.txt/, 'abrir o arquivo grande')
+    await exigirClique(page, painel, /^b\.txt$/, 'abrir o arquivo grande')
     const abriu = await page.waitForFunction((sel) => (document.querySelector(sel)?.innerText ?? '').includes('linha numero 6000 do arquivo grande do smoke'), painel, { timeout: 60_000, polling: POLLING_MS }).then(() => true, () => false)
     const gasto = Date.now() - inicio
     if (!abriu) falhar('o diff grande não mostrou a última linha em 60 s', (await textoDoPainel(page, painel)).replace(/\s+/g, ' ').slice(0, 300))
