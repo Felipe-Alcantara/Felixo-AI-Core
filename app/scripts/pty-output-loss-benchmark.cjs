@@ -81,12 +81,15 @@ function summarize(rounds) {
     const own = rounds.filter((round) => round.condition === condition)
     if (own.length === 0) return []
     const incomplete = own.reduce((total, round) => total + round.incomplete.length, 0)
+    // Rodada em que o app caiu não tem linhas para contar: fica fora da taxa de perda.
+    const measured = own.filter((round) => !round.crashed).length
     return [{
       condition,
-      rounds: own.length,
+      rounds: measured,
+      appCrashes: own.length - measured,
       sessions: own.reduce((total, round) => total + round.sessions, 0),
       incompleteSessions: incomplete,
-      incompletePer100Rounds: Number(((incomplete / own.length) * 100).toFixed(1)),
+      incompletePer100Rounds: measured ? Number(((incomplete / measured) * 100).toFixed(1)) : null,
       roundsWithLoss: own.filter((round) => round.incomplete.length > 0).length,
       spawnFailures: own.reduce((total, round) => total + round.spawnFailures, 0),
     }]
@@ -211,16 +214,31 @@ async function run(options) {
     rounds: [],
   }
   const install = options.conditions.includes('instalacao')
-  const app = await ui.launchApp({ appDir, gpu: 'padrao', launchTimeoutMs: LAUNCH_TIMEOUT_MS, env: measurementEnv({ temp, flagFile, install }) })
+  let app
   let browser
-  try {
+  let page
+  const open = async () => {
+    app = await ui.launchApp({ appDir, gpu: 'padrao', launchTimeoutMs: LAUNCH_TIMEOUT_MS, env: measurementEnv({ temp, flagFile, install }) })
+    app.exit = new Promise((resolve) => app.child.once('exit', (code, signal) => resolve(code ?? signal)))
     const { chromium } = require('playwright-core')
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${app.port}`)
-    const page = await ui.findAppPage(browser, LAUNCH_TIMEOUT_MS)
+    page = await ui.findAppPage(browser, LAUNCH_TIMEOUT_MS)
     await ui.waitHydrated(page, [], LAUNCH_TIMEOUT_MS)
-
+  }
+  const close = async () => {
+    await browser?.close().catch(() => {})
+    if (app) ui.stopApp(app)
+  }
+  try {
+    await open()
     const installState = () => page.evaluate(async () => (await window.felixo.cliSetup.getStatus()).status.state)
     const processesCreated = () => (fs.existsSync(`${flagFile}.processos`) ? Number(fs.readFileSync(`${flagFile}.processos`, 'utf8')) : 0)
+
+    const record = (round) => {
+      report.rounds.push(round)
+      report.summary = summarize(report.rounds)
+      if (options.out) fs.writeFileSync(options.out, JSON.stringify(report, null, 2))
+    }
 
     const measure = async (condition) => {
       const enoughMemory = await waitFor(() => os.freemem() >= options.minFreeMiB * 1024 ** 2, 5 * 60_000, 5_000)
@@ -232,6 +250,18 @@ async function run(options) {
       let result
       try {
         result = await page.evaluate(roundInPage, { round: number, files, cwd: temp, quietMs: QUIET_MS, timeoutMs: ROUND_TIMEOUT_MS, settleMs: SETTLE_MS })
+      } catch (error) {
+        // O app pode cair no meio da rodada: isso é resultado, conta e reabre.
+        const exitCode = await Promise.race([app.exit, new Promise((resolve) => setTimeout(resolve, 10_000))])
+        if (exitCode === undefined) throw error
+        record({ condition, crashed: true, exitCode, sessions: 0, spawnFailures: 0, incomplete: [] })
+        console.log(`[pty-loss] ${number} ${condition}: O APP CAIU (código ${exitCode} = 0x${(Number(exitCode) >>> 0).toString(16)})`)
+        if (report.rounds.filter((round) => round.crashed).length > options.rounds) throw new Error('O app caiu vezes demais: medição interrompida.')
+        await close()
+        // O contador da carga recomeça com o processo novo.
+        if (fs.existsSync(`${flagFile}.processos`)) fs.unlinkSync(`${flagFile}.processos`)
+        await open()
+        return false
       } finally {
         if (condition === 'processos') {
           fs.unlinkSync(flagFile)
@@ -258,9 +288,7 @@ async function run(options) {
         cpusSeen: Number(/cpus=(\d+)/.exec(stripAnsi(result.sessions[0].output))?.[1]) || null,
         freeMiB: Math.round(os.freemem() / 1024 ** 2),
       }
-      report.rounds.push(round)
-      report.summary = summarize(report.rounds)
-      if (options.out) fs.writeFileSync(options.out, JSON.stringify(report, null, 2))
+      record(round)
       console.log(`[pty-loss] ${number} ${condition}: ${round.incomplete.length} incompleta(s), ${round.spawnFailures} sem abrir, ${round.ms} ms, ` +
         `cpus=${round.cpusSeen}, processos=${round.processesCreated}, livre=${round.freeMiB} MiB${round.installState ? `, instalação=${round.installState.join('>')}` : ''}`)
       for (const session of round.incomplete) {
@@ -268,10 +296,11 @@ async function run(options) {
       }
       const failure = sessions.find((session) => !session.spawned)
       if (failure) console.log(`[pty-loss]   sessão ${failure.session} não abriu: ${failure.message}`)
+      return true
     }
 
     if (install) {
-      for (let index = 0; index < options.rounds; index += 1) {
+      for (let done = 0; done < options.rounds;) {
         if (!INSTALLING.includes(await installState())) {
           // Sem o que já foi instalado (no perfil temporário), a rodada seguinte instala de novo.
           removeTreeSync(path.join(app.userData, 'clis'))
@@ -280,17 +309,19 @@ async function run(options) {
         if (!(await waitFor(async () => (await installState()) === 'installing', 3 * 60_000, 500))) {
           throw new Error(`A instalação das CLIs não começou (estado: ${await installState()}).`)
         }
-        await measure('instalacao')
+        if (await measure('instalacao')) done += 1
       }
       await waitFor(async () => !INSTALLING.includes(await installState()), 10 * 60_000)
     }
     // Alternadas, para a deriva da máquina pesar igual nas duas.
     for (let index = 0; index < options.rounds; index += 1) {
-      for (const condition of options.conditions.filter((item) => item !== 'instalacao')) await measure(condition)
+      for (const condition of options.conditions.filter((item) => item !== 'instalacao')) {
+        // Vale a rodada que mediu: a que derrubou o app é contada e repetida.
+        while (!(await measure(condition)));
+      }
     }
   } finally {
-    await browser?.close().catch(() => {})
-    ui.stopApp(app)
+    await close()
     try {
       removeTreeSync(temp)
     } catch (error) {

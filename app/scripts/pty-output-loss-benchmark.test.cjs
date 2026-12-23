@@ -20,9 +20,11 @@ test('conta cada linha da sessão uma vez, com sequências do ConPTY no meio', (
 test('resume as sessões incompletas por 100 rodadas, por condição', () => {
   const round = (condition, incomplete) => ({ condition, sessions: 20, spawnFailures: 0, incomplete: Array(incomplete).fill({}) })
 
-  assert.deepEqual(summarize([round('processos', 3), round('processos', 0), round('sem-carga', 0)]), [
-    { condition: 'sem-carga', rounds: 1, sessions: 20, incompleteSessions: 0, incompletePer100Rounds: 0, roundsWithLoss: 0, spawnFailures: 0 },
-    { condition: 'processos', rounds: 2, sessions: 40, incompleteSessions: 3, incompletePer100Rounds: 150, roundsWithLoss: 1, spawnFailures: 0 },
+  const crash = { condition: 'processos', crashed: true, sessions: 0, spawnFailures: 0, incomplete: [] }
+
+  assert.deepEqual(summarize([round('processos', 3), crash, round('processos', 0), round('sem-carga', 0)]), [
+    { condition: 'sem-carga', rounds: 1, appCrashes: 0, sessions: 20, incompleteSessions: 0, incompletePer100Rounds: 0, roundsWithLoss: 0, spawnFailures: 0 },
+    { condition: 'processos', rounds: 2, appCrashes: 1, sessions: 40, incompleteSessions: 3, incompletePer100Rounds: 150, roundsWithLoss: 1, spawnFailures: 0 },
   ])
 })
 
