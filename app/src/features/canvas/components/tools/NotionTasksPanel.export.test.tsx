@@ -3,6 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NotionTasksPanel } from './NotionTasksPanel'
 
+// Página de 5 linhas em vez de 200: cada remontagem das 200 leva meio segundo no jsdom, e o teste passava dos 5 s no Windows.
+vi.mock('../../services/notion-table-view', async (original) => ({
+  ...(await original<typeof import('../../services/notion-table-view')>()),
+  ROW_PAGE_SIZE: 5,
+}))
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -33,7 +39,7 @@ const task = (index: number) => ({
 
 type Saved = { ok: boolean; canceled?: boolean; message?: string; truncatedCells?: number }
 
-async function abrir({ rows = 450, hasMore = false, saved = { ok: true } as Saved } = {}) {
+async function abrir({ rows = 20, hasMore = false, saved = { ok: true } as Saved } = {}) {
   const files = {
     saveTextFile: vi.fn<(params: { defaultPath: string; content: string; filters: unknown }) => Promise<Saved>>(async () => saved),
     saveXlsxFile: vi.fn<(params: object) => Promise<Saved>>(async () => saved),
@@ -67,20 +73,20 @@ function exportar(formato: string) {
 }
 
 describe('exportar a tabela do bloco Tarefas Notion', () => {
-  it('manda todas as linhas do filtro, além das 200 montadas, com as colunas e a ordem da tela', async () => {
+  it('manda todas as linhas do filtro, além das já montadas, com as colunas e a ordem da tela', async () => {
     const files = await abrir()
-    expect(screen.queryByTitle('ímpar 449')).toBeNull()
+    expect(screen.queryByTitle('ímpar 019')).toBeNull()
     fireEvent.change(screen.getByRole('textbox', { name: 'Buscar tarefas Notion' }), { target: { value: 'ímpar' } })
     // Duas vezes: crescente e depois decrescente.
     fireEvent.click(screen.getByRole('button', { name: 'Tarefa' }))
     fireEvent.click(screen.getByRole('button', { name: 'Tarefa' }))
     exportar('CSV (.csv)')
 
-    expect(await screen.findByText('225 linhas exportadas.')).toBeTruthy()
+    expect(await screen.findByText('10 linhas exportadas.')).toBeTruthy()
     const [{ content, defaultPath, filters }] = files.saveTextFile.mock.calls[0]
     const lines = content.split('\r\n')
-    expect(lines.slice(0, 2)).toEqual([`${BOM}${HEADER}`, 'Não,ímpar 449,Entrada,,,core'])
-    expect(lines).toHaveLength(227)
+    expect(lines.slice(0, 2)).toEqual([`${BOM}${HEADER}`, 'Não,ímpar 019,Entrada,,,core'])
+    expect(lines).toHaveLength(12)
     expect(lines.at(-2)).toBe('Não,ímpar 001,Entrada,,,core')
     expect(defaultPath).toMatch(/^Tarefas Core \d{4}-\d{2}-\d{2}\.csv$/)
     expect(filters).toEqual([{ name: 'CSV', extensions: ['csv'] }])
