@@ -12,6 +12,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Outros programas na mesa:** com a mesa em tela cheia, um painel vazio recebe a janela de outro programa. No Windows e no macOS ela encaixa no painel e você usa ali mesmo (o macOS pede a permissão de Acessibilidade no primeiro clique); no Linux aparece uma imagem ao vivo dela, só depois que você escolhe.
 - **Canvas contínuo:** no painel Telas, o "Modo contínuo" junta as janelas do canvas num plano só, e um bloco arrastado para fora de uma aparece na outra.
 - **Extensões do Gemini:** instalar, ligar, desligar, atualizar e remover pelo painel de plugins agora funciona com o Gemini de verdade.
+- **Ajustes do PC:** o preset muda o tema e o que abre junto com o computador também no macOS e no Linux, sempre com o seu clique e com Desfazer.
 - **Rotinas:** além de abrir um programa, uma rotina pode mudar o tema num horário, com o app fechado e com Desfazer.
 - **Conectores por conta:** o app mostra em qual conta do Claude e do Codex falta fazer login em cada um.
 - **Claude mais rápido:** a primeira resposta de cada conversa, no Chat e na caixa Perguntar, chega uns 5 segundos antes.

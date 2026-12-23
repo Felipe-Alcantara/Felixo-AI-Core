@@ -45,7 +45,7 @@
         "AhmedLaminou's windows-mcp-server (96 tools with registry and PowerShell, a single maintainer)"
       ],
       "funcao": {
-        "descricao": "Installs nothing: use the “PC tweaks” preset. The agent proposes, you confirm and can undo in Settings, General, System changes. Today: light or dark theme (Windows and GNOME), what opens with Windows and network diagnosis (all)."
+        "descricao": "Installs nothing: use the “PC tweaks” preset. The agent proposes, you confirm and can undo in Settings, General, System changes. Today, on Windows, macOS and Linux: light or dark theme (on Linux, GNOME only), what opens with the computer and network diagnosis."
       }
     }
   }
