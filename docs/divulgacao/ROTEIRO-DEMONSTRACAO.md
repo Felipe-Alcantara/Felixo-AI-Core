@@ -23,7 +23,7 @@ O vídeo está montado **sem voz**. A coluna do meio é o texto para quem for na
 | 01:28 | Nenhum agente escreve nas suas notas sem você ver. | No agent writes in your notes without you seeing it. |
 | 01:34 | Ele propõe o texto, você lê, e aceita ou recusa. | It proposes the text, you read it, and accept or refuse. |
 | 01:39 | As tarefas do Notion também entram no canvas, ao lado de quem vai resolvê-las. | Your Notion tasks join the canvas too, next to whoever will get them done. |
-| 01:48 | E a cara do app é você quem escolhe: Colorido, Preto e branco, Discreto ou Clássico. | And you choose how the app looks: Colorful, Black and white, Discreet or Classic. |
+| 01:48 | E a cara do app é você quem escolhe: Colorido, Preto e branco, Discreto ou Clássico. | And you choose how the app looks: Colorful, Black and white, Subtle or Classic. |
 | 01:59 | No escuro ou no claro. | In dark or in light. |
 | 02:02 | É grátis e de código aberto, para Windows, macOS e Linux. | It’s free and open source, for Windows, macOS and Linux. |
 | 02:08 | Baixe em aicore.felixo.com.br. | Stop switching AIs. Start orchestrating. Get it at aicore.felixo.com.br. |
