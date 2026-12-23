@@ -22,6 +22,8 @@ type Props = {
   edges: readonly Edge[]
   updateNodeData: (nodeId: string, patch: Record<string, unknown>) => void
   onFocusNode: (nodeId: string) => void
+  /** Monta até os blocos fora da tela: é o cartão do bloco que sobe o agente. */
+  onWakeAgents: (wake: boolean) => void
 }
 
 /** Primeira abertura depois de atualizar, com a opção ligada? `null` até o processo principal responder. */
@@ -53,8 +55,19 @@ export function WorkflowRecoveryNotice(props: Props) {
   const { interrupted, unlinked, run, resume, dismiss, automatic } = useWorkflowRecovery({ ...props, autoContinue: continueNow })
   const [hidden, setHidden] = useState(false)
 
-  const { ready } = props
+  const { ready, onWakeAgents } = props
   const running = run !== null
+  const wake = ready && props.holdable.size > 0 && (continueNow === true || running)
+  useEffect(() => {
+    if (!wake) return
+    onWakeAgents(true)
+    const timer = setTimeout(() => onWakeAgents(false), READY_TIMEOUT_MS)
+    return () => {
+      clearTimeout(timer)
+      onWakeAgents(false)
+    }
+  }, [wake, onWakeAgents])
+
   // Só depois de todos terem tido tempo de subir, e sem envio em andamento: até lá, reabrir o app continua sozinho.
   const settling = ready && continueNow === true && !running
   useEffect(() => {

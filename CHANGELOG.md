@@ -6,6 +6,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
+- **Agentes fora da tela também voltam:** depois de atualizar (e no botão "Retomar workflow"), o agente cujo bloco estava fora da tela agora abre e continua; antes ele só subia quando você ia até o bloco.
 - **Fechar logo depois de atualizar:** se o app for fechado antes de os agentes voltarem, a abertura seguinte continua sozinha em vez de perguntar.
 
 ## Atualização de 22 de dezembro de 2026 (reúne o que entrou desde 25/11)
