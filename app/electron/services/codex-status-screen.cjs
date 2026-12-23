@@ -85,6 +85,9 @@ const TYPED_STATUS_PATTERN = /^\s*›\s*\/status\s*$/
 const MCP_STARTING_PATTERN = /Starting MCP servers|Booting MCP/i
 const STATUS_POPUP_PATTERN = /\/status\s+show current session/
 const TRUST_DIALOG_PATTERN = /trust (?:this|the files in this) folder/i
+// Hooks novos ou alterados param o Codex num aviso antes do campo de mensagem. Esc segue sem confiar em
+// nenhum ("esc skip"); Enter abriria a revisão, onde a tecla "t" confia em todos.
+const HOOKS_DIALOG_PATTERN = /^\s*Hooks need review\s*$/
 const LIMITS_PENDING_PATTERN = /refresh requested|run \/status again/i
 // Cabeçalho do quadro sem moldura (Codex 0.159+), que abre o `/status` e a sessão. No
 // 0.180.0-alpha o `/status` virou um painel com abas, de cabeçalho "Session status".
@@ -185,6 +188,7 @@ function createCodexStatusScreenQuery({
       let sentAt = 0
       let entersThisAttempt = 0
       let attempts = 0
+      let hooksSkipped = false
       let boxesAtSend = 0
       let renderedAtSend = 0
       let boxesSeen = 0
@@ -315,6 +319,15 @@ function createCodexStatusScreenQuery({
         }
 
         const quiet = now() - lastOutputAt >= readyQuietMs
+        if (!hooksSkipped && visible.some((line) => HOOKS_DIALOG_PATTERN.test(line))) {
+          if (quiet) {
+            hooksSkipped = true
+            // Um `/status` já digitado ficou no aviso: recomeça pelo campo de mensagem.
+            stage = 'starting'
+            write(ESCAPE)
+          }
+          return
+        }
         // Campo vazio, rodapé desta sessão, nenhum servidor MCP subindo e a
         // tela parada: só assim um comando digitado é executado.
         const canType = () =>

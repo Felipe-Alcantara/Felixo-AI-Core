@@ -170,8 +170,9 @@ No Claude Code são as janelas com o reset e o uso semanal por modelo (numa CLI 
 leituras) traz as janelas, a reserva semanal de um modelo (marcada como limite de um
 modelo só: zerada, para aquele modelo, não a conta), créditos, resets guardados, plano,
 configuração, modelos e histórico de tokens. A **tela do `/status`** traz o texto exato
-da CLI; ela abre o Codex escondido numa pasta temporária, nunca responde a um diálogo e
-não envia mensagem. As rodadas rápidas mantêm o que a leitura completa já trouxe.
+da CLI; ela abre o Codex escondido numa pasta temporária, nunca confirma um diálogo (o
+aviso de hooks novos sai com Esc, sem confiar em nenhum) e não envia mensagem. As rodadas
+rápidas mantêm o que a leitura completa já trouxe.
 
 Ficam de fora de propósito os campos que são de cada conversa, não da conta: pasta,
 permissões da pasta, Agents.md, nome, modo e ID da conversa e contexto usado. E-mail,

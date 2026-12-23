@@ -583,6 +583,24 @@ test('pergunta de confiança na pasta: sai com Esc e nunca envia Enter', async (
   assert.deepEqual(pty.writes, ['\u001b'])
 })
 
+test('aviso de hooks para revisar: sai com Esc, sem confiar em nenhum, e lê o /status', async () => {
+  // Tela do Codex 0.181 com hooks novos ou alterados.
+  const aviso = '  Hooks need review\r\n  7 hooks are new or changed.\r\n\r\n› 1. Review hooks\r\n  2. Trust all and continue\r\n  3. Continue without trusting (hooks won\'t run)\r\n  enter confirm · esc skip\r\n'
+  const pty = fakePty({
+    onSpawn: (fake) => fake.emit(aviso),
+    onWrite: (data, fake) => {
+      if (data === '\u001b') fake.emit(composer(fake))
+      if (data === '\r') fake.emit(STATUS_BOX(['│  5h limit: 80% left (resets 18:33)    │']) + composer(fake))
+    },
+  })
+  const read = createCodexStatusScreenQuery({ spawnPty: pty.factory, platform: LINUX })
+
+  const result = await read(FAST)
+
+  assert.equal(result.ok, true, result.message)
+  assert.deepEqual(pty.writes, ['\u001b', '/status', '\r'])
+})
+
 test('sem o campo de mensagem na tela, nada é digitado', async () => {
   const pty = fakePty({
     onSpawn: (fake) => fake.emit('Bem-vindo! Escolha uma opção:\r\n› 1. Entrar com ChatGPT\r\n'),
