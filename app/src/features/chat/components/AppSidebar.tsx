@@ -26,7 +26,7 @@ import type { ChatSession, Model, Project } from '../types'
 import { openSettings } from '../../settings/settings-events'
 import { DeleteSessionButton } from './DeleteSessionButton'
 import { SearchPanel } from './SearchPanel'
-import { translate } from '../../i18n/i18n-store'
+import { getLocale, translate } from '../../i18n/i18n-store'
 
 const MIN_WIDTH = 160
 const MAX_WIDTH = 480
@@ -48,7 +48,7 @@ function formatSessionDate(value: string) {
     return ''
   }
 
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat(getLocale(), {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',

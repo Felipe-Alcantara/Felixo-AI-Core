@@ -1,6 +1,7 @@
 require('../../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário deste arquivo (ver pasta-do-teste.cjs)
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const { setAppLocale } = require('../../core/app-locale.cjs')
 const {
   createAgentResultsPrompt,
   createOrchestrationRunner,
@@ -1841,6 +1842,21 @@ function costContext(overrides = {}) {
 function createCostHarness() {
   return createSwitchHarness({ validateSpawnAgent: () => choice(CLAUDE_MODEL, 'best-available-model') })
 }
+
+test('teto de custo: o motivo escreve o dinheiro como o idioma do app', async (t) => {
+  t.after(() => setAppLocale('pt-BR'))
+  for (const [locale, motivo] of [
+    ['pt-BR', 'O gasto informado desta execução chegou a US$ 1,20, e o teto é US$ 1,00.'],
+    ['en', 'The reported spend of this run reached US$ 1.20, and the limit is US$ 1.00.'],
+  ]) {
+    setAppLocale(locale)
+    const { runner } = createCostHarness()
+    await runner.handleOrchestrationEvent(createSpawnEvent({ agentId: 'a1' }), costContext())
+    runner.recordRunCost({ runId: 'run-1', cost: 1.2 })
+    await runner.handleOrchestrationEvent(createSpawnEvent({ agentId: 'a2' }), costContext({ runId: 'run-1' }))
+    assert.equal(runner.listProviderSwitches()[0].reason, motivo)
+  }
+})
 
 test('teto de custo: abaixo dele abre normal; no teto o sub-agente espera a pergunta, uma só por execução', async () => {
   const { runner, calls } = createCostHarness()

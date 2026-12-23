@@ -1,3 +1,4 @@
+import { getLocale } from '../../i18n/i18n-store'
 import { useI18n } from '../../i18n/useI18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Terminal, Trash2 } from 'lucide-react'
@@ -175,7 +176,7 @@ export function QaLoggerPanel({
           entries.map((entry) => (
             <div
               key={entry.id}
-              className="grid grid-cols-[4.25rem_3.75rem_5.5rem_minmax(0,1fr)] gap-2 border-b border-white/3 py-1 last:border-b-0"
+              className="grid grid-cols-[minmax(4.25rem,max-content)_3.75rem_5.5rem_minmax(0,1fr)] gap-2 border-b border-white/3 py-1 last:border-b-0"
             >
               <span className="text-zinc-600">{formatTime(entry.createdAt)}</span>
               <span className={getLevelClassName(entry.level)}>
@@ -208,7 +209,7 @@ export function QaLoggerPanel({
 }
 
 function formatTime(value: string) {
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat(getLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
