@@ -285,9 +285,10 @@ mesmo tempo no Windows, perde saída do mesmo jeito.
 A queda do processo ao fechar terminais não vem da bancada. No `node-pty` 1.1.0 cada
 shell tem uma thread que, quando ele termina, o tira de uma lista nativa sem trava
 (`remove_pty_baton`, `conpty.cc`): dois shells terminando juntos corrompem a memória.
-O 1.2.0-beta.13 pôs a trava. Até a atualização, o `kill()` do app
-(`node-pty-windows-kill.cjs`) só volta depois que o shell morreu, então os `kill()` não
-se sobrepõem; shells que terminam sozinhos no mesmo instante continuam descobertos.
+O 1.2.0-beta.13 pôs a trava. Até 22/12/2026, o `kill()` do app
+(`node-pty-windows-kill.cjs`) só voltava depois que o shell morria, o que não cobria
+shells que terminam sozinhos no mesmo instante; com a 1.2.0-beta.19 essa espera saiu.
+As medições abaixo são do 1.1.0.
 
 Medido em 22/12/2026 num Windows 11 (processo principal do Electron 45, `cmd.exe`,
 todos os `kill()` no mesmo tick):

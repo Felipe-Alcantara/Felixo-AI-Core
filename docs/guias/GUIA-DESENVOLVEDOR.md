@@ -546,9 +546,10 @@ ele oscila muito: da v0.1.400 à v0.1.557 foi de 0,4 s a 17,2 s, com picos
 antes e depois de qualquer mudança. Uma amostra alta isolada não é regressão:
 compare a série, não um valor.
 
-No Windows, o instalador empacota o prebuild N-API que o próprio `node-pty`
-publica (`prebuilds/win32-x64/`): o build usa `-c.npmRebuild=false` e o smoke
-acima continua sendo o gate do PTY empacotado. Os smokes extras de `cmd.exe` e
+Nos três sistemas, o pacote leva o prebuild N-API que o próprio `node-pty`
+publica (`prebuilds/<sistema>-<arquitetura>/`), sem recompilar
+(`build.npmRebuild: false`), e o smoke acima continua sendo o gate do PTY
+empacotado. Os smokes extras de `cmd.exe` e
 de path longo rodam no job `windows-exploratory-smoke`, depois da publicação,
 sobre o mesmo instalador já enviado à release, e não bloqueiam o release.
 
@@ -577,8 +578,7 @@ npm run release:smoke -- --release-dir release --keep-temp
 
 `--dir` empacota sem instalador e sem publicar: sai a pasta `release/win-unpacked`
 (ou a equivalente do SO), que o smoke usa sozinho quando não há instalador em
-`release/`. No Windows sem toolchain C++, acrescente `-c.npmRebuild=false`, como o
-`release.yml` faz (ver o parágrafo do prebuild do `node-pty` acima); no Linux e no macOS não.
+`release/`. Não precisa de toolchain C++ para o `node-pty` (ver o parágrafo do prebuild acima).
 
 A entrega de contexto é lida pelo caminho exato do comando instalado pelo smoke,
 como na referência que o app entrega ao agente. Pelo nome nu, outro comando chamado
@@ -774,17 +774,13 @@ O CI cobra essa regra: no Linux x64, o `Validate` repete o `npm test` com `CODEX
 (passo `Test (ambiente de um terminal de conta)`). O `HOME` do Gemini e as chaves de API
 ficam fora dessa passada.
 
-Essa lista inclui `pty-kill.integration.test.cjs`, que abre uma PTY real, mata o shell e
-reprova se o `kill()` deixar `AttachConsole failed` no stderr ou demorar a sair (no Windows o
-`node-pty` falhava nisso em todo encerramento; o contorno está em
-`app/electron/services/node-pty-windows-kill.cjs`). Para medir o encerramento com e sem o
-contorno, lado a lado: `npm run repro:pty-kill -- --runs 5`.
-
-O mesmo contorno faz o `kill()` só voltar depois que o shell morreu. O `node-pty` 1.1.0 mexe
-na lista de sessões sem trava, e dois shells terminando juntos derrubam o processo inteiro
-(segfault ou código 3), o que fechar vários terminais de uma vez fazia; o 1.2.0-beta.13 pôs a
-trava. Para contar as quedas em fechamentos em lote, com e sem o contorno:
-`npm run repro:pty-kill -- --sessoes 20 --lotes 100`.
+Essa lista inclui `pty-kill.integration.test.cjs`, que abre PTYs reais e reprova se o
+`kill()` deixar `AttachConsole failed` no stderr ou demorar a sair, se o processo não sair
+com a `conpty.dll` aberta, ou se várias PTYs terminando juntas derrubarem o processo (era o
+que acontecia no `node-pty` 1.1.0). O que o app ainda corrige no Windows está em
+`app/electron/services/node-pty-windows-kill.cjs`. Para medir o encerramento com a
+`conpty.dll`, com e sem a correção: `npm run repro:pty-kill -- --dll --runs 5`; para contar
+quedas em fechamentos em lote: `npm run repro:pty-kill -- --sessoes 20 --lotes 100`.
 
 A lista também inclui `pty-saida-final.integration.test.cjs`: um processo que termina com o
 PTY pausado pelo controle de fluxo tem de entregar até a última linha (no Linux e no macOS o

@@ -1160,10 +1160,16 @@ quando ela não aparece.
   estado da CLI (OSC 7501) chegar. Os demais usam a ConPTY do sistema. Quem decide
   é só o `spawn` de `pty-process-manager.cjs`; se a DLL faltar ou não carregar, o
   terminal abre como os outros e o log de diagnóstico registra
-  `conpty-dll-fallback`. Com a DLL o node-pty 1.1.0 não fecha o leitor da saída
+  `conpty-dll-fallback`. Com a DLL o node-pty não fecha o leitor da saída
   quando o shell termina e o processo ficava preso para sempre (a trava que
   reverteu a DLL em 09/2026); quem fecha é `node-pty-windows-kill.cjs`. Medir com
   `npm run repro:pty-kill -- --dll` (e `--sozinha`).
+- O `node-pty` é fixado numa versão exata, a 1.2.0-beta.19 (não há 1.2 estável; é a
+  que o VS Code estável usa): no 1.1.0 a lista nativa de sessões não tinha trava e o
+  app inteiro caía no Windows quando vários terminais terminavam juntos. O pacote
+  leva os prebuilds que ele publica (`build.npmRebuild: false`). Nessa versão o
+  Windows só cria o processo depois que o `spawn` volta: o `pid` começa em 0, e uma
+  falha de abertura chega como fim sem `pid`, com o código do Windows.
 - `TerminalSessionStore` mantém a sessão fora da árvore React para que mover o
   terminal entre o bloco e a gaveta não reinicie o processo.
 - `CanvasView.tsx` e `terminal-session-store.ts` têm teto de linhas, cobrado por

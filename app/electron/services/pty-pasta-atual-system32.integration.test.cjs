@@ -8,7 +8,7 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
  * Por que existe: em 15/10/2026 um usuário recebia, de forma recorrente, "Camada
  * de inicialização do PTY: não foi possível criar a sessão: File not found: ",
  * com o caminho vazio, ao abrir um bloco do Claude. A causa está no node-pty
- * 1.1.0 (`src/win/path_util.cc`, `get_shell_path`): quando o arquivo pedido
+ * (1.1.0 e 1.2.0-beta.19, `src/win/path_util.cc`, `get_shell_path`): quando o arquivo pedido
  * por nome relativo (`cmd.exe`) existe na pasta atual do processo, a função
  * devolve o caminho vazio em vez do caminho achado, e `startProcess` recusa o
  * vazio. Processo aberto pelo Windows no login (item de inicialização) costuma
