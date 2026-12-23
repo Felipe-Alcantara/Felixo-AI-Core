@@ -183,23 +183,11 @@ macOS; o `release-smoke` mede a árvore que efetivamente entrou no artefato.
 - O `beforePack` recria `app/build/npm-runtime` a cada execução (apaga com
   conferência e repete a exclusão se o antivírus ou o indexador segurarem o
   arquivo). Pode rodar `npm run pack` várias vezes seguidas sem apagar nada à mão.
-- **Sem Visual Studio (Build Tools C++)** o `npm run pack` para em
-  `@electron/rebuild` ("Could not find any Visual Studio installation"), porque
-  tenta recompilar o `node-pty`. O `node-pty` é N-API e já traz o binário pronto
-  (`prebuilds/win32-x64/`), então dá para pular o rebuild, igual ao CI do
-  Windows:
-
-  ```powershell
-  cd app
-  npm run build
-  npx electron-builder --dir -c.npmRebuild=false
-  ```
-
-  No PowerShell, cite o argumento (`'-c.npmRebuild=false'`) se o shell o partir.
+- **Não precisa de Visual Studio (Build Tools C++)** para o `node-pty`: o pacote
+  leva o binário pronto que ele publica (`prebuilds/`), sem recompilar
+  (`build.npmRebuild: false`).
 - Node: o `.nvmrc`, o CI e o release usam o 24. No pacote, o que decide é o
   Node do Electron empacotado, não o da máquina.
-- Não troque a política do CI: lá o Visual Studio existe e o Linux/macOS seguem
-  com o rebuild padrão.
 
 ### Alternativas ao npm-runtime
 
