@@ -146,7 +146,7 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
                 {input.type === 'notion' ? (
                   <NotionDatabaseField
                     id={fieldId}
-                    label={input.label}
+                    label={presetInputLabel(preset, input)}
                     value={values[input.id] ?? ''}
                     onChange={(value, choice) => {
                       change(input.id, value)
@@ -159,8 +159,8 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
                     value={values[input.id] ?? ''}
                     onChange={(value) => change(input.id, value)}
                     options={[{ value: '', label: input.type === 'bloco' ? t('blocos.presetAbrir.nenhumBloco') : t('blocos.presetAbrir.escolha') }, ...choices]}
-                    menuLabel={input.label}
-                    aria-label={input.label}
+                    menuLabel={presetInputLabel(preset, input)}
+                    aria-label={presetInputLabel(preset, input)}
                   />
                 ) : input.type === 'texto' ? (
                   <textarea id={fieldId} rows={6} maxLength={20000} required={input.required} value={values[input.id] ?? ''} onChange={(event) => change(input.id, event.target.value)} className={`${CAMPO} resize-y`} />
