@@ -566,7 +566,7 @@ test('os quatro lugares que declaram os topicos de um prompt concordam', () => {
   //    sem nome no seletor.
   const rotulos = /AUTOMATION_SCOPE_LABELS[\s\S]*?\{([\s\S]*?)\r?\n\}/.exec(tiposFonte)
   assert.ok(rotulos, 'nao foi possivel ler AUTOMATION_SCOPE_LABELS')
-  const rotulados = [...rotulos[1].matchAll(/^\s{2}([a-z]+):/gm)].map((m) => m[1]).sort()
+  const rotulados = [...rotulos[1].matchAll(/^\s{2}(?:get )?([a-z]+)(?::|\(\))/gm)].map((m) => m[1]).sort()
   assert.deepEqual(
     rotulados,
     esperados,

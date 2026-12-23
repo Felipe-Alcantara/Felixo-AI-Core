@@ -48,3 +48,22 @@ export function splitTerminalSubmission(text: string): { text: string; submit: '
     submit: isSubmittedTerminalText(text) ? '\r' : null,
   }
 }
+
+/**
+ * Escreve o texto e, se ele pede envio, o Enter sozinho depois de uma pausa. Na mesma escrita, o Claude e o Codex
+ * leem o conjunto como colagem, e o Enter vira quebra de linha. Pelo mesmo motivo, as quebras de dentro vão como LF:
+ * um CR no meio partiria o pedido em dois. `last` marca a escrita que fecha a entrega.
+ */
+export async function writeWithSeparateEnter<R extends { ok?: boolean; delivered?: boolean }>(
+  text: string,
+  delayMs: number,
+  isDisposed: () => boolean,
+  write: (data: string, last: boolean) => Promise<R | undefined>,
+): Promise<R | undefined> {
+  const { text: body, submit } = splitTerminalSubmission(text)
+  if (!submit || !body) return write(text, true)
+  const typed = await write(body.replace(/\r\n?/g, '\n'), false)
+  if (!typed?.ok || typed.delivered === false) return typed
+  await new Promise((resolve) => setTimeout(resolve, delayMs))
+  return isDisposed() ? { ...typed, delivered: false } : write(submit, true)
+}

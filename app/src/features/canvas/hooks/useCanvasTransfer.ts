@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import type { Edge, Node } from '@xyflow/react'
 import { toFlowNode, toPersistedNode } from './useCanvasPersistence'
@@ -78,7 +79,7 @@ export function useCanvasTransfer({
 
     if (!result.ok) {
       setIsClearing(false)
-      window.alert(result.message ?? 'Não foi possível limpar o canvas.')
+      window.alert(result.message ?? translate('blocos.transfer.falhaLimpar'))
       return
     }
 
@@ -102,7 +103,7 @@ export function useCanvasTransfer({
 
     if (!result.ok || !result.bundle) {
       setIsTransferring(false)
-      window.alert(result.message ?? 'Não foi possível exportar o canvas.')
+      window.alert(result.message ?? translate('blocos.transfer.falhaExportar'))
       return
     }
 
@@ -111,17 +112,17 @@ export function useCanvasTransfer({
       saveResult = await window.felixo?.files?.saveTextFile({
         defaultPath: `felixo-canvas-${new Date().toISOString().slice(0, 10)}.fxcanvas`,
         content: JSON.stringify(result.bundle, null, 2),
-        filters: [{ name: 'Canvas do Felixo', extensions: ['fxcanvas'] }],
+        filters: [{ name: translate('blocos.transfer.canvasFelixo'), extensions: ['fxcanvas'] }],
       })
     } catch (error) {
       setIsTransferring(false)
-      window.alert(error instanceof Error ? error.message : 'Não foi possível exportar.')
+      window.alert(error instanceof Error ? error.message : translate('blocos.transfer.falhaExportarCurto'))
       return
     }
     setIsTransferring(false)
 
     if (saveResult && !saveResult.ok && !saveResult.canceled) {
-      window.alert(saveResult.message ?? 'Não foi possível salvar o canvas exportado.')
+      window.alert(saveResult.message ?? translate('blocos.transfer.falhaSalvar'))
     }
   }, [edges, nodes])
 
@@ -131,11 +132,11 @@ export function useCanvasTransfer({
       const validation = await validateCanvasBundle(content)
       setIsTransferring(false)
       if (!validation.ok) {
-        window.alert(validation.message ?? 'Arquivo .fxcanvas inválido.')
+        window.alert(validation.message ?? translate('blocos.transfer.invalido'))
         return
       }
       if (
-        !window.confirm(`${question} O canvas atual e seus arquivos .md serão substituídos permanentemente.`)
+        !window.confirm(translate('blocos.transfer.substituir', { pergunta: question }))
       ) {
         return
       }
@@ -146,7 +147,7 @@ export function useCanvasTransfer({
       setIsTransferring(false)
       if (!result.ok || !result.nodes || !result.edges) {
         nodes.forEach(persistNode)
-        window.alert(result.message ?? 'Não foi possível importar o canvas.')
+        window.alert(result.message ?? translate('blocos.transfer.falhaImportar'))
         return
       }
 
@@ -168,7 +169,7 @@ export function useCanvasTransfer({
       }
       if (!allowWholeCanvasReplace(locked, (message) => window.alert(message))) return
       if (file.size > 60 * 1024 * 1024) {
-        window.alert('O arquivo .fxcanvas excede o limite de 60 MB.')
+        window.alert(translate('blocos.transfer.grande'))
         return
       }
       setIsTransferring(true)
@@ -177,10 +178,10 @@ export function useCanvasTransfer({
         content = await file.text()
       } catch {
         setIsTransferring(false)
-        window.alert('Não foi possível ler o arquivo selecionado.')
+        window.alert(translate('blocos.transfer.falhaLer'))
         return
       }
-      await importContent(content, 'Importar este canvas?')
+      await importContent(content, translate('blocos.transfer.importarEste'))
     },
     [importContent, locked],
   )
@@ -194,7 +195,7 @@ export function useCanvasTransfer({
         window.alert(opened.error)
         return
       }
-      void importContent(opened.content, `Importar o canvas do arquivo "${opened.name}"?`)
+      void importContent(opened.content, translate('blocos.transfer.importarArquivo', { nome: opened.name }))
     }
   }, [importContent, locked])
   useEffect(() => {

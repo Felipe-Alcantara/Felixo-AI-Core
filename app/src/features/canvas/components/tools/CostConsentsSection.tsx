@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { BadgeDollarSign } from 'lucide-react'
 import { SettingsHeader } from '../../../settings/SettingsSection'
 import { costConsent } from '../../services/usage-cost-consent'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 /** A chave é `recurso:destino` (usage-cost-consent.ts); aqui vira uma frase. */
 function describeConsent(key: string, accountNames: ReadonlyMap<string, string>): string {
@@ -9,13 +11,13 @@ function describeConsent(key: string, accountNames: ReadonlyMap<string, string>)
   const target = key.slice(separator + 1)
   switch (key.slice(0, separator)) {
     case 'imagem':
-      return `Geração de imagem com ${target}`
+      return translate('custos.imagem', { target })
     case 'ditado': {
       const [url, model] = target.split(' ')
-      return `Ditado pela nuvem com ${model} (${url})`
+      return translate('custos.ditado', { model, url })
     }
     case 'claude-api':
-      return `Claude API na conta ${accountNames.get(target) ?? 'que foi removida'}`
+      return translate('custos.api', { v1: accountNames.get(target) ?? translate('custos.contaRemovida') })
     default:
       return key
   }
@@ -23,6 +25,7 @@ function describeConsent(key: string, accountNames: ReadonlyMap<string, string>)
 
 /** O que a pessoa mandou "não perguntar de novo" antes de gastar, com o desfazer de cada um. */
 export function CostConsentsSection() {
+  const { t } = useI18n()
   const [keys, setKeys] = useState(() => costConsent.list())
   const [accountNames, setAccountNames] = useState<ReadonlyMap<string, string>>(new Map())
 
@@ -41,11 +44,11 @@ export function CostConsentsSection() {
   }, [])
 
   return (
-    <section aria-label="Avisos de custo desligados">
-      <SettingsHeader icon={BadgeDollarSign} title="Avisos de custo desligados">
+    <section aria-label={t('custos.desligados')}>
+      <SettingsHeader icon={BadgeDollarSign} title={t('custos.desligados')}>
         {keys.length === 0
-          ? 'Nenhum. O app pergunta antes de todo gasto: geração de imagem, ditado pela nuvem e Claude API.'
-          : 'O app gasta nestes sem perguntar antes.'}
+          ? t('custos.nenhum')
+          : t('custos.semPerguntar')}
       </SettingsHeader>
       {keys.length > 0 && (
         <ul className="mt-3 space-y-1.5">
@@ -60,7 +63,7 @@ export function CostConsentsSection() {
                 }}
                 className="felixo-btn felixo-settings-btn"
               >
-                Voltar a perguntar
+                {t('custos.voltar')}
               </button>
             </li>
           ))}

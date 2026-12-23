@@ -51,7 +51,8 @@ function killProcess(childProcess, signal) {
     process.kill(-childProcess.pid, signal)
     return true
   } catch (error) {
-    if (error?.code === 'ESRCH') {
+    // O grupo já terminou. O macOS diz EPERM quando só restam zumbis nele; sem permissão de verdade, o `kill` do filho avisa por evento.
+    if (error?.code === 'ESRCH' || error?.code === 'EPERM') {
       return childProcess.kill(signal)
     }
 

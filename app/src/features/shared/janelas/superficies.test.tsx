@@ -167,6 +167,28 @@ describe('SuperficieDestacavel', () => {
     expect(superficiesDestacadas()).toEqual([])
   })
 
+  it('ao reabrir, o "Manter por cima" lembrado é pedido com a janela já aberta', () => {
+    const abrir = vi.fn(() => janelaFalsa() as unknown as Window)
+    const pedidos: [boolean, number][] = []
+    vi.stubGlobal('felixo', {
+      auxWindows: {
+        capabilities: () => Promise.resolve({ onTop: true, motivo: '' }),
+        // O processo principal só aplica a uma janela que já existe: conta quantas tinham sido abertas.
+        setOnTop: (_id: string, onTop: boolean) => Promise.resolve(Boolean(pedidos.push([onTop, abrir.mock.calls.length]))),
+      },
+    })
+    destacarSuperficie('tool:x')
+    marcarPorCima('tool:x', true)
+    render(
+      <SuperficieDestacavel id="tool:x" titulo="X" abrir={abrir}>
+        <Conteudo />
+      </SuperficieDestacavel>,
+    )
+    act(() => vi.runOnlyPendingTimers())
+    expect(pedidos).toEqual([[true, 1]])
+    vi.unstubAllGlobals()
+  })
+
   it('janela negada devolve o conteúdo; desmontar fecha a janela e mantém a lembrança', () => {
     const negada = render(
       <SuperficieDestacavel id="tool:y" titulo="Y" abrir={() => null}>

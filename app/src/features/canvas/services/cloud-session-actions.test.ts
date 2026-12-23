@@ -86,7 +86,7 @@ describe('runLaunch', () => {
 
     const outcome = await runLaunch(params)
 
-    expect(outcome).toEqual({ started: false, message: CLOUD_SESSION_UNAVAILABLE })
+    expect(outcome).toEqual({ started: false, message: CLOUD_SESSION_UNAVAILABLE() })
     expect(changes).toEqual([])
   })
 
@@ -111,7 +111,7 @@ describe('runLaunch', () => {
     expect(outcome).toEqual({ started: true })
     expect(changes.at(-1)).toMatchObject({
       cloudStatus: 'failed',
-      cloudError: { code: 'unknown', message: CLOUD_SESSION_BRIDGE_ERROR },
+      cloudError: { code: 'unknown', message: CLOUD_SESSION_BRIDGE_ERROR() },
     })
   })
 
@@ -176,7 +176,7 @@ describe('runFollowUp', () => {
 
     const outcome = await runFollowUp({ ...params, text: 'oi' })
 
-    expect(outcome).toEqual({ sent: false, message: CLOUD_SESSION_UNAVAILABLE })
+    expect(outcome).toEqual({ sent: false, message: CLOUD_SESSION_UNAVAILABLE() })
     expect(changes).toEqual([])
   })
 
@@ -186,7 +186,7 @@ describe('runFollowUp', () => {
 
     const outcome = await runFollowUp({ ...params, text: 'oi' })
 
-    expect(outcome).toEqual({ sent: false, message: CLOUD_SESSION_BRIDGE_ERROR })
+    expect(outcome).toEqual({ sent: false, message: CLOUD_SESSION_BRIDGE_ERROR() })
     expect(changes).toEqual([])
   })
 })

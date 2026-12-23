@@ -318,14 +318,16 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
 
   felixo rotina propor --nome="..." --acao=abrir-programa --quando=<quando> [--hora=HH:MM]
   felixo rotina propor --nome="..." --acao=atalho --atalho="..." --quando=<quando> ...
+  felixo rotina propor --nome="..." --acao=ajuste --receita=tema --modo=escuro --quando=<quando> ...
   felixo rotina listar [--json]
   felixo rotina remover <id>
       Rotinas do sistema (Agendador de Tarefas, launchd, systemd) criadas pelo
       app. <quando> é diaria (--hora), semanal (--dia=sexta --hora), uma-vez
-      (--data=AAAA-MM-DD --hora) ou ao-entrar. Só estas duas ações existem: não
+      (--data=AAAA-MM-DD --hora) ou ao-entrar. Só estas três ações existem: não
       há comando livre nem limpeza de temporários. Em abrir-programa a pessoa
-      escolhe o programa ao confirmar; atalho só no macOS. Criar e remover
-      NUNCA acontecem sozinhos. Não use schtasks, crontab nem launchctl: o app
+      escolhe o programa ao confirmar; atalho só no macOS; ajuste repete um dos
+      ajustes de "felixo sistema listar", com os mesmos parâmetros. Criar e
+      remover NUNCA acontecem sozinhos. Não use schtasks, crontab nem launchctl: o app
       não ficaria sabendo da rotina.
 
   felixo sistema listar
@@ -333,12 +335,13 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
   felixo sistema propor <receita> [--parametro=valor]
   felixo sistema desfazer <id>
   felixo sistema historico
-      Ajustes do computador, só os de "listar" (tema, programas que abrem com o
-      Windows, diagnóstico de rede). Leia antes de propor. Propor e desfazer
-      BLOQUEIAM até a pessoa confirmar no painel de aprovações (5 minutos) e
-      NUNCA acontecem sozinhos; o valor anterior fica guardado. Não faça o mesmo
-      com PowerShell, reg ou gsettings: não haveria como desfazer. Código 3 = a
-      pessoa (ou o app) recusou; 1 = ninguém respondeu a tempo; 2 = uso errado.
+      Ajustes do computador, só os de "listar" (tema, programas que abrem ao
+      entrar na conta, diagnóstico de rede). Leia antes de propor. Propor e
+      desfazer BLOQUEIAM até a pessoa confirmar no painel de aprovações (5
+      minutos) e NUNCA acontecem sozinhos; o valor anterior fica guardado. Não
+      faça o mesmo com PowerShell, reg, gsettings ou osascript: não haveria como
+      desfazer. Código 3 = a pessoa (ou o app) recusou; 1 = ninguém respondeu a
+      tempo; 2 = uso errado.
 
   felixo canvas abrir-agentes --arquivo=<tasks.json> [--json]
   felixo canvas abrir-agentes "<task 1>" "<task 2>" ... [--json]

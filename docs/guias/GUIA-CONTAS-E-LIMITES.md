@@ -124,6 +124,11 @@ nada disso. A razão da falha (sem rede, CLI não encontrada, tempo esgotado) ve
 sinais do próprio comando; o que não for reconhecido vira falha genérica, nunca "sem
 rede" por chute, e a saída crua da CLI não vai para a tela.
 
+No Claude, uma busca do uso que falha (sem rede, excesso de consultas, erro do servidor
+ou login recusado) não sai como erro da CLI: o `/usage` responde com sucesso e só omite
+as janelas. O app avisa que os limites não vieram desta vez e tenta de novo sozinho; se
+continuar, entre de novo na conta.
+
 ### O que há nos dados completos da consulta
 
 No Claude Code são as janelas com o reset e o texto que o `/usage` publicou, redigido
@@ -157,8 +162,10 @@ tokens de entrada e saída, janelas da conta; nunca pasta, caminho da transcriç
 O processo principal faz um `stat` por segundo por terminal vivo, manda ao renderer o lote
 `agent-usage:session-changed` (`window.felixo.agentUsage.onSessionsChanged`; lista inicial em
 `listSessions`) e grava a janela na conta daquele terminal, sem adivinhar identidade. Se a pessoa já
-tem uma status line própria, o script do app a chama e mostra a saída dela. Terminal fechado some da
-memória e o arquivo é apagado.
+tem uma status line própria, o script do app a chama (no Windows pelo Git Bash, como o Claude faz) e
+mostra a saída dela. Terminal fechado some da memória e o arquivo é apagado. O script roda com o `node` do terminal; num computador sem Node (o
+instalador nativo do Claude não precisa dele), o app põe no fim do PATH o Node que ele já traz
+(`claude-statusline/node-bin`), e os ganchos de confirmação usam o mesmo.
 
 **Consumo por terminal (Codex e Gemini).** O app lê o arquivo que a própria CLI grava para a
 conversa daquele terminal, achado pelo ID dela: no Codex, o último `token_count` do rollout em

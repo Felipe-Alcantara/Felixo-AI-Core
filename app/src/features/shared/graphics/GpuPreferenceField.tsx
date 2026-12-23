@@ -1,5 +1,6 @@
 import { AlertTriangle, MonitorCog, Save } from 'lucide-react'
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { useI18n } from '../../i18n/useI18n'
 import { FelixoSelect } from '../components/FelixoSelect'
 import { isSoftwareRenderer, readActiveGpuRenderer } from './active-gpu-renderer'
 import {
@@ -28,6 +29,7 @@ type GpuFallbackAlertProps = {
 
 /** Aviso de volta automática para Automático, com a ação de reconhecer. */
 export function GpuFallbackAlert({ fallback, onAcknowledge, busy }: GpuFallbackAlertProps) {
+  const { t } = useI18n()
   return (
     <div
       role="status"
@@ -35,7 +37,7 @@ export function GpuFallbackAlert({ fallback, onAcknowledge, busy }: GpuFallbackA
     >
       <div className="flex items-center gap-2 text-xs font-medium text-(--color-warning)">
         <AlertTriangle size={14} aria-hidden="true" />
-        Placa de vídeo voltou para Automático
+        {t('gpu.voltou')}
       </div>
       <p className="mt-1 text-xs leading-relaxed text-(--color-warning)">{describeGpuFallback(fallback)}</p>
       <button
@@ -44,7 +46,7 @@ export function GpuFallbackAlert({ fallback, onAcknowledge, busy }: GpuFallbackA
         disabled={busy}
         className="felixo-btn mt-2 flex h-8 items-center justify-center rounded-lg border border-white/10 px-3 text-xs text-zinc-300 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Entendi
+        {t('gpu.entendi')}
       </button>
     </div>
   )
@@ -79,6 +81,7 @@ export function GpuPreferenceFieldView({
   onToggle,
   renderer,
 }: GpuPreferenceFieldViewProps) {
+  const { t } = useI18n()
   const handleToggle = (event: SyntheticEvent<HTMLDetailsElement>) => onToggle(event.currentTarget.open)
   const unavailable = !status.supported
   const limit = describeGpuChoiceLimit(status)
@@ -87,20 +90,17 @@ export function GpuPreferenceFieldView({
     <details className="mt-3 rounded-xl border border-white/8 bg-black/10 p-2.5" open={open} onToggle={handleToggle}>
       <summary className="flex cursor-pointer items-center gap-2 rounded-md text-xs font-medium text-zinc-300 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-accent)">
         <MonitorCog size={14} aria-hidden="true" />
-        Opções avançadas: placa de vídeo
+        {t('gpu.avancadas')}
       </summary>
       <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-        {status.multipleGpus ? 'Este computador tem mais de uma placa de vídeo. ' : ''}A escolha vale a partir
-        da próxima abertura do Felixo. A dedicada costuma deixar a interface
-        mais fluida, mas gasta mais bateria; se ela não iniciar bem, o app volta
-        sozinho para Automático e avisa.
+        {status.multipleGpus ? t('gpu.varias') : ''}{t('gpu.ajuda')}
       </p>
       {unavailable && status.unsupportedReason && (
         <p className="mt-2 text-xs leading-relaxed text-(--color-warning)">{status.unsupportedReason}</p>
       )}
       {!unavailable && limit && <p className="mt-2 text-xs leading-relaxed text-(--color-warning)">{limit}</p>}
       <div className="mt-2 block text-xs text-zinc-400">
-        Placa de vídeo
+        {t('gpu.placa')}
         <FelixoSelect
           id={GPU_SELECT_ID}
           value={selected}
@@ -109,18 +109,18 @@ export function GpuPreferenceFieldView({
             if (isGpuPreference(value)) onSelect(value)
           }}
           disabled={unavailable || saving}
-          aria-label="Placa de vídeo"
+          aria-label={t('gpu.placa')}
           className="mt-1"
         />
       </div>
       <p className="mt-2 text-xs text-zinc-500">{describeAppliedGpu(status)}</p>
       <p className="mt-1 break-words text-xs text-zinc-500">
-        Em uso agora:{' '}
+        {t('gpu.emUso')}{' '}
         <span className="text-zinc-300">
           {renderer === undefined
-            ? 'lendo…'
+            ? t('gpu.lendo')
             : isSoftwareRenderer(renderer)
-              ? 'nenhuma placa (rasterização por software)'
+              ? t('gpu.nenhuma')
               : renderer}
         </span>
       </p>
@@ -131,7 +131,7 @@ export function GpuPreferenceFieldView({
         className="felixo-btn felixo-settings-btn mt-3"
       >
         <Save size={14} aria-hidden="true" />
-        Salvar placa de vídeo
+        {t('gpu.salvar')}
       </button>
       {message && (
         <p role="status" className="mt-2 text-xs leading-relaxed text-(--color-warning)">

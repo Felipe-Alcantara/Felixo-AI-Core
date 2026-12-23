@@ -792,11 +792,48 @@ test('atualiza o Claude do Homebrew e do Volta e avisa com a origem e o canal', 
   }
 })
 
+test('fora do npm, a busca e o comando enxergam o PATH da detecção, depois do da pessoa', async () => {
+  const claude = getManagedCliManifestEntry('claude')
+  const profile = createProfile({ managedClis: ['claude'], managedVersions: { claude: claude.version } })
+  const anterior = process.env.FELIXO_CLI_PATHS
+  process.env.FELIXO_CLI_PATHS = profile.userData
+  const recebidos = []
+
+  try {
+    const { service } = createRunner(profile, {
+      detect: detectedOnly(['codex', 'claude', 'gemini']),
+      externalCli: {
+        discover: async ({ cli, env }) => {
+          recebidos.push(env)
+          return cli.id === 'claude' ? [HOMEBREW] : []
+        },
+        update: async ({ env, to }) => {
+          recebidos.push(env)
+          return { ok: true, busy: false, message: '', output: '', version: to }
+        },
+      },
+    })
+    await service.run('startup')
+    service.stop()
+
+    assert.equal(recebidos.length, 4)
+    for (const env of recebidos) {
+      const pastas = (env.PATH ?? env.Path).split(path.delimiter)
+      assert.ok(pastas.includes(profile.userData))
+      assert.equal(pastas[0], (process.env.PATH ?? process.env.Path).split(path.delimiter)[0])
+    }
+  } finally {
+    if (anterior === undefined) delete process.env.FELIXO_CLI_PATHS
+    else process.env.FELIXO_CLI_PATHS = anterior
+    profile.cleanup()
+  }
+})
+
 test('quem desligou a atualização do Claude não é atualizado e a mensagem avisa', async () => {
   const claude = getManagedCliManifestEntry('claude')
   const profile = createProfile({ managedClis: ['claude'], managedVersions: { claude: claude.version } })
   const fora = foraDoNpmFalso({
-    instalacoes: [{ ...HOMEBREW, locked: 'DISABLE_UPDATES esta ligado em settings.json' }],
+    instalacoes: [{ ...HOMEBREW, locked: 'DISABLE_UPDATES está ligado em settings.json' }],
     resultado: () => {
       throw new Error('nao deveria atualizar')
     },
@@ -810,7 +847,7 @@ test('quem desligou a atualização do Claude não é atualizado e a mensagem av
     assertPlanned(status)
     assert.deepEqual(fora.chamadas, [])
     assert.deepEqual(status.updates, [])
-    assert.match(status.message, /desligada na configuracao do Claude \(DISABLE_UPDATES esta ligado em settings\.json\); o app nao mexeu/)
+    assert.match(status.message, /desligada na configuração do Claude \(DISABLE_UPDATES está ligado em settings\.json\); o app não mexeu/)
     assert.equal(readAttempts(profile)['externo:homebrew:claude'], undefined)
   } finally {
     profile.cleanup()
@@ -822,7 +859,7 @@ test('o gerenciador que não trouxe versão nova registra a falha e não tenta d
   const profile = createProfile({ managedClis: ['claude'], managedVersions: { claude: claude.version } })
   const fora = foraDoNpmFalso({
     instalacoes: [HOMEBREW],
-    resultado: () => ({ ok: false, busy: false, message: 'Homebrew nao trouxe versao nova.', output: '', version: '2.1.200' }),
+    resultado: () => ({ ok: false, busy: false, message: 'Homebrew não trouxe versão nova.', output: '', version: '2.1.200' }),
   })
 
   try {
@@ -1003,7 +1040,7 @@ test('uma falha ao consultar o registry agenda nova verificacao mesmo sem instal
     const status = await service.run('startup')
     service.stop()
 
-    assert.match(status.message, /Registry indisponivel; nova verificacao em 5 min\./)
+    assert.match(status.message, /Registry indisponível; nova verificação em 5 min\./)
     assert.ok(timers.some((timer) => timer.delayMs === 5 * 60 * 1000), 'a nova verificacao nao foi agendada')
   } finally {
     profile.cleanup()

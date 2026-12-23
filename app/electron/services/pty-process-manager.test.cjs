@@ -821,6 +821,33 @@ test('padrão da aba Config: o app pede a conta do terminal e põe flag e variá
   }
 })
 
+test('terminal sem `node` no PATH: o preparo é avisado e a pasta do Node do app entra no fim do PATH', () => {
+  const { spawnPty, calls } = createFakePty()
+  const pedidos = []
+  const chave = require('../core/platform/index.cjs').getPathEnvKey(process.env)
+  const semNode = path.join(os.tmpdir(), 'pasta-sem-node')
+  const manager = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    buildAccountEnv: (accountId) => (accountId ? { [chave]: semNode } : {}),
+    claudeSessionLaunch: (contexto) => {
+      pedidos.push(contexto.semNode)
+      return { settingsPath: '/dados/s.json', ...(contexto.semNode ? { pathDir: '/app/node-bin' } : {}) }
+    },
+  })
+
+  try {
+    manager.spawn('com-node', { command: 'claude' })
+    manager.spawn('sem-node', { command: 'claude', accountId: 'conta-a' })
+
+    assert.deepEqual(pedidos, [undefined, true])
+    assert.equal(calls[1].options.env[chave], `${semNode}${path.delimiter}/app/node-bin`)
+    assert.ok(!calls[0].options.env[chave].includes('/app/node-bin'))
+  } finally {
+    for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
+  }
+})
+
 test('ponte com o VS Code: só com --ide no comando do Claude; sem ele, nada do terminal de fora liga a ponte', () => {
   const { spawnPty, calls } = createFakePty()
   const pedidos = []
@@ -853,6 +880,31 @@ test('ponte com o VS Code: só com --ide no comando do Claude; sem ele, nada do 
       if (valor === undefined) delete process.env[nome]
       else process.env[nome] = valor
     }
+    for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
+  }
+})
+
+test('só pelo app (Ajustes do PC): o Claude não abre sem a trava; as outras CLIs abrem só com a instrução', () => {
+  const { spawnPty, calls } = createFakePty()
+  const pedidos = []
+  const manager = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    claudeSessionLaunch: (contexto) => {
+      pedidos.push(contexto.systemRecipesOnly)
+      return { settingsPath: '/dados/s.json' }
+    },
+  })
+  const semPreparo = new PtyProcessManager({ spawnPty, platform: fakePosixPlatform, claudeSessionLaunch: () => null })
+  try {
+    manager.spawn('canvas-ajustes', { command: 'claude', args: [], systemRecipesOnly: true })
+    assert.deepEqual(pedidos, [true])
+    assert.deepEqual(calls[0].args, ['--settings', '/dados/s.json'])
+
+    assert.throws(() => semPreparo.spawn('canvas-sem-trava', { command: 'claude', args: [], systemRecipesOnly: true }), /só pode mexer no computador pelo app.*não foi aberto/)
+    manager.spawn('canvas-gemini', { command: 'gemini', args: [], systemRecipesOnly: true })
+    assert.equal(calls.length, 2)
+  } finally {
     for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
   }
 })

@@ -107,6 +107,8 @@ function createMainWindow({ contarSessoesVivas, settingsRepository, screenApi = 
       },
       fechar: () => (quitting ? app.quit() : mainWindow.close()),
       comBandeja: () => Boolean(trayController?.escondeAoFechar?.()),
+      saindo: () => quitting,
+      segurarOutras: auxWindows?.segurarFechamentoEnquanto,
     })
   }
 

@@ -1,5 +1,6 @@
 import type { NotionSchemaProperty, NotionTask } from '../../shared/types/notion'
 import type { NotionTaskView } from './notion-task-views'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Painel de repositórios do bloco Tarefas Notion: um cartão por valor de uma
@@ -9,7 +10,7 @@ import type { NotionTaskView } from './notion-task-views'
  */
 
 /** A aba Painel ocupa o lugar de uma visualização; carrega sempre todos os estados. */
-export const REPO_BOARD_VIEW: NotionTaskView = { id: 'painel', name: 'Painel', statusFilter: 'all', propertyFilters: [] }
+export const REPO_BOARD_VIEW: NotionTaskView = { id: 'painel', get name() { return translate('notion.visao.painel') }, statusFilter: 'all', propertyFilters: [] }
 
 /** Chave do cartão que junta as tarefas sem a coluna de agrupamento preenchida. */
 export const NO_GROUP_KEY = '__sem-valor__'
@@ -308,7 +309,7 @@ function createDetailsReader(details: RepoBoardDetails, tagProperties: string[])
     isFork: (row) => Boolean(forkProperty && row.fields?.[forkProperty] === true),
     tagsOf: (row) => {
       const tags = tagProperties.flatMap((name) => stringValues(row.fields?.[name]))
-      return isArchived(row) ? [...tags, 'Arquivado'] : tags
+      return isArchived(row) ? [...tags, translate('notion.cartao.arquivado')] : tags
     },
     rowsByName,
   }
@@ -389,7 +390,7 @@ export function buildRepoCards(input: BuildRepoCardsInput): RepoCard[] {
   let noGroupCard: RepoCard | null = null
   for (const [key, groupTasks] of groups) {
     if (key === NO_GROUP_KEY) {
-      noGroupCard = card(key, `Sem ${groupBy}`, groupTasks, null, null)
+      noGroupCard = card(key, translate('notion.sem.propriedade', { nome: groupBy }), groupTasks, null, null)
       continue
     }
     const row = groupIsRelation
@@ -397,7 +398,7 @@ export function buildRepoCards(input: BuildRepoCardsInput): RepoCard[] {
       : reader ? matchDetailsRow(key, groupTasks, detailsVia, reader) : null
     if (row) matchedRowIds.add(row.id)
     // Sem a linha (detalhes fora do ar ou página fora da database), um trecho do ID distingue um cartão do outro.
-    const label = groupIsRelation ? row?.title || `Página ligada ${key.replace(/-/g, '').slice(0, 8)}` : key
+    const label = groupIsRelation ? row?.title || translate('notion.cartao.paginaLigada', { id: key.replace(/-/g, '').slice(0, 8) }) : key
     taskCards.push(card(key, label, groupTasks, row, reader))
   }
 

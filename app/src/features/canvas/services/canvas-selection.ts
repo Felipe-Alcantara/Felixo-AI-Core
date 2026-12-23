@@ -1,5 +1,6 @@
 // O que está selecionado no canvas, lido do próprio estado de blocos e
 // conexões (campo `selected` que o React Flow mantém) — sem estado paralelo.
+import { translate } from '../../i18n/i18n-store'
 import type { Edge, Node } from '@xyflow/react'
 
 export type CanvasSelection = {
@@ -10,10 +11,6 @@ export type CanvasSelection = {
    * selecionados", "3 itens selecionados"); `null` quando nada está selecionado.
    */
   label: string | null
-}
-
-function plural(count: number, singular: string, pluralForm: string): string {
-  return `${count} ${count === 1 ? singular : pluralForm}`
 }
 
 /** Quem está selecionado e como a barra de status descreve isso. */
@@ -27,11 +24,11 @@ export function summarizeCanvasSelection(
   let label: string | null = null
   if (nodeIds.length > 0 && edgeIds.length > 0) {
     // Blocos e conexões juntos: a soma não é de nenhum dos dois.
-    label = `${nodeIds.length + edgeIds.length} itens selecionados`
+    label = translate('blocos.selecao.itens', { n: nodeIds.length + edgeIds.length })
   } else if (nodeIds.length > 0) {
-    label = plural(nodeIds.length, 'bloco selecionado', 'blocos selecionados')
+    label = translate(nodeIds.length === 1 ? 'blocos.selecao.bloco.um' : 'blocos.selecao.bloco.varios', { n: nodeIds.length })
   } else if (edgeIds.length > 0) {
-    label = plural(edgeIds.length, 'conexão selecionada', 'conexões selecionadas')
+    label = translate(edgeIds.length === 1 ? 'blocos.selecao.conexao.um' : 'blocos.selecao.conexao.varios', { n: edgeIds.length })
   }
 
   return { nodeIds, edgeIds, label }

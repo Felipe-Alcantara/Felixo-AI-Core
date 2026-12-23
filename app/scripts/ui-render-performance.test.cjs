@@ -207,8 +207,11 @@ test('o app real mantém minimapa, céu, grade e observadores do tutorial de aco
 })
 
 test('o resumo que a bancada procura nas Configurações ainda é o que a tela diz', () => {
-  const secao = fs.readFileSync(path.join(__dirname, '../src/features/shared/performance/PerformanceModeSection.tsx'), 'utf8')
-  assert.match(secao, bench.PERFORMANCE_MODE_SUMMARY)
+  const ler = (arquivo) => fs.readFileSync(path.join(__dirname, '../src/features', arquivo), 'utf8')
+  const portugues = ler('i18n/areas/chat.ts').split('} as const')[0].split(/\r?\n/)
+  const chave = portugues.find((linha) => bench.PERFORMANCE_MODE_SUMMARY.test(linha))?.match(/^ {2}'([^']+)'/)?.[1]
+  assert.ok(chave, 'o resumo não está mais no catálogo em português')
+  assert.ok(ler('shared/performance/PerformanceModeSection.tsx').includes(`'${chave}'`))
 })
 
 test('o baseline histórico é reconhecido sem exigir o modo Performance', () => {

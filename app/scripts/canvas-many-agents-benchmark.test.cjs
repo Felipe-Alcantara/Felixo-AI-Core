@@ -35,6 +35,12 @@ test('a gaveta dividida mede 4 painéis por padrão e reprova painel sem saída'
   assert.match(bench.checkReport({ ...phase, panesWithOutput: 1 }).join(), /só 1 de 2 painéis .*\[gaveta-dividida-2\]/)
 })
 
+test('no Linux a janela da bancada não vai para opacidade 0, que derruba o app a 1 quadro por segundo', () => {
+  assert.doesNotMatch(bench.showExpression('linux'), /setOpacity/)
+  assert.match(bench.showExpression('linux'), /showInactive\(\), true\)$/)
+  assert.match(bench.showExpression('win32'), /setOpacity\(0\), mainWindow\.showInactive\(\)/)
+})
+
 test('o cenário segue as faixas da política e não tem meta acima do Carregado', () => {
   assert.equal(bench.budgetScenario(9, 300), 'leve')
   assert.equal(bench.budgetScenario(10, 300), 'carregado')

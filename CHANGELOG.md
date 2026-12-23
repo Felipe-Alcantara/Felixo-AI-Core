@@ -6,11 +6,15 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Novidades
 
+- **Em inglês:** o app inteiro agora fala inglês. Quem abre pela primeira vez escolhe o idioma, e dá para trocar em Configurações > Geral. Quem já usa continua em português.
 - **Aparência:** quatro estilos (Colorido, Preto e branco, Discreto e Clássico), em qualquer tema.
 - **Mesa de trabalho:** pelo "+" da gaveta entram notas, arquivos, Página Web, tarefas do Notion, desenhos e painéis vazios ao lado dos agentes.
-- **Outros programas na mesa:** com a mesa em tela cheia, um painel vazio recebe a janela de outro programa. No Windows ela encaixa no painel e você usa ali mesmo; no macOS e no Linux aparece uma imagem ao vivo dela, só depois que você escolhe.
+- **Outros programas na mesa:** com a mesa em tela cheia, um painel vazio recebe a janela de outro programa. No Windows e no macOS ela encaixa no painel e você usa ali mesmo (o macOS pede a permissão de Acessibilidade no primeiro clique); no Linux aparece uma imagem ao vivo dela, só depois que você escolhe.
 - **Canvas contínuo:** no painel Telas, o "Modo contínuo" junta as janelas do canvas num plano só, e um bloco arrastado para fora de uma aparece na outra.
 - **Extensões do Gemini:** instalar, ligar, desligar, atualizar e remover pelo painel de plugins agora funciona com o Gemini de verdade.
+- **Ajustes do PC:** o preset muda o tema e o que abre junto com o computador também no macOS e no Linux, sempre com o seu clique e com Desfazer.
+- **Rotinas:** além de abrir um programa, uma rotina pode mudar o tema num horário, com o app fechado e com Desfazer.
+- **Conectores por conta:** o app mostra em qual conta do Claude e do Codex falta fazer login em cada um.
 - **Claude mais rápido:** a primeira resposta de cada conversa, no Chat e na caixa Perguntar, chega uns 5 segundos antes.
 - **Aprovações no alto do canvas:** os pedidos pendentes não cobrem mais o zoom, o Mini Map nem a linha onde você digita.
 - **Rolagem do Claude Code:** em tela cheia, a barra mostra em que ponto aproximado da conversa você está, e o Histórico arquivado abre na conversa inteira.
@@ -71,7 +75,19 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
+- **Pedidos aos agentes:** o texto enviado pelo app parte sozinho, sem esperar um Enter seu, e um envio vazio não responde mais uma pergunta do agente.
+- **Prazo no painel do Notion:** não aparece mais um dia antes, e editar uma tarefa grava só o que você mudou.
+- **Excalidraw:** abre no idioma do app.
 - **Pedido de permissão:** o app podia apertar Enter de novo depois de enviar um pedido ao Claude, o que aprovaria uma permissão aberta nesse instante. Não acontece mais.
+- **Linux:** o terminal volta a abrir no Ubuntu 24.04. Os pacotes anteriores pediam um sistema mais novo.
+- **Claude instalado fora do app:** a atualização também funciona com o app aberto pelo ícone no Mac, com o instalador oficial no Windows e com o pnpm mais novo.
+- **Computador sem Node:** o consumo do Claude aparece também nele. No Windows, a linha de status que você personalizou volta a sair certa.
+- **Limites do Claude:** a primeira medição conta logo depois de ligar a coleta, e o app diz por que veio sem os limites.
+- **Notion:** "Adicionar" cria outra conexão em vez de trocar a escolhida, e as tarefas de uma conta não ficam à vista depois de mudar para outra.
+- **Chat:** o Gemini responde também com conta por chave de API, o pedido do Codex diz quais arquivos ele quer mudar, e no Mac não aparece mais "kill EPERM".
+- **Janelas destacadas:** ao Sair com agente rodando, elas esperam a sua resposta, e o "Manter por cima" volta depois de reabrir.
+- **Avisos do sistema:** no Windows 11, o aviso aparece também com o app minimizado.
+- **Skills no Windows:** o terminal do Claude encontra o comando `felixo`.
 - **Conversa certa ao reabrir:** um agente aberto logo depois de fechar outro na mesma pasta podia retomar, no dia seguinte, a conversa do agente fechado. Agora cada bloco guarda a sua.
 - **Limites do Claude:** o painel volta a mostrar a barra de 7 dias, que sumia com o Claude mais novo, e espera mais por quem tem muito histórico.
 - **Várias telas:** o desenho feito numa tela extra não some mais, o traço acompanha o mouse nela, e o bloco de arquivo continua se atualizando depois que ela fecha.

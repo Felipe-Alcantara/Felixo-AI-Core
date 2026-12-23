@@ -27,6 +27,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { getLocale, translate } from '../../../i18n/i18n-store'
+import { formatShortDate } from '../../services/notion-date'
+import { changedTaskFields } from '../../services/notion-task-changes'
+import { useI18n } from '../../../i18n/useI18n'
 import { DeferredMarkdownContent } from '../../../shared/components/DeferredMarkdownContent'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
 import { useDismissOnOutside } from '../../../shared/focus/useDismissOnOutside'
@@ -130,16 +134,16 @@ type TaskContentState = {
 const inputClass =
   'w-full rounded-sm border border-white/10 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 outline-hidden focus:border-white/10'
 const STATUS_SCOPE_OPTIONS: FelixoSelectOption[] = [
-  { value: 'open', label: 'Só para fazer' },
-  { value: 'done', label: 'Só concluídas' },
-  { value: 'all', label: 'Todos os estados' },
+  { value: 'open', get label() { return translate('notion.escopo.abertas') } },
+  { value: 'done', get label() { return translate('notion.escopo.concluidas') } },
+  { value: 'all', get label() { return translate('notion.escopo.todas') } },
 ]
 
 /** O que cada aba junta, em palavras: as etapas do Notion são mais finas do que as três abas. */
 const STATUS_TAB_HINTS: Record<NotionStatusScope, string> = {
-  open: 'Tudo que ainda não foi concluído, em qualquer etapa (Entrada, Em breve, Urgente…)',
-  done: 'As que o Notion considera encerradas, incluindo Adiada e Agendada se estiverem nesse grupo',
-  all: 'Para fazer e concluídas, juntas',
+  get open() { return translate('notion.aba.abertas') },
+  get done() { return translate('notion.aba.concluidas') },
+  get all() { return translate('notion.aba.todas') },
 }
 /** Ponto com a cor que a etapa tem no Notion. */
 const STAGE_DOT: Record<string, string> = {
@@ -179,7 +183,7 @@ function SortableHeader({ column, label, sort, onSort }: SortableHeaderProps) {
       type="button"
       className={`flex w-full items-center gap-1 truncate text-left font-medium ${active ? 'text-zinc-200' : 'text-zinc-500 hover:text-zinc-300'}`}
       onClick={() => onSort(column)}
-      title={active ? `Ordenado por “${label}” (${sort.direction === 'asc' ? 'crescente' : 'decrescente'}) — clique para mudar` : `Ordenar por “${label}”`}
+      title={active ? translate(sort.direction === 'asc' ? 'notion.ordem.crescente' : 'notion.ordem.decrescente', { coluna: label }) : translate('notion.ordem.ordenar', { coluna: label })}
     >
       <span className="truncate">{label}</span>
       <Icon size={11} className="shrink-0" aria-hidden="true" />
@@ -217,14 +221,17 @@ export function NotionTasksPanel({
   /** Lista de projetos do canvas: cada recarga dela (pasta cadastrada ou removida) faz o Painel reler. */
   canvasProjects?: readonly unknown[]
 } = {}) {
+  const { t, locale } = useI18n()
   const api = window.felixo?.notion
   const [connections, setConnections] = useState<NotionConnection[]>([])
   const [secureStorage, setSecureStorage] = useState<{ ok: boolean; reason: string | null } | null>(null)
   const [connectionId, setConnectionId] = useState(savedSelection?.connectionId ?? '')
-  const [connectionLabel, setConnectionLabel] = useState('Minha conexão Notion')
+  const [connectionLabel, setConnectionLabel] = useState(() => translate('notion.conexao.nomePadrao'))
   const [profileId, setProfileId] = useState('default')
   const [token, setToken] = useState('')
   const [showConnectionForm, setShowConnectionForm] = useState(false)
+  // Vazio = o formulário cria uma conexão; com id, atualiza aquela.
+  const [editingConnectionId, setEditingConnectionId] = useState('')
   const [showWorkspaceSettings, setShowWorkspaceSettings] = useState(false)
   const settingsToggleRef = useRef<HTMLButtonElement>(null)
   const settingsSectionRef = useRef<HTMLElement>(null)
@@ -274,6 +281,8 @@ export function NotionTasksPanel({
   // expectedUpdatedAt pro serviço recusar a escrita se a versão remota
   // mudou nesse meio tempo, em vez de sobrescrever silenciosamente.
   const [editingUpdatedAt, setEditingUpdatedAt] = useState<string | null>(null)
+  /** Os campos como estavam ao abrir a edição, para gravar só o que mudou. */
+  const editingOriginal = useRef<TaskDraft | null>(null)
   const [showTaskComposer, setShowTaskComposer] = useState(false)
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null)
   const [taskContentById, setTaskContentById] = useState<Record<string, TaskContentState>>({})
@@ -335,7 +344,7 @@ export function NotionTasksPanel({
   }, [filterableProperties, viewDraft.property])
 
   // Propriedades que podem virar coluna extra na tabela: qualquer uma da
-  // database, menos o título (que já é a coluna "Tarefa").
+  // database, menos o título (que já é a coluna t('notion.coluna.tarefa')).
   const columnableProperties = useMemo(
     () => Object.values(schema).filter((property) => property.type !== 'title').map((property) => property.name),
     [schema],
@@ -431,12 +440,12 @@ export function NotionTasksPanel({
 
   const loadConnections = useCallback(async () => {
     if (!api) {
-      setError('A ponte do Notion não está disponível nesta versão do app.')
+      setError(translate('notion.erro.ponte'))
       return
     }
     const result = await api.listConnections()
     if (!result.ok) {
-      setError(result.message || 'Não foi possível carregar as conexões Notion.')
+      setError(result.message || translate('notion.erro.conexoes'))
       return
     }
     setConnections(result.connections || [])
@@ -451,6 +460,32 @@ export function NotionTasksPanel({
     return () => window.clearTimeout(timer)
   }, [loadConnections])
 
+  // Sempre reflete a conexão/tabela SELECIONADA agora, pra uma resposta que
+  // chega depois de uma troca de tabela poder se reconhecer como obsoleta.
+  const activeTargetRef = useRef({ connectionId, dataSourceId })
+  useEffect(() => {
+    activeTargetRef.current = { connectionId, dataSourceId }
+  }, [connectionId, dataSourceId])
+
+  // O que veio de uma conexão sai da tela junto com a troca: se a nova falhar (token recusado,
+  // sem rede), nada da outra conta pode continuar à vista nem receber uma escrita.
+  const [shownConnectionId, setShownConnectionId] = useState(connectionId)
+  if (connectionId !== shownConnectionId) {
+    setShownConnectionId(connectionId)
+    setDatabases([])
+    setTasks([])
+    setCompleteKey('')
+    setSchema({})
+    setFetchedAt(null)
+    setHasMoreTasks(false)
+    setSyncStatus('idle')
+    setTaskContentById({})
+    setExpandedTaskId(null)
+    setEditingId(null)
+    setShowTaskComposer(false)
+    setError(null)
+  }
+
   const loadDatabases = useCallback(async () => {
     if (!api || !connectionId) {
       setDatabases([])
@@ -460,16 +495,17 @@ export function NotionTasksPanel({
     setBusy(true)
     setError(null)
     const result = await api.listDatabases({ connectionId, query: databaseQuery })
+    if (activeTargetRef.current.connectionId !== connectionId) return
     setBusy(false)
     if (!result.ok) {
-      setError(result.message || 'Não foi possível listar as tabelas compartilhadas.')
+      setError(result.message || translate('notion.erro.tabelas'))
       return
     }
     const nextDatabases = result.databases || []
     setDatabases(nextDatabases)
     setDataSourceId((current) => keepIfListed(current, nextDatabases))
     if (result.stale && result.message) setMessage(result.message)
-  }, [api, connectionId, databaseQuery])
+  }, [api, connectionId, databaseQuery, setMessage])
 
   useEffect(() => {
     if (!connectionId) return undefined
@@ -500,13 +536,6 @@ export function NotionTasksPanel({
   // O tipo devolvido (PanelSyncStatus) é o que o auto-sync usa pra decidir
   // o backoff — undefined quando a resposta foi descartada por obsoleta.
   const refreshCoordinatorRef = useRef(createRefreshCoordinator<PanelSyncStatus | undefined>())
-  // Sempre reflete a conexão/tabela SELECIONADA agora, pra uma resposta que
-  // chega depois de uma troca de tabela poder se reconhecer como obsoleta.
-  const activeTargetRef = useRef({ connectionId, dataSourceId })
-  useEffect(() => {
-    activeTargetRef.current = { connectionId, dataSourceId }
-  }, [connectionId, dataSourceId])
-
   /**
    * `silent` é usado pela sincronização automática em segundo plano: mantém o
    * detalhe expandido e o conteúdo já carregado de uma tarefa (não reseta a
@@ -586,7 +615,7 @@ export function NotionTasksPanel({
       setSyncStatus(finalStatus)
       if (!result.ok) {
         if (!silent) {
-          setError(result.message || 'Não foi possível carregar as tarefas do Notion.')
+          setError(result.message || translate('notion.erro.tarefas'))
         }
         return finalStatus
       }
@@ -596,7 +625,7 @@ export function NotionTasksPanel({
       setFetchedAt(result.fetchedAt || null)
       setHasMoreTasks(Boolean(result.hasMore))
       if (result.stale && !silent) {
-        const notice = result.message || 'Exibindo o último snapshot salvo; a rede está indisponível.'
+        const notice = result.message || translate('notion.aviso.snapshot')
         staleNoticeRef.current = notice
         setMessage(notice)
       } else if (!result.stale && staleNoticeRef.current) {
@@ -607,7 +636,7 @@ export function NotionTasksPanel({
       }
       return finalStatus
     })
-  }, [api, connectionId, dataSourceId])
+  }, [api, connectionId, dataSourceId, setMessage])
 
   // A lista agora é a database inteira: filtrar a cada letra não pode travar a digitação.
   const deferredSearch = useDeferredValue(search)
@@ -624,12 +653,12 @@ export function NotionTasksPanel({
   /** De onde vêm as tarefas da lista, para o resumo dizer a que os números se referem. */
   const scopeLabel = [activeCustomView?.name, groupFilter?.label, taskScope.stage, deferredSearch.trim() && `“${deferredSearch.trim()}”`]
     .filter(Boolean)
-    .join(' · ') || 'Todas as tarefas'
+    .join(' · ') || translate('notion.visao.todasTarefas')
   // Arredonda para baixo: 100% só quando não falta nenhuma.
   const donePercent = tabCounts.all > 0 ? Math.floor((tabCounts.done / tabCounts.all) * 100) : 0
   const stageOptions = useMemo(
-    () => stageChoices(filterBySearch(filterTasksByView(inRepo, activeView), deferredSearch), schema, taskScope.stage),
-    [inRepo, activeView, deferredSearch, schema, taskScope.stage],
+    () => (void locale, stageChoices(filterBySearch(filterTasksByView(inRepo, activeView), deferredSearch), schema, taskScope.stage)),
+    [inRepo, activeView, deferredSearch, schema, taskScope.stage, locale],
   )
   const hasFilter = Boolean(groupFilter || taskScope.stage || search.trim())
   const visibleTasks = useMemo(() => sortTasks(filteredTasks, sortState, formatPropertyValue, schema), [filteredTasks, sortState, schema])
@@ -647,7 +676,7 @@ export function NotionTasksPanel({
   const boardReady = completeKey === dataScopeKey
   const allBoardCards = useMemo(
     () =>
-      isBoard && boardReady
+      (void locale, isBoard && boardReady)
         ? buildRepoCards({
             tasks,
             schema,
@@ -659,7 +688,7 @@ export function NotionTasksPanel({
             search: '',
           })
         : [],
-    [isBoard, boardReady, tasks, schema, boardGroupBy, boardDetailsVia, detailsSource.details, tagProperties, boardSettings.showEmpty],
+    [isBoard, boardReady, tasks, schema, boardGroupBy, boardDetailsVia, detailsSource.details, tagProperties, boardSettings.showEmpty, locale],
   )
   // Lista de projetos que o app já mantém (mesmo IPC do painel Projetos); nada é varrido no disco.
   const [localProjects, setLocalProjects] = useState<LocalProject[] | null>(null)
@@ -678,19 +707,19 @@ export function NotionTasksPanel({
     [allBoardCards, localProjects, deferredSearch],
   )
   const boardGroupOptions = useMemo(
-    () => listGroupableProperties(schema).map((name) => ({ value: name, label: name, meta: schema[name]?.type === 'relation' ? 'ligação' : undefined })),
-    [schema],
+    () => listGroupableProperties(schema).map((name) => ({ value: name, label: name, meta: schema[name]?.type === 'relation' ? t('notion.ligacao') : undefined })),
+    [schema, t],
   )
   const boardDetailsOptions = useMemo(
     () => [
-      { value: '', label: 'Nenhuma' },
+      { value: '', label: t('notion.nenhuma') },
       ...listRelationProperties(schema).map((name) => {
         const target = relationTarget(schema, name)
         const targetName = databases.find((database) => database.id === target?.dataSourceId || (target?.databaseId && database.databaseId === target.databaseId))?.name
         return { value: name, label: name, meta: targetName ? `→ ${targetName}` : undefined }
       }),
     ],
-    [schema, databases],
+    [schema, databases, t],
   )
 
   // Um cartão (sem detalhes nem etiquetas) por repositório das tarefas dadas, na ordem do Painel.
@@ -700,8 +729,8 @@ export function NotionTasksPanel({
   )
   // Seletor de repositório da tabela: a contagem segue a aba, a etapa e a busca, como os números das abas.
   const repoOptions = useMemo(
-    () => (boardGroupBy ? repoChoices(repoCardsOf(filterBySearch(filterByStage(filterTasksByView(tasks, activeView), taskScope.stage), deferredSearch)), boardGroupBy, groupFilter, activeView.statusFilter) : []),
-    [boardGroupBy, repoCardsOf, tasks, activeView, taskScope.stage, deferredSearch, groupFilter],
+    () => (void locale, boardGroupBy ? repoChoices(repoCardsOf(filterBySearch(filterByStage(filterTasksByView(tasks, activeView), taskScope.stage), deferredSearch)), boardGroupBy, groupFilter, activeView.statusFilter) : []),
+    [boardGroupBy, repoCardsOf, tasks, activeView, taskScope.stage, deferredSearch, groupFilter, locale],
   )
   // "Uma por repositório" vale para todos os repositórios com tarefas (abertas, ou todas a partir de
   // "Todas"), sem os filtros da tela: uma etapa escolhida não pode deixar repositório sem a sua aba.
@@ -727,20 +756,20 @@ export function NotionTasksPanel({
     })
     setError(null)
     if (plan.create.length === 0) {
-      setMessage(`Já existe uma visualização para cada ${what} da lista.`)
+      setMessage(translate('notion.porRepo.jaExiste', { nome: what }))
       return
     }
     const count = plan.create.length
-    const created = count === 1 ? '1 visualização' : `${count} visualizações`
+    const created = translate(count === 1 ? 'notion.porRepo.visoes.um' : 'notion.porRepo.visoes.varios', { total: count })
     // O item "Sem Repositório" da lista também vira aba: a das tarefas com a coluna vazia.
     const withEmpty = plan.create.some((view) => view.propertyFilters[0]?.values.includes(NO_VALUE_FILTER))
     const scope = withEmpty && count === 1
-      ? `a das tarefas sem ${what}`
-      : `uma para cada ${what} da lista${withEmpty ? ` e uma para as tarefas sem ${what}` : ''}`
-    const kept = plan.existing > 0 ? ` Quem já tem a sua (${plan.existing}) fica como está.` : ''
-    if (!window.confirm(`Criar ${created}, ${scope}?${kept} Você pode excluir qualquer uma depois; isso não afeta as tarefas no Notion.`)) return
+      ? translate('notion.porRepo.soSem', { nome: what })
+      : translate('notion.porRepo.cadaUm', { nome: what }) + (withEmpty ? translate('notion.porRepo.eSem', { nome: what }) : '')
+    const kept = plan.existing > 0 ? translate('notion.porRepo.mantidas', { total: plan.existing }) : ''
+    if (!window.confirm(translate('notion.porRepo.confirmar', { criadas: created, escopo: scope, mantidas: kept }))) return
     persistCustomViews([...customViews, ...plan.create])
-    setMessage(`${count === 1 ? 'Criei 1 visualização' : `Criei ${count} visualizações`}, ${scope}.${kept}`)
+    setMessage(`${translate(count === 1 ? 'notion.porRepo.criada.um' : 'notion.porRepo.criada.varios', { total: count })}, ${scope}.${kept}`)
   }
 
   function clearFilters() {
@@ -765,7 +794,7 @@ export function NotionTasksPanel({
   async function openRepoFolder(folderPath: string) {
     setError(null)
     const result = await window.felixo?.projects?.openFolder(folderPath)
-    if (!result?.ok) setError(result?.message || 'Não foi possível abrir a pasta.')
+    if (!result?.ok) setError(result?.message || translate('notion.erro.pasta'))
   }
 
   function syncNow() {
@@ -819,6 +848,8 @@ export function NotionTasksPanel({
 
   // A escrita devolve a tarefa gravada: troca só a linha, sem reler a database inteira.
   function applyTask(saved: NotionTask | undefined) {
+    // A escrita começou em outra conexão: a tarefa dela não entra na lista desta.
+    if (activeTargetRef.current.connectionId !== connectionId) return
     if (!saved) {
       void loadTasks()
       return
@@ -830,24 +861,40 @@ export function NotionTasksPanel({
     )
   }
 
+  /** Abre o formulário vazio (conexão nova) ou com os dados da que se quer editar. */
+  function openConnectionForm(connection?: NotionConnection) {
+    setEditingConnectionId(connection?.id ?? '')
+    setConnectionLabel(connection?.label ?? translate('notion.conexao.nomePadrao'))
+    setProfileId(connection?.profileId ?? 'default')
+    setToken('')
+    setShowConnectionForm(true)
+  }
+
+  /** A escolha na lista leva embora o aviso e o formulário de edição, que eram da anterior. */
+  function selectConnection(next: string) {
+    if (editingConnectionId) setShowConnectionForm(false)
+    setMessage(null)
+    setConnectionId(next)
+  }
+
   async function saveConnection() {
     if (!api) return
     setBusy(true)
     setError(null)
     const result = await api.saveConnection({
-      id: connectionId || undefined,
+      id: editingConnectionId || undefined,
       label: connectionLabel,
       profileId,
       token: token || undefined,
     })
     setBusy(false)
     if (!result.ok || !result.connection) {
-      setError(result.message || 'Não foi possível guardar a conexão.')
+      setError(result.message || translate('notion.erro.guardarConexao'))
       return
     }
     setToken('')
     setShowConnectionForm(false)
-    setMessage('Conexão Notion guardada. O token permanece cifrado no processo principal.')
+    setMessage(translate('notion.conexao.guardada'))
     await loadConnections()
     setConnectionId(result.connection.id)
   }
@@ -858,27 +905,29 @@ export function NotionTasksPanel({
     setError(null)
     const result = await api.testConnection(connectionId)
     setBusy(false)
+    if (activeTargetRef.current.connectionId !== connectionId) return
     if (!result.ok) {
-      setError(result.message || 'A conexão não respondeu.')
+      setError(result.message || translate('notion.erro.semResposta'))
       return
     }
-    setMessage(result.identity ? `Conexão validada para ${result.identity}.` : 'Conexão validada pelo Notion.')
+    setMessage(result.identity ? translate('notion.conexao.validadaPara', { identidade: result.identity }) : translate('notion.conexao.validada'))
     await loadConnections()
   }
 
   async function removeConnection() {
-    if (!api || !connectionId || !window.confirm('Remover a conexão e o token cifrado deste perfil?')) return
+    if (!api || !connectionId || !window.confirm(translate('notion.conexao.confirmarRemocao'))) return
     setBusy(true)
     const result = await api.removeConnection(connectionId)
     setBusy(false)
     if (!result.ok) {
-      setError(result.message || 'Não foi possível remover a conexão.')
+      setError(result.message || translate('notion.erro.removerConexao'))
       return
     }
     setDatabases([])
     setDataSourceId('')
     setTasks([])
-    setMessage('Conexão removida. O cache local das tarefas continua sem credencial e não é enviado.')
+    if (editingConnectionId === connectionId) setShowConnectionForm(false)
+    setMessage(translate('notion.conexao.removida'))
     setConnectionId('')
     await loadConnections()
   }
@@ -887,6 +936,11 @@ export function NotionTasksPanel({
     event.preventDefault()
     if (!api || !connectionId || !dataSourceId || !draft.title.trim()) return
     const wasEditing = Boolean(editingId)
+    const changes = editingOriginal.current ? changedTaskFields(editingOriginal.current, draft) : draft
+    if (wasEditing && !Object.keys(changes).length) {
+      cancelTaskComposer()
+      return
+    }
     setBusy(true)
     setError(null)
     const result = editingId
@@ -894,7 +948,7 @@ export function NotionTasksPanel({
           connectionId,
           dataSourceId,
           pageId: editingId,
-          changes: draft,
+          changes,
           expectedUpdatedAt: editingUpdatedAt,
         })
       : await api.createTask({
@@ -904,7 +958,7 @@ export function NotionTasksPanel({
         })
     setBusy(false)
     if (!result.ok) {
-      setError(result.message || 'Não foi possível salvar a tarefa.')
+      setError(result.message || translate('notion.erro.salvarTarefa'))
       return
     }
     if (result.conflict) {
@@ -912,14 +966,14 @@ export function NotionTasksPanel({
       // Nada foi escrito no Notion; a linha passa a mostrar a versão atual e a
       // pessoa decide se edita de novo, sem perder a mudança concorrente.
       applyTask(result.task)
-      setError(result.message || 'Esta tarefa foi alterada no Notion. Revise antes de salvar de novo.')
+      setError(result.message || translate('notion.erro.conflitoSalvar'))
       return
     }
     setEditingId(null)
     setEditingUpdatedAt(null)
     setShowTaskComposer(false)
     setDraft(emptyDraft())
-    setMessage(wasEditing ? 'Tarefa atualizada no Notion.' : 'Tarefa criada no Notion.')
+    setMessage(translate(wasEditing ? 'notion.tarefa.atualizada' : 'notion.tarefa.criada'))
     applyTask(result.task)
   }
 
@@ -936,15 +990,15 @@ export function NotionTasksPanel({
     })
     setBusyTaskId(null)
     if (!result.ok) {
-      setError(result.message || 'Não foi possível alterar o estado da tarefa.')
+      setError(result.message || translate('notion.erro.estado'))
       return
     }
     applyTask(result.task)
-    if (result.conflict) setError(result.message || 'Esta tarefa foi alterada no Notion. Revise antes de tentar de novo.')
+    if (result.conflict) setError(result.message || translate('notion.erro.conflitoTentar'))
   }
 
   async function archiveTask(task: NotionTask) {
-    if (!api || !connectionId || !dataSourceId || !window.confirm(`Enviar “${task.title}” para a lixeira do Notion?`)) return
+    if (!api || !connectionId || !dataSourceId || !window.confirm(translate('notion.tarefa.confirmarLixeira', { titulo: task.title }))) return
     setBusyTaskId(task.id)
     const result = await api.archiveTask({
       connectionId,
@@ -953,11 +1007,11 @@ export function NotionTasksPanel({
     })
     setBusyTaskId(null)
     if (!result.ok) {
-      setError(result.message || 'Não foi possível arquivar a tarefa.')
+      setError(result.message || translate('notion.erro.arquivar'))
       return
     }
     setExpandedTaskId((current) => (current === task.id ? null : current))
-    setMessage('Tarefa enviada para a lixeira do Notion.')
+    setMessage(translate('notion.tarefa.naLixeira'))
     setTasks((current) => current.filter((item) => item.id !== task.id))
   }
 
@@ -966,14 +1020,15 @@ export function NotionTasksPanel({
     setEditingUpdatedAt(task.updatedAt)
     setShowTaskComposer(true)
     setExpandedTaskId(null)
-    setDraft({
+    editingOriginal.current = {
       title: task.title,
       completed: task.completed,
       status: task.status,
       dueDate: task.dueDate,
       priority: task.priority,
       text: task.text,
-    })
+    }
+    setDraft(editingOriginal.current)
   }
 
   function startCreatingTask() {
@@ -1046,7 +1101,7 @@ export function NotionTasksPanel({
   }
 
   function deleteView(view: NotionTaskView) {
-    if (!window.confirm(`Excluir a visualização “${view.name}”? Isso não afeta as tarefas no Notion.`)) return
+    if (!window.confirm(translate('notion.visao.confirmarExclusao', { nome: view.name }))) return
     persistCustomViews(customViews.filter((current) => current.id !== view.id))
     if (activeViewId === view.id) setActiveViewId(BUILT_IN_VIEWS[0].id)
   }
@@ -1073,7 +1128,7 @@ export function NotionTasksPanel({
         [task.id]: {
           status: 'error',
           content: fallback,
-          message: result.message || 'Não foi possível carregar o conteúdo da página.',
+          message: result.message || translate('notion.erro.conteudo'),
         },
       }))
       return
@@ -1093,18 +1148,18 @@ export function NotionTasksPanel({
     const status = await api?.cliStatus()
     const cli = status?.ok ? status.cli : undefined
     const problem = cli?.installed === false
-      ? 'A CLI notion-tasks não está instalada neste computador.'
-      : cli?.outdated ? `A CLI notion-tasks está na versão ${cli.version}; o app precisa da ${cli.minVersion} ou mais nova.` : ''
+      ? translate('notion.cli.ausente')
+      : cli?.outdated ? translate('notion.cli.velha', { versao: String(cli.version), minima: String(cli.minVersion) }) : ''
     if (!cli || !problem) return { ready: true, cli }
-    if (!window.confirm(`${problem} Instalar agora? O app vai rodar "pipx install" do pacote notion-automacoes (PyPI) e depois continuar o envio.`)) {
-      setError(`${problem} Instale com "${cli.installHint}" e envie de novo.`)
+    if (!window.confirm(translate('notion.cli.instalarAgora', { problema: problem }))) {
+      setError(translate('notion.cli.instaleCom', { problema: problem, comando: String(cli.installHint) }))
       return { ready: false }
     }
     setInstallingCli(true)
     try {
       const result = await api?.installCli()
       if (result?.ok) return { ready: true, cli: result.cli }
-      setError(result?.message || 'Não foi possível instalar a CLI do Notion.')
+      setError(result?.message || translate('notion.cli.erroInstalar'))
       return { ready: false }
     } finally {
       setInstallingCli(false)
@@ -1134,7 +1189,7 @@ export function NotionTasksPanel({
         const content = await api.getTaskContent({ connectionId, pageId: task.id })
         const pasta = localFolderForTask(task, schema, projects)?.path
         batch.push({
-          titulo: task.title.trim() || 'sem título',
+          titulo: task.title.trim() || translate('notion.semTitulo'),
           contexto: buildTaskContext(task, content.ok ? content.content : undefined),
           notionConnectionId: connectionId,
           ...(pasta ? { pasta } : {}),
@@ -1147,11 +1202,11 @@ export function NotionTasksPanel({
       }
       setBatchState({ key: dataSourceId, ids: [] })
       setMessage(
-        `${result.message} Acompanhe no painel Orquestrador, em "Lote de tasks".` +
-          (cli?.activeProfile ? ` Atenção: nesta versão da CLI, o perfil "${cli.activeProfile}" vence a conexão do app; atualize a notion-tasks ou confira que é o mesmo workspace.` : ''),
+        translate('notion.lote.acompanhe', { mensagem: result.message }) +
+          (cli?.activeProfile ? translate('notion.cli.perfilVenceLote', { perfil: cli.activeProfile }) : ''),
       )
     } catch {
-      setError('Não foi possível abrir o lote.')
+      setError(translate('notion.erro.lote'))
     } finally {
       setBatchBusy(false)
     }
@@ -1169,7 +1224,7 @@ export function NotionTasksPanel({
       const preferences = readAgentLaunchPreferences()
       const options = buildNotionTaskAgentOptions({ task, body: content.ok ? content.content : undefined, connectionId, cwd: folder?.path ?? undefined, preferences })
       if (!options) {
-        setError('O preset "Tasks do Notion" não está disponível.')
+        setError(translate('notion.agente.semPreset'))
         return
       }
       onSendToAgent(options)
@@ -1177,10 +1232,10 @@ export function NotionTasksPanel({
       setMessage(
         [
           cli?.activeProfile
-            ? `Agente aberto com a task. Atenção: nesta versão da CLI, o perfil "${cli.activeProfile}" vence a conexão do app; atualize a notion-tasks ou confira que é o mesmo workspace.`
-            : 'Agente aberto com a task e a conexão do app.',
-          folder && !folder.path ? `Nenhum projeto se chama "${folder.repo}": o agente abriu fora da pasta do repositório.` : '',
-          chain ? 'A conta "Automática (cadeia)" não vale neste botão: o agente abriu no Login do sistema.' : '',
+            ? translate('notion.agente.abertoPerfil', { perfil: cli.activeProfile })
+            : translate('notion.agente.aberto'),
+          folder && !folder.path ? translate('notion.agente.semPasta', { repo: folder.repo }) : '',
+          chain ? translate('notion.agente.cadeia') : '',
         ]
           .filter(Boolean)
           .join(' '),
@@ -1195,7 +1250,7 @@ export function NotionTasksPanel({
     try {
       await areaDeTransferencia()!.writeText(task.url)
     } catch {
-      setError(`Não foi possível copiar o link automaticamente. Copie manualmente: ${task.url}`)
+      setError(translate('notion.erro.copiarLink', { url: String(task.url) }))
       return
     }
     setCopiedTaskId(task.id)
@@ -1218,26 +1273,26 @@ export function NotionTasksPanel({
     <div className="min-h-full text-xs text-zinc-300">
         <header className="flex flex-wrap items-center gap-3 border-b border-white/10 pb-3">
           <div className="min-w-0 flex-1">
-            <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.16em] text-zinc-500">Workspace / database</p>
+            <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.16em] text-zinc-500">{t('notion.workspace')}</p>
             <div className="flex min-w-0 items-center gap-2">
               <Database size={16} className="shrink-0 text-(--f-core-white-soft)" />
               {databases.length > 0 ? (
                 <FelixoSelect
                   className="min-w-0 max-w-136 flex-1"
                   value={dataSourceId}
-                  options={databases.map((database) => ({ value: database.id, label: database.fetchedAt ? `${database.name} · sincronizada ${formatDate(database.fetchedAt)}` : database.name }))}
+                  options={databases.map((database) => ({ value: database.id, label: database.fetchedAt ? t('notion.database.sincronizada', { nome: database.name, data: formatDate(database.fetchedAt) }) : database.name }))}
                   onChange={setDataSourceId}
-                  placeholder="Selecione uma database"
+                  placeholder={t('notion.database.selecione')}
                   searchable={databases.length > 8}
-                  aria-label="Database Notion"
+                  aria-label={t('notion.database.rotulo')}
                 />
               ) : (
-                <span className="truncate text-sm font-medium text-zinc-100">{selectedDatabase?.name || 'Selecione uma database'}</span>
+                <span className="truncate text-sm font-medium text-zinc-100">{selectedDatabase?.name || t('notion.database.selecione')}</span>
               )}
             </div>
             <p className="mt-1 truncate text-[11px] text-zinc-500">
-              {selectedConnection?.label || 'Nenhuma conexão selecionada'}
-              {selectedDatabase ? ` · ${syncing ? 'Revalidando com o Notion…' : stale ? 'Snapshot local desatualizado' : fetchedAt ? `Sincronizado ${formatDate(fetchedAt)}` : 'Ainda não sincronizado'}` : ''}
+              {selectedConnection?.label || t('notion.conexao.nenhuma')}
+              {selectedDatabase ? ` · ${syncing ? t('notion.sinc.revalidando') : stale ? t('notion.sinc.velho') : fetchedAt ? t('notion.sinc.feita', { data: formatDate(fetchedAt) }) : t('notion.sinc.nunca')}` : ''}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -1248,7 +1303,7 @@ export function NotionTasksPanel({
               onClick={() => setShowWorkspaceSettings((value) => !value)}
               aria-expanded={showWorkspaceSettings}
             >
-              <Settings2 size={14} /> Configurar
+              <Settings2 size={14} /> {t('notion.configurar')}
               <ChevronDown size={13} className={showWorkspaceSettings ? 'rotate-180 transition-transform' : 'transition-transform'} />
             </button>
             {connectionId && dataSourceId && onWriteTasks && (
@@ -1256,9 +1311,9 @@ export function NotionTasksPanel({
                 type="button"
                 className="felixo-btn flex items-center gap-1.5 rounded-md border border-white/10 px-3 py-1.5 text-xs text-zinc-200 hover:bg-white/5"
                 onClick={() => onWriteTasks({ connectionId, dataSourceId })}
-                title="Abre o Escritor de tasks: cole as anotações e ele escreve as tarefas neste database"
+                title={t('notion.escrever.dica')}
               >
-                <NotebookPen size={14} /> Escrever tarefas
+                <NotebookPen size={14} /> {t('notion.escrever.botao')}
               </button>
             )}
             {connectionId && dataSourceId && (
@@ -1268,24 +1323,24 @@ export function NotionTasksPanel({
                 onClick={startCreatingTask}
                 disabled={busy}
               >
-                <Plus size={14} /> Nova tarefa
+                <Plus size={14} /> {t('notion.tarefa.nova')}
               </button>
             )}
           </div>
         </header>
 
         {showWorkspaceSettings && (
-          <section ref={settingsSectionRef} className="mt-3 grid gap-3 rounded-lg border border-white/10 bg-zinc-950/45 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]" aria-label="Configuração do Notion">
+          <section ref={settingsSectionRef} className="mt-3 grid gap-3 rounded-lg border border-white/10 bg-zinc-950/45 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]" aria-label={t('notion.configuracao.rotulo')}>
             <div className="min-w-0 space-y-2">
               <div className="flex items-center gap-2">
                 <KeyRound size={14} className="text-(--f-core-white-soft)" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-zinc-100">Conexão</p>
-                  <p className="text-[11px] text-zinc-500">O token fica cifrado e não chega ao renderer.</p>
+                  <p className="font-medium text-zinc-100">{t('notion.conexao.titulo')}</p>
+                  <p className="text-[11px] text-zinc-500">{t('notion.conexao.tokenCifrado')}</p>
                 </div>
-                <button type="button" className="felixo-btn flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/5" onClick={() => setShowConnectionForm((value) => !value)}>
+                <button type="button" className="felixo-btn flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/5" onClick={() => (showConnectionForm ? setShowConnectionForm(false) : openConnectionForm())}>
                   {showConnectionForm ? <X size={12} /> : <Plus size={12} />}
-                  {showConnectionForm ? 'Fechar' : 'Adicionar'}
+                  {showConnectionForm ? t('notion.fechar') : t('notion.adicionar')}
                 </button>
               </div>
               {connections.length > 0 ? (
@@ -1296,39 +1351,40 @@ export function NotionTasksPanel({
                     options={connections.map((connection) => ({
                       value: connection.id,
                       label: connection.label,
-                      meta: connection.hasToken ? undefined : 'sem token',
+                      meta: connection.hasToken ? undefined : t('notion.conexao.semToken'),
                     }))}
-                    onChange={setConnectionId}
-                    aria-label="Conexão Notion"
+                    onChange={selectConnection}
+                    aria-label={t('notion.conexao.rotulo')}
                   />
-                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => void testConnection()} disabled={busy || !selectedConnection?.hasToken} aria-label="Testar conexão" title="Testar conexão"><Check size={14} /></button>
-                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-theme-error disabled:opacity-50" onClick={() => void removeConnection()} disabled={busy} aria-label="Remover conexão" title="Remover conexão"><Trash2 size={14} /></button>
+                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => void testConnection()} disabled={busy || !selectedConnection?.hasToken} aria-label={t('notion.conexao.testar')} title={t('notion.conexao.testar')}><Check size={14} /></button>
+                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => openConnectionForm(selectedConnection ?? undefined)} disabled={busy || !selectedConnection} aria-label={t('notion.conexao.editar')} title={t('notion.conexao.editarDica')}><Pencil size={14} /></button>
+                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-theme-error disabled:opacity-50" onClick={() => void removeConnection()} disabled={busy} aria-label={t('notion.conexao.remover')} title={t('notion.conexao.remover')}><Trash2 size={14} /></button>
                 </div>
-              ) : <p className="rounded-sm border border-dashed border-white/10 px-2 py-2 text-[11px] text-zinc-500">Adicione uma conexão para começar e compartilhe a database no Notion com ela.</p>}
+              ) : <p className="rounded-sm border border-dashed border-white/10 px-2 py-2 text-[11px] text-zinc-500">{t('notion.conexao.vazia')}</p>}
             </div>
 
             <div className="min-w-0 space-y-2">
               <div className="flex items-center gap-2">
                 <Database size={14} className="text-(--f-core-white-soft)" />
-                <p className="font-medium text-zinc-100">Database compartilhada</p>
+                <p className="font-medium text-zinc-100">{t('notion.database.compartilhada')}</p>
               </div>
               <div className="flex gap-1.5">
-                <input className={`${inputClass} h-8 min-w-0 flex-1`} value={databaseQuery} onChange={(event) => setDatabaseQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void loadDatabases() }} placeholder="Filtrar tabelas compartilhadas" aria-label="Buscar database Notion" />
-                <button type="button" className={`${buttonClass} h-8`} onClick={() => void loadDatabases()} disabled={busy}><RefreshCw size={13} /> Buscar</button>
+                <input className={`${inputClass} h-8 min-w-0 flex-1`} value={databaseQuery} onChange={(event) => setDatabaseQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void loadDatabases() }} placeholder={t('notion.database.filtrar')} aria-label={t('notion.database.buscar')} />
+                <button type="button" className={`${buttonClass} h-8`} onClick={() => void loadDatabases()} disabled={busy}><RefreshCw size={13} /> {t('notion.buscar')}</button>
               </div>
-              {selectedDatabase && <p className="truncate text-[11px] text-zinc-500">Fonte: {selectedDatabase.name} · {selectedDatabase.id}</p>}
+              {selectedDatabase && <p className="truncate text-[11px] text-zinc-500">{t('notion.database.fonte')} {selectedDatabase.name} · {selectedDatabase.id}</p>}
             </div>
 
             {showConnectionForm && (
               <div className="space-y-2 border-t border-white/10 pt-3 lg:col-span-2">
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  <input className={`${inputClass} h-8`} value={connectionLabel} onChange={(event) => setConnectionLabel(event.target.value)} placeholder="Nome da conexão" aria-label="Nome da conexão Notion" />
-                  <input className={`${inputClass} h-8`} value={profileId} onChange={(event) => setProfileId(event.target.value)} placeholder="Perfil (opcional)" aria-label="Perfil da conexão Notion" />
-                  <input className={`${inputClass} h-8`} type="password" value={token} onChange={(event) => setToken(event.target.value)} placeholder={selectedConnection?.hasToken ? 'Token configurado — deixe vazio para manter' : 'Token do Notion'} autoComplete="new-password" aria-label="Token do Notion" />
+                  <input className={`${inputClass} h-8`} value={connectionLabel} onChange={(event) => setConnectionLabel(event.target.value)} placeholder={t('notion.conexao.nome')} aria-label={t('notion.conexao.nomeRotulo')} />
+                  <input className={`${inputClass} h-8`} value={profileId} onChange={(event) => setProfileId(event.target.value)} placeholder={t('notion.conexao.perfil')} aria-label={t('notion.conexao.perfilRotulo')} />
+                  <input className={`${inputClass} h-8`} type="password" value={token} onChange={(event) => setToken(event.target.value)} placeholder={editingConnectionId && selectedConnection?.hasToken ? t('notion.conexao.tokenMantem') : t('notion.conexao.token')} autoComplete="new-password" aria-label={t('notion.conexao.token')} />
                 </div>
                 <div className="flex items-center gap-2">
                   {secureStorage && !secureStorage.ok && <p className="min-w-0 flex-1 rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2 py-1.5 text-[11px] text-(--color-warning)">{secureStorage.reason}</p>}
-                  <button type="button" className="felixo-btn ml-auto flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50" onClick={() => void saveConnection()} disabled={busy || secureStorage?.ok === false}><Save size={13} /> Guardar conexão</button>
+                  <button type="button" className="felixo-btn ml-auto flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50" onClick={() => void saveConnection()} disabled={busy || secureStorage?.ok === false}><Save size={13} /> {t('notion.conexao.guardar')}</button>
                 </div>
               </div>
             )}
@@ -1340,11 +1396,11 @@ export function NotionTasksPanel({
         )}
         {(error || hasMoreTasks || installingCli) && (
           <div className="mt-3 space-y-1.5">
-            {installingCli && <p className="rounded-sm bg-white/5 px-2.5 py-2 text-[11px] text-zinc-300" role="status">Instalando a CLI do Notion pelo pipx… pode levar alguns minutos.</p>}
+            {installingCli && <p className="rounded-sm bg-white/5 px-2.5 py-2 text-[11px] text-zinc-300" role="status">{t('notion.cli.instalando')}</p>}
             {error && <p className="rounded-sm bg-[color-mix(in_srgb,var(--color-error)_14%,transparent)] px-2.5 py-2 text-[11px] text-theme-error" role="alert">{error}</p>}
             {hasMoreTasks && (
               <p className="rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 py-2 text-[11px] text-(--color-warning)" role="status">
-                Esta database passa de 20.000 linhas, o máximo que o Felixo carrega: ordenação, filtro, busca e contagens não enxergam o restante.
+                {t('notion.aviso.limite')}
               </p>
             )}
           </div>
@@ -1353,21 +1409,21 @@ export function NotionTasksPanel({
         {!connectionId || !dataSourceId ? (
           <div className="flex min-h-76 flex-col items-center justify-center text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-(--f-core-white)/10 text-(--f-core-white-soft)"><ListTodo size={22} /></div>
-            <h2 className="mt-3 text-sm font-medium text-zinc-100">Sua lista do Notion aparece aqui</h2>
-            <p className="mt-1 max-w-sm text-xs leading-5 text-zinc-500">Configure uma conexão e escolha uma database para abrir as tarefas em uma tabela, como no Notion.</p>
-            <button type="button" className="felixo-btn mt-4 flex items-center gap-1.5 rounded-md border border-white/10 px-3 py-1.5 text-xs text-zinc-200 hover:bg-white/5" onClick={() => setShowWorkspaceSettings(true)}><Settings2 size={13} /> Configurar agora</button>
+            <h2 className="mt-3 text-sm font-medium text-zinc-100">{t('notion.vazio.titulo')}</h2>
+            <p className="mt-1 max-w-sm text-xs leading-5 text-zinc-500">{t('notion.vazio.texto')}</p>
+            <button type="button" className="felixo-btn mt-4 flex items-center gap-1.5 rounded-md border border-white/10 px-3 py-1.5 text-xs text-zinc-200 hover:bg-white/5" onClick={() => setShowWorkspaceSettings(true)}><Settings2 size={13} /> {t('notion.vazio.configurar')}</button>
           </div>
         ) : (
           <>
             <div className="mt-3 flex items-center gap-1.5 border-b border-white/10 pb-2">
-              <div className="flex shrink-0 items-center gap-1" role="tablist" aria-label="Visualizações de tarefas">
+              <div className="flex shrink-0 items-center gap-1" role="tablist" aria-label={t('notion.visao.abas')}>
                 <button
                   type="button"
                   role="tab"
                   aria-selected={isBoard}
                   className={`${tabClass(isBoard)} flex shrink-0 items-center gap-1`}
                   onClick={() => selectView(REPO_BOARD_VIEW.id)}
-                  title="Um cartão por repositório (ou por valor de uma coluna), com o placar das tarefas"
+                  title={t('notion.visao.painelDica')}
                 >
                   <LayoutGrid size={11} aria-hidden="true" /> {REPO_BOARD_VIEW.name}
                 </button>
@@ -1385,7 +1441,7 @@ export function NotionTasksPanel({
                       onClick={() => (activeCustomView ? setStatusTab({ viewId: activeCustomView.id, status: view.statusFilter }) : selectView(view.id))}
                     >
                       {view.name}{' '}
-                      <span className={`tabular-nums ${isActive ? 'font-semibold' : 'text-zinc-500'}`}>{completeKey === dataScopeKey ? tabCounts[view.statusFilter].toLocaleString('pt-BR') : '…'}</span>
+                      <span className={`tabular-nums ${isActive ? 'font-semibold' : 'text-zinc-500'}`}>{completeKey === dataScopeKey ? tabCounts[view.statusFilter].toLocaleString(locale) : '…'}</span>
                     </button>
                   )
                 })}
@@ -1398,26 +1454,26 @@ export function NotionTasksPanel({
                     className="min-w-0 max-w-64 flex-1"
                     value={activeCustomView?.id ?? ''}
                     options={[
-                      ...(activeCustomView ? [{ value: '', label: 'Todas as tarefas' }] : []),
+                      ...(activeCustomView ? [{ value: '', label: translate('notion.visao.todasTarefas') }] : []),
                       ...customViews.map((view) => ({ value: view.id, label: view.name })),
                     ]}
                     onChange={(viewId) => selectView(viewId || activeView.statusFilter)}
-                    placeholder={`Visões salvas (${customViews.length})`}
+                    placeholder={t('notion.visao.salvasTotal', { total: customViews.length })}
                     searchable={customViews.length > 8}
-                    aria-label="Visões salvas"
+                    aria-label={t('notion.visao.salvas')}
                   />
                   {activeCustomView && (
                     <>
-                      <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-(--f-core-white-soft)" onClick={() => startEditingView(activeCustomView)} aria-label={`Editar visualização ${activeCustomView.name}`} title={activeCustomView.propertyFilters[0] ? `Editar visualização (${activeCustomView.propertyFilters[0].property}: ${describeFilterValues(activeCustomView.propertyFilters[0].property, activeCustomView.propertyFilters[0].values)})` : 'Editar visualização'}><Pencil size={11} /></button>
-                      <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-theme-error" onClick={() => deleteView(activeCustomView)} aria-label={`Excluir visualização ${activeCustomView.name}`} title="Excluir visualização"><Trash2 size={11} /></button>
+                      <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-(--f-core-white-soft)" onClick={() => startEditingView(activeCustomView)} aria-label={t('notion.visao.editarNome', { nome: activeCustomView.name })} title={activeCustomView.propertyFilters[0] ? t('notion.visao.editarFiltro', { propriedade: activeCustomView.propertyFilters[0].property, valores: describeFilterValues(activeCustomView.propertyFilters[0].property, activeCustomView.propertyFilters[0].values) }) : t('notion.visao.editar')}><Pencil size={11} /></button>
+                      <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-theme-error" onClick={() => deleteView(activeCustomView)} aria-label={t('notion.visao.excluirNome', { nome: activeCustomView.name })} title={t('notion.visao.excluir')}><Trash2 size={11} /></button>
                     </>
                   )}
                 </div>
               )}
               <span className="ml-auto" />
-              <button type="button" className={`${iconButtonClass} shrink-0`} onClick={startCreatingView} aria-label="Criar nova visualização" title="Nova visualização com filtro por propriedade"><Plus size={14} /></button>
+              <button type="button" className={`${iconButtonClass} shrink-0`} onClick={startCreatingView} aria-label={t('notion.visao.criarNova')} title={t('notion.visao.novaComFiltro')}><Plus size={14} /></button>
               {canCreateRepoViews && (
-                <button type="button" className={`${iconButtonClass} shrink-0`} onClick={createRepoViews} aria-label={`Criar uma visualização para cada ${repoViewsLabel(boardGroupBy)}`} title={`Uma por ${repoViewsLabel(boardGroupBy)}: cria uma aba para cada um da lista (quem já tem a sua não é repetido)`}><Layers size={14} /></button>
+                <button type="button" className={`${iconButtonClass} shrink-0`} onClick={createRepoViews} aria-label={t('notion.porRepo.rotulo', { nome: repoViewsLabel(boardGroupBy) })} title={t('notion.porRepo.dica', { nome: repoViewsLabel(boardGroupBy) })}><Layers size={14} /></button>
               )}
             </div>
 
@@ -1425,31 +1481,31 @@ export function NotionTasksPanel({
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-zinc-400 classico:mt-2 classico:gap-y-1 classico:text-xs" data-testid="notion-tasks-summary">
                 <strong className="min-w-0 max-w-full truncate font-(family-name:--f-core-font-display) text-base font-semibold text-zinc-100 classico:text-xs classico:font-medium classico:[font-family:inherit]">{scopeLabel}</strong>
                 <span className="tabular-nums">
-                  Faltam <strong className="font-(family-name:--f-core-font-display) text-lg leading-none font-semibold text-zinc-50 classico:text-xs classico:leading-4 classico:text-zinc-100 classico:[font-family:inherit]">{tabCounts.open.toLocaleString('pt-BR')}</strong> de {tabCounts.all.toLocaleString('pt-BR')}
+                  {t('notion.placar.faltam')} <strong className="font-(family-name:--f-core-font-display) text-lg leading-none font-semibold text-zinc-50 classico:text-xs classico:leading-4 classico:text-zinc-100 classico:[font-family:inherit]">{tabCounts.open.toLocaleString(locale)}</strong> {t('notion.de')} {tabCounts.all.toLocaleString(locale)}
                 </span>
                 <span className="h-2 min-w-24 flex-1 classico:h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
                   <span className="block h-full rounded-full bg-(--marca) classico:bg-emerald-400" style={{ width: `${donePercent}%` }} />
                 </span>
-                <span className="tabular-nums">{donePercent}% pronto</span>
+                <span className="tabular-nums">{t('notion.placar.pronto', { total: donePercent })}</span>
               </div>
             )}
 
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <label className="relative min-w-40 flex-1">
                 <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-                <input className={`${inputClass} h-8 pl-8`} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={isBoard ? 'Buscar cartões' : 'Buscar tarefas'} aria-label="Buscar tarefas Notion" />
+                <input className={`${inputClass} h-8 pl-8`} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={isBoard ? t('notion.busca.cartoes') : t('notion.busca.tarefas')} aria-label={t('notion.busca.rotulo')} />
               </label>
               {!isBoard && (stageOptions.length > 1 || taskScope.stage) && (
                 <div className="w-44 max-w-full">
-                  <FelixoSelect value={taskScope.stage} options={stageOptions} onChange={(stage) => persistTaskScope({ stage })} searchable={stageOptions.length > 8} aria-label="Etapa das tarefas" />
+                  <FelixoSelect value={taskScope.stage} options={stageOptions} onChange={(stage) => persistTaskScope({ stage })} searchable={stageOptions.length > 8} aria-label={t('notion.filtro.etapa')} />
                 </div>
               )}
               {!isBoard && repoOptions.length > 0 && (
                 <div className="w-52 max-w-full">
-                  <FelixoSelect value={groupFilter?.key ?? ''} options={repoOptions} onChange={selectRepo} searchable={repoOptions.length > 8} aria-label="Repositório das tarefas" />
+                  <FelixoSelect value={groupFilter?.key ?? ''} options={repoOptions} onChange={selectRepo} searchable={repoOptions.length > 8} aria-label={t('notion.filtro.repositorio')} />
                 </div>
               )}
-              <button type="button" className={iconButtonClass} onClick={syncNow} disabled={busy || syncing} aria-label="Sincronizar tarefas" title="Sincronizar tarefas"><RefreshCw size={14} className={busy || syncing ? 'animate-spin' : ''} /></button>
+              <button type="button" className={iconButtonClass} onClick={syncNow} disabled={busy || syncing} aria-label={t('notion.sinc.agora')} title={t('notion.sinc.agora')}><RefreshCw size={14} className={busy || syncing ? 'animate-spin' : ''} /></button>
               <button
                 type="button"
                 className={`${iconButtonClass} ${autoSyncEnabled ? 'text-(--f-core-white-soft)' : ''}`}
@@ -1458,8 +1514,8 @@ export function NotionTasksPanel({
                   onAutoSyncChange?.(!autoSyncEnabled)
                 }}
                 aria-pressed={autoSyncEnabled}
-                aria-label={autoSyncEnabled ? 'Desligar sincronização automática' : 'Ligar sincronização automática'}
-                title={autoSyncEnabled ? 'Sincronização automática ligada (1 min; 10 min em database grande) — clique para desligar' : 'Sincronização automática desligada — clique para ligar'}
+                aria-label={autoSyncEnabled ? t('notion.sinc.desligar') : t('notion.sinc.ligar')}
+                title={autoSyncEnabled ? t('notion.sinc.ligada') : t('notion.sinc.desligada')}
               >
                 <Clock size={14} />
               </button>
@@ -1469,16 +1525,16 @@ export function NotionTasksPanel({
                   className={`${iconButtonClass} ${visibleColumns.length > 0 ? 'text-(--f-core-white-soft)' : ''}`}
                   onClick={() => setShowColumnPicker((value) => !value)}
                   aria-expanded={showColumnPicker}
-                  aria-label="Escolher colunas da tabela"
-                  title="Escolher quais propriedades aparecem como coluna, sem precisar expandir a tarefa"
+                  aria-label={t('notion.colunas.escolher')}
+                  title={t('notion.colunas.dica')}
                 >
                   <Columns3 size={14} />
                 </button>
                 {showColumnPicker && (
                   <div className="absolute right-0 top-[calc(100%+0.375rem)] z-20 w-64 rounded-lg border border-white/10 bg-zinc-900 p-2 shadow-xl">
-                    <p className="mb-1.5 px-1 text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">Colunas da tabela</p>
+                    <p className="mb-1.5 px-1 text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.colunas.titulo')}</p>
                     {columnableProperties.length === 0 ? (
-                      <p className="px-1 py-1 text-[11px] text-zinc-500">Esta database não tem outras propriedades.</p>
+                      <p className="px-1 py-1 text-[11px] text-zinc-500">{t('notion.colunas.nenhuma')}</p>
                     ) : (
                       <div className="max-h-64 space-y-0.5 overflow-y-auto">
                         {columnableProperties.map((name) => (
@@ -1497,16 +1553,16 @@ export function NotionTasksPanel({
             {showViewBuilder && (
               <form className="mt-3 space-y-3 rounded-lg border border-white/10 bg-zinc-950/50 p-3" onSubmit={submitViewBuilder}>
                 <div className="flex items-center gap-2">
-                  <div className="min-w-0 flex-1"><p className="font-medium text-zinc-100">{editingViewId ? 'Editar visualização' : 'Nova visualização'}</p><p className="text-[11px] text-zinc-500">Filtra tarefas por uma propriedade da database, como “Repositório” no Notion.</p></div>
-                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100" onClick={cancelViewBuilder} aria-label="Fechar editor de visualização" title="Fechar"><X size={14} /></button>
+                  <div className="min-w-0 flex-1"><p className="font-medium text-zinc-100">{editingViewId ? t('notion.visao.editar') : t('notion.visao.nova')}</p><p className="text-[11px] text-zinc-500">{t('notion.visao.explica')}</p></div>
+                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100" onClick={cancelViewBuilder} aria-label={t('notion.visao.fecharEditor')} title={t('notion.fechar')}><X size={14} /></button>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <input className={`${inputClass} h-9`} value={viewDraft.name} onChange={(event) => setViewDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Nome da visualização" aria-label="Nome da visualização" required />
+                  <input className={`${inputClass} h-9`} value={viewDraft.name} onChange={(event) => setViewDraft((current) => ({ ...current, name: event.target.value }))} placeholder={t('notion.visao.nome')} aria-label={t('notion.visao.nome')} required />
                   <FelixoSelect
                     value={viewDraft.statusFilter}
                     options={STATUS_SCOPE_OPTIONS}
                     onChange={(value) => setViewDraft((current) => ({ ...current, statusFilter: value as NotionStatusScope }))}
-                    aria-label="Estado incluído na visualização"
+                    aria-label={t('notion.visao.estado')}
                   />
                 </div>
                 {filterableProperties.length > 0 ? (
@@ -1514,14 +1570,14 @@ export function NotionTasksPanel({
                     <FelixoSelect
                       value={viewDraft.property}
                       options={[
-                        { value: '', label: 'Sem filtro por propriedade' },
+                        { value: '', label: t('notion.visao.semFiltro') },
                         ...filterableProperties.map((property) => ({ value: property.name, label: property.name })),
                       ]}
                       onChange={(value) => setViewDraft((current) => ({ ...current, property: value, values: [] }))}
-                      aria-label="Propriedade para filtrar"
+                      aria-label={t('notion.visao.propriedade')}
                     />
                     {viewDraft.property && (
-                      <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Valores de ${viewDraft.property}`}>
+                      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('notion.visao.valores', { propriedade: viewDraft.property })}>
                         {draftFilterChoices.map((choice) => {
                           const checked = viewDraft.values.includes(choice.value)
                           return (
@@ -1532,37 +1588,37 @@ export function NotionTasksPanel({
                     )}
                   </div>
                 ) : (
-                  <p className="rounded-sm border border-dashed border-white/10 px-2 py-2 text-[11px] text-zinc-500">Esta database não tem propriedades do tipo seleção para filtrar (select, multi-select ou status).</p>
+                  <p className="rounded-sm border border-dashed border-white/10 px-2 py-2 text-[11px] text-zinc-500">{t('notion.visao.semPropriedades')}</p>
                 )}
-                <div className="flex justify-end gap-2"><button type="button" className="felixo-btn rounded-md px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100" onClick={cancelViewBuilder}>Cancelar</button><button type="submit" className="felixo-btn flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50"><Save size={13} /> {editingViewId ? 'Salvar alterações' : 'Criar visualização'}</button></div>
+                <div className="flex justify-end gap-2"><button type="button" className="felixo-btn rounded-md px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100" onClick={cancelViewBuilder}>{t('notion.cancelar')}</button><button type="submit" className="felixo-btn flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50"><Save size={13} /> {editingViewId ? t('notion.salvarAlteracoes') : t('notion.visao.criar')}</button></div>
               </form>
             )}
 
             {showTaskComposer && (
               <form className="mt-3 space-y-3 rounded-lg border border-white/10 bg-zinc-950/50 p-3" onSubmit={(event) => void submitTask(event)}>
                 <div className="flex items-center gap-2">
-                  <div className="min-w-0 flex-1"><p className="font-medium text-zinc-100">{editingId ? 'Editar tarefa' : 'Nova tarefa'}</p><p className="text-[11px] text-zinc-500">Os campos seguem as propriedades reconhecidas pela database.</p></div>
-                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100" onClick={cancelTaskComposer} aria-label="Fechar editor" title="Fechar editor"><X size={14} /></button>
+                  <div className="min-w-0 flex-1"><p className="font-medium text-zinc-100">{editingId ? t('notion.tarefa.editar') : t('notion.tarefa.nova')}</p><p className="text-[11px] text-zinc-500">{t('notion.tarefa.campos')}</p></div>
+                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100" onClick={cancelTaskComposer} aria-label={t('notion.fecharEditor')} title={t('notion.fecharEditor')}><X size={14} /></button>
                 </div>
                 <div className="grid gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(10rem,1fr)_minmax(9rem,1fr)_auto]">
-                  <input className={`${inputClass} h-9`} value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder="Título" aria-label="Título da tarefa" required />
+                  <input className={`${inputClass} h-9`} value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder={t('notion.tarefa.titulo')} aria-label={t('notion.tarefa.tituloRotulo')} required />
                   <FelixoSelect
                     value={draft.status}
                     options={[
-                      { value: '', label: 'Estado (automático)' },
+                      { value: '', label: t('notion.tarefa.estadoAutomatico') },
                       ...statusOptions.map((option) => ({ value: option, label: option })),
                     ]}
                     onChange={(value) => setDraft((current) => ({ ...current, status: value }))}
-                    aria-label="Estado da tarefa"
+                    aria-label={t('notion.tarefa.estadoRotulo')}
                   />
-                  <input className={`${inputClass} h-9`} type="date" value={draft.dueDate} onChange={(event) => setDraft((current) => ({ ...current, dueDate: event.target.value }))} aria-label="Prazo da tarefa" />
-                  <label className="flex h-9 items-center gap-2 rounded-sm border border-white/10 px-2 text-xs text-zinc-300"><input type="checkbox" checked={draft.completed} onChange={(event) => setDraft((current) => ({ ...current, completed: event.target.checked }))} /> Concluída</label>
+                  <input className={`${inputClass} h-9`} type="date" value={draft.dueDate} onChange={(event) => setDraft((current) => ({ ...current, dueDate: event.target.value }))} aria-label={t('notion.tarefa.prazoRotulo')} />
+                  <label className="flex h-9 items-center gap-2 rounded-sm border border-white/10 px-2 text-xs text-zinc-300"><input type="checkbox" checked={draft.completed} onChange={(event) => setDraft((current) => ({ ...current, completed: event.target.checked }))} /> {t('notion.concluida')}</label>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <input className={`${inputClass} h-9 min-w-48 flex-1`} value={draft.priority} onChange={(event) => setDraft((current) => ({ ...current, priority: event.target.value }))} placeholder="Prioridade (se houver)" aria-label="Prioridade da tarefa" />
-                  <textarea className={`${inputClass} min-h-9 min-w-[18rem] flex-2 resize-y`} value={draft.text} onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))} placeholder="Descrição (se a tabela tiver texto)" aria-label="Descrição da tarefa" />
+                  <input className={`${inputClass} h-9 min-w-48 flex-1`} value={draft.priority} onChange={(event) => setDraft((current) => ({ ...current, priority: event.target.value }))} placeholder={t('notion.tarefa.prioridade')} aria-label={t('notion.tarefa.prioridadeRotulo')} />
+                  <textarea className={`${inputClass} min-h-9 min-w-[18rem] flex-2 resize-y`} value={draft.text} onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))} placeholder={t('notion.tarefa.descricao')} aria-label={t('notion.tarefa.descricaoRotulo')} />
                 </div>
-                <div className="flex justify-end gap-2"><button type="button" className="felixo-btn rounded-md px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100" onClick={cancelTaskComposer}>Cancelar</button><button type="submit" className="felixo-btn flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50" disabled={busy}><Save size={13} /> {editingId ? 'Salvar alterações' : 'Criar tarefa'}</button></div>
+                <div className="flex justify-end gap-2"><button type="button" className="felixo-btn rounded-md px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100" onClick={cancelTaskComposer}>{t('notion.cancelar')}</button><button type="submit" className="felixo-btn flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50" disabled={busy}><Save size={13} /> {editingId ? t('notion.salvarAlteracoes') : t('notion.tarefa.criar')}</button></div>
               </form>
             )}
 
@@ -1588,36 +1644,36 @@ export function NotionTasksPanel({
             ) : (
             <>
             {onOpenBatch && batchTasks.length > 0 && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-white/3 px-3 py-2 text-xs text-zinc-300" role="group" aria-label="Lote selecionado">
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-white/3 px-3 py-2 text-xs text-zinc-300" role="group" aria-label={t('notion.lote.rotulo')}>
                 <span className="min-w-0 flex-1">
-                  {batchTasks.length === 1 ? '1 task selecionada' : `${batchTasks.length} tasks selecionadas`}
-                  {batchTasks.length >= MAX_BATCH_TASKS ? ` (máximo de ${MAX_BATCH_TASKS} por lote)` : ''}
+                  {t(batchTasks.length === 1 ? 'notion.lote.selecionada.um' : 'notion.lote.selecionada.varios', { total: batchTasks.length })}
+                  {batchTasks.length >= MAX_BATCH_TASKS ? t('notion.lote.maximo', { total: MAX_BATCH_TASKS }) : ''}
                 </span>
-                <button type="button" className="felixo-btn rounded-md px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100 disabled:opacity-50" onClick={() => setBatchState({ key: dataSourceId, ids: [] })} disabled={batchBusy}>Limpar seleção</button>
-                <button type="button" className="felixo-btn felixo-primary-action flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50" onClick={() => void openSelectedBatch()} disabled={batchBusy}><Bot size={13} aria-hidden="true" /> {batchBusy ? 'Abrindo…' : 'Abrir lote'}</button>
+                <button type="button" className="felixo-btn rounded-md px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100 disabled:opacity-50" onClick={() => setBatchState({ key: dataSourceId, ids: [] })} disabled={batchBusy}>{t('notion.lote.limpar')}</button>
+                <button type="button" className="felixo-btn felixo-primary-action flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50" onClick={() => void openSelectedBatch()} disabled={batchBusy}><Bot size={13} aria-hidden="true" /> {batchBusy ? t('notion.abrindo') : t('notion.lote.abrir')}</button>
               </div>
             )}
             <div className="mt-3 overflow-hidden rounded-lg border border-white/10 bg-zinc-950/35">
               <div className="overflow-x-auto">
-                <table className="min-w-[760px] w-full table-fixed border-collapse text-xs" aria-label="Tarefas do Notion">
+                <table className="min-w-[760px] w-full table-fixed border-collapse text-xs" aria-label={t('notion.tabela.rotulo')}>
                   <thead className="bg-white/3 text-left text-[10px] uppercase tracking-[0.12em] text-zinc-500">
                     <tr className="border-b border-white/10">
-                      {taskMode && <th className="sticky left-0 z-10 w-12 bg-zinc-950 px-3 py-2 font-medium" scope="col"><span className="sr-only">Concluída</span></th>}
-                      <th className={`sticky ${taskMode ? 'left-12' : 'left-0'} z-10 w-88 bg-zinc-950 px-3 py-2 font-medium`} scope="col"><SortableHeader column="title" label={taskMode ? 'Tarefa' : 'Nome'} sort={sortState} onSort={toggleSort} /></th>
-                      {taskMode && <th className="w-36 px-3 py-2 font-medium" scope="col"><SortableHeader column="status" label="Estado" sort={sortState} onSort={toggleSort} /></th>}
-                      {taskMode && <th className="w-32 px-3 py-2 font-medium" scope="col"><SortableHeader column="priority" label="Prioridade" sort={sortState} onSort={toggleSort} /></th>}
-                      {taskMode && <th className="w-36 px-3 py-2 font-medium" scope="col"><SortableHeader column="dueDate" label="Prazo" sort={sortState} onSort={toggleSort} /></th>}
+                      {taskMode && <th className="sticky left-0 z-10 w-12 bg-zinc-950 px-3 py-2 font-medium" scope="col"><span className="sr-only">{t('notion.concluida')}</span></th>}
+                      <th className={`sticky ${taskMode ? 'left-12' : 'left-0'} z-10 w-88 bg-zinc-950 px-3 py-2 font-medium`} scope="col"><SortableHeader column="title" label={taskMode ? t('notion.coluna.tarefa') : t('notion.coluna.nome')} sort={sortState} onSort={toggleSort} /></th>
+                      {taskMode && <th className="w-36 px-3 py-2 font-medium" scope="col"><SortableHeader column="status" label={t('notion.coluna.estado')} sort={sortState} onSort={toggleSort} /></th>}
+                      {taskMode && <th className="w-32 px-3 py-2 font-medium" scope="col"><SortableHeader column="priority" label={t('notion.coluna.prioridade')} sort={sortState} onSort={toggleSort} /></th>}
+                      {taskMode && <th className="w-36 px-3 py-2 font-medium" scope="col"><SortableHeader column="dueDate" label={t('notion.coluna.prazo')} sort={sortState} onSort={toggleSort} /></th>}
                       {visibleColumns.map((name) => (
                         <th key={name} className="w-36 px-3 py-2 font-medium" scope="col"><SortableHeader column={name} label={name} sort={sortState} onSort={toggleSort} /></th>
                       ))}
-                      <th className="w-24 px-3 py-2 text-right font-medium" scope="col"><span className="sr-only">Ações</span></th>
+                      <th className="w-24 px-3 py-2 text-right font-medium" scope="col"><span className="sr-only">{t('notion.coluna.acoes')}</span></th>
                     </tr>
                   </thead>
                   <tbody aria-live="polite">
                     {visibleTasks.length === 0 ? (
                       (busy || syncing) && tasks.length === 0 ? (
-                        <tr><td colSpan={fixedColumnCount + visibleColumns.length} className="px-3 py-12 text-center text-xs text-zinc-500"><span className="inline-flex items-center gap-2"><RefreshCw size={13} className="animate-spin" aria-hidden="true" /> Carregando as tarefas do Notion…</span><span className="mt-1 block text-[11px] text-zinc-600">Numa database grande a primeira carga leva até um minuto; as próximas abrem na hora.</span></td></tr>
-                      ) : <tr><td colSpan={fixedColumnCount + visibleColumns.length} className="px-3 py-12 text-center text-xs text-zinc-500">Nenhuma tarefa encontrada.{hasFilter && <>{' '}<button type="button" className="text-(--f-core-white-soft) underline hover:text-(--f-core-white)" onClick={clearFilters}>Limpar filtros</button></>}</td></tr>
+                        <tr><td colSpan={fixedColumnCount + visibleColumns.length} className="px-3 py-12 text-center text-xs text-zinc-500"><span className="inline-flex items-center gap-2"><RefreshCw size={13} className="animate-spin" aria-hidden="true" /> {t('notion.carregando')}</span><span className="mt-1 block text-[11px] text-zinc-600">{t('notion.carregandoDica')}</span></td></tr>
+                      ) : <tr><td colSpan={fixedColumnCount + visibleColumns.length} className="px-3 py-12 text-center text-xs text-zinc-500">{t('notion.nenhumaTarefa')}{hasFilter && <>{' '}<button type="button" className="text-(--f-core-white-soft) underline hover:text-(--f-core-white)" onClick={clearFilters}>{t('notion.limparFiltros')}</button></>}</td></tr>
                     ) : visibleTasks.slice(0, rowLimit).map((task) => {
                       const hasDetails = true
                       const isExpanded = expandedTaskId === task.id
@@ -1633,36 +1689,36 @@ export function NotionTasksPanel({
                                 className={`felixo-btn-icon flex h-5 w-5 items-center justify-center rounded-full border ${task.completed ? 'border-white/10 felixo-primary-action text-white' : 'border-zinc-500 text-zinc-600 hover:border-zinc-300 hover:text-zinc-300'} disabled:opacity-50`}
                                 onClick={() => void toggleTask(task)}
                                 disabled={busyTaskId === task.id}
-                                aria-label={task.completed ? `Reabrir ${task.title}` : `Concluir ${task.title}`}
-                                title={task.completed ? 'Concluída — clique para reabrir' : 'Marcar como concluída'}
+                                aria-label={task.completed ? t('notion.acao.reabrir', { titulo: task.title }) : t('notion.acao.concluir', { titulo: task.title })}
+                                title={task.completed ? t('notion.acao.reabrirDica') : t('notion.acao.marcar')}
                               ><Check size={12} /></button>
                             </td>}
                             <td className={`sticky ${taskMode ? 'left-12' : 'left-0'} z-10 bg-zinc-950 px-3 py-2.5 group-hover:bg-zinc-900`}>
                               <div className="flex min-w-0 items-center gap-1">
-                                {onOpenBatch && <input type="checkbox" className="shrink-0" checked={batchIds.has(task.id)} onChange={() => toggleBatchTask(task.id)} disabled={batchBusy || (!batchIds.has(task.id) && batchIds.size >= MAX_BATCH_TASKS)} aria-label={`Selecionar ${task.title} para o lote`} title="Selecionar para o lote" />}
-                                {hasDetails ? <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200" onClick={() => toggleTaskDetails(task)} aria-label={isExpanded ? `Recolher ${task.title}` : `Ver detalhes de ${task.title}`} title={isExpanded ? 'Recolher detalhes' : 'Ver detalhes'}>{isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button> : <span className="w-[19px] shrink-0" />}
+                                {onOpenBatch && <input type="checkbox" className="shrink-0" checked={batchIds.has(task.id)} onChange={() => toggleBatchTask(task.id)} disabled={batchBusy || (!batchIds.has(task.id) && batchIds.size >= MAX_BATCH_TASKS)} aria-label={t('notion.acao.selecionarTarefa', { titulo: task.title })} title={t('notion.acao.selecionar')} />}
+                                {hasDetails ? <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200" onClick={() => toggleTaskDetails(task)} aria-label={isExpanded ? t('notion.acao.recolherTarefa', { titulo: task.title }) : t('notion.acao.detalhesTarefa', { titulo: task.title })} title={isExpanded ? t('notion.acao.recolher') : t('notion.acao.detalhes')}>{isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button> : <span className="w-[19px] shrink-0" />}
                                 <span className={`min-w-0 flex-1 whitespace-normal wrap-break-word font-medium ${task.completed ? 'line-through' : 'text-zinc-100'}`} title={task.title}>{task.title}</span>
-                                {task.url && <a className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-600 hover:bg-white/10 hover:text-(--f-core-white-soft)" href={task.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${task.title}`} title="Abrir no Notion"><ExternalLink size={13} /></a>}
+                                {task.url && <a className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-600 hover:bg-white/10 hover:text-(--f-core-white-soft)" href={task.url} target="_blank" rel="noreferrer" aria-label={t('notion.acao.abrirTarefa', { titulo: task.title })} title={t('notion.acao.abrirNotion')}><ExternalLink size={13} /></a>}
                               </div>
                             </td>
-                            {taskMode && <td className="px-3 py-2.5"><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-zinc-300"><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STAGE_DOT[stageColor(schema, task.status)] ?? STAGE_DOT.default}`} aria-hidden="true" /><span className="truncate">{task.status || (task.completed ? 'Concluída' : 'Sem estado')}</span></span></td>}
+                            {taskMode && <td className="px-3 py-2.5"><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-zinc-300"><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STAGE_DOT[stageColor(schema, task.status)] ?? STAGE_DOT.default}`} aria-hidden="true" /><span className="truncate">{task.status || (task.completed ? t('notion.concluida') : t('notion.semEstado'))}</span></span></td>}
                             {taskMode && <td className="px-3 py-2.5"><span className="truncate text-[11px] text-zinc-400">{task.priority || '—'}</span></td>}
                             {taskMode && <td className="px-3 py-2.5"><span className="flex items-center gap-1 text-[11px] text-zinc-400">{task.dueDate ? <><CalendarDays size={12} className="text-zinc-600" /> {formatShortDate(task.dueDate)}</> : '—'}</span></td>}
                             {visibleColumns.map((name) => {
                               const cell = formatPropertyValue(task.fields?.[name], schema[name]?.type)
                               return <td key={name} className="px-3 py-2.5"><span className="block truncate text-[11px] text-zinc-400" title={cell}>{cell || '—'}</span></td>
                             })}
-                            <td className="px-3 py-2.5"><div className="flex justify-end gap-0.5 opacity-50 transition-opacity group-hover:opacity-100">{onSendToAgent && <button type="button" className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => void sendTaskToAgent(task)} disabled={busyTaskId === task.id} aria-label={`Enviar ${task.title} para um agente`} title="Enviar para agente"><Bot size={13} /></button>}<button type="button" className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => editTask(task)} disabled={busyTaskId === task.id} aria-label={`Editar ${task.title}`} title="Editar"><Pencil size={13} /></button><button type="button" className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-theme-error disabled:opacity-50" onClick={() => void archiveTask(task)} disabled={busyTaskId === task.id} aria-label={`Excluir ${task.title}`} title="Enviar para a lixeira"><Trash2 size={13} /></button></div></td>
+                            <td className="px-3 py-2.5"><div className="flex justify-end gap-0.5 opacity-50 transition-opacity group-hover:opacity-100">{onSendToAgent && <button type="button" className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => void sendTaskToAgent(task)} disabled={busyTaskId === task.id} aria-label={t('notion.acao.enviarTarefa', { titulo: task.title })} title={t('notion.acao.enviar')}><Bot size={13} /></button>}<button type="button" className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => editTask(task)} disabled={busyTaskId === task.id} aria-label={t('notion.acao.editarTarefa', { titulo: task.title })} title={t('notion.acao.editar')}><Pencil size={13} /></button><button type="button" className="felixo-btn-icon rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-theme-error disabled:opacity-50" onClick={() => void archiveTask(task)} disabled={busyTaskId === task.id} aria-label={t('notion.acao.excluirTarefa', { titulo: task.title })} title={t('notion.acao.lixeira')}><Trash2 size={13} /></button></div></td>
                           </tr>
-                          {isExpanded && <tr className="border-b border-white/[0.07] bg-white/2"><td colSpan={fixedColumnCount + visibleColumns.length} className="px-12 pb-3 pt-1"><div className="max-w-4xl space-y-3 text-[11px] leading-5 text-zinc-400">{properties.length > 0 && <section className="rounded-md border border-white/8 bg-black/10 p-2.5" aria-label={`Propriedades de ${task.title}`}><p className="mb-2 text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">Propriedades</p><div className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">{properties.map((property) => <div key={property.name} className="min-w-0"><p className="truncate text-[10px] uppercase tracking-wide text-zinc-600" title={property.name}>{property.name}</p><p className="wrap-break-word text-zinc-300" title={property.value}>{property.value}</p></div>)}</div></section>}{taskContent?.status === 'loading' && <p className="text-zinc-500">Carregando conteúdo da página…</p>}{detailText ? <div className="min-w-0 rounded-md border border-white/8 bg-black/10 p-3"><DeferredMarkdownContent content={detailText} /></div> : taskContent?.status !== 'loading' && <p className="text-zinc-500">Sem conteúdo nesta página.</p>}{taskContent?.status === 'error' && <div className="flex flex-wrap items-center gap-2 text-(--color-warning)"><span>{taskContent.message}</span><button type="button" className="text-(--f-core-white-soft) underline hover:text-(--f-core-white)" onClick={() => void loadTaskContent(task)}>Tentar novamente</button></div>}{task.url && <div className="flex flex-wrap items-center gap-3"><button type="button" className="flex w-fit items-center gap-1 text-zinc-400 hover:text-zinc-200" onClick={() => void copyTaskLink(task)}>{copiedTaskId === task.id ? <><Check size={12} className="text-(--f-core-white-soft)" /> Link copiado</> : <><Copy size={12} /> Copiar link</>}</button></div>}</div></td></tr>}
+                          {isExpanded && <tr className="border-b border-white/[0.07] bg-white/2"><td colSpan={fixedColumnCount + visibleColumns.length} className="px-12 pb-3 pt-1"><div className="max-w-4xl space-y-3 text-[11px] leading-5 text-zinc-400">{properties.length > 0 && <section className="rounded-md border border-white/8 bg-black/10 p-2.5" aria-label={t('notion.detalhe.propriedadesDe', { titulo: task.title })}><p className="mb-2 text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.detalhe.propriedades')}</p><div className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">{properties.map((property) => <div key={property.name} className="min-w-0"><p className="truncate text-[10px] uppercase tracking-wide text-zinc-600" title={property.name}>{property.name}</p><p className="wrap-break-word text-zinc-300" title={property.value}>{property.value}</p></div>)}</div></section>}{taskContent?.status === 'loading' && <p className="text-zinc-500">{t('notion.detalhe.carregando')}</p>}{detailText ? <div className="min-w-0 rounded-md border border-white/8 bg-black/10 p-3"><DeferredMarkdownContent content={detailText} /></div> : taskContent?.status !== 'loading' && <p className="text-zinc-500">{t('notion.detalhe.vazio')}</p>}{taskContent?.status === 'error' && <div className="flex flex-wrap items-center gap-2 text-(--color-warning)"><span>{taskContent.message}</span><button type="button" className="text-(--f-core-white-soft) underline hover:text-(--f-core-white)" onClick={() => void loadTaskContent(task)}>{t('notion.tentarNovamente')}</button></div>}{task.url && <div className="flex flex-wrap items-center gap-3"><button type="button" className="flex w-fit items-center gap-1 text-zinc-400 hover:text-zinc-200" onClick={() => void copyTaskLink(task)}>{copiedTaskId === task.id ? <><Check size={12} className="text-(--f-core-white-soft)" /> {t('notion.link.copiado')}</> : <><Copy size={12} /> {t('notion.link.copiar')}</>}</button></div>}</div></td></tr>}
                         </Fragment>
                       )
                     })}
                     {visibleTasks.length > rowLimit && (
                       <tr>
                         <td colSpan={fixedColumnCount + visibleColumns.length} className="px-3 py-3 text-center text-[11px] text-zinc-500">
-                          Mostrando {rowLimit} de {visibleTasks.length} linhas.{' '}
-                          <button type="button" className="text-(--f-core-white-soft) underline hover:text-(--f-core-white)" onClick={() => setRowLimitState({ key: dataSourceId, limit: nextRowLimit(rowLimit, visibleTasks.length) })}>Mostrar mais {ROW_PAGE_SIZE}</button>
+                          {t('notion.linhas.mostrando', { visiveis: rowLimit, total: visibleTasks.length })}{' '}
+                          <button type="button" className="text-(--f-core-white-soft) underline hover:text-(--f-core-white)" onClick={() => setRowLimitState({ key: dataSourceId, limit: nextRowLimit(rowLimit, visibleTasks.length) })}>{t('notion.linhas.mais', { total: ROW_PAGE_SIZE })}</button>
                         </td>
                       </tr>
                     )}
@@ -1679,7 +1735,7 @@ export function NotionTasksPanel({
             <p className="pointer-events-auto flex max-w-full items-center gap-2 rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-[11px] text-(--f-core-white) shadow-xl" role="status">
               <Check size={12} className="shrink-0 text-(--f-core-white-soft)" aria-hidden="true" />
               <span className="min-w-0">{message}</span>
-              <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200" onClick={() => setMessage(null)} aria-label="Fechar aviso" title="Fechar"><X size={12} /></button>
+              <button type="button" className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200" onClick={() => setMessage(null)} aria-label={t('notion.fecharAviso')} title={t('notion.fechar')}><X size={12} /></button>
             </p>
           </div>
         )}
@@ -1697,12 +1753,7 @@ function emptyViewDraft(): { name: string; statusFilter: NotionStatusScope; prop
 
 function formatDate(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
-}
-
-function formatShortDate(value: string): string {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(getLocale())
 }
 
 /**

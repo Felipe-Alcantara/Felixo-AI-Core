@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AgentPreset } from '../services/agent-preset'
 import type { ChatAccountSelection } from '../../chat/services/chat-account'
@@ -105,13 +106,13 @@ export function useQuickQuestion({
         // O processo pode ter caído, ou a cadeia vai mudar de conta: o próximo pedido leva a conversa.
         freshProcess.current = true
         setStatus('error')
-        setError(event.message || 'A CLI falhou ao responder.')
+        setError(event.message || translate('blocos.pergunta.cliFalhou'))
         return
       }
       if (event.type === 'done') {
         const atual = streamingRef.current
         if (!atual) return
-        const nextTurns = [...live.current.turns, { question: atual.question, answer: atual.text.trim() || '(sem resposta)' }]
+        const nextTurns = [...live.current.turns, { question: atual.question, answer: atual.text.trim() || translate('blocos.pergunta.semResposta') }]
         setTurns(nextTurns)
         showStreaming(null)
         setStatus((current) => (current === 'error' ? 'error' : 'idle'))
@@ -127,13 +128,13 @@ export function useQuickQuestion({
       if (!module || !pergunta || status === 'running') return false
       if (!cli) {
         setStatus('error')
-        setError('A pergunta rápida só funciona no app instalado.')
+        setError(translate('blocos.pergunta.soNoApp'))
         return false
       }
       // A pergunta rápida roda sem terminal, com acesso total: não há onde pedir o sim.
       if (module.execution?.confirmRisky) {
         setStatus('error')
-        setError('Este preset para nas ações de risco, e a pergunta rápida não consegue perguntar. Desmarque a opção no preset para usá-lo aqui.')
+        setError(translate('blocos.pergunta.presetRisco'))
         return false
       }
       setError(null)
@@ -157,13 +158,13 @@ export function useQuickQuestion({
           ...(cwd ? { cwd } : {}),
           account,
         })
-        if (!result.ok) throw new Error(result.message || 'Falha ao iniciar a CLI.')
+        if (!result.ok) throw new Error(result.message || translate('blocos.pergunta.falhaCli'))
         return true
       } catch (failure) {
         freshProcess.current = true
         setStatus('error')
         showStreaming(null)
-        setError(failure instanceof Error ? failure.message : 'Falha ao iniciar a CLI.')
+        setError(failure instanceof Error ? failure.message : translate('blocos.pergunta.falhaCli'))
         return false
       }
     },

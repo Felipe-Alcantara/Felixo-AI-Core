@@ -104,7 +104,7 @@ describe('aviso discreto de atualização das CLIs', () => {
     const presentation = presentCliSetupStatus(
       createStatus({
         state: 'done',
-        message: 'Codex CLI foi instalada e ja esta disponivel.',
+        message: 'Codex CLI foi instalada e já está disponível.',
         updates: [
           { id: 'codex', name: 'Codex CLI', scope: 'app', from: '0.150.1', to: '0.163.0-alpha.11' },
           { id: 'claude', name: 'Claude Code CLI', scope: 'sistema', from: '2.1.287', to: '2.1.300' },

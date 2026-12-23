@@ -19,12 +19,12 @@ function readAutoDownload(settingsRepository) {
  * isolado) baixa o instalador para a mesma pasta do app em uso, e ao fechar o instalaria por cima dele.
  */
 function blockedReason(env = process.env) {
-  if (!app.isPackaged) return 'Auto-update fica ativo apenas no app empacotado.'
+  if (!app.isPackaged) return { code: 'updater.notPackaged', message: 'Auto-update fica ativo apenas no app empacotado.' }
   const port = Number.parseInt(env.FELIXO_DEVTOOLS_PORT ?? '', 10)
   if ((port > 0 && port <= 65535) || env.FELIXO_USER_DATA_DIR?.trim()) {
-    return 'Atualização desligada nesta instância de teste.'
+    return { code: 'updater.testInstance', message: 'Atualização desligada nesta instância de teste.' }
   }
-  return ''
+  return null
 }
 
 function registerAutoUpdateHandlers(getMainWindow, options = {}) {
@@ -33,11 +33,16 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   const blocked = blockedReason()
   const active = !blocked && !options.disabled && process.env.FELIXO_DISABLE_AUTO_UPDATE !== '1'
   let status = {
-    ...createStatus(blocked ? 'disabled' : 'idle', blocked || 'Atualizador pronto.'),
+    ...createStatus(blocked ? 'disabled' : 'idle', blocked ?? { code: 'updater.ready', message: 'Atualizador pronto.' }),
     autoDownload,
   }
 
   function setStatus(nextStatus) {
+    // O código acompanha a frase: frase nova sem código não herda o anterior.
+    if (nextStatus.message) {
+      delete status.code
+      delete status.params
+    }
     status = {
       ...status,
       ...nextStatus,
@@ -54,10 +59,10 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
       const nextStatus = setStatus({
         state: 'disabled',
         reason,
-        message: blocked,
+        ...blocked,
       })
 
-      return { ok: false, message: nextStatus.message, status: nextStatus }
+      return failure(nextStatus)
     }
 
     try {
@@ -72,10 +77,10 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
       const nextStatus = setStatus({
         state: 'error',
         reason,
-        message: getErrorMessage(error, 'Não foi possível verificar atualizações.'),
+        ...errorText(error, 'updater.checkFailed', 'Não foi possível verificar atualizações.'),
       })
 
-      return { ok: false, message: nextStatus.message, status: nextStatus }
+      return failure(nextStatus)
     }
   }
 
@@ -85,6 +90,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
     if (status.state !== 'downloaded') {
       return {
         ok: false,
+        code: 'updater.nothingToInstall',
         message: 'Nenhuma atualização baixada para instalar.',
         status,
       }
@@ -111,7 +117,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   })
   ipcMain.handle('updates:download', async () => {
     if (!active || status.state !== 'available') {
-      return { ok: false, message: 'Nenhuma atualização para baixar agora.', status }
+      return { ok: false, code: 'updater.nothingToDownload', message: 'Nenhuma atualização para baixar agora.', status }
     }
     try {
       await autoUpdater.downloadUpdate()
@@ -119,9 +125,9 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
     } catch (error) {
       const nextStatus = setStatus({
         state: 'error',
-        message: getErrorMessage(error, 'Não foi possível baixar a atualização.'),
+        ...errorText(error, 'updater.downloadFailed', 'Não foi possível baixar a atualização.'),
       })
-      return { ok: false, message: nextStatus.message, status: nextStatus }
+      return failure(nextStatus)
     }
   })
 
@@ -144,6 +150,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   autoUpdater.on('checking-for-update', () => {
     setStatus({
       state: 'checking',
+      code: 'updater.checking',
       message: 'Verificando atualizações.',
     })
   })
@@ -151,6 +158,8 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   autoUpdater.on('update-available', (info) => {
     setStatus({
       state: 'available',
+      code: autoDownload ? 'updater.found' : 'updater.foundManual',
+      params: { version: info.version },
       message: autoDownload
         ? `Atualização ${info.version} encontrada. Baixando...`
         : `Atualização ${info.version} encontrada. Baixe quando quiser, em Configurações → Geral.`,
@@ -162,6 +171,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   autoUpdater.on('update-not-available', (info) => {
     setStatus({
       state: 'idle',
+      code: 'updater.upToDate',
       message: 'Aplicativo atualizado.',
       version: info.version,
       lastCheckedAt: new Date().toISOString(),
@@ -171,6 +181,8 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   autoUpdater.on('download-progress', (progress) => {
     setStatus({
       state: 'downloading',
+      code: 'updater.downloading',
+      params: { percent: Math.round(progress.percent) },
       message: `Baixando atualização (${Math.round(progress.percent)}%).`,
       progress: progress.percent,
     })
@@ -179,6 +191,8 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   autoUpdater.on('update-downloaded', (info) => {
     setStatus({
       state: 'downloaded',
+      code: 'updater.downloaded',
+      params: { version: info.version },
       message: `Atualização ${info.version} baixada. Ela será instalada ao fechar o app.`,
       version: info.version,
       progress: 100,
@@ -188,7 +202,7 @@ function registerAutoUpdateHandlers(getMainWindow, options = {}) {
   autoUpdater.on('error', (error) => {
     setStatus({
       state: 'error',
-      message: getErrorMessage(error, 'Falha no auto-update.'),
+      ...errorText(error, 'updater.failed', 'Falha no auto-update.'),
     })
   })
 
@@ -226,16 +240,23 @@ function sendStatus(getMainWindow, status) {
   mainWindow.webContents.send('updates:status', status)
 }
 
-function createStatus(state, message) {
+function createStatus(state, text) {
   return {
     state,
-    message,
+    ...text,
     updatedAt: new Date().toISOString(),
   }
 }
 
-function getErrorMessage(error, fallback) {
-  return error?.message ? String(error.message) : fallback
+/** A mensagem do próprio erro vem sem código: é texto do sistema, não nosso. */
+function errorText(error, code, fallback) {
+  return error?.message ? { message: String(error.message) } : { code, message: fallback }
+}
+
+/** Resposta de IPC que falhou, com a frase e o código do status. */
+function failure(status) {
+  const { message, code, params } = status
+  return { ok: false, message, ...(code ? { code, params } : {}), status }
 }
 
 module.exports = {

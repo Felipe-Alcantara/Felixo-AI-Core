@@ -437,6 +437,29 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
   }
 })
 
+test('sessionLaunch do "Ajustes do PC": só o felixo sistema é liberado, o resto é negado sem perguntar', () => {
+  const env = createEnvironment()
+  const shim = 'C:\\Users\\Pessoa Exemplo\\bin\\felixo.cmd'
+  const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir, agentCommandPath: shim })
+
+  try {
+    const launch = service.sessionLaunch({ systemRecipesOnly: true })
+    assert.match(path.basename(launch.settingsPath), /^session-settings-risco-/)
+    const { allow, defaultMode } = JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8')).permissions
+    assert.equal(defaultMode, 'dontAsk')
+    for (const regra of ['Bash(felixo sistema *)', 'PowerShell(felixo sistema *)', `Bash("${shim}" context read *)`, `PowerShell(& "${shim}" context read *)`]) {
+      assert.ok(allow.includes(regra), regra)
+    }
+    // Curinga antes do nome liberaria `Remove-Item pasta felixo sistema`.
+    assert.ok(allow.every((regra) => /^(Bash|PowerShell)\((& )?("|felixo)/.test(regra) && /(sistema \*|context read \*|--help)\)$/.test(regra)))
+    const comum = JSON.parse(fs.readFileSync(service.sessionLaunch({}).settingsPath, 'utf8')).permissions
+    assert.equal(comum.allow, undefined)
+    assert.equal(comum.defaultMode, undefined)
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})
+
 test('Zapier: as regras ask valem sem confirmRisky e o gancho conta só ação que gasta', () => {
   const env = createEnvironment()
   const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir })
@@ -457,6 +480,25 @@ test('Zapier: as regras ask valem sem confirmRisky e o gancho conta só ação q
     // Reiniciar o mesmo bloco zera a contagem.
     service.sessionLaunch({ perguntar: ['mcp__zapier__*'], terminalId: 'canvas_1' })
     assert.equal(fs.existsSync(path.join(launch.sessionsDir, 'canvas_1.zapier')), false)
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})
+
+test('sem Node no computador, o comando da status line roda no Node do app e grava a captura', () => {
+  const env = createEnvironment()
+  try {
+    assert.equal(env.service.sessionLaunch().pathDir, undefined)
+    const launch = env.service.sessionLaunch({ semNode: true })
+    const { statusLine } = JSON.parse(fs.readFileSync(launch.settingsPath, 'utf8'))
+    // PATH sem nenhum Node: só a pasta do app (e o System32, de onde o node.cmd chama o chcp).
+    const PATH = [launch.pathDir, ...(process.platform === 'win32' ? [path.join(process.env.SystemRoot, 'System32')] : [])].join(path.delimiter)
+    const semPath = Object.fromEntries(Object.entries(process.env).filter(([nome]) => nome.toUpperCase() !== 'PATH'))
+    const rodou = spawnSync(statusLine.command, { shell: true, encoding: 'utf8', input: '{"session_id":"abc"}', env: { ...semPath, PATH, FELIXO_PTY_SESSION_ID: 'canvas_1' } })
+
+    assert.equal(rodou.status, 0, rodou.stderr)
+    assert.equal(JSON.parse(fs.readFileSync(path.join(launch.sessionsDir, 'canvas_1.json'), 'utf8')).agentSessionId, 'abc')
+    if (process.platform === 'win32') assert.match(fs.readFileSync(path.join(launch.pathDir, 'node'), 'utf8'), /^#!\/bin\/sh\nELECTRON_RUN_AS_NODE=1 exec '[^']+' "\$@"\n$/)
   } finally {
     fs.rmSync(env.root, { recursive: true, force: true })
   }

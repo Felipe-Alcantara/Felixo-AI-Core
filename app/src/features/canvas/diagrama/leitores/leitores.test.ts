@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { dizer } from '../dizer'
 import type { Diagrama } from '../modelo'
 import { FORMATOS, detectar, ler, type Formato } from '.'
 
@@ -13,7 +14,7 @@ function normalizar(d: Diagrama | null) {
     lista.map((x) => JSON.stringify(x, Object.keys(x).sort())).sort()
   return { ...d, nos: porChave(d.nos), grupos: porChave(d.grupos), ligacoes: porChave(d.ligacoes) }
 }
-const erros = (formato: Formato, fonte: string) => ler(formato, fonte).erros.map((e) => `${e.linha}: ${e.mensagem}`)
+const erros = (formato: Formato, fonte: string) => ler(formato, fonte).erros.map((e) => `${e.linha}: ${dizer(e.mensagem)}`)
 const ligacoes = (fonte: string) => {
   const lido = ler('ascii', fonte)
   expect(lido.erros).toEqual([])

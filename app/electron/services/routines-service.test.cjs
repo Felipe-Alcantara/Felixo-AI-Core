@@ -9,6 +9,7 @@ const test = require('node:test')
 
 const { buildLaunchdPlist, buildSystemdUnits, buildTaskXml, describeRoutine, normalizeRoutine } = require('../core/routines.cjs')
 const { createRoutineService, executavelDaRotina } = require('./routines-service.cjs')
+const { createSystemRecipeService } = require('./system-recipes/service.cjs')
 
 const AGORA = new Date(2026, 11, 22, 12, 0).getTime()
 const SEMANAL = { nome: 'Sexta', acao: 'abrir-programa', quando: 'semanal', dia: 'Sexta-feira', hora: '18:00' }
@@ -121,6 +122,59 @@ for (const platform of ['win32', 'darwin', 'linux']) {
     assert.ok(comandos.every(([nome]) => ['schtasks.exe', 'launchctl', 'systemctl'].includes(nome)))
   })
 }
+
+test('rotina de ajuste: só o que está nas receitas, sem mexer em nada antes da hora, e com desfazer', async (t) => {
+  let modo = 'claro'
+  const tema = {
+    id: 'tema',
+    nivel: 'ajuste',
+    parametros: { modo: ['claro', 'escuro'] },
+    titulo: () => 'Tema',
+    ler: async () => ({ modo }),
+    destino: (params) => ({ modo: params.modo }),
+    texto: (estado) => estado.modo,
+    escrever: async (estado) => void (modo = estado.modo),
+  }
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-rotinas-ajuste-'))
+  const ajustes = createSystemRecipeService({ userData, recipes: [tema, { id: 'rede', nivel: 'leitura', parametros: {} }] })
+  const { servico, comandos, limpar } = montar('win32', { ajustes })
+  t.after(() => (limpar(), fs.rmSync(userData, { recursive: true, force: true })))
+  const noite = { nome: 'Noite', acao: 'ajuste', receita: 'tema', params: { modo: 'escuro' }, quando: 'diaria', hora: '19:00' }
+
+  for (const [mudanca, erro] of [
+    [{ receita: 'rede' }, /--receita=tema/],
+    [{ receita: 'formatar' }, /--receita=tema/],
+    [{ params: { modo: 'roxo' } }, /--modo=claro/],
+    [{ params: { modo: 'escuro', comando: 'del' } }, /não tem o parâmetro/],
+  ]) {
+    await assert.rejects(servico.create({ ...noite, ...mudanca }), erro)
+  }
+  assert.equal(comandos.length, 0)
+
+  const { id } = await servico.create(noite)
+  assert.equal(modo, 'claro')
+  assert.equal((await servico.list())[0].oque, 'Mudar o tema para escuro')
+  assert.equal((await servico.run(id)).ok, true)
+  assert.equal(modo, 'escuro')
+  assert.equal(ajustes.historico()[0].origem, 'rotina Noite')
+})
+
+test('rotina no Linux: executável e .desktop são lançados, não abertos como documento', { skip: process.platform === 'win32' && 'sem bit de execução no Windows' }, async (t) => {
+  const lancados = []
+  const { servico, programa, abertos, limpar } = montar('linux', { lancar: async (arquivo, args) => void lancados.push([arquivo, ...args]) })
+  t.after(limpar)
+  const executavel = path.join(path.dirname(programa), 'obs')
+  const atalho = `${executavel}.desktop`
+  fs.writeFileSync(executavel, '#!/bin/sh\n', { mode: 0o755 })
+  fs.writeFileSync(atalho, '')
+
+  for (const alvo of [executavel, atalho, programa]) {
+    const { id } = await servico.create(SEMANAL, { programa: alvo })
+    assert.equal((await servico.run(id)).ok, true)
+  }
+  assert.deepEqual(lancados, [[executavel], ['gio', 'launch', atalho]])
+  assert.deepEqual(abertos, [programa])
+})
 
 test('rotina: executa só o que está na lista e conclui a de uma vez só', async (t) => {
   const { servico, programa, abertos, tarefas, limpar } = montar('win32')

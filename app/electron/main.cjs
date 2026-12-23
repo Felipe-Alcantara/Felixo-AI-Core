@@ -33,6 +33,7 @@ const { confirmarAtualizacao } = require('./windows/close-guard.cjs')
 const { watchBoot } = require('./windows/boot-probe.cjs')
 const { createMainWindowLifecycle } = require('./windows/main-window-lifecycle.cjs')
 const { registerWindowThemeIpc } = require('./core/window-background.cjs')
+const { appText, onAppLocaleChange, registerAppLocaleIpc } = require('./core/app-locale.cjs')
 const { readCloseBehavior, registerCloseBehaviorIpc } = require('./core/close-behavior.cjs')
 const { createAuxWindowManager } = require('./windows/aux-windows.cjs')
 const { createTrayController, trayEnabled, trayIconVisible } = require('./windows/tray-controller.cjs')
@@ -55,6 +56,7 @@ const { registerAgentToolsIpcHandlers } = require('./core/agent-tools-catalog.cj
 const { cliSyncTarget, createCliSync } = require('./services/mcp/cli-sync.cjs')
 const { createMcpImport, listPlaces } = require('./services/mcp/mcp-import.cjs')
 const { createMcpCodexLogin } = require('./services/mcp/mcp-codex-login.cjs')
+const { createMcpClaudeStatus } = require('./services/mcp/mcp-claude-status.cjs')
 const { createMcpCodexStatus } = require('./services/mcp/mcp-codex-status.cjs')
 const { createMcpSaude } = require('./services/mcp/saude.cjs')
 const { situacaoDoStorybook } = require('./services/mcp/storybook-mcp.cjs')
@@ -203,6 +205,7 @@ const { createSystemRecipeService } = require('./services/system-recipes/service
 const { registerSystemRecipeIpcHandlers } = require('./services/system-recipes-ipc-handlers.cjs')
 const {
   instalarComandoDoAgente: installAgentCommand,
+  caminhoDoComando,
 } = require('./services/agent-command-install.cjs')
 const { registerAutoUpdateHandlers } = require('./services/auto-updater.cjs')
 const {
@@ -401,6 +404,8 @@ const copiaLigada = () => app.isPackaged && process.platform === 'win32' && !isR
 let cofreDaCopia = null
 let espelhoDoCofre = null
 const cofreDoSistema = () => (cofreDaCopia ??= createSecretVault({ userData: app.getPath('userData'), safeStorage }))
+// Com a cópia ligada, o ditado usa a chave dentro do Rust e o JS não a decifra (speech-settings-store.cjs).
+const addonDoDitado = () => (copiaLigada() ? obterCofreNativo().addon : null)
 function copiaNoCofre(area) {
   if (!copiaLigada()) return undefined
   return (antes, depois) => {
@@ -482,7 +487,12 @@ if (devUserDataOverride) {
 }
 
 const createAppRoutineService = (configDir) =>
-  createRoutineService({ configDir, isPackaged: app.isPackaged, openPath: (target) => shell.openPath(target) })
+  createRoutineService({
+    configDir,
+    isPackaged: app.isPackaged,
+    openPath: (target) => shell.openPath(target),
+    ajustes: createSystemRecipeService({ userData: app.getPath('userData') }),
+  })
 
 // `--rotina=<id>`: o agendador do sistema chamou o app. Faz a ação e sai, sem janela, sem a trava de instância
 // única (o app pode estar aberto), sem GPU e com os dados do Chromium numa pasta à parte.
@@ -817,7 +827,12 @@ app.whenReady().then(async () => {
   }
   // Decifra os arquivos de segredo antes das lojas e da janela: o terminal nasce de forma síncrona
   // e lê a chave da memória (core/encrypted-file.cjs).
-  await aquecerCofres({ userData: appPaths.userData, safeStorage })
+  // A do ditado fica de fora quando o Rust a usa: a loja dele decifra só se a cópia no cofre faltar.
+  await aquecerCofres({
+    userData: appPaths.userData,
+    safeStorage,
+    fora: addonDoDitado() ? ['config/speech-key.bin'] : [],
+  })
   // A loja vem antes do serviço de uso: é ela que diz quais contas têm login
   // próprio, e é da pasta de cada uma que a quota é lida. Os terminais vivos
   // entram por getter porque o gerenciador de PTY nasce depois.
@@ -909,6 +924,11 @@ app.whenReady().then(async () => {
   // no macOS entrega ⌘+W para fechar a janela — atalho que ninguém escolheu e
   // que quem vem do Windows acerta sem querer, matando os terminais junto.
   instalarMenuDoApp({ Menu })
+  // Menu e bandeja são montados uma vez: refeitos quando o idioma muda.
+  onAppLocaleChange(() => {
+    instalarMenuDoApp({ Menu })
+    trayController?.refazerTextos()
+  })
 
   // Função, não número: `ptyHandlers` só é criado algumas linhas abaixo. Lido
   // agora daria sempre zero, e a guarda nunca perguntaria nada.
@@ -1322,6 +1342,7 @@ app.whenReady().then(async () => {
   const claudeStatusline = createClaudeStatuslineService({
     baseDir: claudeStatuslineDir,
     terminalDefaults: claudeTerminalDefaults,
+    agentCommandPath: caminhoDoComando(appPaths.bin),
   })
   // Áudio e vídeo gerados por agentes: pasta vigiada por bloco, avisada pelo canal da imagem gerada.
   const generatedMedia = createGeneratedMediaWatcher({
@@ -1360,11 +1381,11 @@ app.whenReady().then(async () => {
     confirmFastMode: async () => {
       const options = {
         type: 'warning',
-        title: 'Modo fast do Claude',
-        message: 'Ligar o modo fast neste terminal?',
+        title: appText('Modo fast do Claude', 'Claude fast mode'),
+        message: appText('Ligar o modo fast neste terminal?', 'Turn on fast mode in this terminal?'),
         detail:
-          'O modo fast (só no Opus) cobra crédito de uso pago, fora do limite da sua assinatura. Você pediu para ligá-lo, no agente ou no padrão; confirme para este terminal. Sem confirmar, ele abre sem o modo fast.',
-        buttons: ['Abrir sem o modo fast', 'Ligar o modo fast'],
+          appText('O modo fast (só no Opus) cobra crédito de uso pago, fora do limite da sua assinatura. Você pediu para ligá-lo, no agente ou no padrão; confirme para este terminal. Sem confirmar, ele abre sem o modo fast.', 'Fast mode (Opus only) charges paid usage credit, outside your subscription limit. You asked to turn it on, in the agent or in the default; confirm for this terminal. Without confirmation, it opens without fast mode.'),
+        buttons: [appText('Abrir sem o modo fast', 'Open without fast mode'), appText('Ligar o modo fast', 'Turn on fast mode')],
         defaultId: 0,
         cancelId: 0,
         noLink: true,
@@ -1450,14 +1471,16 @@ app.whenReady().then(async () => {
       for (const window of BrowserWindow.getAllWindows()) window.webContents.send('mcp:health-changed', servidores)
     },
   })
-  const mcpCodexStatus = createMcpCodexStatus({
+  const contasDoMcp = (providerId) => ({
     registry: mcpRegistry,
-    contas: () => [{ id: null, label: 'Login do sistema' }, ...cliAccounts.list('codex').map(({ id, label }) => ({ id, label }))],
+    contas: () => [{ id: null, label: 'Login do sistema' }, ...cliAccounts.list(providerId).map(({ id, label }) => ({ id, label }))],
     resolveAccountEnv: (accountId) => {
-      const valid = accountId ? cliAccounts.validateAccount(accountId, 'codex') : { ok: true }
-      return valid.ok ? { ok: true, env: accountId ? cliAccounts.buildEnv(accountId, 'codex') : {} } : valid
+      const valid = accountId ? cliAccounts.validateAccount(accountId, providerId) : { ok: true }
+      return valid.ok ? { ok: true, env: accountId ? cliAccounts.buildEnv(accountId, providerId) : {} } : valid
     },
   })
+  const mcpClaudeStatus = createMcpClaudeStatus({ ...contasDoMcp('claude'), pasta: path.join(appPaths.userData, 'mcp-conferir') })
+  const mcpCodexStatus = createMcpCodexStatus(contasDoMcp('codex'))
   const blenderMcp = createBlenderMcp({ registry: mcpRegistry, fetchImpl: (...args) => net.fetch(...args) })
   // YouTube MCP: o login do Google é feito pelo app, com o client_secret.json da pessoa (youtube-mcp.cjs).
   const youtubeMcp = createYoutubeMcp({
@@ -1465,7 +1488,7 @@ app.whenReady().then(async () => {
     fetchImpl: (...args) => net.fetch(...args),
     openExternal: (url) => (automationShell ?? shell).openExternal(url),
     escolherArquivo: async () => {
-      const options = { title: 'client_secret.json do seu projeto Google', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] }
+      const options = { title: appText('client_secret.json do seu projeto Google', 'client_secret.json from your Google project'), properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] }
       const parent = mainWindowLifecycle.current()
       const { canceled, filePaths } = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options)
       return canceled ? null : filePaths[0]
@@ -1488,7 +1511,7 @@ app.whenReady().then(async () => {
     storybook: situacaoStorybook,
     getNotionStore: () => notionHandlers?.connectionStore,
     saude: mcpSaude,
-    codexStatus: mcpCodexStatus,
+    statusPorConta: [mcpClaudeStatus, mcpCodexStatus],
     context7Cota: createContext7Cota({ registry: mcpRegistry, fetchImpl: (...args) => net.fetch(...args) }),
     // Na automação que pediu, o seletor "escolhe" a pasta combinada (a mesma dos projetos).
     pickFolder: async (title) => {
@@ -1577,6 +1600,7 @@ app.whenReady().then(async () => {
     session,
     desktopCapturer,
     systemPreferences,
+    shell: automationShell ?? shell,
     getAllWindows: () => BrowserWindow.getAllWindows(),
   })
   canvasFilesHandlers = registerCanvasFilesIpcHandlers(getMainWindow, appPaths)
@@ -1668,7 +1692,10 @@ app.whenReady().then(async () => {
   approvalWindowReminder.start()
   registerModelsIpcHandlers({ database: storageDatabase })
   registerAgentPresetsIpcHandlers({ database: storageDatabase })
-  registerSpeechIpcHandlers({ userData: appPaths.userData, dependencies: { mirror: copiaNoCofre('speech') } })
+  registerSpeechIpcHandlers({
+    userData: appPaths.userData,
+    dependencies: { mirror: copiaNoCofre('speech'), addon: addonDoDitado() },
+  })
   registerAgentModelsIpcHandlers(appPaths, {
     // Cada conta vê os próprios modelos: o mesmo ambiente com que o terminal dela abre.
     buildAccountEnv: (accountId, providerId) =>
@@ -1779,6 +1806,7 @@ app.whenReady().then(async () => {
     },
   })
   registerOrchestratorSettingsIpcHandlers(appPaths, { database: storageDatabase })
+  registerAppLocaleIpc({ ipcMain, settingsRepository })
   registerWindowThemeIpc({ ipcMain, settingsRepository, listWindows: () => BrowserWindow.getAllWindows() })
   registerCloseBehaviorIpc({ ipcMain, settingsRepository, isTrayAvailable: () => Boolean(trayController?.disponivel()) })
   // Tutorial do canvas: estado no SQLite com compare-and-set. A instância de

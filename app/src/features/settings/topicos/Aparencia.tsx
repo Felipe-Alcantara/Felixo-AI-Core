@@ -10,7 +10,6 @@ import { SettingsHeader } from '../SettingsSection'
 import { TopicSection } from './comum'
 import { EstiloField } from './EstiloField'
 
-const RESOLVED_LABELS = { dark: 'escuro', light: 'claro', high_contrast: 'alto contraste' } as const
 
 /**
  * Escolha do tema do app inteiro (canvas e chat). Grava ao mudar e vale na hora, sem
@@ -25,10 +24,10 @@ export function ThemeField() {
 
   return (
     <div>
-      <SettingsHeader icon={Palette} title="Tema">
+      <SettingsHeader icon={Palette} title={t('aparencia.tema')}>
         {t('aparencia.temaAjuda')}
       </SettingsHeader>
-      <div role="radiogroup" aria-label="Tema" className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+      <div role="radiogroup" aria-label={t('aparencia.tema')} className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
         {THEME_OPTIONS.map(({ value, label }) => (
           <label key={value} className="felixo-settings-item felixo-settings-choice">
             <ThemePreview theme={value} />
@@ -49,7 +48,7 @@ export function ThemeField() {
       </div>
       {theme === 'system' && (
         <p role="status" className="mt-2 text-xs leading-relaxed text-zinc-400">
-          Seguindo o tema do sistema: agora {RESOLVED_LABELS[resolvedTheme]}. Muda sozinho quando o sistema mudar.
+          {t('aparencia.seguindoSistema', { tema: t(`aparencia.tema.${resolvedTheme}`) })}
         </p>
       )}
     </div>
@@ -157,6 +156,7 @@ export function Aparencia() {
 }
 
 function ReducedMotionNotice() {
+  const { t } = useI18n()
   return (
     <div
       role="note"
@@ -165,12 +165,12 @@ function ReducedMotionNotice() {
       <div className="flex gap-2">
         <CircleAlert className="mt-0.5 shrink-0 text-(--f-core-white-soft)" size={15} />
         <div>
-          <p className="font-medium text-(--f-core-white)">As animações estão desligadas pelo sistema.</p>
+          <p className="font-medium text-(--f-core-white)">{t('aparencia.movimentoSistema')}</p>
           <p className="mt-1 text-(--f-core-white)/75">
-            Isso não é um defeito: o Felixo respeita a preferência de movimento reduzido do seu sistema.
+            {t('aparencia.movimentoSistema.explica')}
           </p>
           <p className="mt-1 text-(--f-core-white)/75">
-            No Windows, ajuste em Configurações → Acessibilidade → Efeitos visuais → Efeitos de animação.
+            {t('aparencia.movimentoSistema.windows')}
           </p>
         </div>
       </div>

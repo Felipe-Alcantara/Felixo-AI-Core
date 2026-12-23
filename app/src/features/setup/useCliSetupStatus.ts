@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { dispensaDoAndamentoCaiu, tentarInstalarDeNovo } from './cli-setup-actions'
 import {
@@ -31,6 +32,8 @@ export function useCliSetupStatus(): {
   /** A nova tentativa foi recusada ou falhou: o aviso diz que ela não começou. */
   retryError: string | null
 } {
+  // O texto é montado fora do React: trocar o idioma refaz a apresentação.
+  const { locale } = useI18n()
   const [status, setStatus] = useState<CliSetupStatus | null>(null)
   const [dismissedKey, setDismissedKey] = useState<string | null>(null)
   const [retryError, setRetryError] = useState<string | null>(null)
@@ -72,7 +75,7 @@ export function useCliSetupStatus(): {
     }
   }, [])
 
-  const presentation = useMemo(() => presentCliSetupStatus(status), [status])
+  const presentation = useMemo(() => (void locale, presentCliSetupStatus(status)), [status, locale])
   const noticeKey = cliSetupNoticeKey(status)
 
   // Resultados positivos são confirmação, não uma interrupção permanente.

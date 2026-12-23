@@ -6,6 +6,7 @@
  * Só sob demanda: cada conta abre um processo, que conecta em todos os servidores.
  */
 
+const { appText } = require('../../core/app-locale.cjs')
 const os = require('node:os')
 const fs = require('node:fs')
 
@@ -24,7 +25,7 @@ function createMcpCodexStatus({ registry, contas, resolveAccountEnv, runSession 
   let emCurso = null
 
   async function consultar(conta) {
-    const base = { accountId: conta.id, conta: conta.label, servidores: {} }
+    const base = { providerId: 'codex', accountId: conta.id, conta: conta.label, servidores: {} }
     const resolvida = resolveAccountEnv(conta.id)
     if (!resolvida.ok) return { ...base, erro: resolvida.message }
 
@@ -56,7 +57,7 @@ function createMcpCodexStatus({ registry, contas, resolveAccountEnv, runSession 
     emCurso ??= (async () => {
       const lidas = []
       for (const conta of contas()) {
-        lidas.push(await consultar(conta).catch((error) => ({ accountId: conta.id, conta: conta.label, servidores: {}, erro: error.message })))
+        lidas.push(await consultar(conta).catch((error) => ({ providerId: 'codex', accountId: conta.id, conta: conta.label, servidores: {}, erro: error.message })))
       }
       return lidas
     })().finally(() => (emCurso = null))
@@ -69,7 +70,7 @@ function createMcpCodexStatus({ registry, contas, resolveAccountEnv, runSession 
 /** Do `McpServerStatus` do Codex para o estado do app. */
 function estadoDe({ authStatus, runtimeStatus, toolsError, tools }) {
   if (authStatus === 'notLoggedIn' || runtimeStatus === 'authenticationRequired') {
-    return { estado: 'precisa-login', motivo: 'Precisa de login: use "Entrar pelo Codex".' }
+    return { estado: 'precisa-login', motivo: appText('Precisa de login: use "Entrar pelo Codex".', 'Sign-in needed: use "Sign in with Codex".') }
   }
   if (toolsError || runtimeStatus === 'failed') return { estado: 'falhou', motivo: String(toolsError ?? 'O Codex não conectou.').slice(0, 300) }
   if (Object.keys(tools ?? {}).length > 0) return { estado: 'pronto', motivo: '' }

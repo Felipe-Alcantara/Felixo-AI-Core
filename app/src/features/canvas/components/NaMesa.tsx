@@ -11,6 +11,7 @@ import { useSuperficie } from '../../shared/janelas/superficie-contexto'
 import { readFrameColor } from './frame-colors'
 import { NODE_DRAG_HANDLE_CLASS } from './NodeHeader'
 import { aoSairDaMesa, useLugarNaMesa } from './bloco-na-mesa'
+import { useI18n } from '../../i18n/useI18n'
 import { temCamadaPorCima } from './camadas-por-cima'
 
 const CONFERIR_CAMADAS_MS = 150
@@ -62,6 +63,7 @@ export function NaMesa({
   casaRef: RefObject<HTMLDivElement | null>
   caixaRef: RefObject<HTMLDivElement | null>
 }) {
+  const { t } = useI18n()
   // As telas extras montam o mesmo bloco de novo (dentro de uma superfície): lá fica só o aviso.
   const telaExtra = useSuperficie() !== null
   const lugar = useLugarNaMesa(id)
@@ -131,7 +133,7 @@ export function NaMesa({
       data-felixo-na-mesa
       className={`${NODE_DRAG_HANDLE_CLASS} flex h-full w-full cursor-grab flex-col items-center justify-center rounded-lg border border-dashed border-white/20 bg-(--f-core-graphite) p-3 text-center text-xs text-zinc-300`}
     >
-      Na mesa
+      {t('agentes.mesa.naMesa')}
     </div>
   )
 }

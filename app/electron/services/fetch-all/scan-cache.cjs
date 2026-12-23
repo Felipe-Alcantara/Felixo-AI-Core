@@ -12,6 +12,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { readJsonFile, writeJsonFile } = require('./json-file-store.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const CACHE_FILE = 'fetch-all-scan-cache.json'
 const CACHE_VERSION = 2
@@ -29,7 +30,7 @@ const CACHE_VERSION = 2
  */
 function createScanCache({ cacheDir }) {
   if (typeof cacheDir !== 'string' || !cacheDir.trim()) {
-    throw new Error('Diretório de cache inválido.')
+    throw new Error(appText('Diretório de cache inválido.', 'Invalid cache folder.'))
   }
 
   const filePath = path.join(cacheDir, CACHE_FILE)

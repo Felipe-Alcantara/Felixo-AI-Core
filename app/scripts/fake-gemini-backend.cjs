@@ -62,7 +62,8 @@ function linesOf(text) {
   return text.split(/(?<=\n)/)
 }
 
-function startFakeGemini() {
+// `parts`: roteiro que devolve as partes da resposta (chamada de ferramenta) ou `null` para o texto de sempre.
+function startFakeGemini({ parts: answer } = {}) {
   const requests = []
   const server = http.createServer((req, res) => {
     let body = ''
@@ -86,6 +87,12 @@ function startFakeGemini() {
         return
       }
       if (/:streamGenerateContent/.test(req.url)) {
+        const scripted = answer?.(body)
+        if (scripted) {
+          res.writeHead(200, { 'content-type': 'text/event-stream' })
+          res.end(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: scripted }, finishReason: 'STOP', index: 0 }] })}\r\n\r\n`)
+          return
+        }
         const long = /curiosidades/i.test(body)
         res.writeHead(200, { 'content-type': 'text/event-stream' })
         const parts = linesOf(long ? LONG_ANSWER : MARKDOWN_ANSWER)

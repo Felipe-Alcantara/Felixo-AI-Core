@@ -9,13 +9,15 @@ import {
   publishOrchestratorSettings,
 } from '../../../shared/orchestrator/orchestrator-settings-storage'
 import type { AgentAccessLevel, Model, OrchestratorMode, OrchestratorSettings } from '../../../shared/types/models'
+import type { MessageKey } from '../../../i18n/messages.pt-BR'
+import { useI18n } from '../../../i18n/useI18n'
 
-const MODE_OPTIONS: Array<{ value: OrchestratorMode; label: string }> = [
-  { value: 'manual', label: 'Manual' },
-  { value: 'semi_auto', label: 'Semiautomático' },
-  { value: 'automatic', label: 'Automático' },
-  { value: 'read_only', label: 'Somente leitura' },
-  { value: 'experimental', label: 'Experimental' },
+const MODE_OPTIONS: Array<{ value: OrchestratorMode; label: MessageKey }> = [
+  { value: 'manual', label: 'orquestrador.modoManual' },
+  { value: 'semi_auto', label: 'orquestrador.modoSemi' },
+  { value: 'automatic', label: 'orquestrador.modoAuto' },
+  { value: 'read_only', label: 'orquestrador.modoLeitura' },
+  { value: 'experimental', label: 'orquestrador.modoExperimental' },
 ]
 
 const LIMIT_FIELDS: Array<{
@@ -27,21 +29,21 @@ const LIMIT_FIELDS: Array<{
     | 'maxRuntimeMinutes'
     | 'maxCostEstimate'
   >
-  label: string
-  help: string
+  label: MessageKey
+  help: MessageKey
 }> = [
-  { key: 'maxAgentsPerTurn', label: 'Agentes por rodada', help: 'quantos sobem de uma vez' },
-  { key: 'maxTurns', label: 'Rodadas', help: 'ciclos de delegação por execução' },
-  { key: 'maxTotalAgents', label: 'Agentes no total', help: 'teto da execução inteira' },
+  { key: 'maxAgentsPerTurn', label: 'orquestrador.porRodada', help: 'orquestrador.porRodadaDica' },
+  { key: 'maxTurns', label: 'orquestrador.rodadas', help: 'orquestrador.rodadasDica' },
+  { key: 'maxTotalAgents', label: 'orquestrador.total', help: 'orquestrador.totalDica' },
   {
     key: 'maxRuntimeMinutes',
-    label: 'Minutos de execução',
-    help: 'tempo máximo da execução; nos terminais, é a janela do total e do custo',
+    label: 'orquestrador.minutos',
+    help: 'orquestrador.minutosDica',
   },
   {
     key: 'maxCostEstimate',
-    label: 'Teto de custo (US$)',
-    help: '0 = sem teto; no teto o app pergunta se continua. Só o Claude informa custo',
+    label: 'orquestrador.tetoCusto',
+    help: 'orquestrador.tetoCustoDica',
   },
 ]
 
@@ -58,6 +60,7 @@ export function OrchestratorSettingsFields({
   models: Model[]
   onChange: (next: OrchestratorSettings) => void
 }) {
+  const { t } = useI18n()
   function updateNumber(key: (typeof LIMIT_FIELDS)[number]['key'], raw: string) {
     const value = Number(raw)
     if (Number.isFinite(value) && value >= 0) onChange({ ...draft, [key]: value })
@@ -80,19 +83,19 @@ export function OrchestratorSettingsFields({
   return (
     <>
           <div className="block text-xs text-zinc-400">
-            <span className="mb-1 block text-zinc-300">Modo</span>
+            <span className="mb-1 block text-zinc-300">{t('orquestrador.modo')}</span>
             <FelixoSelect
               value={draft.mode}
-              options={MODE_OPTIONS}
+              options={MODE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
               onChange={(value) =>
                 onChange({ ...draft, mode: value as OrchestratorMode })
               }
-              aria-label="Modo do orquestrador"
+              aria-label={t('orquestrador.modoDe')}
             />
           </div>
 
           <label className="block text-xs text-zinc-400">
-            <span className="mb-1 block text-zinc-300">Workflow padrão</span>
+            <span className="mb-1 block text-zinc-300">{t('orquestrador.workflow')}</span>
             <input
               value={draft.defaultWorkflow}
               onChange={(event) => onChange({ ...draft, defaultWorkflow: event.target.value })}
@@ -101,11 +104,11 @@ export function OrchestratorSettingsFields({
           </label>
 
           <fieldset>
-            <legend className="mb-1.5 text-xs text-zinc-300">Limites por execução</legend>
+            <legend className="mb-1.5 text-xs text-zinc-300">{t('orquestrador.limites')}</legend>
             <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
               {LIMIT_FIELDS.map((field) => (
                 <label key={field.key} className="block text-xs text-zinc-500">
-                  <span className="block text-zinc-400">{field.label}</span>
+                  <span className="block text-zinc-400">{t(field.label)}</span>
                   <input
                     type="number"
                     min={0}
@@ -114,7 +117,7 @@ export function OrchestratorSettingsFields({
                     className="mt-1 felixo-control w-full text-xs"
                   />
                   <span className="mt-0.5 block text-[11px] text-zinc-500">
-                    {field.help}
+                    {t(field.help)}
                   </span>
                 </label>
               ))}
@@ -122,16 +125,15 @@ export function OrchestratorSettingsFields({
           </fieldset>
 
           <div className="block text-xs text-zinc-400">
-            <span className="mb-1 block text-zinc-300">Acesso dos agentes</span>
+            <span className="mb-1 block text-zinc-300">{t('orquestrador.acesso')}</span>
             <FelixoSelect
               value={draft.accessLevel}
               options={ACCESS_LEVEL_OPTIONS}
               onChange={(value) => onChange({ ...draft, accessLevel: value as AgentAccessLevel })}
-              aria-label="Acesso dos agentes"
+              aria-label={t('orquestrador.acesso')}
             />
             <span className="mt-1 block text-[11px] text-zinc-500">
-              Vale para o Chat e os sub-agentes que ele abre. "Editar no projeto" grava na pasta de trabalho e pede
-              o seu sim para o resto; "Só leitura" não grava nada.
+              {t('orquestrador.acessoAjuda')}
             </span>
           </div>
 
@@ -145,14 +147,13 @@ export function OrchestratorSettingsFields({
               className="mt-0.5 h-3.5 w-3.5"
             />
             <span>
-              Pedir confirmação em ações sensíveis
+              {t('orquestrador.confirmarSensiveis')}
               <span className="block text-[11px] text-zinc-500">
-                Codex App Server e Gemini ACP pedem permissão no chat antes de sair da pasta de trabalho ou usar
-                ferramentas; o Codex de uma resposta segue com acesso total.
+                {t('orquestrador.confirmarAjuda')}
               </span>
               {!draft.requireConfirmationForSensitiveActions && draft.accessLevel === 'total' && (
                 <span role="status" className="mt-1 block text-[11px] font-medium text-amber-400">
-                  Acesso total ativo: os agentes sem terminal agem sem pedir confirmação.
+                  {t('orquestrador.acessoTotal')}
                 </span>
               )}
             </span>
@@ -167,20 +168,19 @@ export function OrchestratorSettingsFields({
                 className="mt-0.5 h-3.5 w-3.5"
               />
               <span>
-                Pedir confirmação também no Claude
+                {t('orquestrador.confirmarClaude')}
                 <span className="block text-[11px] text-zinc-500">
-                  Sem esta, o Claude segue com acesso total. Marcada, ele pede permissão no chat; o que a
-                  configuração dele já libera continua sem perguntar.
+                  {t('orquestrador.confirmarClaudeAjuda')}
                 </span>
               </span>
             </label>
           )}
 
           <div className="border-t border-white/10 pt-2">
-            <span className="mb-1.5 block text-xs text-zinc-300">Modelos para spawn</span>
+            <span className="mb-1.5 block text-xs text-zinc-300">{t('orquestrador.modelos')}</span>
             {spawnableModels.length === 0 ? (
               <p className="text-xs text-zinc-500">
-                Nenhum modelo configurado para orquestração.
+                {t('orquestrador.semModelos')}
               </p>
             ) : (
               <div className="space-y-1.5">
@@ -202,7 +202,7 @@ export function OrchestratorSettingsFields({
                           onChange={() => toggleModel(model.id, 'preferredModelIds')}
                           className="h-3 w-3"
                         />
-                        Preferido
+                        {t('orquestrador.preferido')}
                       </label>
                       <label className="flex items-center gap-1">
                         <input
@@ -212,7 +212,7 @@ export function OrchestratorSettingsFields({
                           className="h-3 w-3"
                           style={{ accentColor: 'var(--color-error)' }}
                         />
-                        Bloqueado
+                        {t('orquestrador.bloqueado')}
                       </label>
                     </div>
                   </div>
@@ -222,28 +222,28 @@ export function OrchestratorSettingsFields({
           </div>
 
           <label className="block text-xs text-zinc-400">
-            <span className="mb-1 block text-zinc-300">Contexto fixo</span>
+            <span className="mb-1 block text-zinc-300">{t('orquestrador.contextoFixo')}</span>
             <textarea
               rows={3}
               value={draft.customContext}
               onChange={(event) =>
                 onChange({ ...draft, customContext: event.target.value })
               }
-              placeholder="Instruções enviadas em toda execução do orquestrador."
+              placeholder={t('orquestrador.instrucoes')}
               className="felixo-control w-full resize-y text-xs"
               style={{ padding: '8px 10px' }}
             />
           </label>
 
           <label className="block text-xs text-zinc-400">
-            <span className="mb-1 block text-zinc-300">Memórias globais</span>
+            <span className="mb-1 block text-zinc-300">{t('orquestrador.memorias')}</span>
             <textarea
               rows={3}
               value={draft.globalMemories}
               onChange={(event) =>
                 onChange({ ...draft, globalMemories: event.target.value })
               }
-              placeholder="O que o orquestrador deve lembrar entre execuções."
+              placeholder={t('orquestrador.memoriasAjuda')}
               className="felixo-control w-full resize-y text-xs"
               style={{ padding: '8px 10px' }}
             />
@@ -254,6 +254,7 @@ export function OrchestratorSettingsFields({
 
 /** O orquestrador no diálogo de Configurações: grava ao mudar. */
 export function OrchestratorSettingsSection() {
+  const { t } = useI18n()
   const [draft, setDraft] = useState<OrchestratorSettings | null>(null)
   const models = useOrchestratorModels()
 
@@ -268,8 +269,8 @@ export function OrchestratorSettingsSection() {
   }, [])
 
   const header = (
-    <SettingsHeader icon={Network} title="Orquestrador">
-      Quem delega tarefas aos agentes no Chat. Cada mudança é gravada na hora.
+    <SettingsHeader icon={Network} title={t('orquestrador.titulo')}>
+      {t('orquestrador.quemDelega')}
     </SettingsHeader>
   )
 
@@ -278,14 +279,14 @@ export function OrchestratorSettingsSection() {
       <>
         {header}
         <p role="status" className="mt-3 text-xs text-zinc-500">
-          Carregando configurações…
+          {t('orquestrador.carregando')}
         </p>
       </>
     )
   }
 
   return (
-    <section aria-label="Orquestrador" className="space-y-4">
+    <section aria-label={t('orquestrador.titulo')} className="space-y-4">
       {header}
       <OrchestratorSettingsFields
         value={draft}

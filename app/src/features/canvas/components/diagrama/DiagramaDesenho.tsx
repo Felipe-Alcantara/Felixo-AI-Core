@@ -1,15 +1,18 @@
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { AppWindow, Cloud, Cog, Database, Maximize, UserRound, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
 import type { Ponto } from '../../diagrama/layout'
 import { TIPOS, type Diagrama, type Tipo } from '../../diagrama/modelo'
 import type { Desenho } from '../../diagrama/resposta'
+import { useSuperficie } from '../../../shared/janelas/superficie-contexto'
 
-const VISUAL: Record<Tipo, { nome: string; Icone: LucideIcon; cor: string }> = {
-  pessoa: { nome: 'Pessoa', Icone: UserRound, cor: 'nota' },
-  tela: { nome: 'Tela', Icone: AppWindow, cor: 'arquivo' },
-  servico: { nome: 'Serviço', Icone: Cog, cor: 'agente' },
-  dados: { nome: 'Dados', Icone: Database, cor: 'pagina' },
-  externo: { nome: 'Externo', Icone: Cloud, cor: 'desenho' },
+const VISUAL: Record<Tipo, { nome: Parameters<typeof translate>[0]; Icone: LucideIcon; cor: string }> = {
+  pessoa: { nome: 'blocos.diagrama.tipo.pessoa', Icone: UserRound, cor: 'nota' },
+  tela: { nome: 'blocos.diagrama.tipo.tela', Icone: AppWindow, cor: 'arquivo' },
+  servico: { nome: 'blocos.diagrama.tipo.servico', Icone: Cog, cor: 'agente' },
+  dados: { nome: 'blocos.diagrama.tipo.dados', Icone: Database, cor: 'pagina' },
+  externo: { nome: 'blocos.diagrama.tipo.externo', Icone: Cloud, cor: 'desenho' },
 }
 
 /** As mesmas cores de tipo do canvas (`--tipo-*`, index.css), que já trocam com o tema. */
@@ -20,6 +23,10 @@ const fundoDoNivel = (nivel: number) => `color-mix(in srgb, var(--f-core-white) 
 
 const ZOOM_MAXIMO = 6
 const PASSO_DE_ZOOM = 1.5
+/** Menor escala em que o nome da caixa (14px) se lê sem ampliar: 11px. */
+const ESCALA_LEGIVEL = 0.8
+/** Respiro em volta do desenho (`m-3` dos dois lados), em px. */
+const RESPIRO = 24
 
 /** Caminho do ELK com os cantos arredondados. */
 function arredondar(pontos: Ponto[]) {
@@ -52,33 +59,60 @@ function posicoesNoDesenho({ diagrama, posicoes }: Desenho) {
   }
 }
 
-const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
-const resumo = (d: Diagrama) => `${contar(d.nos.length, 'caixa', 'caixas')} · ${contar(d.ligacoes.length, 'ligação', 'ligações')}`
+const contar = (n: number, chave: 'caixa' | 'ligacao') => translate(`blocos.diagrama.${chave}.${n === 1 ? 'um' : 'varios'}`, { n })
+const resumo = (d: Diagrama) => `${contar(d.nos.length, 'caixa')} · ${contar(d.ligacoes.length, 'ligacao')}`
 
 /**
  * O diagrama em SVG próprio, e não em um React Flow dentro do React Flow do canvas: os dois disputariam
- * arrasto, zoom e rolagem. O `viewBox` faz o desenho caber no bloco sem medir nada em JavaScript.
+ * arrasto, zoom e rolagem. O `viewBox` faz o desenho caber no bloco; a medida em JavaScript só diz se, cabendo
+ * inteiro, a letra ainda se lê. Quando não, ele nasce maior que o bloco, a partir do começo do fluxo.
  */
-export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
+export function DiagramaDesenho({ desenho, selecionado = false }: { desenho: Desenho; selecionado?: boolean }) {
+  const { t } = useI18n()
   const { diagrama, posicoes } = desenho
   const { largura, altura } = posicoes
   const ponta = useId()
-  const [zoom, setZoom] = useState(1)
+  /** `null` até a pessoa mexer no zoom: até lá vale o que deixa a letra legível. */
+  const [escolhido, setEscolhido] = useState<number | null>(null)
+  /** Escala com que o desenho inteiro cabe na área; zero antes de medir. */
+  const [escalaInteiro, setEscalaInteiro] = useState(0)
+  const zoom = escolhido ?? (escalaInteiro > 0 ? Math.max(1, ESCALA_LEGIVEL / escalaInteiro) : 1)
+  const janelaPropria = useSuperficie()?.destacada ?? false
+  // Inteiro no bloco, a roda e o arrasto são do canvas. Maior que ele, são do desenho, mas só depois de a pessoa
+  // escolher o bloco ou o zoom: quem só passa por cima continua movendo o canvas.
+  const rola = zoom > 1 && (selecionado || escolhido !== null || janelaPropria)
   const [foco, setFoco] = useState<string | null>(null)
   const rolagem = useRef<HTMLDivElement>(null)
   /** O ponto do desenho que estava no meio da área, em fração: o zoom o mantém no lugar. */
-  const centro = useRef({ x: 0.5, y: 0.5 })
+  const centro = useRef(diagrama.direcao === 'baixo' ? { x: 0.5, y: 0 } : { x: 0, y: 0.5 })
+  const lembrarCentro = (el: HTMLElement) => {
+    centro.current = {
+      x: (el.scrollLeft + el.clientWidth / 2) / el.scrollWidth,
+      y: (el.scrollTop + el.clientHeight / 2) / el.scrollHeight,
+    }
+  }
 
   const mudarZoom = (novo: number) => {
-    const el = rolagem.current
-    if (el && zoom > 1) {
-      centro.current = {
-        x: (el.scrollLeft + el.clientWidth / 2) / el.scrollWidth,
-        y: (el.scrollTop + el.clientHeight / 2) / el.scrollHeight,
-      }
-    } else centro.current = { x: 0.5, y: 0.5 }
-    setZoom(Math.min(ZOOM_MAXIMO, Math.max(1, novo)))
+    if (rolagem.current && zoom > 1) lembrarCentro(rolagem.current)
+    else centro.current = { x: 0.5, y: 0.5 }
+    setEscolhido(Math.min(ZOOM_MAXIMO, Math.max(1, novo)))
   }
+  useLayoutEffect(() => {
+    const el = rolagem.current
+    if (!el) return undefined
+    let medido = false
+    const medir = () => {
+      if (!el.clientWidth || !el.clientHeight) return
+      if (medido && el.scrollWidth > el.clientWidth + 1) lembrarCentro(el)
+      medido = true
+      setEscalaInteiro(Math.min((el.clientWidth - RESPIRO) / largura, (el.clientHeight - RESPIRO) / altura, 1.1))
+    }
+    medir()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [altura, largura])
   useLayoutEffect(() => {
     const el = rolagem.current
     if (!el) return
@@ -88,14 +122,14 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
 
   const onde = posicoesNoDesenho(desenho)
   const grupos = diagrama.grupos.map((g) => ({ ...g, ...onde(g.id) })).sort((a, b) => a.nivel - b.nivel)
-  const usados = TIPOS.filter((t) => diagrama.nos.some((n) => n.tipo === t))
+  const usados = TIPOS.filter((tipo) => diagrama.nos.some((n) => n.tipo === tipo))
   const botao = 'felixo-btn-icon rounded-sm p-1 text-(--f-core-secondary) hover:bg-white/10 hover:text-(--f-core-white) disabled:opacity-40'
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-(--f-surface-panel)">
       <div className="flex items-baseline gap-2 px-3 pt-2 pb-1">
         <h3 className="min-w-0 truncate font-(family-name:--f-core-font-display) text-lg classico:text-base classico:[font-family:inherit] font-semibold text-(--f-core-white)" title={diagrama.titulo}>
-          {diagrama.titulo || 'Sem título'}
+          {diagrama.titulo || t('blocos.diagrama.semTitulo')}
         </h3>
         <span className="shrink-0 text-[11px] text-(--f-core-secondary)">{resumo(diagrama)}</span>
       </div>
@@ -103,13 +137,12 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
       <div
         ref={rolagem}
         data-diagrama-area
-        // Inteiro no bloco, a roda e o arrasto são do canvas; ampliado, são do desenho.
         style={{ containerType: 'size', backgroundImage: 'radial-gradient(var(--f-canvas-dot) 1.2px, transparent 1.2px)', backgroundSize: '22px 22px' }}
         className={`grid min-h-0 flex-1 [place-content:safe_center] ${
-          zoom > 1 ? 'nodrag nowheel nopan cursor-grab overflow-auto active:cursor-grabbing' : 'overflow-hidden'
+          rola ? 'nodrag nowheel nopan cursor-grab overflow-auto active:cursor-grabbing' : zoom > 1 ? 'overflow-auto' : 'overflow-hidden'
         }`}
         onPointerMove={(event) => {
-          if (zoom === 1 || event.buttons !== 1) return
+          if (!rola || event.buttons !== 1) return
           const el = event.currentTarget
           // O canvas inteiro pode estar ampliado: o ponteiro anda em pixels da tela.
           const escala = el.getBoundingClientRect().width / el.offsetWidth || 1
@@ -120,11 +153,11 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
         <svg
           viewBox={`0 0 ${largura} ${altura}`}
           role="group"
-          aria-label={`Desenho: ${diagrama.titulo || 'sem título'}, ${resumo(diagrama)}`}
+          aria-label={t('blocos.diagrama.desenhoRotulo', { titulo: diagrama.titulo || t('blocos.diagrama.semTituloMin'), resumo: resumo(diagrama) })}
           // geometricPrecision: sem isso o texto reduzido perde o espaço entre as letras.
           className="m-3 block select-none [text-rendering:geometricPrecision]"
           style={{
-            width: `calc(${zoom} * min(100cqw - 24px, (100cqh - 24px) * ${largura / altura}, ${largura * 1.1}px))`,
+            width: `calc(${zoom} * min(100cqw - ${RESPIRO}px, (100cqh - ${RESPIRO}px) * ${largura / altura}, ${largura * 1.1}px))`,
             aspectRatio: `${largura} / ${altura}`,
           }}
         >
@@ -164,7 +197,7 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
                 <button
                   type="button"
                   title={[no.nome, no.descricao].filter(Boolean).join('\n')}
-                  aria-label={`${nome}: ${[no.nome, no.descricao].filter(Boolean).join('. ')}`}
+                  aria-label={`${t(nome)}: ${[no.nome, no.descricao].filter(Boolean).join('. ')}`}
                   aria-pressed={foco === no.id}
                   onClick={() => setFoco(foco === no.id ? null : no.id)}
                   style={corDo(no.tipo)}
@@ -228,13 +261,13 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
 
       <div className="nodrag flex items-center justify-between gap-3 px-2 pb-1.5">
         <span className="flex shrink-0 items-center gap-0.5">
-          <button type="button" className={botao} onClick={() => mudarZoom(zoom / PASSO_DE_ZOOM)} disabled={zoom === 1} aria-label="Diminuir o desenho" title="Diminuir">
+          <button type="button" className={botao} onClick={() => mudarZoom(zoom / PASSO_DE_ZOOM)} disabled={zoom === 1} aria-label={t('blocos.diagrama.diminuirRotulo')} title={t('blocos.diagrama.diminuir')}>
             <ZoomOut size={13} />
           </button>
-          <button type="button" className={botao} onClick={() => mudarZoom(zoom * PASSO_DE_ZOOM)} disabled={zoom >= ZOOM_MAXIMO} aria-label="Aumentar o desenho" title="Aumentar (depois, arraste para andar)">
+          <button type="button" className={botao} onClick={() => mudarZoom(zoom * PASSO_DE_ZOOM)} disabled={zoom >= ZOOM_MAXIMO} aria-label={t('blocos.diagrama.aumentarRotulo')} title={t('blocos.diagrama.aumentar')}>
             <ZoomIn size={13} />
           </button>
-          <button type="button" className={botao} onClick={() => mudarZoom(1)} disabled={zoom === 1} aria-label="Mostrar o desenho inteiro" title="Mostrar o desenho inteiro">
+          <button type="button" className={botao} onClick={() => mudarZoom(1)} disabled={zoom === 1} aria-label={t('blocos.diagrama.inteiro')} title={t('blocos.diagrama.inteiro')}>
             <Maximize size={13} />
           </button>
         </span>
@@ -243,7 +276,7 @@ export function DiagramaDesenho({ desenho }: { desenho: Desenho }) {
             const { nome, Icone } = VISUAL[tipo]
             return (
               <li key={tipo} style={corDo(tipo)} className="flex shrink-0 items-center gap-1">
-                <Icone size={12} className="text-(--cor)" aria-hidden /> {nome}
+                <Icone size={12} className="text-(--cor)" aria-hidden /> {t(nome)}
               </li>
             )
           })}

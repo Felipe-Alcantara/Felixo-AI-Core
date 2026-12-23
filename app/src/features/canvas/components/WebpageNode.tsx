@@ -1,3 +1,5 @@
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { memo, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { NODE_MIN_SIZE } from '../services/node-geometry'
 import {
@@ -18,7 +20,7 @@ import {
 } from 'lucide-react'
 import type { WebviewTag } from 'electron'
 import { useSuperficie } from '../../shared/janelas/superficie-contexto'
-import { AVISO_DE_PAGINA_EM_JANELA } from '../services/open-block-in-window'
+import { avisoDePaginaEmJanela } from '../services/open-block-in-window'
 import { BlocoDestacavel } from './BlocoDestacavel'
 import { NodeHeader } from './NodeHeader'
 import { WebpageScriptsStrip } from './WebpageScriptsStrip'
@@ -71,6 +73,7 @@ function AreaDaPagina({ onMount, children }: { onMount: (container: HTMLDivEleme
 }
 
 function WebpageNodeComponent({ id, data, selected }: NodeProps) {
+  const { t } = useI18n()
   const nodeData = (data ?? {}) as WebpageNodeDataWithHandler
   const webviewRef = useRef<WebviewTag | null>(null)
   // Mirrors `webviewRef` as state so the listener effect re-runs when the
@@ -301,7 +304,7 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
       // -3 is ABORTED — Chromium fires it for redirects/cancelled navigations
       // that aren't real failures, so it would just flash a false error.
       if (event.errorCode === -3) return
-      setLoadError(event.errorDescription || 'Não foi possível carregar a página.')
+      setLoadError(event.errorDescription || translate('blocos.pagina.falha'))
     }
 
     // Clique direito (ou toque longo, ou a tecla de menu) num link da página:
@@ -358,7 +361,7 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
     const result = explainUrlInput(raw)
     if (!result.ok) {
       // O texto fica na barra, para a pessoa corrigir em vez de redigitar.
-      setAddressError(`Endereço não aberto: ${result.reason}.`)
+      setAddressError(translate('blocos.pagina.enderecoRecusado', { motivo: result.reason }))
       return false
     }
     const normalized = result.url
@@ -418,11 +421,11 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
         onResizeEnd={() => setIsResizing(false)}
       />
       <Handle type="target" position={Position.Left} />
-      <BlocoDestacavel id={id} titulo={nodeData.label || 'Página Web'} aviso={AVISO_DE_PAGINA_EM_JANELA}>
+      <BlocoDestacavel id={id} titulo={nodeData.label || t('blocos.toolbar.paginaWeb')} aviso={avisoDePaginaEmJanela()}>
       <NodeHeader
         icon={<Globe size={13} />}
         editableValue={nodeData.label ?? ''}
-        placeholder="Página Web"
+        placeholder={t('blocos.toolbar.paginaWeb')}
         onTitleChange={handleLabelChange}
         className="bg-white/4 text-(--f-core-white)"
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
@@ -439,8 +442,8 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
           onClick={() => guestAction((guest) => guest.goBack())}
           disabled={!canGoBack}
           className="felixo-btn-icon rounded-sm p-1 text-(--f-core-white-soft) hover:bg-white/10 hover:text-(--f-core-white) disabled:cursor-not-allowed disabled:opacity-30"
-          title="Voltar"
-          aria-label="Voltar"
+          title={t('blocos.voltar')}
+          aria-label={t('blocos.voltar')}
         >
           <ArrowLeft size={13} />
         </button>
@@ -449,8 +452,8 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
           onClick={() => guestAction((guest) => guest.goForward())}
           disabled={!canGoForward}
           className="felixo-btn-icon rounded-sm p-1 text-(--f-core-white-soft) hover:bg-white/10 hover:text-(--f-core-white) disabled:cursor-not-allowed disabled:opacity-30"
-          title="Avançar"
-          aria-label="Avançar"
+          title={t('blocos.pagina.avancar')}
+          aria-label={t('blocos.pagina.avancar')}
         >
           <ArrowRight size={13} />
         </button>
@@ -459,8 +462,8 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
           onClick={() => guestAction((guest) => guest.reload())}
           disabled={guestId === null}
           className="felixo-btn-icon rounded-sm p-1 text-(--f-core-white-soft) hover:bg-white/10 hover:text-(--f-core-white) disabled:cursor-not-allowed disabled:opacity-30"
-          title="Recarregar"
-          aria-label="Recarregar"
+          title={t('blocos.pagina.recarregar')}
+          aria-label={t('blocos.pagina.recarregar')}
         >
           <RotateCw size={13} />
         </button>
@@ -478,8 +481,8 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
               event.currentTarget.blur()
             }
           }}
-          placeholder="URL (ex: google.com)"
-          aria-label="Endereço da página"
+          placeholder={t('blocos.toolbar.urlExemplo')}
+          aria-label={t('blocos.pagina.endereco')}
           aria-invalid={addressError ? true : undefined}
           aria-describedby={addressError ? addressErrorId : undefined}
           className="min-w-0 flex-1 rounded-sm bg-white/4 px-2 py-1 text-xs text-(--f-core-white) outline-hidden ring-1 ring-white/10 placeholder:text-(--f-core-secondary) focus:ring-white/25"
@@ -488,8 +491,8 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
           type="button"
           onClick={openInExternalBrowser}
           className="felixo-btn-icon rounded-sm p-1 text-(--f-core-white-soft) hover:bg-white/10 hover:text-(--f-core-white)"
-          title="Abrir esta página no navegador"
-          aria-label="Abrir esta página no navegador"
+          title={t('blocos.pagina.abrirNavegador')}
+          aria-label={t('blocos.pagina.abrirNavegador')}
         >
           <ExternalLink size={13} />
         </button>
@@ -500,28 +503,28 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
         // sem a permissão (navegar ou fechar o bloco nega).
         <div
           role="region"
-          aria-label="Pedido de permissão do site"
+          aria-label={t('blocos.pagina.permissao')}
           aria-live="polite"
           className="nodrag flex items-center gap-2 border-b border-white/10 bg-[color-mix(in_srgb,var(--color-warning)_14%,transparent)] px-2 py-1 text-[11px] text-(--f-core-white)"
         >
           <ShieldAlert size={12} aria-hidden className="shrink-0 text-(--color-warning)" />
           <span className="min-w-0 flex-1">
             {describeSitePermissionRequest(permissionRequest)}
-            {requestsHere.length > 1 ? ` (mais ${requestsHere.length - 1} na fila)` : ''}
+            {requestsHere.length > 1 ? ` (${t('blocos.pagina.naFila', { n: requestsHere.length - 1 })})` : ''}
           </span>
           <button
             type="button"
             onClick={() => void respondPermission(permissionRequest.id, true)}
             className="felixo-btn rounded-sm bg-white/10 px-2 py-0.5 text-[11px] hover:bg-white/20"
           >
-            Permitir
+            {t('blocos.pagina.permitir')}
           </button>
           <button
             type="button"
             onClick={() => void respondPermission(permissionRequest.id, false)}
             className="felixo-btn rounded-sm px-2 py-0.5 text-[11px] hover:bg-white/10"
           >
-            Negar
+            {t('blocos.pagina.negar')}
           </button>
         </div>
       )}
@@ -532,13 +535,12 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
           className="nodrag flex items-center gap-2 border-b border-white/10 bg-[color-mix(in_srgb,var(--color-warning)_14%,transparent)] px-2 py-1 text-[11px] text-(--f-core-white)"
         >
           <span className="min-w-0 flex-1">
-            Esta página tentou abrir mais de {popupLimit} janelas ao mesmo tempo, e a extra não abriu. Feche uma
-            das janelas dela e tente de novo.
+            {t('blocos.pagina.limiteJanelas', { n: popupLimit })}
           </span>
           <button
             type="button"
             onClick={() => setPopupLimit(null)}
-            aria-label="Fechar o aviso de janelas"
+            aria-label={t('blocos.pagina.fecharAvisoJanelas')}
             className="felixo-btn-icon rounded-sm p-0.5 hover:bg-white/10"
           >
             <X size={12} aria-hidden />
@@ -577,14 +579,14 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
           >
             <ShieldAlert size={12} aria-hidden className="shrink-0" />
             <span className="min-w-0 flex-1 truncate">
-              Um agente pode clicar e digitar aqui por {formatSessionTime(actSession.secondsLeft)}
+              {t('blocos.pagina.agentePode', { tempo: formatSessionTime(actSession.secondsLeft) })}
             </span>
             <button
               type="button"
               onClick={actSession.end}
               className="felixo-btn shrink-0 rounded-sm border border-current px-1.5 py-0.5 hover:bg-white/10"
             >
-              Encerrar agora
+              {t('blocos.pagina.encerrar')}
             </button>
           </div>
         )}

@@ -5,17 +5,20 @@
  * prompts via stdin.  The handshake is:
  *
  *   1. initialize    →  agentCapabilities response
- *   2. authenticate  →  {} response           (auto-sent via responseInput)
- *   3. session/new   →  {sessionId} response
- *   4. session/prompt → session/update notifications + final response
+ *   2. session/new   →  {sessionId} response
+ *   3. session/prompt → session/update notifications + final response
+ *
+ * Sem `authenticate`: o `session/new` entra com o login que a pessoa já escolheu na
+ * CLI (chave de API, Vertex ou Google). Mandar um método fixo (`oauth-personal`) abria
+ * o login do Google por cima da chave configurada e travava o chat.
  *
  * The IPC persistent flow calls createPersistentInput at three phases:
  *   - 'initial'  →  send initialize (session not started, prompt not sent)
- *   - 'session'  →  send session/new (triggered after authenticate succeeds)
+ *   - 'session'  →  send session/new (triggered after initialize succeeds)
  *   - 'prompt'   →  send session/prompt (triggered after session/new returns sessionId)
  *
  * On process reuse ('initial' with isReusingProcess=true) the adapter skips
- * initialize/authenticate/session/new and sends session/prompt directly.
+ * initialize/session/new and sends session/prompt directly.
  *
  * Server-to-client requests (session/request_permission) carry the approve and
  * deny answers; with "Pedir confirmação em ações sensíveis" the persistent
@@ -28,9 +31,9 @@ const {
   createGeminiFullAccessArgs,
   createModelOptionArgs,
 } = require('./model-options.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 const PROTOCOL_VERSION = 1
-const DEFAULT_AUTH_METHOD = 'oauth-personal'
 
 let nextRequestId = 1
 
@@ -103,9 +106,13 @@ function parseLine(line) {
   }
 
   if (isErrorResponse(payload)) {
+    const message = payload.error.message ?? 'Gemini ACP retornou um erro.'
     return {
       type: 'error',
-      message: payload.error.message ?? 'Gemini ACP retornou um erro.',
+      // Sem `authenticate`, quem nunca entrou chega aqui: diga onde entrar.
+      message: payload.error.code === -32000
+        ? appText(`O Gemini pede login. Abra um terminal do Gemini no app, entre na conta (ou cadastre a chave de API) e mande de novo. Resposta da CLI: ${message}`, `Gemini asks you to sign in. Open a Gemini terminal in the app, sign in to the account (or add the API key) and send again. CLI response: ${message}`)
+        : message,
       // No ACP do Gemini, o `code` é o status HTTP do pedido (429, 401…) ou -32000 (login).
       ...(Number.isInteger(payload.error.code) ? { failureCode: payload.error.code } : {}),
     }
@@ -159,13 +166,6 @@ function parseResponse(payload) {
   const result = payload.result
 
   if (result?.agentCapabilities !== undefined) {
-    return {
-      type: 'control',
-      responseInput: formatJsonRpc('authenticate', { methodId: DEFAULT_AUTH_METHOD }),
-    }
-  }
-
-  if (result && isEmptyObject(result)) {
     return { type: 'control', readyForSession: true }
   }
 
@@ -235,12 +235,6 @@ function isResponse(payload) {
 
 function isErrorResponse(payload) {
   return payload.id !== undefined && payload.error !== undefined
-}
-
-function isEmptyObject(obj) {
-  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) return false
-  const keys = Object.keys(obj).filter((k) => k !== '_meta')
-  return keys.length === 0
 }
 
 function resetRequestId() {

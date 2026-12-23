@@ -6,12 +6,15 @@ import {
   type DominioAcompanhado,
   type DominiosResposta,
 } from '../../services/dominios'
+import { translate } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 
 const BOTAO = 'felixo-btn felixo-settings-btn'
-const FALHA = 'Não foi possível falar com o app.'
+const falha = () => translate('dominios.falhaApp')
 
 /** A lista de domínios .br que o app confere uma vez por dia; mora no cartão "Registro.br" do catálogo. */
 export function MeusDominios() {
+  const { t } = useI18n()
   const [dominios, setDominios] = useState<DominioAcompanhado[]>([])
   const [nome, setNome] = useState('')
   const [erro, setErro] = useState<string | null>(null)
@@ -22,9 +25,9 @@ export function MeusDominios() {
       ?.conferir()
       .then((resposta) => {
         if (resposta.ok) setDominios(resposta.dominios ?? [])
-        else setErro(resposta.message ?? FALHA)
+        else setErro(resposta.message ?? falha())
       })
-      .catch(() => setErro(FALHA))
+      .catch(() => setErro(falha()))
   }, [])
 
   /** Adiciona ou remove; dando certo, o sino confere de novo. */
@@ -34,7 +37,7 @@ export function MeusDominios() {
     const resposta = await Promise.resolve(acao()).catch(() => undefined)
     setOcupado(false)
     if (!resposta?.ok) {
-      setErro(resposta?.message ?? FALHA)
+      setErro(resposta?.message ?? falha())
       return false
     }
     setDominios(resposta.dominios ?? [])
@@ -44,11 +47,11 @@ export function MeusDominios() {
 
   return (
     <div className="mt-3">
-      <p className="text-xs font-semibold text-zinc-200">Meus domínios</p>
+      <p className="text-xs font-semibold text-zinc-200">{t('dominios.titulo')}</p>
       <p className="text-xs text-zinc-500">
-        O app confere cada um uma vez por dia e avisa no sino 60, 30 e 7 dias antes de vencer.
+        {t('dominios.ajuda')}
       </p>
-      <ul className="mt-1 space-y-1" aria-label="Meus domínios">
+      <ul className="mt-1 space-y-1" aria-label={t('dominios.titulo')}>
         {dominios.map((item) => (
           <li key={item.dominio} className="flex items-center gap-2 text-xs">
             <span className="min-w-0 flex-1 break-words text-zinc-400">
@@ -58,10 +61,10 @@ export function MeusDominios() {
               type="button"
               disabled={ocupado}
               onClick={() => void mudar(() => window.felixo?.dominios?.remover(item.dominio))}
-              aria-label={`Parar de acompanhar ${item.dominio}`}
+              aria-label={t('dominios.pararDe', { dominio: item.dominio })}
               className={BOTAO}
             >
-              Remover
+              {t('dominios.remover')}
             </button>
           </li>
         ))}
@@ -76,12 +79,12 @@ export function MeusDominios() {
         <input
           value={nome}
           onChange={(event) => setNome(event.target.value)}
-          aria-label="Domínio .br para acompanhar"
-          placeholder="nome.com.br"
+          aria-label={t('dominios.adicionar')}
+          placeholder={t('dominios.exemplo')}
           className="felixo-control min-w-0 flex-1 text-xs"
         />
         <button type="submit" disabled={ocupado || !nome.trim()} className={BOTAO}>
-          {ocupado ? 'Consultando…' : 'Acompanhar'}
+          {ocupado ? t('dominios.consultando') : t('dominios.acompanhar')}
         </button>
       </form>
       {erro && (
@@ -95,7 +98,7 @@ export function MeusDominios() {
         rel="noreferrer"
         className="mt-2 mr-3 inline-block text-xs text-zinc-400 underline decoration-dotted hover:text-zinc-200"
       >
-        Abrir o Registro.br
+        {t('dominios.abrirRegistro')}
       </a>
     </div>
   )

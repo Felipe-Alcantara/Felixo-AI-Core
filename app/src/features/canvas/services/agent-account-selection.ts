@@ -1,5 +1,6 @@
 import type { CliAccount } from '../../shared/types/cli-accounts'
 import { CHAIN_ACCOUNT_VALUE } from './agent-launch-preferences'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Identifica uma resposta de listagem que ainda pertence à configuração
@@ -104,18 +105,18 @@ export function describeChainSelectionIssue(
   if (accountId !== CHAIN_ACCOUNT_VALUE) return null
   const blocked = (message: string): AccountSelectionIssue => ({ status: 'chain-blocked', message })
   if (context.chainStatus === 'loading') {
-    return blocked('A cadeia de contas ainda está carregando.')
+    return blocked(translate('conta.selecao.carregando'))
   }
   if (context.chainStatus !== 'ready') {
     return blocked(
-      'A cadeia de contas não está disponível; escolha uma conta. O bloco não vai abrir no Login do sistema.',
+      translate('conta.selecao.indisponivel'),
     )
   }
   if (!context.enabled) {
-    return blocked('A cadeia está desligada. Escolha uma conta ou ligue a cadeia em Limites e uso.')
+    return blocked(translate('conta.selecao.desligada'))
   }
   if (!context.providerHasLoginCheck) {
-    return blocked('A cadeia não confere o login deste provedor. Escolha uma conta.')
+    return blocked(translate('conta.selecao.semLogin'))
   }
   if (context.preview.status === 'refused') return blocked(context.preview.message)
   return null
@@ -138,7 +139,7 @@ export function describeAccountSelectionIssue(
     return {
       status: 'list-failed',
       message: [
-        'Não foi possível carregar as contas; o bloco não vai abrir no login do sistema por engano.',
+        translate('conta.selecao.erroCarregar'),
         detail,
       ]
         .filter(Boolean)
@@ -150,8 +151,8 @@ export function describeAccountSelectionIssue(
   return {
     status: 'saved-missing',
     message: label
-      ? `A conta salva "${label}" não existe mais. Escolha outra conta ou o login do sistema.`
-      : 'A conta salva não existe mais. Escolha outra conta ou o login do sistema.',
+      ? translate('conta.selecao.salvaSumiu', { conta: label })
+      : translate('conta.selecao.salvaSumiuSemNome'),
   }
 }
 
@@ -195,8 +196,8 @@ export function selectionAfterAccountRemoved(
     issue: {
       status: 'saved-missing',
       message: label
-        ? `A conta "${label}" foi removida. Escolha outra conta ou o login do sistema.`
-        : 'A conta escolhida foi removida. Escolha outra conta ou o login do sistema.',
+        ? translate('conta.selecao.removida', { conta: label })
+        : translate('conta.selecao.removidaSemNome'),
     },
   }
 }

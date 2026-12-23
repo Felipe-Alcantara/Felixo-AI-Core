@@ -9,6 +9,7 @@ import {
 import type { DiagnosisRequestStatus } from '../types'
 import { createFilePromptInsertion } from '../../shared/types/prompt-insertion'
 import type { SendTextInput, SendTextResult } from '../terminal/terminal-session-api'
+import { translate } from '../../i18n/i18n-store'
 
 type TerminalTextSink = {
   /** O store real devolve o desfecho da entrega; um sink antigo que devolve `void` conta como entregue. */
@@ -28,9 +29,15 @@ async function entregue(sending: Promise<SendTextResult> | void): Promise<boolea
 }
 
 export const ANNOUNCE_FAILURE_MESSAGE: Record<Exclude<AnnounceStatus, 'sent'>, string> = {
-  'no-file-name': 'Este arquivo está fora do canvas: o agente foi ligado, mas o caminho não foi avisado a ele.',
-  'resolve-failed': 'Não foi possível resolver o caminho do arquivo: o agente foi ligado, mas não foi avisado.',
-  'send-failed': 'O aviso do arquivo não chegou ao terminal do agente.',
+  get 'no-file-name'() {
+    return translate('agentes.arquivoLigado.foraDoCanvas')
+  },
+  get 'resolve-failed'() {
+    return translate('agentes.arquivoLigado.semCaminho')
+  },
+  get 'send-failed'() {
+    return translate('agentes.arquivoLigado.naoChegou')
+  },
 }
 
 /** The file + terminal a connection links, in either direction (or null). */
@@ -50,7 +57,7 @@ function filePairFromConnection(
 
 const agentNameOf = (terminalNode: Node): string => {
   const command = (terminalNode.data as { command?: string } | undefined)?.command
-  return command ? command : 'este agente'
+  return command ? command : translate('agentes.arquivoLigado.esteAgente')
 }
 
 /** Friendly label for a terminal block: its name, else its command. */

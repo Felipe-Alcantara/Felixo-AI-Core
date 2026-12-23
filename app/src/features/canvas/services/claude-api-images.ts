@@ -14,6 +14,7 @@
 
 import limits from '../../../../electron/services/claude-api/claude-api-image-limits.json'
 import type { ClaudeApiImageType } from '../../shared/types/claude-api'
+import { translate } from '../../i18n/i18n-store'
 
 export const CLAUDE_API_IMAGE_LIMITS = limits as {
   types: ClaudeApiImageType[]
@@ -59,7 +60,7 @@ export function acceptAttachmentCount(current: number, incoming: number): { acce
   const accept = Math.max(0, Math.min(incoming, max - current))
   const left = incoming - accept
   if (left === 0) return { accept, message: null }
-  return { accept, message: `Até ${max} imagens por mensagem: ${left} ${left === 1 ? 'ficou' : 'ficaram'} de fora.` }
+  return { accept, message: translate('agentes.api.maximoImagens', { max, left, left2: left === 1 ? translate('agentes.api.ficou') : translate('agentes.api.ficaram') }) }
 }
 
 export function needsReencode(sourceType: string, base64Chars: number, width: number, height: number): boolean {
@@ -148,7 +149,7 @@ export async function prepareClaudeApiAttachment(file: File): Promise<ClaudeApiA
   try {
     decoded = await decodeImage(file)
   } catch {
-    throw new Error(`Não foi possível abrir "${file.name || 'a imagem'}" como imagem.`)
+    throw new Error(translate('agentes.api.falhaImagem2', { name: file.name || translate('agentes.api.aImagem') }))
   }
   const bitmap = decoded.source
   try {
@@ -165,7 +166,7 @@ export async function prepareClaudeApiAttachment(file: File): Promise<ClaudeApiA
         const canvas = draw(bitmap, size.width, size.height, mediaType === 'image/jpeg' ? '#ffffff' : undefined)
         data = base64Of(canvas.toDataURL(mediaType, target.quality))
         if (data.length <= CLAUDE_API_IMAGE_LIMITS.maxBase64Chars) break
-        if (step >= MAX_SHRINK_STEPS) throw new Error(`"${file.name || 'A imagem'}" é grande demais, mesmo reduzida.`)
+        if (step >= MAX_SHRINK_STEPS) throw new Error(translate('agentes.api.grandeDemais', { name: file.name || translate('agentes.api.AImagem') }))
         factor *= 0.75
       }
     }

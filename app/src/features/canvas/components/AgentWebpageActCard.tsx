@@ -4,14 +4,16 @@ import { MousePointerClick, X } from 'lucide-react'
 import { BROWSER_REQUEST_ARM_MS, isRepeatedClick } from './agent-browser-request'
 import { describeGuestAddress, useWebpageGuest } from '../services/webpage-guest-registry'
 import type { CanvasAgentWebpageActRequest } from '../types'
+import { useI18n } from '../../i18n/useI18n'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 
 const BUTTON_CLASS =
   'felixo-btn flex items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs disabled:opacity-50'
 
-const CAMPO: Record<NonNullable<CanvasAgentWebpageActRequest['campoSensivel']>, string> = {
-  senha: 'um campo de senha',
-  pagamento: 'um campo de pagamento',
-  quadro: 'um quadro interno da página (pode ser de pagamento)',
+const CAMPO: Record<NonNullable<CanvasAgentWebpageActRequest['campoSensivel']>, MessageKey> = {
+  senha: 'agentes.acao.campo.senha',
+  pagamento: 'agentes.acao.campo.pagamento',
+  quadro: 'agentes.acao.campo.quadro',
 }
 
 /**
@@ -25,6 +27,7 @@ const CAMPO: Record<NonNullable<CanvasAgentWebpageActRequest['campoSensivel']>, 
  * texto a digitar nunca aparece aqui, só quantos caracteres.
  */
 export function AgentWebpageActCard() {
+  const { t } = useI18n()
   const [requests, setRequests] = useState<CanvasAgentWebpageActRequest[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ requestId: string; message: string } | null>(null)
@@ -73,14 +76,14 @@ export function AgentWebpageActCard() {
           ...(aprovar && target.campoSensivel ? { confirmarCampo: true } : {}),
         })
         if (!result?.ok && mountedRef.current) {
-          setError({ requestId: target.id, message: result?.message ?? 'Não foi possível atender o pedido.' })
+          setError({ requestId: target.id, message: result?.message ?? t('agentes.acao.falhaAtender') })
         }
       } finally {
         if (mountedRef.current) setBusy(false)
         void load()
       }
     },
-    [load],
+    [load, t],
   )
 
   if (!request) return null
@@ -88,12 +91,12 @@ export function AgentWebpageActCard() {
   const sensivel = request.campoSensivel
   const what =
     request.tipo === 'clicar'
-      ? `clicar em (${request.x}, ${request.y}) de`
+      ? t('agentes.acao.clicar', { x: String(request.x), y: String(request.y) })
       : request.tipo === 'rolar'
-        ? `rolar ${request.dy}px em`
+        ? t('agentes.acao.rolar', { dy: String(request.dy) })
         : request.tipo === 'tecla'
-          ? `apertar a tecla ${request.tecla} em`
-          : `digitar ${request.caracteres} caractere(s) em ${sensivel ? CAMPO[sensivel] : 'um campo de'}`
+          ? t('agentes.acao.tecla', { tecla: String(request.tecla) })
+          : t('agentes.acao.digitar', { total: String(request.caracteres), campo: sensivel ? t(CAMPO[sensivel]) : t('agentes.acao.umCampo') })
   const disabled = busy || armedId !== armKey
   // Recusar só espera o cartão: uma página que não para de navegar não pode prender a pessoa nele.
   const recusarTravado = busy || !armedId?.startsWith(request.id)
@@ -116,13 +119,13 @@ export function AgentWebpageActCard() {
           <MousePointerClick size={14} className="mt-0.5 shrink-0" aria-hidden />
           <div className="min-w-0 flex-1">
             <h2 id="agent-webpage-act-title" className="text-sm font-medium text-(--f-core-white)">
-              Um agente quer {what} uma Página Web
+              {t('agentes.acao.titulo', { acao: what })}
               {requests.length > 1 && (
-                <span className="ml-2 text-xs font-normal text-(--f-core-secondary)">+{requests.length - 1} na fila</span>
+                <span className="ml-2 text-xs font-normal text-(--f-core-secondary)">{t('agentes.cartoes.naFila', { total: requests.length - 1 })}</span>
               )}
             </h2>
             <p className="truncate text-[11px] text-(--f-core-secondary)" title={request.origem || undefined}>
-              {request.origem ? `Pedido de um agente em ${request.origem}` : 'Pedido de um agente'}
+              {request.origem ? t('agentes.cartoes.pedidoEm', { origem: request.origem }) : t('agentes.cartoes.pedido')}
             </p>
           </div>
         </div>
@@ -131,19 +134,19 @@ export function AgentWebpageActCard() {
           {guest ? (
             <>
               <p className="break-all font-mono text-[11px] text-(--f-core-white)">{describeGuestAddress(guest.getUrl())}</p>
-              <p className="mt-0.5 text-[11px] text-(--f-core-secondary)">Perfil: {guest.profileName}</p>
+              <p className="mt-0.5 text-[11px] text-(--f-core-secondary)">{t('agentes.cartoes.perfil', { perfil: guest.profileName })}</p>
             </>
           ) : (
             <p className="text-xs text-(--color-warning)">
-              O bloco {request.idDoElemento} não está aberto neste canvas. Só é possível recusar.
+              {t('agentes.cartoes.blocoFechado', { bloco: request.idDoElemento })}
             </p>
           )}
         </div>
 
         <p className="mt-1.5 text-[11px] text-(--f-core-secondary)">
           {sensivel
-            ? 'Campos de senha e de pagamento pedem a sua confirmação a cada digitação, mesmo na sessão. O texto não é mostrado aqui.'
-            : 'Permitir libera o agente para clicar e digitar neste bloco por 5 minutos. Uma faixa no bloco mostra a sessão e deixa encerrar na hora.'}
+            ? t('agentes.acao.avisoSensivel')
+            : t('agentes.acao.avisoSessao')}
         </p>
 
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -154,7 +157,7 @@ export function AgentWebpageActCard() {
               onClick={onClick(true)}
               className={`${BUTTON_CLASS} border-white/40 bg-white/12 text-(--f-core-white) hover:bg-white/16`}
             >
-              <MousePointerClick size={12} aria-hidden /> {sensivel ? 'Confirmar neste campo' : 'Permitir por 5 min'}
+              <MousePointerClick size={12} aria-hidden /> {sensivel ? t('agentes.acao.confirmarCampo') : t('agentes.acao.permitir5')}
             </button>
           )}
           <button
@@ -163,7 +166,7 @@ export function AgentWebpageActCard() {
             onClick={onClick(false)}
             className={`${BUTTON_CLASS} border-white/10 bg-white/4 text-(--f-core-white-soft) hover:border-white/25 hover:bg-white/10`}
           >
-            <X size={12} aria-hidden /> Recusar
+            <X size={12} aria-hidden /> {t('agentes.cartoes.recusar')}
           </button>
         </div>
 
@@ -174,7 +177,7 @@ export function AgentWebpageActCard() {
         )}
       </section>
       <p role="status" className="sr-only">
-        {`Um agente quer ${what} uma Página Web.`}
+        {`${t('agentes.acao.titulo', { acao: what })}.`}
       </p>
     </div>
   )

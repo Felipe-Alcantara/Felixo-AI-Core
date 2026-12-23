@@ -1,3 +1,4 @@
+import { getLocale, translate } from '../../i18n/i18n-store'
 /** Resumo por pessoa do registro de sessões (electron/services/storage/agent-session-log-repository.cjs). */
 export type AgentDailySummaryData = {
   generatedAt: string
@@ -84,7 +85,7 @@ function coveredDays(from: string, to: string): Date[] {
 
 /** `22/12/2026` ou `21/12/2026 a 27/12/2026`. */
 export function periodLabel(from: string, to: string): string {
-  return coveredDays(from, to).map((day) => day.toLocaleDateString('pt-BR')).join(' a ')
+  return coveredDays(from, to).map((day) => day.toLocaleDateString(getLocale())).join(` ${translate('agentes.resumo.ate')} `)
 }
 
 /** Nome sugerido ao salvar: `registro-de-sessoes-2026-12-21-a-2026-12-27.csv`. */
@@ -100,7 +101,7 @@ export function exportFileName(
 /** `1 h 05 min`, `12 min` ou `menos de 1 min`. */
 export function formatActiveTime(ms: number): string {
   const minutes = Math.floor(Math.max(0, ms) / 60_000)
-  if (minutes < 1) return 'menos de 1 min'
+  if (minutes < 1) return translate('agentes.resumo.menosMinuto')
   if (minutes < 60) return `${minutes} min`
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`
 }
@@ -110,8 +111,8 @@ type Person = AgentDailySummaryData['people'][number]
 /** O que merece um olhar do responsável, em frases curtas; vazio quando nada chama atenção. */
 export function personAlerts(person: Person): string[] {
   const alerts: string[] = []
-  if (person.open > 0) alerts.push(`${person.open} sessão(ões) ainda aberta(s)`)
-  if (person.interrupted > 0) alerts.push(`${person.interrupted} interrompida(s) pelo fechamento do app`)
-  if (person.idle > 0) alerts.push(`${person.idle} sem nenhuma interação`)
+  if (person.open > 0) alerts.push(translate('agentes.resumo.abertas', { open: person.open }))
+  if (person.interrupted > 0) alerts.push(translate('agentes.resumo.interrompidas', { interrupted: person.interrupted }))
+  if (person.idle > 0) alerts.push(translate('agentes.resumo.ociosas', { idle: person.idle }))
   return alerts
 }

@@ -14,7 +14,7 @@
     "sistemas": ["win32", "darwin", "linux"],
     "funcao": {
       "abre": "agentPresets",
-      "descricao": "Não instala nada: use o preset \"Ajustes do PC\". O agente propõe, você confirma e pode desfazer em Configurações, Geral, Ajustes do sistema. Hoje: tema claro ou escuro (Windows e GNOME), o que abre junto com o Windows e diagnóstico de rede (todos)."
+      "descricao": "Não instala nada: use o preset \"Ajustes do PC\". O agente propõe, você confirma e pode desfazer em Configurações, Geral, Ajustes do sistema. Hoje, no Windows, no macOS e no Linux: tema claro ou escuro (no Linux, só GNOME), o que abre junto com o computador e diagnóstico de rede."
     },
     "riscos": [
       "Muda só o que está na lista do app; o resto ainda não dá para fazer por aqui.",
@@ -31,6 +31,22 @@
       "mantenedor": "Felixo AI Core"
     },
     "verificadoEm": "2026-12-22",
-    "fontes": ["https://github.com/CursorTouch/Windows-MCP", "https://github.com/wonderwhy-er/DesktopCommanderMCP"]
+    "fontes": ["https://github.com/CursorTouch/Windows-MCP", "https://github.com/wonderwhy-er/DesktopCommanderMCP"],
+    "en": {
+      "description": "Adjust Windows, macOS or Linux without an MCP with full access to the computer.",
+      "nome": "System settings (Windows, macOS, Linux)",
+      "riscos": [
+        "Changes only what is on the app's list; the rest cannot be done here yet.",
+        "Other presets still have terminal access: the closed list applies to this one."
+      ],
+      "naoOferecidos": [
+        "Full Windows-MCP (PowerShell, registry, files and processes with no undo, outside the CLIs' permission rules and with telemetry on)",
+        "Desktop Commander (repeats the CLIs' terminal and files, and its locks are not a sandbox)",
+        "AhmedLaminou's windows-mcp-server (96 tools with registry and PowerShell, a single maintainer)"
+      ],
+      "funcao": {
+        "descricao": "Installs nothing: use the “PC tweaks” preset. The agent proposes, you confirm and can undo in Settings, General, System changes. Today, on Windows, macOS and Linux: light or dark theme (on Linux, GNOME only), what opens with the computer and network diagnosis."
+      }
+    }
   }
 }

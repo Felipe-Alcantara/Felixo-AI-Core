@@ -3,6 +3,9 @@ import type { AutomationDefinition } from '../../shared/types/automations'
 import type { AgentPreset } from './agent-preset'
 import type { NewTerminalOptions, NewTerminalPreset } from './new-terminal-options'
 import { composeSelectedPromptInsertion, composeSelectedPrompts } from './prompt-composition'
+import { translate } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
+import { presetInputLabel } from './agent-preset'
 
 export type RequirementResult = { id: string; ok: boolean; name: string; message: string }
 
@@ -49,9 +52,9 @@ export async function missingRequirementsMessage(
   if (missing.length === 0) return null
   const described = missing.map((id) => {
     const result = results.get(id)
-    return result ? `${result.name} — ${result.message}` : `${id} — não foi possível conferir.`
+    return result ? `${result.name} — ${result.message}` : translate('preset.abrir.naoConferiu', { id })
   })
-  return `Falta para abrir: ${described.join(' ')}`
+  return translate('preset.abrir.falta', { lista: described.join(' ') })
 }
 
 /** Junta o que a abertura preparou às opções do configurador, que continuam valendo. */
@@ -97,9 +100,9 @@ export function describeCanvasBlock(block: { id: string; type: string; label: st
 }
 
 // Pasta isolada e histórico efêmero só a caixa Perguntar cumpre; o terminal não.
-const UNSUPPORTED: [(preset: AgentPreset) => boolean, string][] = [
-  [(p) => p.execution?.folder === 'isolated', 'a pasta isolada'],
-  [(p) => p.execution?.history === 'ephemeral', 'o histórico efêmero'],
+const UNSUPPORTED: [(preset: AgentPreset) => boolean, MessageKey][] = [
+  [(p) => p.execution?.folder === 'isolated', 'preset.abrir.pastaIsolada'],
+  [(p) => p.execution?.history === 'ephemeral', 'preset.abrir.historicoEfemero'],
 ]
 
 /** Módulo da caixa Perguntar: não abre como terminal. */
@@ -113,10 +116,10 @@ export function initialInputValues(preset: Pick<AgentPreset, 'inputs'>): Record<
 /** Pedir um perfil que o app não cumpre e abrir assim mesmo daria mais acesso do que o preset pede. */
 export function unsupportedProfileMessage(preset: AgentPreset): string | null {
   if (isQuickQuestionPreset(preset)) {
-    return 'Este preset é de pergunta rápida: abra pela caixa Perguntar do canvas, não como terminal.'
+    return translate('preset.abrir.perguntaRapida')
   }
   const unsupported = UNSUPPORTED.find(([wants]) => wants(preset))
-  return unsupported ? `Este preset pede ${unsupported[1]}, que esta versão ainda não tem.` : null
+  return unsupported ? translate('preset.abrir.semSuporte', { recurso: translate(unsupported[1]) }) : null
 }
 
 /** Confere tudo o que o preset exige e monta o que o terminal recebe; não abre nada. */
@@ -131,8 +134,8 @@ export async function preparePresetLaunch(
   if (unsupported) return { ok: false, message: unsupported }
 
   const filled = (preset.inputs ?? []).map((input) => ({ input, value: (values[input.id] ?? input.default ?? '').trim() }))
-  const empty = filled.filter(({ input, value }) => input.required && !value).map(({ input }) => input.label)
-  if (empty.length > 0) return { ok: false, message: `Preencha: ${empty.join(', ')}.` }
+  const empty = filled.filter(({ input, value }) => input.required && !value).map(({ input }) => presetInputLabel(preset, input))
+  if (empty.length > 0) return { ok: false, message: translate('preset.abrir.preencha', { lista: empty.join(', ') }) }
 
   const missing = await missingRequirementsMessage(preset.requirements ?? [], deps.checkRequirements)
   if (missing) return { ok: false, message: missing }

@@ -1,21 +1,25 @@
 import { CalendarClock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { CanvasRoutine } from '../../canvas/types'
+import { getLocale, translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { SettingsHeader } from '../../settings/SettingsSection'
 
 const formatWhen = (value: number | string) =>
-  new Date(value).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+  new Date(value).toLocaleString(getLocale() === 'en' ? 'en-US' : 'pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 function describeState(routine: CanvasRoutine): string {
-  if (routine.concluida) return 'Concluída'
-  if (routine.pausada) return 'Pausada'
-  if (!routine.noSistema) return 'Não está mais no agendador do computador'
-  return routine.proxima ? `Próxima: ${formatWhen(routine.proxima)}` : 'Ativa'
+  if (routine.concluida) return translate('rotinas.concluida')
+  if (routine.pausada) return translate('rotinas.pausada')
+  if (!routine.noSistema) return translate('rotinas.foraDoAgendador')
+  return routine.proxima ? translate('rotinas.proxima', { quando: formatWhen(routine.proxima) }) : translate('rotinas.ativa')
 }
 
 function describeLastRun(last: CanvasRoutine['ultima']): string {
-  if (!last) return 'Ainda não rodou.'
-  return last.ok ? `Última execução: ${formatWhen(last.em)}, deu certo.` : `Última execução: ${formatWhen(last.em)}, falhou. ${last.mensagem ?? ''}`
+  if (!last) return translate('rotinas.naoRodou')
+  return last.ok
+    ? translate('rotinas.ultimaOk', { quando: formatWhen(last.em) })
+    : translate('rotinas.ultimaFalha', { quando: formatWhen(last.em), mensagem: last.mensagem ?? '' })
 }
 
 /** Tudo o que o app registrou no agendador do sistema, com pausar e remover. */
@@ -23,13 +27,14 @@ export function RoutinesSection() {
   const [routines, setRoutines] = useState<CanvasRoutine[] | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const { t } = useI18n()
 
   const run = async (request: (() => Promise<{ ok: boolean; message?: string; rotinas?: CanvasRoutine[] }>) | undefined) => {
     if (!request) return
     setBusy(true)
     const result = await request().catch(() => ({ ok: false, message: undefined, rotinas: undefined }))
     setBusy(false)
-    setMessage(result.ok ? '' : (result.message ?? 'Não foi possível falar com o agendador.'))
+    setMessage(result.ok ? '' : (result.message ?? translate('rotinas.semAgendador')))
     if (result.rotinas) setRoutines(result.rotinas)
   }
 
@@ -40,10 +45,10 @@ export function RoutinesSection() {
       .then((result) => {
         if (cancelled) return
         if (result.ok) setRoutines(result.rotinas ?? [])
-        else setMessage(result.message ?? 'Não foi possível ler as rotinas.')
+        else setMessage(result.message ?? translate('rotinas.semLer'))
       })
       .catch(() => {
-        if (!cancelled) setMessage('Não foi possível ler as rotinas.')
+        if (!cancelled) setMessage(translate('rotinas.semLer'))
       })
     return () => {
       cancelled = true
@@ -55,15 +60,15 @@ export function RoutinesSection() {
 
   return (
     <section>
-      <SettingsHeader icon={CalendarClock} title="Rotinas">
-        O que o app agendou neste computador. Roda mesmo com o app fechado.
+      <SettingsHeader icon={CalendarClock} title={t('rotinas.titulo')}>
+        {t('rotinas.descricao')}
       </SettingsHeader>
       {message && (
         <p role="alert" data-tone="warn" className="felixo-settings-notice mt-3">{message}</p>
       )}
       {routines?.length === 0 && (
         <p className="mt-3 text-xs leading-relaxed text-zinc-500">
-          Nenhuma rotina. Peça a um agente, por exemplo: &ldquo;abre o OBS quando eu ligar o computador&rdquo;.
+          {t('rotinas.vazio')}
         </p>
       )}
       <ul className="mt-3 space-y-2">
@@ -80,20 +85,20 @@ export function RoutinesSection() {
                   type="button"
                   className="felixo-btn felixo-settings-btn"
                   disabled={busy}
-                  aria-label={`${routine.pausada || !routine.noSistema ? 'Ligar' : 'Pausar'} a rotina ${routine.nome}`}
+                  aria-label={t(routine.pausada || !routine.noSistema ? 'rotinas.ligarNome' : 'rotinas.pausarNome', { nome: routine.nome })}
                   onClick={() => void run(() => bridge.setPaused(routine.id, !routine.pausada && routine.noSistema))}
                 >
-                  {routine.pausada || !routine.noSistema ? 'Ligar' : 'Pausar'}
+                  {t(routine.pausada || !routine.noSistema ? 'rotinas.ligar' : 'rotinas.pausar')}
                 </button>
               )}
               <button
                 type="button"
                 className="felixo-btn felixo-settings-btn"
                 disabled={busy}
-                aria-label={`Remover a rotina ${routine.nome}`}
+                aria-label={t('rotinas.removerNome', { nome: routine.nome })}
                 onClick={() => void run(() => bridge.remove(routine.id))}
               >
-                Remover
+                {t('rotinas.remover')}
               </button>
             </div>
           </li>

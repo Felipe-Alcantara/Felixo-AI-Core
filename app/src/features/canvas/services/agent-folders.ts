@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /**
  * Pastas liberadas para um agente (substitui o MCP Filesystem pelo recurso nativo da CLI).
  * Só montagem e validação de argumentos; o seletor de pasta e a UI ficam fora. O processo
@@ -23,7 +24,7 @@ export function receivesFolders(agentId: string): boolean {
 export function agentFolderRejection(rawPath: string, agentId: string): string | null {
   return (
     folderRejection(rawPath) ??
-    (agentId === 'gemini' && rawPath.includes(',') ? 'O Gemini não aceita pasta com vírgula no nome.' : null)
+    (agentId === 'gemini' && rawPath.includes(',') ? translate('agentes.pastas.geminiVirgula') : null)
   )
 }
 
@@ -43,12 +44,12 @@ function normalize(rawPath: string): string {
 /** Motivo de recusa em português, ou null se a pasta pode ser liberada. */
 export function folderRejection(rawPath: string): string | null {
   const path = normalize(rawPath)
-  if (!path) return rawPath.trim() === '/' ? 'Pasta larga demais (raiz do disco).' : 'Escolha uma pasta.'
-  if (path.startsWith('//')) return 'Pasta de rede não é aceita: mapeie uma letra de unidade.'
-  if (/^[a-z]:$/i.test(path)) return 'Pasta larga demais (raiz do disco).'
-  if (!/^(?:[a-z]:\/|\/)/i.test(path)) return 'Use o caminho completo da pasta.'
-  if (SYSTEM_FOLDERS.test(`${path}/`)) return 'Pasta do sistema não é aceita.'
-  if (path.split('/').includes('..')) return 'Caminho com ".." não é aceito.'
+  if (!path) return rawPath.trim() === '/' ? translate('agentes.pastas.larga') : translate('agentes.pastas.escolha')
+  if (path.startsWith('//')) return translate('agentes.pastas.rede')
+  if (/^[a-z]:$/i.test(path)) return translate('agentes.pastas.larga')
+  if (!/^(?:[a-z]:\/|\/)/i.test(path)) return translate('agentes.pastas.caminhoCompleto')
+  if (SYSTEM_FOLDERS.test(`${path}/`)) return translate('agentes.pastas.sistema')
+  if (path.split('/').includes('..')) return translate('agentes.pastas.pontoPonto')
   return null
 }
 

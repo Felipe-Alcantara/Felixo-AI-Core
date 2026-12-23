@@ -6,6 +6,7 @@ import type { AgentConfig } from '../hooks/useAgentConfig'
 import { PRESET_CONTEXT_MAX, PRESET_NAME_MAX } from '../services/agent-preset'
 import { isQuickQuestionPreset } from '../services/preset-launch'
 import { FelixoSelect, type FelixoSelectOption } from '../../shared/components/FelixoSelect'
+import { useI18n } from '../../i18n/useI18n'
 
 const ROTULO = 'felixo-field-label'
 const CAMPO = 'felixo-control w-full text-sm'
@@ -20,6 +21,7 @@ type Props = { config: AgentConfig }
  * sendo o botão de sempre, e o contexto vai por arquivo no terminal.
  */
 export function AgentPresetFields({ config }: Props) {
+  const { t } = useI18n()
   const id = useId()
   const [newName, setNewName] = useState('')
   const [saving, setSaving] = useState(false)
@@ -27,7 +29,7 @@ export function AgentPresetFields({ config }: Props) {
   const active = config.activePreset
 
   const options: FelixoSelectOption[] = [
-    { value: NENHUM, label: 'Nenhum (configurar à mão)' },
+    { value: NENHUM, label: t('agentes.preset.nenhum') },
     // Módulo de pergunta rápida abre na caixa Perguntar, não como terminal.
     ...presets.filter((preset) => !isQuickQuestionPreset(preset)).map((preset) => ({
       value: preset.id,
@@ -44,7 +46,7 @@ export function AgentPresetFields({ config }: Props) {
       const saved = await config.saveAsPreset(name)
       if (saved) setNewName('')
     } catch (error) {
-      reportActionFailure('salvar-preset', mensagemDeFalha(error, 'Não foi possível salvar o preset.'))
+      reportActionFailure('salvar-preset', mensagemDeFalha(error, t('agentes.preset.falhaSalvar')))
     } finally {
       setSaving(false)
     }
@@ -62,29 +64,29 @@ export function AgentPresetFields({ config }: Props) {
           config.applyPreset(presets.find((preset) => preset.id === value) ?? null)
         }
         options={options}
-        menuLabel="Presets de agente"
-        aria-label="Preset de agente"
+        menuLabel={t('agentes.preset.disponiveis')}
+        aria-label={t('agentes.preset.rotulo')}
       />
 
       <details className="mt-2">
         <summary className="cursor-pointer text-[11px] text-zinc-400 hover:text-zinc-200">
-          Contexto do agente e salvar como preset
+          {t('agentes.preset.contextoResumo')}
         </summary>
 
         <label htmlFor={`${id}-context`} className={`${ROTULO} mt-2`}>
-          Contexto inicial
+          {t('agentes.preset.contexto')}
         </label>
         <textarea
           id={`${id}-context`}
           value={config.contextDraft}
           onChange={(event) => config.setContextDraft(event.target.value.slice(0, PRESET_CONTEXT_MAX))}
           rows={5}
-          placeholder="Instruções que o agente recebe ao nascer (entregues por arquivo)."
+          placeholder={t('agentes.preset.contextoPlaceholder')}
           className={`${CAMPO} resize-y`}
         />
         {active && active.skillIds.length > 0 && (
           <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
-            Skills do preset: {active.skillIds.map((skill) => skill.replace(/^builtin-/, '')).join(', ')}
+            {t('agentes.preset.skills', { skills: active.skillIds.map((skill) => skill.replace(/^builtin-/, '')).join(', ') })}
           </p>
         )}
 
@@ -92,8 +94,8 @@ export function AgentPresetFields({ config }: Props) {
           <input
             value={newName}
             onChange={(event) => setNewName(event.target.value.slice(0, PRESET_NAME_MAX))}
-            placeholder="Nome do novo preset"
-            aria-label="Nome do novo preset"
+            placeholder={t('agentes.preset.nomeNovo')}
+            aria-label={t('agentes.preset.nomeNovo')}
             className={`${CAMPO} min-w-0 flex-1`}
           />
           <button
@@ -102,7 +104,7 @@ export function AgentPresetFields({ config }: Props) {
             disabled={!newName.trim() || saving || !config.agent || config.agent.isLauncher}
             className="felixo-btn felixo-secondary-action rounded-sm px-2 py-1 text-[11px] disabled:opacity-50"
           >
-            {saving ? 'Salvando…' : 'Salvar como preset'}
+            {saving ? t('agentes.salvando') : t('agentes.preset.salvarComo')}
           </button>
         </div>
 
@@ -113,7 +115,7 @@ export function AgentPresetFields({ config }: Props) {
               onClick={() => void duplicate(active)}
               className="felixo-btn felixo-secondary-action flex items-center gap-1 rounded-sm px-2 py-1 text-[11px]"
             >
-              <Copy size={11} aria-hidden /> Duplicar
+              <Copy size={11} aria-hidden /> {t('agentes.preset.duplicar')}
             </button>
             {!active.native && (
               <button
@@ -125,7 +127,7 @@ export function AgentPresetFields({ config }: Props) {
                 }}
                 className="felixo-btn flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10"
               >
-                <Trash2 size={11} aria-hidden /> Excluir
+                <Trash2 size={11} aria-hidden /> {t('agentes.preset.excluir')}
               </button>
             )}
           </div>

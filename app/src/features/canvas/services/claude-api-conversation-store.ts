@@ -23,6 +23,7 @@ import {
   type ClaudeApiConversation,
   type PersistedClaudeApiConversation,
 } from './claude-api-conversation'
+import { translate } from '../../i18n/i18n-store'
 
 type Listener = () => void
 type PersistListener = (sessionId: string, persisted: PersistedClaudeApiConversation) => void
@@ -92,7 +93,7 @@ export function createClaudeApiConversationStore(getBridge: () => ClaudeApiBridg
     const bridge = getBridge()
     const current = conversations.get(sessionId) ?? createConversation()
     if (!bridge) {
-      set(sessionId, sendFailed(current, 'Esta versão do app não tem o bloco de conversa do Claude.'))
+      set(sessionId, sendFailed(current, translate('agentes.api.semBloco')))
       return false
     }
     const attachments = options.images ?? []
@@ -104,7 +105,7 @@ export function createClaudeApiConversationStore(getBridge: () => ClaudeApiBridg
       ...(current.claudeSessionId ? { resumeSessionId: current.claudeSessionId } : {}),
     })
     if (!started.ok) {
-      set(sessionId, sendFailed(get(sessionId), started.message ?? 'Não foi possível abrir a conversa.'))
+      set(sessionId, sendFailed(get(sessionId), started.message ?? translate('agentes.api.falhaAbrir')))
       return false
     }
     const sent = await bridge.send(
@@ -113,7 +114,7 @@ export function createClaudeApiConversationStore(getBridge: () => ClaudeApiBridg
         : { sessionId, text },
     )
     if (!sent.ok) {
-      set(sessionId, sendFailed(get(sessionId), sent.message ?? 'Não foi possível enviar a mensagem.'))
+      set(sessionId, sendFailed(get(sessionId), sent.message ?? translate('agentes.api.falhaEnviar')))
       return false
     }
     return true
@@ -173,7 +174,7 @@ export function createClaudeApiConversationStore(getBridge: () => ClaudeApiBridg
   async function listSessions(sessionId: string, params: { accountId: string; cwd: string }) {
     const result = await getBridge()?.listSessions?.(params)
     if (!result?.ok || !result.sessions) {
-      notice(sessionId, result?.message ?? 'Esta versão do app não lista conversas.', 'error')
+      notice(sessionId, result?.message ?? translate('agentes.api.semLista'), 'error')
       return
     }
     lastListing.set(sessionId, result.sessions.map((session) => session.sessionId))
@@ -187,7 +188,7 @@ export function createClaudeApiConversationStore(getBridge: () => ClaudeApiBridg
   async function resumeSession(sessionId: string, target: string, params: { accountId: string; cwd: string }) {
     const bridge = getBridge()
     if (!bridge?.readTranscript) {
-      notice(sessionId, 'Esta versão do app não retoma conversas.', 'error')
+      notice(sessionId, translate('agentes.api.semRetomada'), 'error')
       return
     }
     let claudeSessionId = target
@@ -195,14 +196,14 @@ export function createClaudeApiConversationStore(getBridge: () => ClaudeApiBridg
       const listing = lastListing.get(sessionId)
       const picked = listing?.[Number(target) - 1]
       if (!picked) {
-        notice(sessionId, 'Número fora da lista. Rode /resume para ver as conversas.', 'error')
+        notice(sessionId, translate('agentes.api.foraDaLista'), 'error')
         return
       }
       claudeSessionId = picked
     }
     const result = await bridge.readTranscript({ ...params, sessionId: claudeSessionId })
     if (!result.ok || !result.entries) {
-      notice(sessionId, result.message ?? 'Não foi possível ler a conversa.', 'error')
+      notice(sessionId, result.message ?? translate('agentes.api.falhaLer'), 'error')
       return
     }
     await bridge.stop(sessionId)

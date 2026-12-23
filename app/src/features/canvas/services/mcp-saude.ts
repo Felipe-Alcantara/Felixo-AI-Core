@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /**
  * Saúde dos MCPs como a tela a mostra. Quem sonda, decide o estado e reinicia é o
  * processo principal (`electron/services/mcp/saude.cjs`); aqui só se lê.
@@ -16,8 +17,9 @@ export type McpSaude = {
   em?: number
 }
 
-/** O que o Codex diz de cada MCP numa conta (`mcpServerStatus/list`). */
-export type McpContaCodex = {
+/** O que a CLI diz de cada MCP numa conta (`claude mcp get`; no Codex, `mcpServerStatus/list`). */
+export type McpConta = {
+  providerId: 'claude' | 'codex'
   accountId: string | null
   conta: string
   servidores: Record<string, { estado: McpEstado; motivo: string }>
@@ -25,11 +27,11 @@ export type McpContaCodex = {
 }
 
 export const ROTULO_ESTADO: Record<McpEstado, string> = {
-  iniciando: 'abrindo',
-  pronto: 'pronto',
-  falhou: 'com falha',
-  'precisa-login': 'precisa de login',
-  desconhecido: 'não testado',
+  get iniciando() { return translate('mcp.estado.abrindo') },
+  get pronto() { return translate('mcp.estado.pronto') },
+  get falhou() { return translate('mcp.estado.falhou') },
+  get 'precisa-login'() { return translate('mcp.estado.precisaLogin') },
+  get desconhecido() { return translate('mcp.estado.naoTestado') },
 }
 
 export const COR_ESTADO: Record<McpEstado, string> = {
@@ -55,13 +57,13 @@ export function resumoDoAgente({
   accountId = null,
 }: {
   servidores: McpSaude[]
-  contas?: McpContaCodex[]
+  contas?: McpConta[]
   providerId: string
   mcpIds?: string[]
   accountId?: string | null
 }): McpResumoDoAgente | null {
   if (!['claude', 'codex', 'gemini'].includes(providerId)) return null
-  const conta = providerId === 'codex' ? contas.find((item) => item.accountId === accountId) : undefined
+  const conta = contas.find((item) => item.providerId === providerId && item.accountId === accountId)
   const entregues = servidores
     .filter((server) => server.emTodoAgente || mcpIds.includes(server.id))
     .map((server) => {

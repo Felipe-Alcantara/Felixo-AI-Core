@@ -24,6 +24,17 @@
       "mantenedor": "NIC.br"
     },
     "verificadoEm": "2026-12-22",
-    "fontes": ["https://registro.br/upp"]
+    "fontes": ["https://registro.br/upp"],
+    "en": {
+      "description": "Know when a .br domain expires and where its DNS is.",
+      "nome": ".br domains (Registro.br)",
+      "riscos": [
+        "Query only: it gives no price, does not register, renew or change DNS; that is done in the Registro.br dashboard.",
+        "Registro.br forbids copying and redistributing its data and using it for advertising."
+      ],
+      "funcao": {
+        "descricao": "No need to install or sign in to an account: ask an agent (it uses \"felixo dominio nome.com.br\") or follow the expiry below. The answer comes from Registro.br's public lookup service (RDAP), by NIC.br."
+      }
+    }
   }
 }

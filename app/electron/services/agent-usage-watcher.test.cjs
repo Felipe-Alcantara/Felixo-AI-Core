@@ -97,6 +97,23 @@ test('avisa quando a captura da status line do Claude muda', () => {
   }
 })
 
+test('a captura que nasce com o app já aberto é avisada na primeira gravação', () => {
+  const home = createHome()
+  const calls = []
+  const watcher = createWatcher(home, calls)
+
+  try {
+    watcher.tick()
+    write(path.join(home.claudeDir, 'rate-limits.json'), '{"rateLimits":{}}')
+    watcher.tick()
+
+    assert.deepEqual(calls, ['claude'])
+  } finally {
+    watcher.stop()
+    home.cleanup()
+  }
+})
+
 test('arquivo parado não gera aviso', () => {
   const home = createHome()
   const calls = []

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Undo2 } from 'lucide-react'
 import { splitPath, statusDescriptor, type GitStatusEntry } from './git-status'
+import { useI18n } from '../../../i18n/useI18n'
 
 export type SelectedFile = {
   path: string
@@ -50,6 +51,7 @@ export function GitChangesList({
   onBulk,
   onDiscard,
 }: GitChangesListProps) {
+  const { t } = useI18n()
   if (entries.length === 0) return null
 
   return (
@@ -92,8 +94,8 @@ export function GitChangesList({
                     onClick={() => onDiscard(entry)}
                     disabled={disabled}
                     className="felixo-btn-icon felixo-scm-row-action is-danger"
-                    title={`Descartar alterações: ${entry.path}`}
-                    aria-label={`Descartar alterações: ${entry.path}`}
+                    title={t('git.descartarCaminho', { path: entry.path })}
+                    aria-label={t('git.descartarCaminho', { path: entry.path })}
                   >
                     <Undo2 size={13} aria-hidden />
                   </button>

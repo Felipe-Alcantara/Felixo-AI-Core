@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import {
   newWebviewProfileId,
   normalizeWebviewProfile,
@@ -48,7 +49,7 @@ export function createWebviewProfilesStore(getBridge: () => Bridge | undefined) 
       // A lista falhou (ok:false ou rejeição): `ready` fica falso, mas a próxima assinatura tenta de novo em vez de
       // deixar "Perfil…" no botão para sempre, e a pessoa fica sabendo.
       loaded = false
-      reportActionFailure('perfis-do-navegador', 'Não foi possível carregar os perfis do navegador. Vai tentar de novo ao reabrir o menu.')
+      reportActionFailure('perfis-do-navegador', translate('blocos.perfil.falhaCarregar'))
     }
     if (result?.ok) {
       ready = true
@@ -83,7 +84,7 @@ export function createWebviewProfilesStore(getBridge: () => Bridge | undefined) 
       const bridge = getBridge()
       if (bridge) {
         const result = await bridge.save(profile)
-        if (!result?.ok) return { ok: false, message: result?.message ?? 'Não foi possível criar o perfil.' }
+        if (!result?.ok) return { ok: false, message: result?.message ?? translate('blocos.perfil.falhaCriar') }
       }
       set([...profiles, profile])
       return { ok: true, value: profile }
@@ -95,7 +96,7 @@ export function createWebviewProfilesStore(getBridge: () => Bridge | undefined) 
         // O processo principal limpa a sessão (cookies/logins) do perfil e só
         // então o tira da lista; se falhar, o perfil continua aqui também.
         const result = await bridge.delete(profileId)
-        if (!result?.ok) return { ok: false, message: result?.message ?? 'Não foi possível excluir o perfil.' }
+        if (!result?.ok) return { ok: false, message: result?.message ?? translate('blocos.perfil.falhaExcluir') }
       }
       set(profiles.filter((profile) => profile.id !== profileId))
       return { ok: true }

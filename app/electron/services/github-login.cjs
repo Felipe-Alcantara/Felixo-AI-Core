@@ -9,6 +9,7 @@
  * Molde: `mcp/mcp-codex-login.cjs`.
  */
 
+const { appText } = require('../core/app-locale.cjs')
 const path = require('node:path')
 
 const PRAZO_MS = 5 * 60_000
@@ -57,9 +58,9 @@ function createGithubLogin({
   }
 
   async function entrar({ onCode = () => {} } = {}) {
-    if (emCurso) return { ok: false, message: 'Já há um login do GitHub em andamento.' }
+    if (emCurso) return { ok: false, message: appText('Já há um login do GitHub em andamento.', 'A GitHub sign-in is already in progress.') }
     const ghPath = await resolveGhPath()
-    if (!ghPath) return { ok: false, message: 'GitHub CLI (gh) não está instalado. Instale-o para entrar.' }
+    if (!ghPath) return { ok: false, message: appText('GitHub CLI (gh) não está instalado. Instale-o para entrar.', 'GitHub CLI (gh) is not installed. Install it to sign in.') }
 
     const controller = new AbortController()
     emCurso = controller
@@ -105,9 +106,9 @@ function createGithubLogin({
       if (!resultado.ok) {
         await descartar(accountId)
         if (resultado.cancelled) return { ok: false, cancelled: true, message: 'Login cancelado.' }
-        if (resultado.timedOut) return { ok: false, message: 'O login não terminou em 5 minutos.' }
+        if (resultado.timedOut) return { ok: false, message: appText('O login não terminou em 5 minutos.', 'The sign-in did not finish within 5 minutes.') }
         const motivo = `${resultado.stderr ?? ''}\n${resultado.stdout ?? ''}`.trim().split('\n').pop() || resultado.message
-        return { ok: false, message: `O GitHub CLI não concluiu o login: ${String(motivo ?? '').slice(0, 300)}` }
+        return { ok: false, message: appText(`O GitHub CLI não concluiu o login: ${String(motivo ?? '').slice(0, 300)}`, `GitHub CLI did not complete the sign-in: ${String(motivo ?? '').slice(0, 300)}`) }
       }
 
       const consulta = await runCommand({ command: ghPath, args: ['api', 'user'], env, timeoutMs: PRAZO_CONSULTA_MS })
@@ -119,13 +120,13 @@ function createGithubLogin({
       }
       if (!usuario?.login || usuario.id == null) {
         await descartar(accountId)
-        return { ok: false, message: 'Não foi possível ler a conta do GitHub depois do login.' }
+        return { ok: false, message: appText('Não foi possível ler a conta do GitHub depois do login.', 'Could not read the GitHub account after signing in.') }
       }
 
       const githubId = String(usuario.id)
       if (cliAccounts.list('github').some((conta) => conta.id !== accountId && String(conta.githubId) === githubId)) {
         await descartar(accountId)
-        return { ok: false, message: 'Esta conta já está conectada.' }
+        return { ok: false, message: appText('Esta conta já está conectada.', 'This account is already connected.') }
       }
 
       cliAccounts.update(accountId, {
@@ -141,7 +142,7 @@ function createGithubLogin({
       return { ok: true, session: githubSessions.list().find((sessao) => sessao.id === accountId) }
     } catch (error) {
       if (accountId) await descartar(accountId)
-      return { ok: false, message: error instanceof Error ? error.message : 'Não foi possível entrar no GitHub.' }
+      return { ok: false, message: error instanceof Error ? error.message : appText('Não foi possível entrar no GitHub.', 'Could not sign in to GitHub.') }
     } finally {
       emCurso = null
     }
@@ -154,7 +155,7 @@ function createGithubLogin({
 
   async function sair(id, { confirmed = false, acknowledgedSessionIds = [] } = {}) {
     const sessao = githubSessions.list().find((item) => item.id === id)
-    if (!sessao) return { ok: false, message: 'Esta conta do GitHub não existe mais.' }
+    if (!sessao) return { ok: false, message: appText('Esta conta do GitHub não existe mais.', 'This GitHub account no longer exists.') }
 
     // Sem `gh auth logout`: ele apaga a entrada do cofre por host e login, e sairia também do
     // `gh` da pessoa na mesma conta. O token do app só existe na pasta, que `remove` apaga.
@@ -164,16 +165,16 @@ function createGithubLogin({
         ok: false,
         requiresConfirmation: true,
         sessions: resultado.sessions,
-        message: 'Sair desta conta exige confirmação explícita.',
+        message: appText('Sair desta conta exige confirmação explícita.', 'Signing out of this account requires explicit confirmation.'),
       }
     }
-    if (!resultado.removed) return { ok: false, message: 'Esta conta do GitHub não existe mais.' }
+    if (!resultado.removed) return { ok: false, message: appText('Esta conta do GitHub não existe mais.', 'This GitHub account no longer exists.') }
     if (githubSessions.getGlobalSessionId() === id) githubSessions.setGlobalSessionId(null)
     return { ok: true }
   }
 
   async function instalarGh() {
-    if (platform !== 'win32') return { ok: false, message: 'Instale o GitHub CLI: https://cli.github.com' }
+    if (platform !== 'win32') return { ok: false, message: appText('Instale o GitHub CLI: https://cli.github.com', 'Install the GitHub CLI: https://cli.github.com') }
     const resultado = await runCommand({
       command: 'winget',
       args: [
@@ -185,7 +186,7 @@ function createGithubLogin({
     })
     invalidateGhPath()
     if (resultado.ok) return { ok: true, message: 'GitHub CLI instalado.' }
-    return { ok: false, message: 'Não foi possível instalar o GitHub CLI. Instale em https://cli.github.com' }
+    return { ok: false, message: appText('Não foi possível instalar o GitHub CLI. Instale em https://cli.github.com', 'Could not install the GitHub CLI. Install it from https://cli.github.com') }
   }
 
   return { entrar, cancelar, sair, instalarGh }

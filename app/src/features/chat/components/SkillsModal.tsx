@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BrainCircuit, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
@@ -18,6 +19,7 @@ export function SkillsModal({
   onClose,
   onSaveSkills,
 }: SkillsModalProps) {
+  const { t } = useI18n()
   const dialog = useResizableDialog('skills')
   const [editingSkillId, setEditingSkillId] = useState<string | null>(null)
   const [name, setName] = useState('')
@@ -131,18 +133,18 @@ export function SkillsModal({
           <div>
             <h2 className="text-sm font-semibold text-zinc-100">Skills</h2>
             <p className="mt-1 text-xs text-zinc-500">
-              Superprompts persistentes para ferramentas, plataformas e estilos.
+              {t('chat.skill.ajuda')}
             </p>
           </div>
 
           <button
             type="button"
-            title="Fechar"
+            title={t('comum.fechar')}
             onClick={onClose}
             className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
           >
             <X size={16} aria-hidden="true" />
-            <span className="sr-only">Fechar</span>
+            <span className="sr-only">{t('comum.fechar')}</span>
           </button>
         </header>
 
@@ -150,7 +152,7 @@ export function SkillsModal({
           <div className="space-y-3">
             {skills.length === 0 ? (
               <p className="rounded-2xl border border-white/8 bg-black/10 px-3 py-6 text-center text-sm text-zinc-500">
-                Nenhuma skill cadastrada.
+                {t('chat.skill.nenhuma')}
               </p>
             ) : (
               skills.map((skill) => (
@@ -177,7 +179,7 @@ export function SkillsModal({
                               : 'border-zinc-500/20 bg-zinc-500/10 text-zinc-500',
                           ].join(' ')}
                         >
-                          {skill.enabled ? 'Ativa' : 'Inativa'}
+                          {skill.enabled ? t('chat.skill.ativa') : t('chat.skill.inativa')}
                         </span>
                       </div>
                       {skill.description && (
@@ -192,7 +194,7 @@ export function SkillsModal({
 
                     <div className="flex shrink-0 items-center gap-1">
                       <label
-                        title={skill.enabled ? 'Desativar' : 'Ativar'}
+                        title={skill.enabled ? t('chat.skill.desativar') : t('chat.skill.ativar')}
                         className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/8 hover:text-zinc-100"
                       >
                         <input
@@ -202,26 +204,26 @@ export function SkillsModal({
                           className="h-4 w-4 accent-cyan-300"
                         />
                         <span className="sr-only">
-                          {skill.enabled ? 'Desativar' : 'Ativar'} {skill.name}
+                          {skill.enabled ? t('chat.skill.desativar') : t('chat.skill.ativar')} {skill.name}
                         </span>
                       </label>
                       <button
                         type="button"
-                        title="Editar skill"
+                        title={t('chat.skill.editar')}
                         onClick={() => editSkill(skill)}
                         className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/8 hover:text-zinc-100"
                       >
                         <Pencil size={14} aria-hidden="true" />
-                        <span className="sr-only">Editar {skill.name}</span>
+                        <span className="sr-only">{t('chat.editar')} {skill.name}</span>
                       </button>
                       <button
                         type="button"
-                        title="Remover skill"
+                        title={t('chat.skill.remover')}
                         onClick={() => removeSkill(skill.id)}
                         className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-theme-error/10 hover:text-theme-error"
                       >
                         <Trash2 size={14} aria-hidden="true" />
-                        <span className="sr-only">Remover {skill.name}</span>
+                        <span className="sr-only">{t('chat.remover')} {skill.name}</span>
                       </button>
                     </div>
                   </div>
@@ -240,11 +242,11 @@ export function SkillsModal({
               ) : (
                 <Plus size={14} aria-hidden="true" />
               )}
-              {editingSkill ? 'Editar skill' : 'Nova skill'}
+              {editingSkill ? t('chat.skill.editar') : t('chat.skill.nova')}
             </div>
 
             <label className="block text-xs text-zinc-400">
-              Nome
+              {t('chat.nome')}
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -254,11 +256,11 @@ export function SkillsModal({
             </label>
 
             <label className="block text-xs text-zinc-400">
-              Descrição
+              {t('chat.descricao')}
               <input
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="Quando aplicar"
+                placeholder={t('chat.skill.descricaoExemplo')}
                 className="mt-1 h-10 w-full rounded-2xl border border-white/8 bg-(--f-chat-field) px-3 text-sm text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
               />
             </label>
@@ -268,7 +270,7 @@ export function SkillsModal({
               <textarea
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
-                placeholder="Instrucao persistente da skill"
+                placeholder={t('chat.skill.promptExemplo')}
                 rows={8}
                 className="mt-1 min-h-44 w-full resize-none rounded-2xl border border-white/8 bg-(--f-chat-field) px-3 py-2 text-sm leading-relaxed text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
               />
@@ -281,7 +283,7 @@ export function SkillsModal({
                   onClick={clearDraft}
                   className="felixo-btn flex h-10 flex-1 items-center justify-center rounded-2xl border border-white/8 text-sm font-medium text-zinc-300 hover:bg-white/8"
                 >
-                  Cancelar
+                  {t('config.cancelar')}
                 </button>
               )}
               <button
@@ -294,7 +296,7 @@ export function SkillsModal({
                 ) : (
                   <Plus size={16} aria-hidden="true" />
                 )}
-                {editingSkill ? 'Salvar' : 'Criar'}
+                {editingSkill ? t('config.salvar') : t('chat.criar')}
               </button>
             </div>
           </form>

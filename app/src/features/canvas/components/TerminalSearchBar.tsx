@@ -7,6 +7,8 @@ import type {
   TerminalSearchRequest,
   TerminalSearchResult,
 } from '../terminal/terminal-search'
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 
 type TerminalSearchBarProps = {
   search: TerminalSearch
@@ -20,19 +22,20 @@ type TerminalSearchBarProps = {
 }
 
 const TOGGLES = [
-  { key: 'caseSensitive', name: 'Diferenciar maiúsculas', Icon: CaseSensitive },
-  { key: 'wholeWord', name: 'Palavra inteira', Icon: WholeWord },
-  { key: 'regex', name: 'Expressão regular', Icon: Regex },
+  { key: 'caseSensitive', name: 'agentes.busca.maiusculas' as const, Icon: CaseSensitive },
+  { key: 'wholeWord', name: 'agentes.busca.palavra' as const, Icon: WholeWord },
+  { key: 'regex', name: 'agentes.busca.regex' as const, Icon: Regex },
 ] as const
 
 function summary(result: TerminalSearchResult) {
-  if (result.invalid) return 'Expressão inválida'
-  if (result.total === 0) return 'Nada encontrado'
-  return `${result.current} de ${result.total}${result.capped ? '+' : ''}`
+  if (result.invalid) return translate('agentes.busca.invalida')
+  if (result.total === 0) return translate('agentes.busca.nada')
+  return translate('agentes.busca.posicao', { atual: result.current, total: `${result.total}${result.capped ? '+' : ''}` })
 }
 
 /** Barra de busca sobre o terminal: por cima, para o xterm não mudar de tamanho e a CLI não redesenhar. */
 export function TerminalSearchBar({ search, initial, focusRequest, hidden, onClose }: TerminalSearchBarProps) {
+  const { t } = useI18n()
   const [query, setQuery] = useState(initial?.query ?? '')
   const [options, setOptions] = useState<TerminalSearchOptions>({})
   const [result, setResult] = useState<TerminalSearchResult>()
@@ -73,8 +76,8 @@ export function TerminalSearchBar({ search, initial, focusRequest, hidden, onClo
       <input
         ref={inputRef}
         value={query}
-        aria-label="Buscar no terminal"
-        placeholder="Buscar no terminal"
+        aria-label={t('agentes.gaveta.buscar')}
+        placeholder={t('agentes.gaveta.buscar')}
         onChange={(event) => {
           setQuery(event.target.value)
           run(event.target.value, options, 0)
@@ -93,9 +96,9 @@ export function TerminalSearchBar({ search, initial, focusRequest, hidden, onClo
         <button
           key={key}
           type="button"
-          aria-label={name}
+          aria-label={t(name)}
           aria-pressed={Boolean(options[key])}
-          title={name}
+          title={t(name)}
           onClick={() => {
             const next = { ...options, [key]: !options[key] }
             setOptions(next)
@@ -106,13 +109,13 @@ export function TerminalSearchBar({ search, initial, focusRequest, hidden, onClo
           <Icon size={14} aria-hidden />
         </button>
       ))}
-      <button type="button" aria-label="Ocorrência anterior" title="Ocorrência anterior (Shift+Enter)" onClick={() => run(query, options, -1)} className="felixo-btn-icon rounded-sm p-1 hover:bg-white/10">
+      <button type="button" aria-label={t('agentes.busca.anterior')} title={t('agentes.busca.anteriorDica')} onClick={() => run(query, options, -1)} className="felixo-btn-icon rounded-sm p-1 hover:bg-white/10">
         <ChevronUp size={14} aria-hidden />
       </button>
-      <button type="button" aria-label="Próxima ocorrência" title="Próxima ocorrência (Enter)" onClick={() => run(query, options, 1)} className="felixo-btn-icon rounded-sm p-1 hover:bg-white/10">
+      <button type="button" aria-label={t('agentes.busca.proxima')} title={t('agentes.busca.proximaDica')} onClick={() => run(query, options, 1)} className="felixo-btn-icon rounded-sm p-1 hover:bg-white/10">
         <ChevronDown size={14} aria-hidden />
       </button>
-      <button type="button" aria-label="Fechar busca" title="Fechar busca (Esc)" onClick={onClose} className="felixo-btn-icon rounded-sm p-1 hover:bg-white/10">
+      <button type="button" aria-label={t('agentes.busca.fechar')} title={t('agentes.busca.fecharDica')} onClick={onClose} className="felixo-btn-icon rounded-sm p-1 hover:bg-white/10">
         <X size={14} aria-hidden />
       </button>
     </div>

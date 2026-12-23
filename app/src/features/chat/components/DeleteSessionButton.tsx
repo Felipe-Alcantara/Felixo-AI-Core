@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { Trash2 } from 'lucide-react'
 import type { ChatSession } from '../types'
 
@@ -17,8 +18,8 @@ export function DeleteSessionButton({ session, onDelete }: DeleteSessionButtonPr
   return (
     <button
       type="button"
-      title="Excluir conversa"
-      aria-label={`Excluir conversa "${session.title}"`}
+      title={translate('chat.excluirConversa')}
+      aria-label={translate('chat.excluirConversa.de', { titulo: session.title })}
       onClick={() => onDelete(session)}
       className="felixo-btn-icon felixo-session-remove"
     >

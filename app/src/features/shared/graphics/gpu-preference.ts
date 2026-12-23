@@ -1,3 +1,5 @@
+import { translate } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 import type { FelixoSelectOption } from '../components/FelixoSelect'
 
 /**
@@ -48,37 +50,36 @@ export type GpuPreferenceStatus = {
 /** macOS com placa NVIDIA: a lista de bugs de driver do Chromium força a placa de baixo consumo. */
 export type GpuUnavailableReason = 'macos-nvidia-forced-low-power'
 
-const UNAVAILABLE_REASON_TEXT: Record<GpuUnavailableReason, string> = {
-  'macos-nvidia-forced-low-power':
-    'No macOS com placa NVIDIA, o próprio Chromium força a placa de baixo consumo, então a Dedicada não teria efeito.',
+const UNAVAILABLE_REASON_TEXT: Record<GpuUnavailableReason, MessageKey> = {
+  'macos-nvidia-forced-low-power': 'gpu.indisponivel.macos',
 }
 
 export const GPU_PREFERENCE_OPTIONS: FelixoSelectOption[] = [
   {
     value: 'auto',
-    label: 'Automático',
-    description: 'O sistema decide, como sempre foi.',
+    get label() { return translate('gpu.opcao.auto') },
+    get description() { return translate('gpu.opcao.autoDesc') },
   },
   {
     value: 'integrada',
-    label: 'Integrada',
-    description: 'Gasta menos bateria.',
+    get label() { return translate('gpu.opcao.integrada') },
+    get description() { return translate('gpu.opcao.integradaDesc') },
   },
   {
     value: 'dedicada',
-    label: 'Dedicada (experimental)',
-    description: 'Mais fluidez, mais consumo de bateria.',
+    get label() { return translate('gpu.opcao.dedicada') },
+    get description() { return translate('gpu.opcao.dedicadaDesc') },
   },
 ]
 
-const PREFERENCE_LABEL: Record<GpuPreference, string> = {
-  auto: 'Automático',
-  integrada: 'Integrada',
-  dedicada: 'Dedicada',
+const PREFERENCE_LABEL: Record<GpuPreference, MessageKey> = {
+  auto: 'gpu.opcao.auto',
+  integrada: 'gpu.opcao.integrada',
+  dedicada: 'gpu.opcao.dedicadaCurta',
 }
 
 export function gpuPreferenceLabel(preference: GpuPreference): string {
-  return PREFERENCE_LABEL[preference]
+  return translate(PREFERENCE_LABEL[preference])
 }
 
 export function isGpuPreference(value: string): value is GpuPreference {
@@ -111,7 +112,7 @@ export function shouldShowGpuChoice(
 export function describeGpuChoiceLimit(status: GpuPreferenceStatus): string | null {
   if (status.multipleGpus) {
     const reasons = Object.values(status.unavailablePreferences ?? {})
-    return reasons.length > 0 ? reasons.map((reason) => UNAVAILABLE_REASON_TEXT[reason]).join(' ') : null
+    return reasons.length > 0 ? reasons.map((reason) => translate(UNAVAILABLE_REASON_TEXT[reason])).join(' ') : null
   }
   // Sem duas placas o campo só aparece para desfazer uma escolha salva (ou logo
   // depois de salvar Automático, com a confirmação): com Automático salvo não há
@@ -119,18 +120,18 @@ export function describeGpuChoiceLimit(status: GpuPreferenceStatus): string | nu
   // a pessoa acabou de tirar.
   if (status.preference === 'auto') return null
   if (status.notApplied === 'software-rendering') {
-    return 'No modo compatível (sem GPU) o Felixo não lê as placas de vídeo e a escolha salva não tem efeito; só dá para voltar para Automático.'
+    return translate('gpu.limite.software')
   }
   if (status.applied === status.preference) {
-    return 'Nesta abertura o Felixo não encontrou duas placas de vídeo, mas aplicou a escolha salva; só dá para voltar para Automático.'
+    return translate('gpu.limite.aplicada')
   }
-  return 'Nesta abertura o Felixo não encontrou duas placas de vídeo, então só dá para voltar para Automático.'
+  return translate('gpu.limite.semDuas')
 }
 
 /** O que a opção salva diz de si mesma quando não há duas placas: sem contradizer `describeAppliedGpu`. */
 function describeSavedOption(status: GpuPreferenceStatus): string {
-  if (status.notApplied === 'software-rendering') return 'Salva, mas sem efeito no modo compatível.'
-  return status.applied === status.preference ? 'Salva e aplicada nesta abertura.' : 'Salva para a próxima abertura.'
+  if (status.notApplied === 'software-rendering') return translate('gpu.salva.semEfeito')
+  return status.applied === status.preference ? translate('gpu.salva.aplicada') : translate('gpu.salva.proxima')
 }
 
 /** As opções do seletor, com as que não valem nesta abertura desligadas e o motivo na descrição. */
@@ -140,44 +141,44 @@ export function gpuPreferenceOptions(status: GpuPreferenceStatus): FelixoSelectO
     if (!status.multipleGpus) {
       // A escolha salva não é "indisponível": é a que está valendo (ou vai valer).
       if (option.value === status.preference) return { ...option, disabled: true, description: describeSavedOption(status) }
-      return { ...option, disabled: true, description: 'Indisponível nesta abertura.' }
+      return { ...option, disabled: true, description: translate('gpu.indisponivelAgora') }
     }
     const unavailable = status.unavailablePreferences?.[option.value as Exclude<GpuPreference, 'auto'>]
-    return unavailable ? { ...option, disabled: true, description: 'Sem efeito neste computador.' } : option
+    return unavailable ? { ...option, disabled: true, description: translate('gpu.opcao.semEfeito') } : option
   })
 }
 
 /** Texto do aviso de volta automática para Automático, em linguagem de quem usa. */
 export function describeGpuFallback(fallback: GpuFallback): string {
-  const placa = fallback.from === 'dedicada' ? 'placa de vídeo dedicada' : 'placa de vídeo integrada'
-  const nextStart = 'A escolha volta para Automático na próxima vez que o Felixo abrir.'
+  const placa = fallback.from === 'dedicada' ? translate('gpu.placaDedicada') : translate('gpu.placaIntegrada')
+  const nextStart = translate('gpu.voltaProxima')
   switch (fallback.reason) {
     case 'previous-start-unfinished':
-      return `Com a ${placa}, o Felixo não terminou de abrir da última vez (travou ou fechou antes). Por segurança, a escolha voltou para Automático.`
+      return translate('gpu.aviso.naoAbriu', { placa })
     case 'gpu-disabled':
-      return `A ${placa} subiu sem aceleração nesta abertura. ${nextStart}`
+      return translate('gpu.aviso.semAceleracao', { placa, proxima: nextStart })
     case 'vulkan-unavailable':
-      return `A ${placa} depende do Vulkan, e ele não ligou nesta abertura. ${nextStart}`
+      return translate('gpu.aviso.vulkan', { placa, proxima: nextStart })
     case 'gpu-process-gone':
-      return `O processo de vídeo caiu usando a ${placa}. ${nextStart}`
+      return translate('gpu.aviso.caiu', { placa, proxima: nextStart })
     case 'relaunch-failed':
-      return `O Felixo foi aberto com variáveis que mandam o vídeo para a placa dedicada (como as do prime-run) e não conseguiu reabrir sozinho sem elas para usar a ${placa}. Por segurança, a escolha voltou para Automático. Para usar a integrada, abra o Felixo sem essas variáveis.`
+      return translate('gpu.aviso.variaveis', { placa })
   }
 }
 
 /** O que esta abertura aplicou, para a pessoa não confundir com o que está salvo. */
 export function describeAppliedGpu(status: GpuPreferenceStatus): string {
   if (status.notApplied === 'software-rendering') {
-    return 'Nesta abertura o app está no modo compatível (sem GPU), então a escolha não tem efeito.'
+    return translate('gpu.aplicada.software')
   }
   if (status.notApplied === 'profile-unwritable') {
-    return 'Nesta abertura o app não conseguiu gravar no perfil e ficou no Automático, por segurança.'
+    return translate('gpu.aplicada.perfil')
   }
   if (status.notApplied === 'relaunch-in-progress') {
-    return `Esta abertura aconteceu enquanto o Felixo reabria para usar a ${gpuPreferenceLabel(status.preference)}, então ficou no Automático, sem mudar a escolha.`
+    return translate('gpu.aplicada.reabrindo', { preferencia: gpuPreferenceLabel(status.preference) })
   }
   const applied = `Nesta abertura: ${gpuPreferenceLabel(status.applied)}.`
   return status.preference === status.applied
     ? applied
-    : `${applied} Na próxima: ${gpuPreferenceLabel(status.preference)}.`
+    : translate('gpu.aplicada.proxima', { aplicada: applied, preferencia: gpuPreferenceLabel(status.preference) })
 }

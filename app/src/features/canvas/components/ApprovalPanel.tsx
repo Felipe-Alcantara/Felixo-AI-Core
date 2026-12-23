@@ -8,6 +8,7 @@ import type { ApprovalItem } from '../services/approval-queue'
 import { pendingStackInsets } from '../services/canvas-surfaces'
 import { focusWasLost } from '../services/keyboard-focus'
 import type { CanvasAgentLaunchTask, CanvasNodeData } from '../types'
+import { useI18n } from '../../i18n/useI18n'
 
 const TONE_CLASS = {
   accept: 'border-emerald-400/40 bg-emerald-400/10 hover:bg-emerald-400/20',
@@ -30,6 +31,7 @@ export type ApprovalPanelViewProps = {
 
 /** Parte visual do painel (sem IPC): a lista do que espera a pessoa e os botões de cada pedido. */
 export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct, insets, children }: ApprovalPanelViewProps) {
+  const { t } = useI18n()
   // Por pedido: recolher a lista ou outro pedido chegar não apaga o que foi escrito.
   const [reasons, setReasons] = useState<Record<string, string>>({})
   // O pedido respondido sai da lista junto com o botão focado: o foco volta ao cabeçalho,
@@ -55,7 +57,7 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
       {children}
       {items.length > 0 && (
         <section
-          aria-label="Aprovações pendentes"
+          aria-label={t('agentes.aprovacao.pendentes')}
           className="pointer-events-auto w-full max-w-md felixo-flyout rounded-xl border border-white/10 bg-(--f-surface-panel) text-(--f-core-white-soft) shadow-2xl"
         >
           <button
@@ -67,9 +69,9 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
           >
             <ClipboardCheck size={15} aria-hidden />
             <span className="font-medium">
-              {items.length === 1 ? '1 aprovação pendente' : `${items.length} aprovações pendentes`}
+              {t(items.length === 1 ? 'agentes.aprovacao.total.um' : 'agentes.aprovacao.total.varios', { total: items.length })}
             </span>
-            <span className="ml-auto text-[11px] opacity-60">lembrete às 12h e 18h</span>
+            <span className="ml-auto text-[11px] opacity-60">{t('agentes.aprovacao.lembrete')}</span>
           </button>
           {open && (
             <ul className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto border-t border-white/10 p-3">
@@ -83,13 +85,13 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
                     </code>
                   )}
                   {item.details.map((line, index) => (
-                    <p key={`${index}-${line}`} className="whitespace-pre-wrap text-xs opacity-70">
+                    <p key={`${index}-${line}`} className="whitespace-pre-wrap break-words text-xs opacity-70">
                       {line}
                     </p>
                   ))}
                   {item.source === 'decision' && (
                     <label className="flex flex-col gap-1 text-[11px]">
-                      <span className="opacity-70">Motivo, se recusar (opcional; o agente recebe)</span>
+                      <span className="opacity-70">{t('agentes.aprovacao.motivo')}</span>
                       <input
                         type="text"
                         // Mesmo teto de `REFUSAL_REASON_MAX_CHARS` no processo principal.
@@ -123,7 +125,7 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
                   </div>
                   {busyKey === item.key && (
                     <p role="status" className="text-xs opacity-70">
-                      Aguarde…
+                      {t('agentes.aprovacao.aguarde')}
                     </p>
                   )}
                   {error?.key === item.key && (
@@ -131,7 +133,7 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
                       {error.message}
                     </p>
                   )}
-                  <p className="text-[11px] opacity-50">Se ninguém responder, {item.timeoutNote}</p>
+                  <p className="text-[11px] opacity-50">{t('agentes.aprovacao.semResposta', { nota: item.timeoutNote })}</p>
                 </li>
               ))}
             </ul>
@@ -165,6 +167,7 @@ export function ApprovalPanel({
   /** Leva a pessoa ao terminal que pede permissão. */
   onOpenTerminal?: (nodeId: string) => void
 } = {}) {
+  const { t } = useI18n()
   const { items, act } = useApprovalQueue({ onOpenAgents, nodes, onOpenTerminal })
   const [open, setOpen] = useState(false)
   const [busyKey, setBusyKey] = useState<string | null>(null)
@@ -187,14 +190,14 @@ export function ApprovalPanel({
       setError(null)
       try {
         const result = await act(item, actionId, reason)
-        if (!result.ok) setError({ key: item.key, message: result.message ?? 'Não foi possível responder.' })
+        if (!result.ok) setError({ key: item.key, message: result.message ?? t('agentes.pergunta.falhaResponder') })
         // Quem vai responder no terminal não precisa da lista por cima dele.
         else if (item.source === 'terminal') setOpen(false)
       } finally {
         setBusyKey(null)
       }
     },
-    [act, busyKey],
+    [act, busyKey, t],
   )
 
   return (

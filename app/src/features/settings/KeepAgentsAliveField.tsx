@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { ServerCog } from 'lucide-react'
+import { useI18n } from '../i18n/useI18n'
 import { FelixoToggle } from '../shared/components/FelixoToggle'
 import { resultadoDeIpc } from '../shared/ipc/ipc-result'
 import { SettingsHeader } from './SettingsSection'
 
 type Status = Awaited<ReturnType<NonNullable<NonNullable<Window['felixo']>['ptyHost']>['status']>>
 
-const TITLE = 'Manter os agentes vivos quando o app atualiza ou trava'
 const POLL_MS = 400
 
 /**
@@ -15,6 +15,7 @@ const POLL_MS = 400
  * tamanho antes, o andamento durante e o motivo quando falha.
  */
 export function KeepAgentsAliveField() {
+  const { t } = useI18n()
   const [status, setStatus] = useState<Status | null>(null)
   const [changing, setChanging] = useState(false)
   const [message, setMessage] = useState('')
@@ -25,7 +26,7 @@ export function KeepAgentsAliveField() {
   useEffect(() => {
     let cancelled = false
     const read = () =>
-      void resultadoDeIpc(() => bridge?.status(), 'Não foi possível ler esta opção.').then((result) => {
+      void resultadoDeIpc(() => bridge?.status(), t('config.agentesVivos.erroLer')).then((result) => {
         if (cancelled) return
         if (result.ok) setStatus(result.value)
         else setMessage(result.message)
@@ -36,42 +37,41 @@ export function KeepAgentsAliveField() {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [bridge, copying])
+  }, [bridge, copying, t])
 
   async function change(enabled: boolean) {
     setMessage('')
     setChanging(true)
-    const result = await resultadoDeIpc(() => bridge?.setEnabled(enabled), 'Não foi possível mudar esta opção.')
+    const result = await resultadoDeIpc(() => bridge?.setEnabled(enabled), t('config.agentesVivos.erroMudar'))
     setChanging(false)
     if (result.ok) setStatus(result.value)
     else setMessage(result.message)
   }
 
-  const size = status?.sizeBytes ? `cerca de ${Math.round(status.sizeBytes / 1024 / 1024)} MB` : 'algumas centenas de MB'
+  const size = status?.sizeBytes ? t('config.agentesVivos.tamanho', { mb: Math.round(status.sizeBytes / 1024 / 1024) }) : t('config.agentesVivos.tamanhoIncerto')
   const percent = status?.progress?.total ? Math.floor((status.progress.done / status.progress.total) * 100) : 0
+  const title = t('config.reg.agentes-sempre-vivos.rotulo')
   const failure = message || status?.problem
 
   return (
     <section>
       <SettingsHeader
         icon={ServerCog}
-        title={TITLE}
+        title={title}
         action={
-          <FelixoToggle checked={status?.enabled === true} onChange={(value) => void change(value)} label={TITLE} disabled={!status || copying} />
+          <FelixoToggle checked={status?.enabled === true} onChange={(value) => void change(value)} label={title} disabled={!status || copying} />
         }
       >
-        Ligado, atualizar ou travar o app não encerra os agentes: ao reabrir, cada terminal volta como estava. Sair
-        continua encerrando, e sem o app de volta em 30 minutos eles também são encerrados. Ao ligar, o app copia{' '}
-        {size} para a pasta de dados; ao desligar, apaga.
+        {t('config.agentesVivos.ajuda', { tamanho: size })}
       </SettingsHeader>
       {copying && (
         <p role="status" className="mt-3 text-xs text-zinc-400">
-          {status?.progress ? `Copiando os arquivos… ${percent}%` : 'Preparando…'}
+          {status?.progress ? t('config.agentesVivos.copiando', { porcento: percent }) : t('config.agentesVivos.preparando')}
         </p>
       )}
       {!copying && status?.enabled === false && Boolean(status.sessions) && (
         <p role="status" className="mt-3 text-xs text-zinc-400">
-          Os terminais já abertos continuam no programa separado até você sair do app.
+          {t('config.agentesVivos.jaAbertos')}
         </p>
       )}
       {failure && !copying && (

@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useI18n } from '../../i18n/useI18n'
+import { useEffect, useMemo, useState } from 'react'
 import { desenhar } from '../diagrama/desenhar'
+import { dizer, type ErroNaTela } from '../diagrama/dizer'
 import type { Erro } from '../diagrama/modelo'
 import type { Desenho } from '../diagrama/resposta'
 
@@ -21,7 +23,8 @@ const ultimos = new Map<string, Estado>()
 /** Espera entre a última tecla e o desenho novo. */
 const ESPERA_MS = 250
 
-export function useDiagrama(id: string, texto: string, arquivo?: string): Estado {
+export function useDiagrama(id: string, texto: string, arquivo?: string): Omit<Estado, 'erros'> & { erros: ErroNaTela[] } {
+  const { locale } = useI18n()
   const [estado, setEstado] = useState<Estado>(() => ultimos.get(id) ?? { texto: null, desenho: null, erros: [] })
 
   useEffect(() => {
@@ -45,5 +48,9 @@ export function useDiagrama(id: string, texto: string, arquivo?: string): Estado
     }
   }, [id, texto, arquivo])
 
-  return estado
+  // A frase sai no idioma da hora: trocar o idioma com o bloco aberto só escreve de novo.
+  return useMemo(
+    () => ({ ...estado, erros: estado.erros.map(({ linha, mensagem }) => ({ linha, mensagem: dizer(mensagem, locale) })) }),
+    [estado, locale],
+  )
 }

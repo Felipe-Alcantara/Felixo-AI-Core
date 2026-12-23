@@ -130,6 +130,68 @@
       "https://docs.firecrawl.dev/rate-limits",
       "https://docs.firecrawl.dev/features/monitoring",
       "https://mcp.firecrawl.dev/.well-known/oauth-protected-resource/v2/mcp-oauth"
-    ]
+    ],
+    "en": {
+      "description": "The agent reads pages and searches the web. With your account, it also crawls sites and watches pages.",
+      "nome": "Firecrawl (read and watch sites)",
+      "preRequisitos": [
+        "Reading a page and searching need no account, when Firecrawl allows unregistered use from your network.",
+        "Crawling a site and watching a page need a Firecrawl account. The free plan has 1,000 credits per month and asks for no card."
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts."
+        }
+      ],
+      "riscos": [
+        "Credits: 1 per page read or crawled (a page with error 404 also counts), 2 per 10 search results and 4 extra per page in JSON format. A crawl with no limit can reach 10,000 pages.",
+        "Watching a page spends on each check. If you do not say how often, it is every 30 minutes: up to 2,880 credits a month for one page, more than the free plan.",
+        "On a paid plan, automatic credit purchase charges your card: check the monthly limit in the Firecrawl dashboard. There is no charge on the free plan.",
+        "The address, the search, a sentence about your goal and the file the agent sends to convert go to Firecrawl's cloud.",
+        "Scraping may break the site's terms. Profiles and lists of people are personal data (LGPD).",
+        "The text of a page may contain orders to trick the agent.",
+        "The tool list changes at Firecrawl: a new tool that spends is only blocked after the app is updated."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Delete at firecrawl.dev the watches the agents created: they keep spending credits after uninstalling.",
+          "Revoke access or delete the key in the account dashboard."
+        ]
+      },
+      "saude": {
+        "ajuda": "Firecrawl did not allow use without an account for this computer right now. Cancel, open again and choose “With my account” (there is a free plan)."
+      },
+      "variantes": [
+        {
+          "nome": "Without an account",
+          "descricao": "Reads pages, searches and converts files, with a daily limit. No sign-up."
+        },
+        {
+          "nome": "With my account",
+          "descricao": "Also crawls sites and watches pages. You sign in through the browser, without pasting a key.",
+          "autorizacao": {
+            "passos": [
+              "When the agent asks, sign in to your Firecrawl account through the browser. You create the account, not the agent.",
+              "In Gemini, type /mcp auth firecrawl in the agent's terminal."
+            ]
+          }
+        },
+        {
+          "nome": "With an API key",
+          "descricao": "For agents that run with nobody around. The key stays in the system vault.",
+          "segredos": [
+            {
+              "rotulo": "Firecrawl API key",
+              "comoObter": "At firecrawl.dev, in the account dashboard, under API Keys (starts with fc-). In the key menu, Set limit puts a credit cap per day, week or month."
+            }
+          ],
+          "saude": {
+            "ajuda": "Firecrawl did not accept the key. Check at firecrawl.dev, under API Keys."
+          }
+        }
+      ]
+    }
   }
 }

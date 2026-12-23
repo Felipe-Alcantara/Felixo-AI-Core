@@ -80,6 +80,42 @@
       "https://docs.stripe.com/keys",
       "https://github.com/stripe/ai",
       "https://registry.modelcontextprotocol.io/v0.1/servers?search=com.stripe"
-    ]
+    ],
+    "en": {
+      "description": "Check sales, charges, subscriptions and balance of your Stripe account.",
+      "nome": "Stripe",
+      "autorizacao": {
+        "passos": [
+          "Sign-in is in the browser and needs no key. It happens after finishing here, from the agent itself.",
+          "On the Stripe screen, tick only a sandbox. Leave production accounts unticked.",
+          "In Gemini, type /mcp auth stripe in the agent's terminal.",
+          "Then ask the agent which account and environment it is in. If it is production, revoke the session in the Dashboard and sign in again.",
+          "The sign-in lasts 14 days; after that Stripe asks you to sign in again."
+        ]
+      },
+      "preRequisitos": [
+        "A Stripe account with a sandbox, where nothing is real money."
+      ],
+      "agentes": [
+        {},
+        {},
+        {
+          "observacao": "Only in a folder Gemini already trusts."
+        }
+      ],
+      "riscos": [
+        "Stripe holds money and customer data. Start in a sandbox.",
+        "What you tick at the Stripe sign-in is what the agent reads: a production account shows real sales and customers.",
+        "Here the agent only reads: charges, refunds, payment links and company formation do not reach it.",
+        "Text from an email, message or page the agent reads may try to give it orders.",
+        "The block applies only to this connection: the claude.ai connector, the stripe plugin and a stripe MCP you registered yourself keep their own permissions.",
+        "The tool list changes at Stripe: a new tool that writes is only blocked after the app is updated."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "Revoke the session in the Stripe Dashboard, under User settings > OAuth sessions, in each environment you authorized."
+        ]
+      }
+    }
   }
 }

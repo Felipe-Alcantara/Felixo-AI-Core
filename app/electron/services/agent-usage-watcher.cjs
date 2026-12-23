@@ -62,7 +62,9 @@ function createAgentUsageWatcher({
 
   /**
    * `true` quando o arquivo mudou desde a última olhada. A primeira olhada
-   * apenas registra: abrir o painel não é motivo para anunciar novidade.
+   * apenas registra: abrir o painel não é motivo para anunciar novidade. A
+   * ausência também é registrada, para o arquivo que nascer depois contar:
+   * logo após "Ligar coleta", a primeira resposta era engolida.
    */
   function changed(filePath) {
     if (!filePath) {
@@ -70,15 +72,10 @@ function createAgentUsageWatcher({
     }
 
     const current = fingerprint(filePath)
-
-    if (current === null) {
-      return false
-    }
-
     const previous = seen.get(filePath)
     seen.set(filePath, current)
 
-    return previous !== undefined && previous !== current
+    return current !== null && previous !== undefined && previous !== current
   }
 
   /** Pasta do dia corrente nas sessões do Codex. */

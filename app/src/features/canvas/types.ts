@@ -264,6 +264,7 @@ export type TerminalNodeData = {
   mcpIds?: string[]
   /** Terminal do Claude que para nas ações de risco (preset). */
   confirmRisky?: boolean
+  systemRecipesOnly?: boolean
   /** Provedor da CLI que criou este terminal; usado para validar a conta no PTY. */
   providerId?: string
   /**

@@ -10,7 +10,8 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
-const { writeFileAtomically } = require('./atomic-write.cjs')
+const { writeFileAtomically } = require('./atomic-write.cjs')
+const { appText } = require('./app-locale.cjs')
 
 /** Arquivos que as lojas leem, relativos ao `userData`: os que `aquecerCofres` decifra na abertura. */
 const ARQUIVOS_CIFRADOS = Object.freeze([
@@ -23,6 +24,9 @@ const ARQUIVOS_CIFRADOS = Object.freeze([
 
 /** Por cofre: `caminho → { cifrado, texto }`. */
 const memorias = new WeakMap()
+
+const semChaveiro = () =>
+  appText('O chaveiro do sistema está indisponível. Desbloqueie-o: nada foi gravado sem cifra.', 'The system keychain is unavailable. Unlock it: nothing was saved unencrypted.')
 
 // No Linux sem chaveiro a API assíncrona não recusa: cifra com a chave fixa do Chromium
 // (prefixo `v10`), que só ofusca. No Windows o prefixo `v10` é o DPAPI, cifra de verdade.
@@ -76,11 +80,20 @@ function createEncryptedFile({ safeStorage, fileSystem = fs, filePath, platform 
       throw new Error('O arquivo cifrado ainda não foi decifrado.')
     },
 
+    /** Solta o texto decifrado: a próxima leitura decifra de novo. */
+    esquecer() {
+      memoria().delete(filePath)
+    },
+
     async gravar(texto, options) {
-      const cifrado = await safeStorage.encryptStringAsync(texto)
-      if (soOfusca(cifrado, platform)) {
-        throw new Error('O chaveiro do sistema está indisponível. Desbloqueie-o: nada foi gravado sem cifra.')
+      let cifrado
+      try {
+        cifrado = await safeStorage.encryptStringAsync(texto)
+      } catch (cause) {
+        // É o que chega quando a pessoa cancela o pedido do Keychain no macOS, com texto cru em inglês.
+        throw new Error(semChaveiro(), { cause })
       }
+      if (soOfusca(cifrado, platform)) throw new Error(semChaveiro())
       writeFileAtomically(fileSystem, filePath, cifrado, options)
       memoria().set(filePath, { cifrado: Buffer.from(cifrado), texto })
     },
@@ -98,8 +111,8 @@ function createEncryptedFile({ safeStorage, fileSystem = fs, filePath, platform 
  * Decifra o que já existe, antes de a janela abrir. Um chaveiro que demora (pergunta na tela)
  * não segura o app: passado o prazo ele abre, e a chave aparece quando a decifragem terminar.
  */
-async function aquecerCofres({ userData, safeStorage, fileSystem = fs, prazoMs = 5000 }) {
-  const cargas = ARQUIVOS_CIFRADOS.map((relativo) =>
+async function aquecerCofres({ userData, safeStorage, fileSystem = fs, prazoMs = 5000, fora = [] }) {
+  const cargas = ARQUIVOS_CIFRADOS.filter((relativo) => !fora.includes(relativo)).map((relativo) =>
     createEncryptedFile({ safeStorage, fileSystem, filePath: path.join(userData, relativo) })
       .carregar()
       .catch(() => {}),

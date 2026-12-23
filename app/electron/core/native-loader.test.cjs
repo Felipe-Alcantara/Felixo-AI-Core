@@ -80,7 +80,7 @@ test('addon com ABI diferente é recusado', () => {
 
   assert.equal(resultado.addon, null)
   assert.equal(resultado.abiVersion, ABI_ESPERADA + 1)
-  assert.match(resultado.motivo, /^abi-incompativel \(addon 3, esperado 2\)$/)
+  assert.equal(resultado.motivo, `abi-incompativel (addon ${ABI_ESPERADA + 1}, esperado ${ABI_ESPERADA})`)
 })
 
 test('addon sem abiVersion, ou cuja abiVersion lança, é recusado', () => {
@@ -135,5 +135,5 @@ test('sem addon, o registro único diz que a reserva em JS está em uso e por qu
 test('o resumo do relatório não leva o objeto do addon', () => {
   obterCofreNativo(base({ requireFn: () => ({ abiVersion: () => ABI_ESPERADA }), log: () => {} }))
 
-  assert.deepEqual(resumirCofreNativo(), { carregado: true, motivo: 'carregado', abiVersion: 2, abiEsperada: 2 })
+  assert.deepEqual(resumirCofreNativo(), { carregado: true, motivo: 'carregado', abiVersion: 3, abiEsperada: 3 })
 })

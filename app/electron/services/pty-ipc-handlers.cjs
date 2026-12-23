@@ -331,6 +331,7 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
       // saem do processo principal (mcp-injection.cjs).
       mcpIds: Array.isArray(params.mcpIds) ? params.mcpIds.filter((id) => typeof id === 'string') : undefined,
       confirmRisky: params.confirmRisky === true,
+      systemRecipesOnly: params.systemRecipesOnly === true,
       // Id (nao segredo) da conexao Notion do app; o token sai do cofre no main.
       notionConnectionId: typeof params.notionConnectionId === 'string' ? params.notionConnectionId : undefined,
       // Só o id/'default'/'system' atravessa; o ambiente do GitHub sai no main.

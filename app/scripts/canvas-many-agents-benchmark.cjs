@@ -270,9 +270,10 @@ const MAIN_METRICS_EXPRESSION = `(() => {
   })
 })()`
 
-// Janela invisível e sem foco, mas mostrada: escondida, o Chromium estrangula o rAF.
-const SHOW_WITHOUT_DISTURBING_EXPRESSION =
-  '(mainWindow.setSkipTaskbar(true), mainWindow.setIgnoreMouseEvents(true), mainWindow.setOpacity(0), mainWindow.showInactive(), true)'
+// Janela mostrada sem foco: escondida, o Chromium estrangula o rAF. No Linux ela fica
+// visível, porque a opacidade 0 para o desenho e o app cai a 1 quadro por segundo.
+const showExpression = (platform) =>
+  `(mainWindow.setSkipTaskbar(true), mainWindow.setIgnoreMouseEvents(true), ${platform === 'linux' ? '' : 'mainWindow.setOpacity(0), '}mainWindow.showInactive(), true)`
 
 async function mainEval(page, expression) {
   return page.evaluate((code) => window.felixo.devtools.mainEval(code), expression)
@@ -708,7 +709,7 @@ async function run(options) {
     page.on('close', () => { crashed = crashed ?? 'janela fechada' })
     await ui.waitHydrated(page, [], options.launchTimeoutMs)
     const startupMs = Number((performance.now() - startedAt).toFixed(1))
-    await mainEval(page, SHOW_WITHOUT_DISTURBING_EXPRESSION)
+    await mainEval(page, showExpression(process.platform))
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Performance.enable')
     await page.addInitScript(instrumentPage)
@@ -823,7 +824,7 @@ async function main(argv) {
   }
 }
 
-module.exports = { BUDGETS, ECHO_KEYS, budgetScenario, buildFixture, checkReport, instrumentPage, parseArgs, stats, summarizePhase }
+module.exports = { BUDGETS, ECHO_KEYS, budgetScenario, buildFixture, checkReport, instrumentPage, parseArgs, showExpression, stats, summarizePhase }
 
 if (require.main === module) {
   main(process.argv.slice(2)).catch((error) => {

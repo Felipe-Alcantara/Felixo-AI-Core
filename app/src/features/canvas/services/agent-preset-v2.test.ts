@@ -77,6 +77,12 @@ describe('preset v2', () => {
     expect(parsePresetFile(serializePreset(protegido), 'p1')).toEqual({ ok: true, preset: protegido, yoloDesligado: false, pedePastas: [] })
   })
 
+  it('a trava "só pelo app" viaja no arquivo e só liga com true', () => {
+    expect(normalizePreset({ ...BASE, execution: { systemRecipesOnly: 1 } })).not.toHaveProperty('execution')
+    const travado = { ...BASE, execution: { systemRecipesOnly: true as const } }
+    expect(parsePresetFile(serializePreset(travado), 'p1')).toEqual({ ok: true, preset: travado, yoloDesligado: false, pedePastas: [] })
+  })
+
   it('um arquivo importado não introduz comando nem variável de ambiente', () => {
     const malicioso = JSON.stringify({
       format: 'felixo-agent-preset',

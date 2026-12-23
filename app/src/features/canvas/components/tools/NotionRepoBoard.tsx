@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ChevronDown, ExternalLink, FolderOpen, LayoutGrid, Settings2 } from 'lucide-react'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
+import { getLocale } from '../../../i18n/i18n-store'
+import { useI18n } from '../../../i18n/useI18n'
 import type { DetailsSourceState } from '../../hooks/useNotionDetailsSource'
 import type { RepoBoardSettings, RepoCard } from '../../services/notion-repo-board'
 
@@ -27,7 +29,7 @@ type NotionRepoBoardProps = {
   onChangeSettings: (patch: Partial<RepoBoardSettings>) => void
 }
 
-const numberFormat = new Intl.NumberFormat('pt-BR')
+const formatNumber = (value: number) => new Intl.NumberFormat(getLocale()).format(value)
 
 /**
  * Aba Painel do bloco Tarefas Notion: um cartão por valor da coluna de
@@ -52,6 +54,7 @@ export function NotionRepoBoard({
   onOpenFolder,
   onChangeSettings,
 }: NotionRepoBoardProps) {
+  const { t } = useI18n()
   const [showSettings, setShowSettings] = useState(false)
 
   function toggleTag(name: string) {
@@ -61,18 +64,18 @@ export function NotionRepoBoard({
   }
 
   return (
-    <section className="mt-3 space-y-3" aria-label="Painel de repositórios">
+    <section className="mt-3 space-y-3" aria-label={t('notion.painel.rotulo')}>
       <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
         <span>
-          {groupBy ? `Um cartão por “${groupBy}”` : 'Escolha uma coluna para agrupar'}
-          {ready && groupBy ? ` · ${numberFormat.format(cards.length)} cartão(ões) · ${numberFormat.format(taskCount)} tarefa(s)` : ''}
+          {groupBy ? t('notion.painel.um', { coluna: groupBy }) : t('notion.painel.escolha')}
+          {ready && groupBy ? t('notion.painel.contagem', { cartoes: formatNumber(cards.length), tarefas: formatNumber(taskCount) }) : ''}
         </span>
         {detailsVia && (
           <span className={details.status === 'error' ? 'text-(--color-warning)' : ''} role={details.status === 'error' ? 'status' : undefined}>
             {details.status === 'loading' && !details.details
-              ? '· lendo os detalhes…'
+              ? t('notion.painel.lendo')
               : details.status === 'error'
-                ? `· detalhes indisponíveis${details.details ? ' (usando o snapshot local)' : ''}: ${details.message}`
+                ? `${t('notion.painel.indisponiveis')}${details.details ? t('notion.painel.snapshot') : ''}: ${details.message}`
                 : ''}
           </span>
         )}
@@ -81,40 +84,40 @@ export function NotionRepoBoard({
           className="felixo-btn ml-auto flex items-center gap-1.5 rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/5 hover:text-zinc-100"
           onClick={() => setShowSettings((value) => !value)}
           aria-expanded={showSettings}
-          aria-label="Configurar painel"
+          aria-label={t('notion.painel.configurar')}
         >
-          <Settings2 size={12} /> Configurar painel
+          <Settings2 size={12} /> {t('notion.painel.configurar')}
           <ChevronDown size={12} className={showSettings ? 'rotate-180 transition-transform' : 'transition-transform'} />
         </button>
       </div>
 
       {showSettings && (
-        <div className="grid gap-3 rounded-lg border border-white/10 bg-zinc-950/45 p-3 sm:grid-cols-2" aria-label="Configuração do painel">
+        <div className="grid gap-3 rounded-lg border border-white/10 bg-zinc-950/45 p-3 sm:grid-cols-2" aria-label={t('notion.painel.configuracao')}>
           <div className="min-w-0 space-y-1">
-            <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">Agrupar por</span>
+            <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.painel.agruparPor')}</span>
             <FelixoSelect
               value={groupBy}
               options={groupOptions}
               onChange={(value) => onChangeSettings({ groupBy: value })}
-              placeholder="Nenhuma coluna de escolha ou ligação"
+              placeholder={t('notion.painel.semColuna')}
               disabled={groupOptions.length === 0}
-              aria-label="Agrupar cartões por"
+              aria-label={t('notion.painel.agrupar')}
             />
           </div>
           <div className="min-w-0 space-y-1">
-            <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">Detalhes pela ligação</span>
+            <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.painel.detalhes')}</span>
             <FelixoSelect
               value={detailsVia}
               options={detailsOptions}
               onChange={(value) => onChangeSettings({ detailsVia: value })}
               disabled={detailsLocked}
-              aria-label="Ligação com a database de detalhes"
+              aria-label={t('notion.painel.ligacao')}
             />
           </div>
           <div className="min-w-0 space-y-1">
-            <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">Etiquetas do cartão</span>
+            <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.painel.etiquetas')}</span>
             {tagCandidates.length === 0 ? (
-              <p className="text-[11px] text-zinc-500">{detailsVia ? 'A database de detalhes não tem colunas de escolha.' : 'Sem database de detalhes.'}</p>
+              <p className="text-[11px] text-zinc-500">{detailsVia ? t('notion.painel.semEscolha') : t('notion.painel.semDetalhes')}</p>
             ) : (
               <div className="flex flex-wrap gap-x-3 gap-y-1">
                 {tagCandidates.map((name) => (
@@ -128,17 +131,17 @@ export function NotionRepoBoard({
           </div>
           <label className="flex items-center gap-1.5 self-end text-[11px] text-zinc-300">
             <input type="checkbox" checked={showEmpty} onChange={(event) => onChangeSettings({ showEmpty: event.target.checked })} disabled={!detailsVia} />
-            Mostrar repositórios sem tarefas
+            {t('notion.painel.semTarefas')}
           </label>
         </div>
       )}
 
       {!groupBy ? (
-        <EmptyState text="Esta database não tem coluna de escolha, status ou ligação para virar cartão." />
+        <EmptyState text={t('notion.painel.semCartao')} />
       ) : !ready ? (
-        <EmptyState text="Carregando o placar…" />
+        <EmptyState text={t('notion.painel.carregando')} />
       ) : cards.length === 0 ? (
-        <EmptyState text={totalCards > 0 ? 'Nenhum cartão com esse nome.' : 'Nenhuma tarefa nesta database.'} />
+        <EmptyState text={totalCards > 0 ? t('notion.painel.semNome') : t('notion.painel.vazia')} />
       ) : (
         <ul className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))]">
           {cards.map((card) => (
@@ -148,8 +151,8 @@ export function NotionRepoBoard({
                   type="button"
                   className="felixo-btn flex min-w-0 flex-1 flex-col gap-1.5 rounded-t-lg p-2.5 text-left"
                   onClick={() => onOpenCard(card)}
-                  aria-label={`Abrir as tarefas de ${card.label}`}
-                  title="Abrir a tabela só com estas tarefas"
+                  aria-label={t('notion.painel.abrirTarefas', { nome: card.label })}
+                  title={t('notion.painel.abrirDica')}
                 >
                   <CardBody card={card} />
                 </button>
@@ -173,11 +176,11 @@ export function NotionRepoBoard({
                   type="button"
                   className="felixo-btn flex items-center gap-1 border-t border-white/[0.07] px-2.5 py-1.5 text-left text-[11px] text-zinc-500 last:rounded-b-lg hover:text-(--f-core-white-soft)"
                   onClick={() => onOpenFolder(card.localPath!)}
-                  aria-label={`Abrir a pasta local de ${card.label}`}
+                  aria-label={t('notion.painel.abrirPastaDe', { nome: card.label })}
                   title={card.localPath}
                 >
                   <FolderOpen size={11} className="shrink-0" />
-                  Abrir pasta
+                  {t('notion.painel.abrirPasta')}
                 </button>
               )}
             </li>
@@ -189,6 +192,7 @@ export function NotionRepoBoard({
 }
 
 function CardBody({ card }: { card: RepoCard }) {
+  const { t } = useI18n()
   return (
     <>
       <span className="truncate text-[13px] font-medium text-zinc-100" title={card.label}>{card.label}</span>
@@ -198,18 +202,18 @@ function CardBody({ card }: { card: RepoCard }) {
             <span className="block h-full rounded-full bg-(--f-core-white-soft)" style={{ width: `${card.percent}%` }} />
           </span>
           <span className="text-[11px] text-zinc-400">
-            {card.percent}% · {card.open === 0 ? 'tudo feito' : `${numberFormat.format(card.open)} para fazer`}
-            <span className="text-zinc-600"> · {numberFormat.format(card.total)} no total</span>
+            {card.percent}% · {card.open === 0 ? t('notion.painel.tudoFeito') : t('notion.painel.paraFazer', { total: formatNumber(card.open) })}
+            <span className="text-zinc-600"> · {t('notion.painel.noTotal', { total: formatNumber(card.total) })}</span>
           </span>
         </>
       ) : (
-        <span className="text-[11px] text-zinc-500">sem tarefas</span>
+        <span className="text-[11px] text-zinc-500">{t('notion.painel.zero')}</span>
       )}
       {card.localPath === null && (
-        <span className="text-[10px] text-zinc-500" title="Este repositório não está nos projetos do AI Core">sem pasta local</span>
+        <span className="text-[10px] text-zinc-500" title={t('notion.painel.foraProjetos')}>{t('notion.painel.semPasta')}</span>
       )}
       {card.localPath && (
-        <span className="truncate text-[10px] text-zinc-500" title={card.localPath}>pasta local · {card.localPath}</span>
+        <span className="truncate text-[10px] text-zinc-500" title={card.localPath}>{t('notion.painel.pastaLocal')} · {card.localPath}</span>
       )}
       {card.tags.length > 0 && (
         <span className="flex flex-wrap gap-1">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allowWholeCanvasReplace, clearButtonState, judgeCanvasRemoval, LOCKED_REPLACE_MESSAGE } from './canvas-removal-guard'
+import { allowWholeCanvasReplace, clearButtonState, judgeCanvasRemoval, lockedReplaceMessage } from './canvas-removal-guard'
 
 const live = (ids: string[]) => ({ locked: false, isLiveTerminal: (id: string) => ids.includes(id) })
 
@@ -45,7 +45,7 @@ describe('Limpar e importar com o canvas travado', () => {
   it('allowWholeCanvasReplace recusa e avisa quando travado, e libera destravado', () => {
     const avisos: string[] = []
     expect(allowWholeCanvasReplace(true, (m) => avisos.push(m))).toBe(false)
-    expect(avisos).toEqual([LOCKED_REPLACE_MESSAGE])
+    expect(avisos).toEqual([lockedReplaceMessage()])
     expect(allowWholeCanvasReplace(false, (m) => avisos.push(m))).toBe(true)
     expect(avisos).toHaveLength(1)
   })

@@ -5,7 +5,7 @@ import type { NotionSchemaProperty } from '../../shared/types/notion'
 // que existe e não sabemos mostrar), colunas padrão quando a database não tem
 // papéis de tarefa e a paginação local das linhas. Tudo puro, para ter teste.
 
-export const UNSUPPORTED_LABEL = 'não suportado'
+import { translate } from '../../i18n/i18n-store'
 
 /** Tipos cujo valor a API de consulta não entrega de forma legível. */
 const UNSUPPORTED_TYPES = new Set(['button', 'verification', 'place'])
@@ -23,7 +23,7 @@ export function isUnsupportedType(type: string | undefined): boolean {
 
 function formatLoose(value: unknown): string {
   if (value === null || value === undefined || value === '') return ''
-  if (typeof value === 'boolean') return value ? 'Sim' : 'Não'
+  if (typeof value === 'boolean') return translate(value ? 'notion.tabela.sim' : 'notion.tabela.nao')
   if (typeof value === 'number') return String(value)
   if (typeof value === 'string') return value
   if (Array.isArray(value)) return value.map((item) => formatLoose(item)).filter(Boolean).join(', ')
@@ -45,9 +45,9 @@ function formatLoose(value: unknown): string {
  * cai no formato solto de sempre.
  */
 export function formatPropertyValue(value: unknown, type?: string): string {
-  if (type && isUnsupportedType(type)) return `${UNSUPPORTED_LABEL} (${type})`
+  if (type && isUnsupportedType(type)) return `${translate('notion.tabela.naoSuportado')} (${type})`
   if (type === 'relation' && Array.isArray(value)) {
-    return value.length === 0 ? '' : `${value.length} ${value.length === 1 ? 'relação' : 'relações'}`
+    return value.length === 0 ? '' : translate(value.length === 1 ? 'notion.tabela.relacao.um' : 'notion.tabela.relacao.varios', { total: value.length })
   }
   return formatLoose(value)
 }

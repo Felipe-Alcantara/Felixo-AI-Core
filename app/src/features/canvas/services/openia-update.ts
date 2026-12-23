@@ -5,15 +5,27 @@
 // (`cli:install-official`: pip --user no commit fixado no catálogo, com a
 // repetição automática quando o Python do sistema bloqueia pelo PEP 668).
 import type { ImageGenerationState } from './openia-image-store'
+import { translate } from '../../i18n/i18n-store'
 
 export const OPENIA_UPDATE_MESSAGES = Object.freeze({
-  offer: 'Este Openia é antigo e não gera imagem.',
-  confirm:
-    'O Felixo instala a versão nova do Openia a partir do GitHub dele, com pip, só para o seu usuário. A instalação executa código no seu computador.',
-  running: 'Atualizando o Openia…',
-  done: 'Openia atualizado. Clique em Gerar de novo.',
-  failed: 'Não foi possível atualizar o Openia.',
-  unavailable: 'A atualização automática só existe no app desktop.',
+  get offer() {
+    return translate('blocos.atualizarOpenia.offer')
+  },
+  get confirm() {
+    return translate('setup.openia.confirmacao')
+  },
+  get running() {
+    return translate('setup.openia.rodando')
+  },
+  get done() {
+    return translate('setup.openia.feito')
+  },
+  get failed() {
+    return translate('setup.openia.falhou')
+  },
+  get unavailable() {
+    return translate('setup.openia.soDesktop')
+  },
 })
 
 export type OpeniaUpdateState =

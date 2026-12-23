@@ -160,6 +160,8 @@ contextBridge.exposeInMainWorld('felixo', {
           // O smoke de interações injeta este sinal numa sessão isolada para
           // que o renderer use o store de PTY fake e nunca abra um CLI real.
           mockPty: process.env.FELIXO_DEVTOOLS_MOCK_PTY === '1',
+          // A primeira abertura como a pessoa vê (tutorial e pergunta de idioma), só quando o roteiro pede.
+          onboarding: process.env.FELIXO_DEVTOOLS_ONBOARDING === '1',
         },
       }
     : {}),
@@ -517,6 +519,8 @@ contextBridge.exposeInMainWorld('felixo', {
     availability: () => ipcRenderer.invoke('window-dock:availability'),
     list: () => ipcRenderer.invoke('window-dock:list'),
     sync: (state) => ipcRenderer.invoke('window-dock:sync', state),
+    requestPermission: () => ipcRenderer.invoke('window-dock:request-permission'),
+    openPermission: () => ipcRenderer.invoke('window-dock:open-permission'),
     liveSources: () => ipcRenderer.invoke('window-dock:live-sources'),
     liveChoose: (id) => ipcRenderer.invoke('window-dock:live-choose', id),
     liveRaise: (id) => ipcRenderer.invoke('window-dock:live-raise', id),
@@ -643,7 +647,7 @@ contextBridge.exposeInMainWorld('felixo', {
     checkHealth: (id) => ipcRenderer.invoke('mcp:health-check', id),
     restartServer: (id) => ipcRenderer.invoke('mcp:health-restart', id),
     serverLog: (id) => ipcRenderer.invoke('mcp:health-log', id),
-    codexHealth: () => ipcRenderer.invoke('mcp:health-codex'),
+    accountHealth: () => ipcRenderer.invoke('mcp:health-accounts'),
     // MCP do Storybook do próprio projeto: existe, está aberto?
     storybook: (cwd) => ipcRenderer.invoke('mcp:storybook', cwd),
     onHealthChanged: (callback) => {
@@ -943,6 +947,7 @@ contextBridge.exposeInMainWorld('felixo', {
       ipcRenderer.invoke('settings:save-orchestrator', settings),
     // Fundo da janela no próximo boot (window-background.cjs); `getTheme` devolve esse espelho quando o localStorage chega vazio.
     setTheme: (theme) => ipcRenderer.send('settings:set-theme', theme),
+    setLocale: (locale) => ipcRenderer.send('settings:set-locale', locale),
     getTheme: () => ipcRenderer.invoke('settings:get-theme'),
   },
   // "Ao fechar a janela": bandeja ou encerrar (core/close-behavior.cjs).

@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import { SquareCode } from 'lucide-react'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
@@ -15,7 +16,9 @@ type OpenInVsCodeButtonProps = {
 }
 
 /** "Abrir no VS Code". A falha (sem VS Code, pasta fora dos projetos) vira um aviso com o motivo. */
-export function OpenInVsCodeButton({ path, label = 'Abrir no VS Code', getLine, className, size = 13 }: OpenInVsCodeButtonProps) {
+export function OpenInVsCodeButton({ path, label: rotuloDado, getLine, className, size = 13 }: OpenInVsCodeButtonProps) {
+  const { t } = useI18n()
+  const label = rotuloDado ?? t('blocos.vscode.abrir')
   const [falha, setFalha] = useState<{ texto: string; documento: Document } | null>(null)
 
   useEffect(() => {
@@ -28,9 +31,9 @@ export function OpenInVsCodeButton({ path, label = 'Abrir no VS Code', getLine, 
     setFalha(null)
     try {
       const result = await window.felixo?.textFiles?.openInVsCode?.({ path, line: getLine?.() })
-      if (!result?.ok) setFalha({ texto: result?.message ?? 'Não foi possível abrir o VS Code.', documento })
+      if (!result?.ok) setFalha({ texto: result?.message ?? t('blocos.vscode.falha'), documento })
     } catch (error) {
-      setFalha({ texto: mensagemDeFalha(error, 'Não foi possível abrir o VS Code.'), documento })
+      setFalha({ texto: mensagemDeFalha(error, t('blocos.vscode.falha')), documento })
     }
   }
 
@@ -59,6 +62,7 @@ export function OpenInVsCodeButton({ path, label = 'Abrir no VS Code', getLine, 
 
 /** Estado da ponte no cartão do agente que abriu com ela: há um editor na pasta dele? */
 export function VsCodeBridgeBadge({ folder }: { folder: string }) {
+  const { t } = useI18n()
   const [ide, setIde] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {
@@ -85,11 +89,11 @@ export function VsCodeBridgeBadge({ folder }: { folder: string }) {
       data-terminal-vscode
       title={
         ide
-          ? `${ide} aberto em ${pasta}: o que você selecionar lá vai junto com cada pedido.`
-          : `Nenhum VS Code aberto em ${pasta}. Abra a pasta nele e digite /ide no agente.`
+          ? t('blocos.vscode.aberto', { ide, pasta })
+          : t('blocos.vscode.fechadoDica', { pasta })
       }
     >
-      {ide ? 'VS Code aberto' : 'VS Code fechado'}
+      {ide ? t('blocos.vscode.abertoCurto') : t('blocos.vscode.fechadoCurto')}
     </span>
   )
 }

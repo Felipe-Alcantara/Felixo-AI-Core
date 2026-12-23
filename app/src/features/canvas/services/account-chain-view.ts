@@ -35,6 +35,7 @@ import type {
   AccountSwitchState,
 } from '../../shared/types/account-chain'
 import { formatRelativeTime } from '../components/notification-time'
+import { getLocale, translate } from '../../i18n/i18n-store'
 
 export type TimeOptions = {
   /** Fuso IANA; ausente = o da máquina. */
@@ -63,7 +64,7 @@ const PROVIDER_LABELS: Record<AccountChainProviderId, string> = {
 }
 
 export function providerLabel(providerId: string | null | undefined): string {
-  if (!providerId) return 'provedor desconhecido'
+  if (!providerId) return translate('conta.provedor.desconhecido')
   return PROVIDER_LABELS[providerId as AccountChainProviderId] ?? providerId
 }
 
@@ -76,24 +77,23 @@ export type StrategyOption = {
 export const STRATEGY_OPTIONS: readonly StrategyOption[] = [
   {
     value: 'manual',
-    label: 'Ordem manual',
-    description: 'Propõe a primeira conta apta na ordem desta lista.',
+    get label() { return translate('conta.estrategia.manual') },
+    get description() { return translate('conta.estrategia.manualDescricao') },
   },
   {
     value: 'round_robin',
-    label: 'Rodízio',
-    description: 'Propõe a próxima conta apta depois da última que recebeu uma troca.',
+    get label() { return translate('conta.estrategia.rodizio') },
+    get description() { return translate('conta.estrategia.rodizioDescricao') },
   },
   {
     value: 'most_capacity',
-    label: 'Mais quota primeiro',
-    description:
-      'Capacidade = restante% × multiplicador do plano (50% com 20x vale mais que 100% com 1x). Sem medição atual, a conta vai para o fim.',
+    get label() { return translate('conta.estrategia.quota') },
+    get description() { return translate('conta.estrategia.quotaDescricao') },
   },
   {
     value: 'subscription_first',
-    label: 'Assinatura antes de uso',
-    description: 'Contas de assinatura primeiro, depois as de cobrança desconhecida e por último as de cobrança por uso.',
+    get label() { return translate('conta.estrategia.assinatura') },
+    get description() { return translate('conta.estrategia.assinaturaDescricao') },
   },
 ]
 
@@ -102,20 +102,20 @@ export function strategyLabel(strategy: AccountChainStrategy): string {
 }
 
 const FAILURE_CLASS_LABELS: Record<AccountFailureClass, string> = {
-  limit: 'limite de uso',
-  billing: 'falta de crédito',
-  auth: 'perda de login',
-  network: 'falha de rede',
-  provider: 'falha do provedor',
-  timeout: 'tempo esgotado',
-  cancelled: 'cancelamento',
-  unknown: 'falha desconhecida',
-  threshold: 'uso acima do limiar',
+  get limit() { return translate('conta.falha.limite') },
+  get billing() { return translate('conta.falha.credito') },
+  get auth() { return translate('conta.falha.login') },
+  get network() { return translate('conta.falha.rede') },
+  get provider() { return translate('conta.falha.provedor') },
+  get timeout() { return translate('conta.falha.tempo') },
+  get cancelled() { return translate('conta.falha.cancelamento') },
+  get unknown() { return translate('conta.falha.desconhecida') },
+  get threshold() { return translate('conta.falha.limiar') },
 }
 
 /** Motivo em linguagem simples. Rede e servidor nunca viram "limite". */
 export function failureClassLabel(failureClass: AccountFailureClass | null | undefined): string {
-  if (!failureClass) return 'escolha da cadeia'
+  if (!failureClass) return translate('conta.falha.escolha')
   return FAILURE_CLASS_LABELS[failureClass] ?? FAILURE_CLASS_LABELS.unknown
 }
 
@@ -128,8 +128,8 @@ function toDate(iso: string | null | undefined): Date | null {
 /** "14:32" no horário local (ou no fuso pedido). */
 export function formatClockTime(iso: string | null | undefined, options: TimeOptions = {}): string {
   const date = toDate(iso)
-  if (!date) return 'horário desconhecido'
-  return new Intl.DateTimeFormat('pt-BR', {
+  if (!date) return translate('conta.hora.desconhecida')
+  return new Intl.DateTimeFormat(getLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: options.timeZone,
@@ -139,8 +139,8 @@ export function formatClockTime(iso: string | null | undefined, options: TimeOpt
 /** "28/09/2026 14:32", para a aba Trocas, onde a data importa. */
 export function formatDateTime(iso: string | null | undefined, options: TimeOptions = {}): string {
   const date = toDate(iso)
-  if (!date) return 'data desconhecida'
-  return new Intl.DateTimeFormat('pt-BR', {
+  if (!date) return translate('conta.data.desconhecida')
+  return new Intl.DateTimeFormat(getLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -155,15 +155,15 @@ export function formatAgo(iso: string | null | undefined, nowMs: number): string
   const date = toDate(iso)
   if (!date) return ''
   const relative = formatRelativeTime(date.getTime(), nowMs)
-  return relative === 'agora' ? 'agora' : `há ${relative}`
+  return relative === formatRelativeTime(nowMs, nowMs) ? translate('conta.agora') : translate('conta.ha', { tempo: relative })
 }
 
 const UNTIL_SOURCE_LABELS: Record<AccountCooldownUntilSource, string> = {
-  medicao: 'medido',
-  texto: 'horário impresso pela CLI',
-  texto_fuso_local: 'horário impresso pela CLI, no fuso local',
-  padrao: 'estimado pelo padrão',
-  checagem: 'até nova checagem de login',
+  get medicao() { return translate('conta.fonte.medido') },
+  get texto() { return translate('conta.fonte.texto') },
+  get texto_fuso_local() { return translate('conta.fonte.textoLocal') },
+  get padrao() { return translate('conta.fonte.padrao') },
+  get checagem() { return translate('conta.fonte.checagem') },
 }
 
 export function untilSourceLabel(source: AccountCooldownUntilSource): string {
@@ -198,27 +198,22 @@ function awaitsExtraUsageAnswer(cooldown: AccountCooldown | null): boolean {
 
 export function formatCooldown(cooldown: AccountCooldown | null, options: TimeOptions = {}): string {
   if (!cooldown) return ''
-  if (awaitsExtraUsageAnswer(cooldown)) return 'espera vencida · pode usar o uso extra?'
-  if (cooldown.needsCheck) return 'espera vencida · precisa conferir o login antes de voltar'
+  if (awaitsExtraUsageAnswer(cooldown)) return translate('conta.espera.usoExtra')
+  if (cooldown.needsCheck) return translate('conta.espera.conferir')
   if (!cooldown.untilAt) {
     return cooldown.failureClass === 'billing'
-      ? 'em espera até recarregar e conferir o login'
-      : 'em espera até conferir o login de novo'
+      ? translate('conta.espera.recarregar')
+      : translate('conta.espera.novaChecagem')
   }
-  const main = `em espera até ${formatClockTime(cooldown.untilAt, options)} · fonte: ${untilSourceLabel(cooldown.untilSource)}`
+  const main = translate('conta.espera.ate', { hora: formatClockTime(cooldown.untilAt, options), fonte: untilSourceLabel(cooldown.untilSource) })
   if (cooldown.alternativeUntilAt && cooldown.alternativeUntilSource) {
     return `${main} (${untilSourceLabel(cooldown.alternativeUntilSource)}: ${formatClockTime(cooldown.alternativeUntilAt, options)})`
   }
   return main
 }
 
-const NUMBER_FORMAT = new Intl.NumberFormat('pt-BR', {
-  maximumFractionDigits: 1,
-  useGrouping: false,
-})
-
 export function formatNumber(value: number): string {
-  return NUMBER_FORMAT.format(value)
+  return new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1, useGrouping: false }).format(value)
 }
 
 /**
@@ -231,15 +226,15 @@ export function formatCapacity(
   options: TimeOptions = {},
 ): string {
   if (!capacity.comparable) {
-    return 'não comparável (créditos em dinheiro, não em %)'
+    return translate('conta.capacidade.naoComparavel')
   }
   if (capacity.value === null || capacity.remainingPercent === null) {
     return capacity.lastMeasuredAt
-      ? `sem medição atual (última às ${formatClockTime(capacity.lastMeasuredAt, options)})`
-      : 'sem medição atual'
+      ? translate('conta.capacidade.ultima', { hora: formatClockTime(capacity.lastMeasuredAt, options) })
+      : translate('conta.capacidade.semMedicao')
   }
   const measured = capacity.measuredAt
-    ? ` · medido às ${formatClockTime(capacity.measuredAt, options)}`
+    ? translate('conta.capacidade.medido', { hora: formatClockTime(capacity.measuredAt, options) })
     : ''
   return `${formatNumber(capacity.value)} = ${formatNumber(capacity.remainingPercent)}% × ${formatNumber(multiplier)}x${measured}`
 }
@@ -251,18 +246,18 @@ export function formatMultiplier(params: {
   declared: number | null
   detected: number | null
 }): string {
-  if (params.source === 'nao_declarado') return 'não declarado (vale 1)'
-  if (params.source === 'declarado') return `${formatNumber(params.multiplier)}x · declarado`
-  const base = `${formatNumber(params.multiplier)}x · informado pela CLI`
+  if (params.source === 'nao_declarado') return translate('conta.multiplicador.naoDeclarado')
+  if (params.source === 'declarado') return translate('conta.multiplicador.declarado', { valor: formatNumber(params.multiplier) })
+  const base = translate('conta.multiplicador.cli', { valor: formatNumber(params.multiplier) })
   if (params.declared !== null && params.detected !== null && params.declared !== params.detected) {
-    return `${base} (você declarou ${formatNumber(params.declared)}x, a CLI informa ${formatNumber(params.detected)}x)`
+    return translate('conta.multiplicador.divergente', { base, declarado: formatNumber(params.declared), detectado: formatNumber(params.detected) })
   }
   return base
 }
 
 const BILLING_LABELS: Record<AccountBillingClass, string> = {
-  assinatura: 'assinatura',
-  uso: 'cobrança por uso',
+  get assinatura() { return translate('conta.cobranca.assinatura') },
+  get uso() { return translate('conta.cobranca.uso') },
 }
 
 /**
@@ -275,11 +270,11 @@ export function formatBilling(
   detected: AccountBillingClass | null,
 ): string {
   if (declared && detected && declared !== detected) {
-    return `cobrança desconhecida (declarada: ${BILLING_LABELS[declared]}; detectada: ${BILLING_LABELS[detected]})`
+    return translate('conta.cobranca.divergente', { declarada: BILLING_LABELS[declared], detectada: BILLING_LABELS[detected] })
   }
-  if (declared) return `${BILLING_LABELS[declared]} (declarada)`
-  if (detected) return `${BILLING_LABELS[detected]} (detectada)`
-  return 'cobrança não declarada'
+  if (declared) return translate('conta.cobranca.declarada', { tipo: BILLING_LABELS[declared] })
+  if (detected) return translate('conta.cobranca.detectada', { tipo: BILLING_LABELS[detected] })
+  return translate('conta.cobranca.naoDeclarada')
 }
 
 /** A cobrança efetiva é por uso? Só aí o diálogo destaca o custo. */
@@ -302,48 +297,48 @@ export function formatLogin(
   nowMs: number,
   providerId?: string,
 ): string {
-  if (!login) return 'login não conferido'
+  if (!login) return translate('conta.login.naoConferido')
   const when = formatAgo(login.checkedAt, nowMs)
   const gemini = providerId === 'gemini'
   switch (login.status) {
     case 'logged_in':
       return login.source === 'amostra_do_painel'
-        ? `conferido pelo painel de uso ${when}`
-        : `conferido pela CLI ${when} (${gemini ? 'chamada ao modelo' : 'checagem local'})`
+        ? translate('conta.login.painel', { quando: when })
+        : translate(gemini ? 'conta.login.cliModelo' : 'conta.login.cliLocal', { quando: when })
     case 'logged_out':
-      return `sem login na última checagem (${when})`
+      return translate('conta.login.sem', { quando: when })
     case 'cli_ausente':
-      return 'a CLI não está instalada'
+      return translate('conta.cliAusente')
     case 'tempo_esgotado':
-      return `a checagem demorou demais (${when})`
+      return translate('conta.login.demorou', { quando: when })
     case 'erro':
       return gemini && login.method
-        ? `a checagem falhou (${when}): ${login.method}`
-        : `a checagem falhou (${when})`
+        ? translate('conta.login.falhouMotivo', { quando: when, motivo: login.method })
+        : translate('conta.login.falhou', { quando: when })
     case 'sem_checagem':
-      return 'a CLI deste provedor não oferece como conferir o login'
+      return translate('conta.login.semComando')
     default:
-      return `login incerto (${when})`
+      return translate('conta.login.incerto', { quando: when })
   }
 }
 
 const INELIGIBILITY_TEXT: Record<AccountIneligibilityReason, string> = {
-  'cadeia-desligada': 'a cadeia está desligada',
-  'membro-desabilitado': 'não habilitada na cadeia',
-  'conta-removida': 'a conta não existe mais',
-  'sem-checagem-de-login': 'fora da cadeia: a CLI deste provedor não oferece como conferir o login',
-  'sem-chave': 'sem chave configurada',
-  'em-espera': 'em espera',
-  'esgotada-pela-medicao': 'esgotada pela medição atual',
-  'sem-credito-pela-medicao': 'sem créditos pela medição atual',
-  'login-nao-conferido': 'login não conferido há pouco',
-  deslogada: 'sem login',
-  'cli-ausente': 'a CLI não está instalada',
-  'tempo-esgotado': 'a checagem de login demorou demais',
-  'identidade-diferente': 'a CLI informa outra conta',
-  'identidade-duplicada': 'é a mesma conta de outra da lista',
-  origem: 'é a conta de origem',
-  'ja-visitada-na-linhagem': 'já foi usada nesta sequência de trocas',
+  get 'cadeia-desligada'() { return translate('conta.inapta.cadeiaDesligada') },
+  get 'membro-desabilitado'() { return translate('conta.inapta.membroDesabilitado') },
+  get 'conta-removida'() { return translate('conta.inapta.contaRemovida') },
+  get 'sem-checagem-de-login'() { return translate('conta.inapta.semChecagemDeLogin') },
+  get 'sem-chave'() { return translate('conta.inapta.semChave') },
+  get 'em-espera'() { return translate('conta.inapta.emEspera') },
+  get 'esgotada-pela-medicao'() { return translate('conta.inapta.esgotadaPelaMedicao') },
+  get 'sem-credito-pela-medicao'() { return translate('conta.inapta.semCreditoPelaMedicao') },
+  get 'login-nao-conferido'() { return translate('conta.inapta.loginNaoConferido') },
+  get deslogada() { return translate('conta.inapta.deslogada') },
+  get 'cli-ausente'() { return translate('conta.inapta.cliAusente') },
+  get 'tempo-esgotado'() { return translate('conta.inapta.tempoEsgotado') },
+  get 'identidade-diferente'() { return translate('conta.inapta.identidadeDiferente') },
+  get 'identidade-duplicada'() { return translate('conta.inapta.identidadeDuplicada') },
+  get origem() { return translate('conta.inapta.origem') },
+  get 'ja-visitada-na-linhagem'() { return translate('conta.inapta.jaVisitadaNaLinhagem') },
 }
 
 /** Texto da razão; prefere o que o main mandou e cai no glossário local. */
@@ -357,19 +352,19 @@ export function ineligibilityText(
 }
 
 const SWITCH_STATE_LABELS: Record<AccountSwitchState, string> = {
-  noticed: 'aviso',
-  proposed: 'proposta aberta',
-  confirmed: 'confirmada',
-  spawning: 'abrindo o bloco',
-  spawned: 'bloco aberto',
-  declined: 'recusada',
-  dismissed: 'não era limite',
-  expired: 'expirada',
-  superseded: 'substituída',
-  spawn_failed: 'o bloco não abriu',
-  no_candidate: 'nenhuma conta apta',
-  accepted: 'aceita',
-  refused: 'recusada',
+  get noticed() { return translate('conta.troca.noticed') },
+  get proposed() { return translate('conta.troca.proposed') },
+  get confirmed() { return translate('conta.troca.confirmed') },
+  get spawning() { return translate('conta.troca.spawning') },
+  get spawned() { return translate('conta.troca.spawned') },
+  get declined() { return translate('conta.troca.declined') },
+  get dismissed() { return translate('conta.troca.dismissed') },
+  get expired() { return translate('conta.troca.expired') },
+  get superseded() { return translate('conta.troca.superseded') },
+  get spawn_failed() { return translate('conta.troca.falhouAbrir') },
+  get no_candidate() { return translate('conta.troca.semCandidata') },
+  get accepted() { return translate('conta.troca.accepted') },
+  get refused() { return translate('conta.troca.refused') },
 }
 
 export function switchStateLabel(state: AccountSwitchState): string {
@@ -377,11 +372,11 @@ export function switchStateLabel(state: AccountSwitchState): string {
 }
 
 const SWITCH_KIND_LABELS: Record<AccountSwitchKind, string> = {
-  continuation: 'continuação',
-  launch: 'Automática (cadeia)',
-  manual: 'passagem manual',
-  notice: 'aviso',
-  provider_switch: 'troca de provedor no chat',
+  get continuation() { return translate('conta.tipoTroca.continuation') },
+  get launch() { return translate('conta.tipoTroca.launch') },
+  get manual() { return translate('conta.tipoTroca.manual') },
+  get notice() { return translate('conta.tipoTroca.notice') },
+  get provider_switch() { return translate('conta.tipoTroca.provider_switch') },
 }
 
 export function switchKindLabel(kind: AccountSwitchKind): string {
@@ -390,8 +385,8 @@ export function switchKindLabel(kind: AccountSwitchKind): string {
 
 function endpointLabel(label: string | null, accountId: string | null, providerId: string | null): string {
   const provider = providerLabel(providerId)
-  if (!accountId) return `Login do sistema (${provider})`
-  return `${label?.trim() || 'conta sem nome'} (${provider})`
+  if (!accountId) return translate('conta.loginSistemaDe', { provedor: provider })
+  return `${label?.trim() || translate('conta.semNomeMinusculo')} (${provider})`
 }
 
 export type AccountSwitchHistoryRow = {
@@ -429,27 +424,27 @@ export function toHistoryRow(
     route: to ? `${from} → ${to}` : from,
     reason: entry.reason.trim() || failureClassLabel(entry.failureClass),
     // Sem destino, a "troca de provedor" é uma recusa de permissão ou de teto de custo.
-    kindLabel: entry.kind === 'provider_switch' && !entry.to ? 'pedido no chat' : switchKindLabel(entry.kind),
+    kindLabel: entry.kind === 'provider_switch' && !entry.to ? translate('conta.pedidoChat') : switchKindLabel(entry.kind),
     stateLabel: switchStateLabel(entry.state),
     nodeId:
       nodeIdFromPtySessionId(entry.targetSessionId) ?? nodeIdFromPtySessionId(entry.sourceSessionId),
-    focusLabel: `Ir para o bloco: ${to ? `${from} para ${to}` : from}, ${when}`,
+    focusLabel: translate('conta.irParaBloco', { rota: to ? translate('conta.dePara', { de: from, para: to }) : from, quando: when }),
   }
 }
 
 /** Linha de resumo do topo da aba Cadeia. */
 export function summarizeChain(state: AccountChainState): string {
   if (!state.settings.enabled) {
-    return 'Desligada: nenhum bloco troca de conta.'
+    return translate('conta.resumo.desligada')
   }
   const enabled = state.members.filter((member) => member.enabled && !member.locked)
   if (enabled.length === 0) {
-    return 'Ligada · 0 contas habilitadas: habilite as que podem receber trocas.'
+    return translate('conta.resumo.semContas')
   }
   const eligible = enabled.filter((member) => member.eligible).length
-  const contas = enabled.length === 1 ? 'conta habilitada' : 'contas habilitadas'
-  const aptas = eligible === 1 ? 'apta agora' : 'aptas agora'
-  return `Ligada · ${enabled.length} ${contas}, ${eligible} ${aptas} · ${strategyLabel(state.settings.strategy)}.`
+  const contas = translate(enabled.length === 1 ? 'conta.resumo.habilitada.um' : 'conta.resumo.habilitada.varios', { total: enabled.length })
+  const aptas = translate(eligible === 1 ? 'conta.resumo.apta.um' : 'conta.resumo.apta.varios', { total: eligible })
+  return translate('conta.resumo.ligada', { contas, aptas, estrategia: strategyLabel(state.settings.strategy) })
 }
 
 /** Membros como o canal `update-members` recebe: a lista inteira, na ordem. */
@@ -481,7 +476,7 @@ export function moveMember<T extends { accountId: string }>(
 
 /** "Pessoal agora é a 2ª", anunciado pelo `aria-live` depois de mover. */
 export function positionAnnouncement(label: string, index: number): string {
-  return `${label.trim() || 'Conta'} agora é a ${index + 1}ª`
+  return translate('conta.posicao', { nome: label.trim() || translate('conta.conta'), posicao: index + 1 })
 }
 
 /**
@@ -549,20 +544,20 @@ export function accountChipLabel(params: {
 }): { text: string; title: string } {
   if (!params.accountId) {
     return {
-      text: 'Login do sistema',
-      title: 'Login do sistema: a sessão atual do computador. Nunca é destino da cadeia.',
+      text: translate('conta.loginSistema'),
+      title: translate('conta.selo.loginSistemaDica'),
     }
   }
-  const label = params.accountLabel?.trim() || 'conta sem nome'
+  const label = params.accountLabel?.trim() || translate('conta.semNomeMinusculo')
   if (params.accountMode === 'chain') {
     return {
-      text: `${label} · cadeia`,
-      title: `Conta ${label}, escolhida pela cadeia. Se bater o limite, a cadeia propõe outra conta e pede sua confirmação.`,
+      text: translate('conta.selo.cadeia', { nome: label }),
+      title: translate('conta.selo.cadeiaDica', { nome: label }),
     }
   }
   return {
-    text: `${label} · fixa`,
-    title: `Conta ${label}, fixa neste bloco. Se bater o limite, você recebe um aviso; nada troca sozinho.`,
+    text: translate('conta.selo.fixa', { nome: label }),
+    title: translate('conta.selo.fixaDica', { nome: label }),
   }
 }
 
@@ -579,31 +574,31 @@ export function explainCandidateRank(
   index: number,
   options: TimeOptions = {},
 ): string {
-  const ordinal = `${index + 1}ª`
+  const ordinal = index + 1
   switch (strategy) {
     case 'round_robin':
-      return index === 0 ? 'próxima do rodízio' : `${ordinal} no rodízio`
+      return index === 0 ? translate('conta.motivo.proximaRodizio') : translate('conta.motivo.rodizio', { posicao: ordinal })
     case 'most_capacity':
       return candidate.capacity.value === null
-        ? 'sem medição atual, não comparada'
-        : `${index === 0 ? 'maior capacidade' : 'capacidade'}: ${formatCapacity(candidate.capacity, candidate.multiplier, options)}`
+        ? translate('conta.motivo.semMedicao')
+        : translate(index === 0 ? 'conta.motivo.maiorCapacidade' : 'conta.motivo.capacidade', { capacidade: formatCapacity(candidate.capacity, candidate.multiplier, options) })
     case 'subscription_first': {
       const billing = candidate.billingDeclared ?? candidate.billingDetected
       const conflicting =
         candidate.billingDeclared !== null &&
         candidate.billingDetected !== null &&
         candidate.billingDeclared !== candidate.billingDetected
-      if (!conflicting && billing === 'assinatura') return 'assinatura primeiro'
-      if (!conflicting && billing === 'uso') return 'cobrança por uso fica por último'
-      return 'cobrança desconhecida, depois das assinaturas'
+      if (!conflicting && billing === 'assinatura') return translate('conta.motivo.assinaturaPrimeiro')
+      if (!conflicting && billing === 'uso') return translate('conta.motivo.usoPorUltimo')
+      return translate('conta.motivo.desconhecida')
     }
     default:
-      return `${ordinal} apta na ordem manual`
+      return translate('conta.motivo.ordemManual', { posicao: ordinal })
   }
 }
 
 function candidateName(candidate: { label: string; providerId: string }): string {
-  return `${candidate.label.trim() || 'conta sem nome'} (${providerLabel(candidate.providerId)})`
+  return `${candidate.label.trim() || translate('conta.semNomeMinusculo')} (${providerLabel(candidate.providerId)})`
 }
 
 /** "A cadeia vai usar: Trabalho (Codex) · 1ª apta na ordem manual." */
@@ -613,23 +608,23 @@ export function chainLaunchSummary(proposal: AccountSwitchProposal): string | nu
   )
   if (index < 0) return null
   const candidate = proposal.candidates[index]
-  return `A cadeia vai usar: ${candidateName(candidate)} · ${explainCandidateRank(proposal.strategy, candidate, index)}.`
+  return translate('conta.vaiUsar', { conta: candidateName(candidate), motivo: explainCandidateRank(proposal.strategy, candidate, index) })
 }
 
 /** Motivos de "nenhuma conta apta", um por conta. */
 export function exclusionsText(reasons: readonly AccountChainExclusion[]): string {
-  if (reasons.length === 0) return 'Nenhuma conta deste provedor está habilitada na cadeia.'
+  if (reasons.length === 0) return translate('conta.semHabilitadas')
   return reasons
     .map((reason) => `${candidateName(reason)}: ${ineligibilityText(reason.reason, reason.reasonText)}`)
     .join('; ')
 }
 
 const CONFIRM_ERROR_TEXT: Record<AccountChainConfirmErrorCode, string> = {
-  SUPERSEDED: 'A conta recomendada mudou desde que a lista foi montada. Confira a nova lista e confirme de novo.',
-  EXPIRED: 'A proposta expirou. Nada foi aberto.',
-  SOURCE_ACTIVE: 'O terminal antigo ainda está produzindo saída.',
-  NOT_ELIGIBLE: 'A conta escolhida deixou de estar apta. Confira a lista atualizada.',
-  NOT_PENDING: 'Esta proposta já foi decidida em outro lugar. Nada foi aberto.',
+  get SUPERSEDED() { return translate('conta.confirmar.mudou') },
+  get EXPIRED() { return translate('conta.confirmar.expirou') },
+  get SOURCE_ACTIVE() { return translate('conta.confirmar.ativo') },
+  get NOT_ELIGIBLE() { return translate('conta.confirmar.inapta') },
+  get NOT_PENDING() { return translate('conta.confirmar.decidida') },
 }
 
 /** Texto de uma recusa do `confirm`; código desconhecido cai numa frase genérica. */
@@ -637,7 +632,7 @@ export function confirmErrorText(code: string | undefined, message?: string): st
   if (code && code in CONFIRM_ERROR_TEXT) {
     return CONFIRM_ERROR_TEXT[code as AccountChainConfirmErrorCode]
   }
-  return message?.trim() || 'Não foi possível confirmar a troca. Nada foi aberto.'
+  return message?.trim() || translate('conta.confirmar.generico')
 }
 
 // ---------------------------------------------------------------------------
@@ -675,7 +670,7 @@ function capitalizeFirst(text: string): string {
 }
 
 function whereText(accountId: string | null, label: string | null): string {
-  return accountId ? `da conta ${label?.trim() || 'sem nome'}` : 'no Login do sistema'
+  return accountId ? translate('conta.onde.daConta', { nome: label?.trim() || translate('conta.semNomeCurto') }) : translate('conta.onde.loginSistema')
 }
 
 /**
@@ -704,7 +699,7 @@ export function buildTerminalChainBanners(params: {
     banners.push({
       key: `uso-extra:${member.accountId}|${member.cooldown.detectedAt}`,
       tone: 'warning',
-      text: `Pode usar o uso extra? A espera ${whereText(member.accountId, member.label)} venceu, e ela só volta com a sua resposta.`,
+      text: translate('conta.faixa.usoExtra', { onde: whereText(member.accountId, member.label) }),
       actions: ['allow-extra-usage', 'keep-waiting'],
       proposalId: null,
       detectionId: null,
@@ -721,9 +716,9 @@ export function buildTerminalChainBanners(params: {
       key: `proposta:${proposal.id}`,
       tone: 'warning',
       text: [
-        `${capitalizeFirst(failureClassLabel(proposal.failureClass))} ${whereText(proposal.from.accountId, proposal.from.label)} às ${formatClockTime(proposal.detectedAt, time)}`,
+        translate('conta.faixa.falhaAs', { falha: capitalizeFirst(failureClassLabel(proposal.failureClass)), onde: whereText(proposal.from.accountId, proposal.from.label), hora: formatClockTime(proposal.detectedAt, time) }),
         cooldown,
-        'a cadeia tem uma proposta de troca',
+        translate('conta.faixa.temProposta'),
       ]
         .filter(Boolean)
         .join(' · '),
@@ -740,17 +735,17 @@ export function buildTerminalChainBanners(params: {
   }
 
   if (params.successor) {
-    const at = params.successor.at ? ` às ${formatClockTime(params.successor.at, time)}` : ''
+    const at = params.successor.at ? translate('conta.faixa.as', { hora: formatClockTime(params.successor.at, time) }) : ''
     const why = params.successor.reasonClass
-      ? ` por ${failureClassLabel(params.successor.reasonClass)}`
+      ? translate('conta.faixa.por', { falha: failureClassLabel(params.successor.reasonClass) })
       : ''
     // Na troca antecipada o terminal antigo não parou: dizer "Parado" seria falso.
     const before =
-      params.successor.reasonClass === 'threshold' ? 'Uso acima do limiar' : `Parado${why}`
+      params.successor.reasonClass === 'threshold' ? translate('conta.faixa.limiar') : translate('conta.faixa.parado', { motivo: why })
     banners.push({
       key: `sucessor:${params.successor.nodeId}`,
       tone: 'info',
-      text: `${before} · continuado em ${params.successor.label.trim() || 'outro bloco'}${at}`,
+      text: translate('conta.faixa.continuado', { antes: before, bloco: params.successor.label.trim() || translate('conta.outroBloco'), quando: at }),
       actions: ['go-to-successor'],
       proposalId: null,
       detectionId: null,
@@ -781,7 +776,7 @@ function detectionBanner(detection: AccountChainDetection, time: TimeOptions): T
     return {
       ...base,
       tone: 'warning',
-      text: `Possível limite ${where} às ${at}. Tratar como limite?`,
+      text: translate('conta.faixa.possivel', { onde: where, hora: at }),
       actions: ['treat-as-limit', 'ignore'],
     }
   }
@@ -789,7 +784,7 @@ function detectionBanner(detection: AccountChainDetection, time: TimeOptions): T
     return {
       ...base,
       tone: 'info',
-      text: 'Este terminal voltou a trabalhar na conta antiga; há outro bloco continuando o mesmo trabalho.',
+      text: translate('conta.faixa.voltou'),
       actions: ['dismiss'],
     }
   }
@@ -797,12 +792,12 @@ function detectionBanner(detection: AccountChainDetection, time: TimeOptions): T
     // Limite já recusado com "Agora não": avisa sem proposta; a troca sai só a pedido.
     const cooldown = formatCooldown(detection.cooldown, time)
     const declined = detection.declinedAt
-      ? `você recusou a troca às ${formatClockTime(detection.declinedAt, time)}`
-      : 'você recusou a troca'
+      ? translate('conta.faixa.recusouAs', { hora: formatClockTime(detection.declinedAt, time) })
+      : translate('conta.faixa.recusou')
     return {
       ...base,
       tone: 'info',
-      text: `${capitalizeFirst(failureClassLabel(detection.failureClass))} ${where} de novo às ${at}${cooldown ? ` · ${cooldown}` : ''} · ${declined}`,
+      text: `${translate('conta.faixa.deNovo', { falha: capitalizeFirst(failureClassLabel(detection.failureClass)), onde: where, hora: at })}${cooldown ? ` · ${cooldown}` : ''} · ${declined}`,
       actions: ['switch-account', 'dismiss'],
     }
   }
@@ -812,8 +807,8 @@ function detectionBanner(detection: AccountChainDetection, time: TimeOptions): T
       tone: 'info',
       text:
         detection.failureClass === 'limit' && detection.scope === 'model'
-          ? `Limite do modelo nesta conta às ${at}; trocar de modelo resolve.`
-          : `${capitalizeFirst(failureClassLabel(detection.failureClass))} às ${at}; trocar de conta não resolve.`,
+          ? translate('conta.faixa.limiteModelo', { hora: at })
+          : translate('conta.faixa.naoResolve', { falha: capitalizeFirst(failureClassLabel(detection.failureClass)), hora: at }),
       actions: ['dismiss'],
     }
   }
@@ -821,14 +816,14 @@ function detectionBanner(detection: AccountChainDetection, time: TimeOptions): T
   const cooldown = formatCooldown(detection.cooldown, time)
   const context =
     detection.outcome === 'no_candidate'
-      ? `nenhuma conta apta: ${exclusionsText(detection.exclusions)}`
+      ? translate('conta.faixa.semApta', { motivos: exclusionsText(detection.exclusions) })
       : !detection.accountId
-        ? 'Login do sistema: só aviso'
+        ? translate('conta.faixa.soAviso')
         : detection.accountMode === 'chain'
-          ? 'a cadeia não propôs troca'
-          : 'bloco fixo: nada troca sozinho'
-  const prefix = detection.postSwitchFailure ? 'A conta de destino falhou logo após a troca. ' : ''
-  const text = `${prefix}${capitalizeFirst(failureClassLabel(detection.failureClass))} ${where} às ${at}${cooldown ? ` · ${cooldown}` : ''} · ${context}`
+          ? translate('conta.faixa.semProposta')
+          : translate('conta.faixa.blocoFixo')
+  const prefix = detection.postSwitchFailure ? translate('conta.faixa.destinoFalhou') : ''
+  const text = `${prefix}${translate('conta.faixa.falhaAs', { falha: capitalizeFirst(failureClassLabel(detection.failureClass)), onde: where, hora: at })}${cooldown ? ` · ${cooldown}` : ''} · ${context}`
   const actions: TerminalChainBannerAction[] = []
   if (detection.failureClass === 'auth') actions.push('relogin')
   actions.push('pass-responsibility')
@@ -865,15 +860,15 @@ export function groupPendingProposals(
     const sorted = [...items].sort((a, b) => a.proposedAt.localeCompare(b.proposedAt))
     const first = sorted[0]
     const who = first.from.accountId
-      ? `Conta ${first.from.label?.trim() || 'sem nome'} (${providerLabel(first.from.providerId)})`
-      : `Login do sistema (${providerLabel(first.from.providerId)})`
+      ? translate('conta.grupo.conta', { nome: first.from.label?.trim() || translate('conta.semNomeCurto'), provedor: providerLabel(first.from.providerId) })
+      : translate('conta.loginSistemaDe', { provedor: providerLabel(first.from.providerId) })
     const what =
       first.failureClass === 'billing'
-        ? 'ficou sem crédito'
+        ? translate('conta.grupo.semCredito')
         : first.failureClass === 'auth'
-          ? 'perdeu o login'
-          : 'bateu o limite'
-    const where = sorted.length === 1 ? 'em 1 bloco' : `em ${sorted.length} blocos`
+          ? translate('conta.grupo.perdeuLogin')
+          : translate('conta.grupo.limite')
+    const where = translate(sorted.length === 1 ? 'conta.grupo.bloco.um' : 'conta.grupo.bloco.varios', { total: sorted.length })
     return {
       key,
       proposalIds: sorted.map((item) => item.id),
@@ -884,15 +879,15 @@ export function groupPendingProposals(
 }
 
 export const BANNER_ACTION_LABELS: Record<TerminalChainBannerAction, string> = {
-  'view-options': 'Ver opções',
-  'not-a-limit': 'Não era limite',
-  'pass-responsibility': 'Passar responsabilidade…',
-  'treat-as-limit': 'Sim, tratar como limite',
-  ignore: 'Ignorar',
-  dismiss: 'Dispensar',
-  relogin: 'Refazer login neste terminal',
-  'go-to-successor': 'Ir para o bloco novo',
-  'switch-account': 'Trocar de conta',
-  'allow-extra-usage': 'Sim, pode usar',
-  'keep-waiting': 'Agora não',
+  get 'view-options'() { return translate('conta.acao.viewOptions') },
+  get 'not-a-limit'() { return translate('conta.acao.notALimit') },
+  get 'pass-responsibility'() { return translate('conta.acao.passResponsibility') },
+  get 'treat-as-limit'() { return translate('conta.acao.treatAsLimit') },
+  get ignore() { return translate('conta.acao.ignore') },
+  get dismiss() { return translate('conta.acao.dismiss') },
+  get relogin() { return translate('conta.acao.relogin') },
+  get 'go-to-successor'() { return translate('conta.acao.goToSuccessor') },
+  get 'switch-account'() { return translate('conta.acao.switchAccount') },
+  get 'allow-extra-usage'() { return translate('conta.acao.allowExtraUsage') },
+  get 'keep-waiting'() { return translate('conta.acao.keepWaiting') },
 }

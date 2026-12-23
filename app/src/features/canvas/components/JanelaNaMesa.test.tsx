@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { instalarShimsDeLayout } from '../../shared/test-support/jsdom-shims'
+import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 import { MesaPane } from './MesaPane'
 import { cantoLivre, medirJanela, posicionarAvisos, soltarAusentes } from './janelas-encaixadas'
 
@@ -27,7 +28,7 @@ const windowDock = {
   },
 }
 
-function Painel({ telaCheia = true }: { telaCheia?: boolean }) {
+function Painel({ telaCheia = true, onAddBeside }: { telaCheia?: boolean; onAddBeside?: () => void }) {
   const nada = () => {}
   return (
     <MesaPane
@@ -47,6 +48,7 @@ function Painel({ telaCheia = true }: { telaCheia?: boolean }) {
       onToggleZoom={nada}
       onDragPane={nada}
       onShortcut={nada}
+      onAddBeside={onAddBeside}
       onEscape={nada}
     />
   )
@@ -75,6 +77,7 @@ afterEach(async () => {
   await assentar()
   cleanup()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   sync.mockReset()
   notify.mockReset()
   delete window.felixo
@@ -101,6 +104,14 @@ describe('janela de outro programa no painel vazio', () => {
     await assentar()
     expect(ultimoEnvio()?.windows).toEqual([])
     expect(screen.getByText('Painel vazio', { selector: 'p' })).toBeTruthy()
+  })
+
+  it('com a janela por cima do "+" do meio, o cabeçalho ganha o de dividir', async () => {
+    const dividir = () => document.querySelector('[data-felixo-header-menu="dividir"]')
+    render(<Painel onAddBeside={vi.fn()} />)
+    expect(dividir()).toBeNull()
+    await encaixarOEditor()
+    expect(dividir()).toBeTruthy()
   })
 
   it('fora da tela cheia a encaixada minimiza e volta com ela', async () => {
@@ -134,6 +145,47 @@ describe('janela de outro programa no painel vazio', () => {
     window.felixo = { platform: 'linux', windowDock } as unknown as Window['felixo']
     tela.rerender(<Painel telaCheia={false} />)
     expect(screen.getByText(/Em tela cheia dá para ver aqui, ao vivo,/)).toBeTruthy()
+  })
+
+  it('no macOS só pede a Acessibilidade no clique, explica e passa a encaixar quando ela chega', async () => {
+    let liberada = false
+    const requestPermission = vi.fn(async () => ({ granted: liberada }))
+    const openPermission = vi.fn(async () => {})
+    const availability = async () => ({ available: liberada, accessibility: liberada })
+    window.felixo = { platform: 'darwin', windowDock: { ...windowDock, availability, requestPermission, openPermission } } as unknown as Window['felixo']
+    instalarLocalStorageEmMemoria()
+    render(<Painel />)
+    await assentar()
+    expect(requestPermission).not.toHaveBeenCalled()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mostrar janela ao vivo' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Encaixar janela' }))
+    await assentar()
+    expect(screen.getByRole('status').textContent).toMatch(/permissão de Acessibilidade\. Libere/)
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Ajustes do Sistema' }))
+    expect(openPermission).toHaveBeenCalledTimes(1)
+
+    // De volta dos Ajustes, o painel confere de novo sozinho.
+    liberada = true
+    act(() => void window.dispatchEvent(new Event('focus')))
+    await assentar()
+    expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Encaixar janela' }))
+    await assentar()
+    expect(screen.getByRole('menuitem', { name: 'projeto.ts' })).toBeTruthy()
+  })
+
+  it('no macOS diz que a permissão foi desligada quando ela já esteve liberada', async () => {
+    instalarLocalStorageEmMemoria()
+    localStorage.setItem('felixo.mesa.acessibilidade', '1')
+    const requestPermission = vi.fn()
+    const availability = async () => ({ available: false, accessibility: false })
+    window.felixo = { platform: 'darwin', windowDock: { ...windowDock, availability, requestPermission } } as unknown as Window['felixo']
+    render(<Painel />)
+    await assentar()
+    expect(screen.getByRole('status').textContent).toMatch(/desligada.*remova o Felixo AI Core da lista/s)
+    expect(requestPermission).not.toHaveBeenCalled()
   })
 
   it('o aviso vai para um canto livre e, sem canto, sai pelo sistema uma vez', () => {

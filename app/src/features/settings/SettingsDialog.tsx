@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useExitAnimation } from '../canvas/hooks/useExitAnimation'
+import { useI18n } from '../i18n/useI18n'
 import { PANEL_EXIT_MS } from '../canvas/services/animation-timing'
 import { getFocusableElements, tabTrapTarget } from '../canvas/services/keyboard-focus'
 import {
@@ -101,7 +102,9 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
   const [activeTopic, setActiveTopic] = useState<SettingsTopicId>(() => resolveTopic(topico, topics))
   const [query, setQuery] = useState('')
   const [pendingSection, setPendingSection] = useState<string | null>(configuracao ?? null)
-  const results = useMemo(() => searchSettings(query), [query])
+  const { t, locale } = useI18n()
+  // O idioma entra na conta: a busca compara com os textos do idioma ligado.
+  const results = useMemo(() => (locale ? searchSettings(query) : []), [query, locale])
   const searching = query.trim() !== ''
   // Esc e o X esperam a animação de saída. `closeSettings()` continua imediato: quem o chama já está abrindo outra tela.
   const { closing, close } = useExitAnimation(PANEL_EXIT_MS, onClose)
@@ -207,17 +210,17 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
         <aside className="flex w-56 shrink-0 flex-col gap-3 border-r border-white/10 bg-white/3 p-3 max-md:w-full max-md:gap-2 max-md:border-r-0 max-md:border-b">
           <h2 id={titleId} className="flex items-center gap-2 px-1 pt-1 text-sm font-semibold text-zinc-50 max-md:sr-only">
             <Settings2 size={16} aria-hidden="true" className="text-zinc-400" />
-            Configurações
+            {t('config.titulo')}
           </h2>
           <label className="relative block">
-            <span className="sr-only">Buscar configurações</span>
+            <span className="sr-only">{t('config.buscar')}</span>
             <Search size={13} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-zinc-500" />
             <input
               ref={searchRef}
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar configurações"
+              placeholder={t('config.buscar')}
               autoComplete="off"
               spellCheck={false}
               className="w-full rounded-lg border border-white/10 bg-white/5 py-2 pr-2 pl-7 text-xs text-zinc-200 placeholder:text-zinc-500 outline-hidden hover:border-white/20 focus-visible:border-white/30"
@@ -226,7 +229,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
           {/* Janela estreita: a lateral vira uma faixa de tópicos no topo, que rola de lado. */}
           <nav
             ref={navRef}
-            aria-label="Tópicos de configurações"
+            aria-label={t('config.topicos')}
             className="-mx-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto px-1 py-0.5 max-md:flex-row max-md:gap-1 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:[scrollbar-width:none]"
           >
             {topics.map((id) => {
@@ -256,7 +259,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
           <header className="flex items-center justify-between gap-3 border-b border-white/10 px-6 py-4 max-md:px-4 max-md:py-3">
             <div className="min-w-0">
               <p className="text-base font-semibold text-zinc-50">
-                {searching ? `Resultados para "${query.trim()}"` : SETTINGS_TOPIC_LABELS[activeTopic]}
+                {searching ? t('config.resultados', { busca: query.trim() }) : SETTINGS_TOPIC_LABELS[activeTopic]}
               </p>
               {!searching && <p className="mt-0.5 text-xs text-zinc-400">{SETTINGS_TOPIC_DESCRIPTIONS[activeTopic]}</p>}
             </div>
@@ -266,7 +269,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
               className="felixo-btn-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-zinc-400 hover:border-white/25 hover:bg-white/8 hover:text-zinc-100"
             >
               <X size={16} aria-hidden="true" />
-              <span className="sr-only">Fechar configurações</span>
+              <span className="sr-only">{t('config.fechar')}</span>
             </button>
           </header>
 
@@ -277,7 +280,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
               <Suspense
                 fallback={
                   <p role="status" className="text-xs text-zinc-500">
-                    Carregando configurações…
+                    {t('config.carregando')}
                   </p>
                 }
               >
@@ -292,6 +295,7 @@ export function SettingsDialog({ topico, configuracao, onClose }: SettingsDialog
 }
 
 function SearchResults({ results, onPick }: { results: SettingsEntry[]; onPick: (entry: SettingsEntry) => void }) {
+  const { t } = useI18n()
   if (results.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
@@ -299,7 +303,7 @@ function SearchResults({ results, onPick }: { results: SettingsEntry[]; onPick: 
           <Search size={16} />
         </span>
         <p role="status" className="text-xs text-zinc-400">
-          Nenhuma configuração encontrada. Tente outra palavra.
+          {t('config.semResultado')}
         </p>
       </div>
     )
@@ -307,7 +311,7 @@ function SearchResults({ results, onPick }: { results: SettingsEntry[]; onPick: 
   return (
     <>
       <p role="status" className="sr-only">
-        {results.length === 1 ? '1 configuração encontrada' : `${results.length} configurações encontradas`}
+        {results.length === 1 ? t('config.encontradas.um') : t('config.encontradas.varios', { total: results.length })}
       </p>
       <ul className="flex flex-col gap-2">
         {results.map((entry) => (

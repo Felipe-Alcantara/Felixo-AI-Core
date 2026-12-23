@@ -10,6 +10,7 @@ import {
   type AgentPreset,
   type AgentPresetAgentId,
 } from './agent-preset'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Regras de edição de um preset, fora do componente: trocar de CLI ou de
@@ -62,17 +63,17 @@ export type DraftCheck = { ok: true; preset: AgentPreset } | { ok: false; messag
 
 /** Confere o rascunho antes de salvar e devolve o preset já normalizado. */
 export function checkPresetDraft(draft: AgentPreset): DraftCheck {
-  if (!draft.name.trim()) return { ok: false, message: 'Dê um nome ao preset.' }
+  if (!draft.name.trim()) return { ok: false, message: translate('preset.erro.semNome') }
   if (draft.name.trim().length > PRESET_NAME_MAX) {
-    return { ok: false, message: `O nome pode ter até ${PRESET_NAME_MAX} caracteres.` }
+    return { ok: false, message: translate('preset.erro.nomeLongo', { total: PRESET_NAME_MAX }) }
   }
   // A normalização descartaria em silêncio o que está pela metade.
   const inputs = draft.inputs ?? []
-  if (inputs.some((input) => !input.label.trim())) return { ok: false, message: 'Dê um nome a cada entrada.' }
+  if (inputs.some((input) => !input.label.trim())) return { ok: false, message: translate('preset.erro.entradaSemNome') }
   const empty = inputs.find((input) => input.type === 'escolha' && !(input.options ?? []).some((option) => option.trim()))
-  if (empty) return { ok: false, message: `A entrada "${empty.label.trim()}" precisa de pelo menos uma opção.` }
+  if (empty) return { ok: false, message: translate('preset.erro.semOpcao', { nome: empty.label.trim() }) }
   const preset = normalizePreset({ ...draft, native: false })
-  if (!preset) return { ok: false, message: 'O preset está incompleto.' }
+  if (!preset) return { ok: false, message: translate('preset.erro.rascunho') }
   return { ok: true, preset }
 }
 

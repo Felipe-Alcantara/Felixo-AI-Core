@@ -464,6 +464,8 @@ declare global {
         mainEval: (expression: string) => Promise<unknown>
         /** True only in the isolated interaction smoke; no real CLI is spawned. */
         mockPty?: boolean
+        /** `FELIXO_DEVTOOLS_ONBOARDING=1`: a automação quer ver a primeira abertura. */
+        onboarding?: boolean
       }
       windowFocus?: {
         onChange: (callback: (focused: boolean) => void) => () => void
@@ -608,10 +610,12 @@ declare global {
           ok: boolean
           /** `supported: false` no Linux — o Electron não tem API nativa lá. */
           /** `warning`: o app atual roda de uma pasta temporária do sistema. */
-          config?: { supported: boolean; enabled: boolean; warning?: string }
+          config?: { supported: boolean; enabled: boolean; warning?: string; warningCode?: string }
         }>
         setEnabled: (enabled: boolean) => Promise<{
           ok: boolean
+          /** Código da `message`, para a tela traduzir. */
+          code?: string
           supported: boolean
           enabled: boolean
           message?: string
@@ -728,6 +732,8 @@ declare global {
           notionConnectionId?: string
           /** Claude para nas ações de risco; sem conseguir ligar as regras, o main não abre o terminal. */
           confirmRisky?: boolean
+          /** Claude limitado a `felixo sistema`; sem conseguir ligar as regras, o main não abre o terminal. */
+          systemRecipesOnly?: boolean
           /** Sessão do GitHub: 'default' (global), 'system' ou id; o main monta o ambiente. */
           githubSessionChoice?: string
           /** MCPs do registro para este terminal; o main resolve comando e segredo. */
@@ -1291,8 +1297,13 @@ declare global {
       /** Aviso do sistema operacional (notificação, barra de tarefas, Dock) com o app fora de foco. */
       /** Janelas de outros programas encaixadas na mesa (`services/window-dock/`). */
       windowDock?: {
-        /** `picker`: quem escolhe a janela da imagem ao vivo é o seletor do sistema (Wayland). */
-        availability: () => Promise<{ available: boolean; reason?: string; picker?: boolean }>
+        /**
+         * `picker`: quem escolhe a janela da imagem ao vivo é o seletor do sistema (Wayland).
+         * `accessibility`: só no macOS, se o Felixo tem a permissão de Acessibilidade.
+         */
+        availability: () => Promise<{ available: boolean; reason?: string; picker?: boolean; accessibility?: boolean }>
+        requestPermission: () => Promise<{ granted: boolean }>
+        openPermission: () => Promise<void>
         list: () => Promise<{ ok: boolean; windows?: { id: string; title: string; app: string; unavailable?: string }[]; message?: string }>
         liveSources: () => Promise<{ ok: boolean; windows?: { id: string; title: string }[]; message?: string }>
         liveChoose: (id?: string) => Promise<void>
@@ -1503,7 +1514,7 @@ declare global {
         checkHealth: (id: string) => Promise<CliInvokeResult & { servidores?: import('./features/canvas/services/mcp-saude').McpSaude[] }>
         restartServer: (id: string) => Promise<CliInvokeResult & { servidores?: import('./features/canvas/services/mcp-saude').McpSaude[] }>
         serverLog: (id: string) => Promise<CliInvokeResult & { log?: string }>
-        codexHealth: () => Promise<CliInvokeResult & { contas?: import('./features/canvas/services/mcp-saude').McpContaCodex[] }>
+        accountHealth: () => Promise<CliInvokeResult & { contas?: import('./features/canvas/services/mcp-saude').McpConta[] }>
         /** Storybook do projeto da pasta; `null` quando ela não tem Storybook. */
         storybook: (cwd: string) => Promise<CliInvokeResult & { storybook?: { pasta: string; porta: number; estado: 'pronto' | 'fechado' | 'porta-ocupada' | 'sem-addon' } | null }>
         onHealthChanged: (callback: (servidores: import('./features/canvas/services/mcp-saude').McpSaude[]) => void) => () => void
@@ -1811,6 +1822,7 @@ declare global {
         saveOrchestrator: (
           settings: OrchestratorSettings,
         ) => Promise<CliInvokeResult>
+        setLocale?: (locale: 'pt-BR' | 'en') => void
         setTheme?: (theme: string) => void
         /** O espelho do tema no processo principal (`app.theme`): só para recuperar a escolha quando o localStorage chega vazio. */
         getTheme?: () => Promise<string | null>

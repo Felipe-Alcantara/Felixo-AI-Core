@@ -35,12 +35,33 @@ test('build empacota o addon do cofre fora do asar, sem as fontes do crate', () 
   assert.ok(!pkg.build.files.some((pattern) => /^native\/(\*\*|felixo-vault\/\*\*)/.test(pattern)))
 })
 
+/** O PowerShell e o osascript não leem de dentro do asar: sem isto o encaixe de janelas some do app empacotado. */
+test('build mantém os ajudantes do encaixe de janelas fora do asar', () => {
+  for (const pattern of ['electron/services/window-dock/*.ps1', 'electron/services/window-dock/*.jxa']) {
+    assert.ok(pkg.build.asarUnpack.includes(pattern), pattern)
+  }
+})
+
 test('build.afterPack restaura execução do helper POSIX do node-pty', () => {
   assert.equal(
     pkg.build?.afterPack,
     'scripts/fix-native-pty-permissions.cjs',
     'build.afterPack deve preparar a permissão do spawn-helper do node-pty',
   )
+})
+
+/**
+ * O módulo nativo do terminal é compilado na máquina do release e só carrega em
+ * glibc igual ou mais nova. Construído no `ubuntu-latest` (26.04, glibc 2.42),
+ * o pacote publicado não abria nenhum terminal no Ubuntu 24.04.
+ */
+test('o release constrói o pacote Linux numa base antiga, nunca no ubuntu-latest', () => {
+  const workflow = require('node:fs').readFileSync(path.join(__dirname, '../../.github/workflows/release.yml'), 'utf8')
+  // As linhas da matriz, sem os comentários (o arquivo pode estar em CRLF no Windows).
+  const matriz = workflow.split(/\r?\n/).map((linha) => linha.trim()).filter((linha) => /^- [a-z]+-[\w.]+$/.test(linha))
+
+  assert.ok(matriz.includes('- ubuntu-22.04'), `matriz do release: ${matriz.join(', ')}`)
+  assert.ok(!matriz.includes('- ubuntu-latest'))
 })
 
 /**

@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { WebviewTag } from 'electron'
@@ -121,7 +122,7 @@ export function SuperficieDestacavel({ id, titulo, aviso, marcador, aoVoltar, ch
       const janela = abrir(auxId)
       if (!janela) {
         devolverSuperficie(id)
-        reportActionFailure('janela-destacada', 'Não foi possível abrir a janela.')
+        reportActionFailure('janela-destacada', translate('janela.falhaAbrir'))
         return
       }
       const doc = janela.document
@@ -203,7 +204,8 @@ export function SuperficieDestacavel({ id, titulo, aviso, marcador, aoVoltar, ch
               destacar()
             }}
           >
-            {destacada && <BarraDestacada auxId={auxId} porCima={registro?.porCima ?? false} onPorCima={(valor) => marcarPorCima(id, valor)} onVoltar={voltar} />}
+            {/* Só com a janela aberta: a barra pede o "Manter por cima" ao montar, e antes disso não há janela a quem aplicar. */}
+            {destacada && documento && <BarraDestacada auxId={auxId} porCima={registro?.porCima ?? false} onPorCima={(valor) => marcarPorCima(id, valor)} onVoltar={voltar} />}
             {children}
           </div>
         </SuperficieContexto.Provider>,

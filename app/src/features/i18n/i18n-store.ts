@@ -38,7 +38,7 @@ function safeStorage(): Storage | null {
   }
 }
 
-/** Lê a escolha salva. Sem escolha, fica pt-BR: o idioma do sistema não decide sozinho. */
+/** Lê a escolha salva. Sem escolha, fica pt-BR: o idioma do sistema não decide sozinho; quem é novo responde a `LanguageQuestion`. */
 export function loadLocale(storage: Pick<Storage, 'getItem'> | null = safeStorage()): AppLocale {
   try {
     const saved = storage?.getItem(LOCALE_STORAGE_KEY)

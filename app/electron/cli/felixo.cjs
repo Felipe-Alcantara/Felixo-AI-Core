@@ -430,9 +430,10 @@ async function executar(argumentos, dependencias = {}) {
     try {
       let pedido
       if (verbo === 'propor') {
-        const { nome, acao, atalho, quando, hora, dia, data } = opcoes
+        // O que sobra são os parâmetros do ajuste (`--modo`, `--programa`...), como em `sistema propor`.
+        const { json: _json, nome, acao, atalho, receita, quando, hora, dia, data, ...params } = opcoes
         pedido = criarPedidos().registrar('rotina-criar', {
-          rotina: { nome, acao, atalho, quando, hora, dia, data },
+          rotina: { nome, acao, atalho, receita, params, quando, hora, dia, data },
           origem: diretorioAtual(),
         })
       } else if (verbo === 'remover' || verbo === 'remove') {

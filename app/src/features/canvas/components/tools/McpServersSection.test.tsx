@@ -66,9 +66,12 @@ function montar() {
     checkHealth: vi.fn(async () => ({ ok: true, servidores: [{ ...SAUDE, estado: 'pronto', motivo: '' }] })),
     restartServer: vi.fn(async () => ({ ok: true, servidores: [SAUDE] })),
     serverLog: vi.fn(async () => ({ ok: true, log: 'porta ocupada' })),
-    codexHealth: vi.fn(async () => ({
+    accountHealth: vi.fn(async () => ({
       ok: true,
-      contas: [{ accountId: 'c1', conta: 'Trabalho', servidores: { zap: { estado: 'precisa-login', motivo: '' } } }],
+      contas: [
+        { providerId: 'claude', accountId: null, conta: 'Login do sistema', servidores: { zap: { estado: 'pronto', motivo: '' } } },
+        { providerId: 'codex', accountId: 'c1', conta: 'Trabalho', servidores: { zap: { estado: 'precisa-login', motivo: '' } } },
+      ],
     })),
   }
   window.felixo = {
@@ -103,7 +106,7 @@ describe('cadastro de MCPs (tela)', () => {
     expect(tela).toContain('Gemini: há um seu com o mesmo nome')
   })
 
-  it('mostra por que o MCP não está pronto, deixa testar, reiniciar, ler o log e ver cada conta do Codex', async () => {
+  it('mostra por que o MCP não está pronto, deixa testar, reiniciar, ler o log e ver cada conta', async () => {
     const { api } = montar()
     await act(async () => {})
     expect(document.body.textContent).toContain('Estado: com falha. O servidor não responde em 127.0.0.1:8000.')
@@ -111,7 +114,8 @@ describe('cadastro de MCPs (tela)', () => {
     expect(api.restartServer).toHaveBeenCalledWith('zap')
     await clicar('Log do MCP WhatsApp')
     expect(document.body.textContent).toContain('porta ocupada')
-    await clicar('Ver o estado em cada conta do Codex')
+    await clicar('Ver o estado em cada conta (Claude e Codex)')
+    expect(document.body.textContent).toContain('No Claude: Login do sistema: pronto')
     expect(document.body.textContent).toContain('No Codex: Trabalho: precisa de login')
     await clicar('Testar o MCP WhatsApp')
     expect(api.checkHealth).toHaveBeenCalledWith('zap')

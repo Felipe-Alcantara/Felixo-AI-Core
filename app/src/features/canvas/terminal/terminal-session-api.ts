@@ -82,6 +82,7 @@ export type SessionOptions = {
   githubSessionChoice?: string
   mcpIds?: string[]
   confirmRisky?: boolean
+  systemRecipesOnly?: boolean
   providerId?: string
   /** Fixa (padrão) ou da cadeia de contas. */
   accountMode?: 'pinned' | 'chain'

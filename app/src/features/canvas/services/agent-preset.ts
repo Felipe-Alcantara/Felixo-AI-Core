@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import {
   getAgent,
   normalizeSavedModelChoice,
@@ -7,6 +8,7 @@ import { normalizeV2Fields, type AgentPresetV2Fields } from './agent-preset-v2'
 import { AGENT_FOLDERS_MAX, folderRejection, type AgentFolder, type AgentFolderMode } from './agent-folders'
 import { readFrameColor } from '../components/frame-colors'
 import type { FrameColor } from '../types'
+import { PT_BR, type MessageKey } from '../../i18n/messages.pt-BR'
 
 /**
  * Preset de agente: uma configuração salva (CLI, modelo, esforço, fast, yolo,
@@ -188,28 +190,28 @@ export function parsePresetFile(content: string, newId: string): ParsePresetResu
   try {
     data = JSON.parse(content)
   } catch {
-    return { ok: false, message: 'O arquivo não é um JSON válido.' }
+    return { ok: false, message: translate('preset.erro.json') }
   }
 
   if (typeof data !== 'object' || data === null || (data as { format?: unknown }).format !== AGENT_PRESET_FORMAT) {
-    return { ok: false, message: 'O arquivo não é um preset de agente do Felixo.' }
+    return { ok: false, message: translate('preset.erro.naoPreset') }
   }
 
   const version = (data as { version?: unknown }).version
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
-    return { ok: false, message: 'O preset não informa uma versão de formato válida.' }
+    return { ok: false, message: translate('preset.erro.versao') }
   }
   if (version > AGENT_PRESET_VERSION) {
     return {
       ok: false,
-      message: `Este preset usa o formato v${version}; esta versão do Felixo entende até v${AGENT_PRESET_VERSION}. Atualize o app.`,
+      message: translate('preset.erro.formatoNovo', { versao: version, maxima: AGENT_PRESET_VERSION }),
     }
   }
 
   const raw = (data as { preset?: Record<string, unknown> }).preset
   const preset = normalizePreset({ ...raw, id: newId, cwd: '', yolo: false, githubSessionChoice: undefined, pastas: undefined })
   if (!preset) {
-    return { ok: false, message: 'O preset do arquivo está incompleto ou usa uma CLI desconhecida.' }
+    return { ok: false, message: translate('preset.erro.incompleto') }
   }
   const pedidas: unknown = raw?.pedePastas
   const pedePastas = Array.isArray(pedidas) ? pedidas.filter(folderMode).slice(0, AGENT_FOLDERS_MAX) : []
@@ -220,9 +222,9 @@ export function parsePresetFile(content: string, newId: string): ParsePresetResu
 export function duplicatePresetName(name: string, existingNames: readonly string[]): string {
   const taken = new Set(existingNames.map((item) => item.toLowerCase()))
   const base = name.replace(/ \(cópia(?: \d+)?\)$/, '').slice(0, PRESET_NAME_MAX - 12)
-  let candidate = `${base} (cópia)`
+  let candidate = translate('preset.copia', { nome: base })
   for (let n = 2; taken.has(candidate.toLowerCase()); n += 1) {
-    candidate = `${base} (cópia ${n})`
+    candidate = translate('preset.copiaN', { nome: base, n })
   }
   return candidate
 }
@@ -234,12 +236,22 @@ const NATIVE_BASE = { fast: false, yolo: false, cwd: '', model: '', effort: '', 
  * o app e não podem ser editados — para mexer, duplica-se. As skills são as
  * embutidas, referenciadas pelo mesmo id do catálogo.
  */
+/**
+ * Rótulo de uma entrada na tela. Nos presets nativos o `label` guardado é o que vai para o agente (português);
+ * aqui sai a versão no idioma do app.
+ */
+export function presetInputLabel(preset: Pick<AgentPreset, 'id' | 'native'>, input: { id: string; label: string }): string {
+  if (!preset.native) return input.label
+  const key = `preset.${preset.id.replace('native:', '')}.entrada.${input.id}`
+  return Object.hasOwn(PT_BR, key) ? translate(key as MessageKey) : input.label
+}
+
 export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:tasks-notion',
-    name: 'Tasks do Notion',
-    description: 'Trabalha uma task do Notion seguindo o fluxo completo, sem estragar o workspace.',
+    get name() { return translate('preset.tasks-notion.nome') },
+    get description() { return translate('preset.tasks-notion.descricao') },
     icon: '📋',
     color: 'sky',
     agentId: 'codex',
@@ -251,8 +263,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:assistente-notion',
-    name: 'Assistente do Notion',
-    description: 'Busca e lê no seu Notion pelo MCP; só cria ou edita depois do seu sim.',
+    get name() { return translate('preset.assistente-notion.nome') },
+    get description() { return translate('preset.assistente-notion.descricao') },
     icon: '🗒️',
     color: 'sky',
     agentId: 'claude',
@@ -265,8 +277,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:escritor-tasks',
-    name: 'Escritor de tasks',
-    description: 'Transforma anotações em tarefas completas no database do Notion escolhido, sem duplicar.',
+    get name() { return translate('preset.escritor-tasks.nome') },
+    get description() { return translate('preset.escritor-tasks.descricao') },
     icon: '✍️',
     color: 'amber',
     agentId: 'claude',
@@ -296,32 +308,35 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:rotinas-pc',
-    name: 'Rotinas do PC',
-    description: 'Agenda coisas neste computador; você confirma cada uma e desliga quando quiser.',
+    get name() { return translate('preset.rotinas-pc.nome') },
+    get description() { return translate('preset.rotinas-pc.descricao') },
     icon: '⏰',
     color: 'sky',
     agentId: 'claude',
     contextPrompt:
-      'Você cuida das rotinas do computador desta pessoa, que não usa terminal. Use só `felixo rotina` (veja `felixo --help`): nunca schtasks, crontab, launchctl nem scripts. Antes de propor, confirme o horário e explique em palavras simples o que vai rodar. Não crie rotina sem a pessoa pedir. Só existem abrir um programa e rodar um atalho do macOS; se o pedido for outro, diga que ainda não dá.',
+      'Você cuida das rotinas do computador desta pessoa, que não usa terminal. Use só `felixo rotina` (veja `felixo --help`): nunca schtasks, crontab, launchctl nem scripts. Antes de propor, confirme o horário e explique em palavras simples o que vai rodar. Não crie rotina sem a pessoa pedir. Só existem abrir um programa, rodar um atalho do macOS e repetir um ajuste de `felixo sistema listar` (como o tema escuro todo dia às 19:00); se o pedido for outro, diga que ainda não dá.',
     skillIds: [],
   },
   {
     ...NATIVE_BASE,
     id: 'native:ajustes-pc',
-    name: 'Ajustes do PC',
-    description: 'Ajusta o Windows (tema e o que abre junto) e consulta a rede; você confirma cada mudança e pode desfazer.',
+    get name() { return translate('preset.ajustes-pc.nome') },
+    get description() { return translate('preset.ajustes-pc.descricao') },
     icon: '🛠️',
     color: 'emerald',
     agentId: 'claude',
     contextPrompt:
-      'Você ajusta o computador desta pessoa, que não usa terminal. Use só `felixo sistema` (veja `felixo --help`): comece por `felixo sistema listar`, leia antes de propor e explique em palavras simples o que vai mudar. Nunca rode outro comando (nada de PowerShell, reg, gsettings ou bash). O que não estiver na lista ainda não dá para fazer por aqui: diga isso. Exemplos de pedido: "deixa o PC no modo escuro", "o que abre junto com o Windows?", "por que a internet está lenta?".',
+      'Você ajusta o computador desta pessoa, que não usa terminal. Use só `felixo sistema` (veja `felixo --help`): comece por `felixo sistema listar`, leia com `felixo sistema ler <receita>` antes de propor e explique em palavras simples o que vai mudar. Nunca rode outro comando para mexer no computador (nada de reg, gsettings, osascript ou scripts). O que não estiver na lista ainda não dá para fazer por aqui: diga isso. Exemplos de pedido: "deixa o PC no modo escuro", "o que abre junto com o computador?", "por que a internet está lenta?".',
     skillIds: [],
+    // Instrução de programação não serve a quem só quer mexer no computador.
+    contextArtifacts: { qualityStandard: false, skillsManifest: 'preset' },
+    execution: { permissions: 'minimal', systemRecipesOnly: true },
   },
   {
     ...NATIVE_BASE,
     id: 'native:pergunta-rapida',
-    name: 'Pergunta rápida',
-    description: 'Responde perguntas curtas de qualquer assunto na caixa Perguntar, sem terminal nem formulário.',
+    get name() { return translate('preset.pergunta-rapida.nome') },
+    get description() { return translate('preset.pergunta-rapida.descricao') },
     icon: '💬',
     color: 'emerald',
     // A CLI e o modelo de verdade vêm das Configurações (seção Pergunta rápida); este é só o ponto de partida.
@@ -335,8 +350,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:diretor-de-live',
-    name: 'Diretor de live',
-    description: 'Cuida do OBS na live. Peça: “limpe o áudio do microfone”, “por que estou perdendo quadros?” ou “monte as cenas Começando, Pausa e Encerrando”.',
+    get name() { return translate('preset.diretor-de-live.nome') },
+    get description() { return translate('preset.diretor-de-live.descricao') },
     icon: '🎬',
     color: 'rose',
     agentId: 'claude',
@@ -351,8 +366,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:meu-dominio-br',
-    name: 'Meu domínio .br',
-    description: 'Meu site ou e-mail não abre: confere o domínio, diz onde está o DNS e guia no painel do Registro.br.',
+    get name() { return translate('preset.meu-dominio-br.nome') },
+    get description() { return translate('preset.meu-dominio-br.descricao') },
     icon: '🌐',
     color: 'emerald',
     agentId: 'claude',
@@ -363,8 +378,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:assistente-navegador',
-    name: 'Assistente de navegador',
-    description: 'Abre sites num navegador separado do seu, lê, preenche e pergunta antes de enviar.',
+    get name() { return translate('preset.assistente-navegador.nome') },
+    get description() { return translate('preset.assistente-navegador.descricao') },
     icon: '🌐',
     color: 'sky',
     agentId: 'codex',
@@ -377,8 +392,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:nome-e-dominio',
-    name: 'Nome e domínio para o meu negócio',
-    description: 'Levanta ideias de nome e confere quais domínios estão livres, sem inventar preço.',
+    get name() { return translate('preset.nome-e-dominio.nome') },
+    get description() { return translate('preset.nome-e-dominio.descricao') },
     icon: '🏷️',
     color: 'amber',
     agentId: 'claude',
@@ -390,8 +405,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:assistente-3d',
-    name: 'Assistente 3D',
-    description: 'Monta e ajusta cenas no Blender. Peça: “monte uma sala com uma mesa e luz de fim de tarde”, “qual objeto tem mais polígonos?” ou “renomeie os objetos”.',
+    get name() { return translate('preset.assistente-3d.nome') },
+    get description() { return translate('preset.assistente-3d.descricao') },
     icon: '🧊',
     color: 'sky',
     agentId: 'claude',
@@ -404,8 +419,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:porkbun-diagnostico',
-    name: 'Meu domínio não funciona (Porkbun)',
-    description: 'Descobre por que o site ou o e-mail de um domínio do Porkbun parou. Só lê, não muda nada.',
+    get name() { return translate('preset.porkbun-diagnostico.nome') },
+    get description() { return translate('preset.porkbun-diagnostico.descricao') },
     icon: '🩺',
     color: 'rose',
     agentId: 'claude',
@@ -419,8 +434,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:porkbun-apontar',
-    name: 'Apontar meu domínio (Porkbun)',
-    description: 'Liga um domínio do Porkbun ao seu site ou e-mail, mostrando cada registro e esperando o seu sim.',
+    get name() { return translate('preset.porkbun-apontar.nome') },
+    get description() { return translate('preset.porkbun-apontar.descricao') },
     icon: '🧭',
     color: 'violet',
     agentId: 'claude',
@@ -434,8 +449,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:componentes-storybook',
-    name: 'Componentes com Storybook',
-    description: 'Reaproveita os componentes do projeto antes de criar outros. Abra na pasta de um projeto com Storybook.',
+    get name() { return translate('preset.componentes-storybook.nome') },
+    get description() { return translate('preset.componentes-storybook.descricao') },
     icon: '🧩',
     color: 'violet',
     agentId: 'claude',
@@ -447,8 +462,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:revisor-pr',
-    name: 'Revisor de PR',
-    description: 'Revisa um pull request como revisor sênior: correção, segurança e testes.',
+    get name() { return translate('preset.revisor-pr.nome') },
+    get description() { return translate('preset.revisor-pr.descricao') },
     icon: '🔍',
     color: 'violet',
     agentId: 'claude',
@@ -461,8 +476,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:auditor-do-pacote',
-    name: 'Auditor do pacote',
-    description: 'Confere o que vai dentro de um app seu em Electron e como saem as proteções. Instale antes o REA no catálogo (opções avançadas).',
+    get name() { return translate('preset.auditor-do-pacote.nome') },
+    get description() { return translate('preset.auditor-do-pacote.descricao') },
     icon: '🔬',
     color: 'violet',
     agentId: 'claude',
@@ -475,8 +490,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:narrador',
-    name: 'Narrador',
-    description: 'Narra um texto com voz da ElevenLabs e salva o áudio no projeto. Gasta créditos; instale antes a ElevenLabs no catálogo de MCPs.',
+    get name() { return translate('preset.narrador.nome') },
+    get description() { return translate('preset.narrador.descricao') },
     icon: '🎙️',
     color: 'amber',
     agentId: 'claude',
@@ -488,8 +503,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:financeiro-stripe',
-    name: 'Financeiro (Stripe)',
-    description: 'Responde sobre vendas, assinaturas e saldo da sua Stripe, só lendo. Ex.: “quanto entrou este mês?”.',
+    get name() { return translate('preset.financeiro-stripe.nome') },
+    get description() { return translate('preset.financeiro-stripe.descricao') },
     icon: '💳',
     color: 'emerald',
     agentId: 'claude',
@@ -504,8 +519,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:video-com-codigo',
-    name: 'Vídeo com código',
-    description: 'Faz vídeo com o Remotion no projeto que o app criou. Peça: “um título animado de 5 segundos”.',
+    get name() { return translate('preset.video-com-codigo.nome') },
+    get description() { return translate('preset.video-com-codigo.descricao') },
     icon: '🎞️',
     color: 'rose',
     agentId: 'claude',
@@ -516,8 +531,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:analista-planilhas',
-    name: 'Analista de planilhas',
-    description: 'Organiza e analisa planilhas na pasta que você liberou, com fórmulas e gráficos.',
+    get name() { return translate('preset.analista-planilhas.nome') },
+    get description() { return translate('preset.analista-planilhas.descricao') },
     icon: '📊',
     color: 'emerald',
     agentId: 'claude',
@@ -530,8 +545,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:atualizar-dependencias',
-    name: 'Atualizar dependências',
-    description: 'Sobe as bibliotecas do projeto em lotes reversíveis, conferindo o guia de migração.',
+    get name() { return translate('preset.atualizar-dependencias.nome') },
+    get description() { return translate('preset.atualizar-dependencias.descricao') },
     icon: '📦',
     color: 'sky',
     agentId: 'claude',
@@ -544,8 +559,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:secretaria-de-email',
-    name: 'Secretária de e-mail',
-    description: 'Lê a caixa de entrada e a agenda da sua conta Microsoft, resume e escreve a resposta na conversa. Não envia nada.',
+    get name() { return translate('preset.secretaria-de-email.nome') },
+    get description() { return translate('preset.secretaria-de-email.descricao') },
     icon: '📬',
     color: 'sky',
     agentId: 'claude',
@@ -560,8 +575,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:triagem-do-gmail',
-    name: 'Triagem do Gmail',
-    description: 'Busca os e-mails não lidos da sua conta do Gmail, resume, sugere rótulos e prepara rascunhos de resposta.',
+    get name() { return translate('preset.triagem-do-gmail.nome') },
+    get description() { return translate('preset.triagem-do-gmail.descricao') },
     icon: '📥',
     color: 'rose',
     agentId: 'claude',
@@ -573,8 +588,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:agenda-e-arquivos',
-    name: 'Agenda e arquivos',
-    description: 'Consulta a sua Agenda do Google, sugere horários e acha arquivos no seu Drive.',
+    get name() { return translate('preset.agenda-e-arquivos.nome') },
+    get description() { return translate('preset.agenda-e-arquivos.descricao') },
     icon: '📅',
     color: 'emerald',
     agentId: 'claude',
@@ -586,8 +601,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:apresentacao-de-fatos',
-    name: 'Apresentação a partir de uma fonte de fatos',
-    description: 'Monta a apresentação em português e inglês e um resumo em Word, só com o que está no seu texto de fatos.',
+    get name() { return translate('preset.apresentacao-de-fatos.nome') },
+    get description() { return translate('preset.apresentacao-de-fatos.descricao') },
     icon: '📽️',
     color: 'amber',
     agentId: 'claude',
@@ -600,8 +615,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:assistente-loja',
-    name: 'Assistente da loja (Shopify)',
-    description: 'Responde sobre produtos, pedidos e vendas da sua loja, só lendo. Ex.: “como foram as vendas desta semana?”.',
+    get name() { return translate('preset.assistente-loja.nome') },
+    get description() { return translate('preset.assistente-loja.descricao') },
     icon: '🛍️',
     color: 'emerald',
     agentId: 'claude',
@@ -615,8 +630,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:editor-podcast',
-    name: 'Editor de podcast',
-    description: 'Limpa um áudio ou vídeo no Descript e devolve a transcrição. Gasta minutos e créditos; instale antes o Descript no catálogo de MCPs.',
+    get name() { return translate('preset.editor-podcast.nome') },
+    get description() { return translate('preset.editor-podcast.descricao') },
     icon: '🎧',
     color: 'emerald',
     agentId: 'claude',
@@ -628,8 +643,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:designer-de-posts',
-    name: 'Designer de posts',
-    description: 'Cria artes e apresentações no Canva. Ex.: “3 posts para o Instagram anunciando a live de sexta”. Instale antes o Canva no catálogo de MCPs.',
+    get name() { return translate('preset.designer-de-posts.nome') },
+    get description() { return translate('preset.designer-de-posts.descricao') },
     icon: '🖌️',
     color: 'rose',
     agentId: 'claude',
@@ -642,8 +657,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:estudio-imagem-video',
-    name: 'Estúdio de imagem e vídeo',
-    description: 'Gera imagem, vídeo e áudio no Higgsfield, mostrando o custo antes. Gasta créditos; instale antes o Higgsfield no catálogo de MCPs.',
+    get name() { return translate('preset.estudio-imagem-video.nome') },
+    get description() { return translate('preset.estudio-imagem-video.descricao') },
     icon: '🎬',
     color: 'amber',
     agentId: 'claude',
@@ -656,8 +671,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:figma-para-codigo',
-    name: 'Do Figma para o código',
-    description: 'Transforma um frame do Figma em código com os componentes do projeto. Cole o link do frame. Instale antes o Figma no catálogo de MCPs.',
+    get name() { return translate('preset.figma-para-codigo.nome') },
+    get description() { return translate('preset.figma-para-codigo.descricao') },
     icon: '📐',
     color: 'violet',
     agentId: 'claude',
@@ -670,8 +685,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:pecas-do-figma',
-    name: 'Peças do design system',
-    description: 'Monta peças para redes sociais com as cores, fontes e componentes do seu Figma. Instale antes o Figma no catálogo de MCPs.',
+    get name() { return translate('preset.pecas-do-figma.nome') },
+    get description() { return translate('preset.pecas-do-figma.descricao') },
     icon: '🧩',
     color: 'violet',
     agentId: 'claude',
@@ -684,8 +699,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:assistente-rotina',
-    name: 'Assistente de rotina (Zapier)',
-    description: 'Executa tarefas do dia a dia nos seus apps pelo Zapier. Ex.: “adicione este contato na planilha”.',
+    get name() { return translate('preset.assistente-rotina.nome') },
+    get description() { return translate('preset.assistente-rotina.descricao') },
     icon: '🗂️',
     color: 'amber',
     agentId: 'claude',
@@ -699,8 +714,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:auditor-de-site',
-    name: 'Auditor de site',
-    description: 'Mede por que um site está lento ou com erro e diz o que corrigir primeiro.',
+    get name() { return translate('preset.auditor-de-site.nome') },
+    get description() { return translate('preset.auditor-de-site.descricao') },
     icon: '🩺',
     color: 'violet',
     agentId: 'claude',
@@ -713,8 +728,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:pesquisa-de-mercado',
-    name: 'Pesquisa de mercado',
-    description: 'Lê sites, monta a tabela num texto do canvas e acompanha páginas, dizendo o custo antes.',
+    get name() { return translate('preset.pesquisa-de-mercado.nome') },
+    get description() { return translate('preset.pesquisa-de-mercado.descricao') },
     icon: '🔎',
     color: 'amber',
     agentId: 'claude',
@@ -728,8 +743,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:plantao-site',
-    name: 'Plantão do meu site',
-    description: 'Diz se o seu site no Railway está no ar e por que um deploy falhou, só consultando. Instale antes o Railway no catálogo de MCPs.',
+    get name() { return translate('preset.plantao-site.nome') },
+    get description() { return translate('preset.plantao-site.descricao') },
     icon: '🚨',
     color: 'sky',
     agentId: 'claude',
@@ -744,8 +759,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:publicar-site',
-    name: 'Publicar meu site',
-    description: 'Publica uma prévia do seu site na Vercel, mostra o link e explica os erros. Produção, só com o seu sim. Instale antes a Vercel no catálogo de MCPs.',
+    get name() { return translate('preset.publicar-site.nome') },
+    get description() { return translate('preset.publicar-site.descricao') },
     icon: '🚀',
     color: 'violet',
     agentId: 'claude',
@@ -760,8 +775,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:resumo-slack',
-    name: 'Resumo do dia no Slack',
-    description: 'Lê os canais que você escolher e resume o dia. Ex.: “resuma #geral e #suporte”.',
+    get name() { return translate('preset.resumo-slack.nome') },
+    get description() { return translate('preset.resumo-slack.descricao') },
     icon: '💬',
     color: 'violet',
     agentId: 'claude',
@@ -775,8 +790,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:social-calendario',
-    name: 'Social media: calendário da semana',
-    description: 'Monta os posts da semana, mostra o calendário e só agenda na Zernio depois do seu OK.',
+    get name() { return translate('preset.social-calendario.nome') },
+    get description() { return translate('preset.social-calendario.descricao') },
     icon: '📅',
     color: 'rose',
     agentId: 'claude',
@@ -790,8 +805,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:banco-do-projeto',
-    name: 'Banco do projeto (leitura)',
-    description: 'Lê as tabelas e os avisos do seu banco no Supabase e propõe a mudança num arquivo, sem aplicar. Instale antes o Supabase no catálogo de MCPs.',
+    get name() { return translate('preset.banco-do-projeto.nome') },
+    get description() { return translate('preset.banco-do-projeto.descricao') },
     icon: '🗄️',
     color: 'emerald',
     agentId: 'claude',
@@ -806,8 +821,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:operador-de-tela',
-    name: 'Operador de tela (avançado)',
-    description: 'Usa o mouse e o teclado em programas sem API. Ex.: “ligue o servidor WebSocket do OBS e me diga a porta”. Instale antes o controle da tela no catálogo de MCPs.',
+    get name() { return translate('preset.operador-de-tela.nome') },
+    get description() { return translate('preset.operador-de-tela.descricao') },
     icon: '🖱️',
     color: 'violet',
     agentId: 'claude',
@@ -821,8 +836,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:reuniao-crm',
-    name: 'Registrar reunião no CRM',
-    description: 'Acha o contato no HubSpot e só grava a nota e a tarefa depois do seu OK. Ex.: “registre a conversa com a Ana”.',
+    get name() { return translate('preset.reuniao-crm.nome') },
+    get description() { return translate('preset.reuniao-crm.descricao') },
     icon: '🤝',
     color: 'amber',
     agentId: 'claude',
@@ -834,8 +849,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:gerente-de-projetos',
-    name: 'Gerente de projetos',
-    description: 'Resume o sprint no Jira e cria itens a partir de uma ata. Ex.: “como está o sprint?”.',
+    get name() { return translate('preset.gerente-de-projetos.nome') },
+    get description() { return translate('preset.gerente-de-projetos.descricao') },
     icon: '📋',
     color: 'sky',
     agentId: 'claude',
@@ -849,8 +864,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:depurador',
-    name: 'Depurador',
-    description: 'Vai até a causa raiz: reproduz, isola, prova a hipótese e corrige na camada certa.',
+    get name() { return translate('preset.depurador.nome') },
+    get description() { return translate('preset.depurador.descricao') },
     icon: '🐞',
     color: 'rose',
     agentId: 'claude',
@@ -861,8 +876,8 @@ export const NATIVE_PRESETS: readonly AgentPreset[] = [
   {
     ...NATIVE_BASE,
     id: 'native:par-vscode',
-    name: 'Par de programação no VS Code',
-    description: 'Vê o que você seleciona no VS Code, mostra cada mudança como diff lá e confere os erros do editor.',
+    get name() { return translate('preset.par-vscode.nome') },
+    get description() { return translate('preset.par-vscode.descricao') },
     icon: '💻',
     color: 'sky',
     agentId: 'claude',

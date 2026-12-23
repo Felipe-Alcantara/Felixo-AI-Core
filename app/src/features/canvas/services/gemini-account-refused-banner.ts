@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 // Faixa do bloco do Gemini CLI quando o Google recusa a conta pessoal ao entrar.
 // A recusa só aparece na tela de login da CLI (0.62.0: "This client is no longer
 // supported for Gemini Code Assist for individuals", com a indicação da suíte
@@ -29,9 +30,7 @@ export function geminiAccountRefusedBanner(params: {
 }): GeminiAccountRefusedBanner | null {
   if (params.providerId !== 'gemini' || !params.accountRefused) return null
   return {
-    title: 'O Google não aceita mais conta pessoal no Gemini CLI',
-    detail:
-      'Desde 18/06/2026 o Gemini CLI recusa contas pessoais do Google (Gemini Code Assist para indivíduos). ' +
-      'Para usar essa conta, abra um agente Antigravity (comando agy), a CLI que o Google indica no lugar.',
+    title: translate('conta.gemini.titulo'),
+    detail: translate('conta.gemini.detalhe'),
   }
 }

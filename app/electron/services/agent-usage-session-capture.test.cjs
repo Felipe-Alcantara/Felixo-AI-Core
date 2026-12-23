@@ -278,6 +278,26 @@ test('o script por terminal grava só a lista branca (caminho com espaço), de f
   }
 })
 
+test('a status line da pessoa roda no mesmo shell que o Claude usa (Git Bash no Windows)', (t) => {
+  // O Claude Code roda a status line pelo Git Bash no Windows e o informa em SHELL (medido na 2.1.356).
+  const bash = process.platform === 'win32' ? path.join(process.env.ProgramFiles, 'Git', 'bin', 'bash.exe') : null
+  if (bash && !fs.existsSync(bash)) return t.skip('sem Git Bash neste computador')
+  const { dir, cleanup } = createDir()
+  try {
+    const scriptPath = path.join(dir, 'script.cjs')
+    fs.writeFileSync(scriptPath, createClaudeStatuslineScript(path.join(dir, 'rate-limits.json'), { sessionsDir: path.join(dir, 'sessions') }), 'utf8')
+    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ statusLine: { type: 'command', command: 'echo linha-$((40+2))' } }))
+    const result = spawnSync(process.execPath, [scriptPath], {
+      input: '{}',
+      encoding: 'utf8',
+      env: { ...process.env, FELIXO_PTY_SESSION_ID: 'canvas-a', CLAUDE_CONFIG_DIR: dir, ...(bash ? { SHELL: bash } : {}) },
+    })
+    assert.equal(result.stdout, 'linha-42\n', result.stderr)
+  } finally {
+    cleanup()
+  }
+})
+
 test('Codex e Gemini: acha o arquivo da conversa do terminal, entrega a janela e nunca apaga o arquivo da CLI', () => {
   const { dir, cleanup } = createDir()
   try {

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { BookOpen, ExternalLink, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
 
+import { useI18n } from '../../i18n/useI18n'
 import { GuideInputForm } from './GuideInputForm'
 import { ProjectGuidesSection } from './ProjectGuidesSection'
 import {
@@ -33,6 +34,7 @@ const TONE_CLASS: Record<SystemDesignStatusTone, string> = {
  * a camada de projeto dela.
  */
 export function SystemDesignSettingsSection({ projectDirectories = [] }: { projectDirectories?: readonly string[] }) {
+  const { t } = useI18n()
   const { state, sync, updateConfig, replaceGuides, resetCache, readDocument } = useSystemDesignSettings()
   const { config, documentsByGuide, loaded, syncing, error } = state
   const guides = config.guides
@@ -63,28 +65,26 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
 
   return (
     <section>
-      <SettingsHeader icon={BookOpen} title="System Design" tag="Recomendado">
-        Guias abertos de boas práticas de engenharia (backend, frontend, fluxo com IA…) que os agentes seguem antes de
-        gerar código. O padrão é o Felixo System Design; você pode trocar ou somar outros.
+      <SettingsHeader icon={BookOpen} title="System Design" tag={t('guias.recomendado')}>
+        {t('guias.ajuda')}
       </SettingsHeader>
 
       <div className="felixo-settings-item mt-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-zinc-100">Entregar os guias ao orquestrador do Chat</p>
+          <p className="text-xs font-medium text-zinc-100">{t('guias.entregar')}</p>
           <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-            Ligado, o Chat inclui os guias no contexto dos agentes e o app os sincroniza sozinho ao abrir. Os terminais do
-            canvas citam os guias no padrão de qualidade nos dois casos.
+            {t('guias.entregar.ajuda')}
           </p>
         </div>
         <FelixoToggle
           disabled={!loaded}
           checked={config.enabled}
           onChange={(checked) => void updateConfig({ enabled: checked })}
-          label="Entregar os guias ao orquestrador do Chat"
+          label={t('guias.entregar')}
         />
       </div>
 
-      <h4 className="mt-4 text-xs font-semibold text-zinc-200">Seus guias</h4>
+      <h4 className="mt-4 text-xs font-semibold text-zinc-200">{t('guias.seus')}</h4>
       <ul className="mt-1 space-y-1.5" data-felixo-system-design-status>
         {guides.map((guide, index) => {
           const status = describeGuideStatus(guide)
@@ -105,7 +105,7 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 rounded-md px-1 text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
-                      title="Abrir o repositório do guia"
+                      title={t('guias.abrirRepositorio')}
                     >
                       <ExternalLink size={11} aria-hidden="true" />
                     </a>
@@ -115,7 +115,7 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
                       type="button"
                       onClick={() => void replaceGuides(currentInputs.filter((_, position) => position !== index))}
                       disabled={syncing}
-                      aria-label={`Tirar ${guide.label} da sua lista`}
+                      aria-label={t('guias.tirarDaLista', { guia: guide.label })}
                       className="felixo-btn rounded-md p-0.5 text-zinc-400 hover:bg-white/5 hover:text-zinc-100 disabled:opacity-50"
                     >
                       <Trash2 size={11} aria-hidden="true" />
@@ -126,7 +126,7 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
               <div className={`mt-0.5 font-medium ${TONE_CLASS[status.tone]}`}>{status.headline}</div>
               {status.detail ? <div className="text-zinc-400">{status.detail}</div> : null}
               {guide.lastError ? <div className="mt-0.5 text-theme-error">{guide.lastError}</div> : null}
-              <div className="mt-0.5 text-zinc-500">Documentos indexados: {documents.length}</div>
+              <div className="mt-0.5 text-zinc-500">{t('guias.indexados')} {documents.length}</div>
               {documents.length > 0 && readers[guide.key] ? (
                 <SystemDesignDocumentIndex documents={documents} readDocument={readers[guide.key]} />
               ) : null}
@@ -137,20 +137,20 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
 
       {/* Recolhido por decisão de produto: trocar a fonte é a exceção, o padrão do app é o caminho comum. */}
       <details className="mt-2 text-xs">
-        <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">Usar outro repositório ou branch</summary>
+        <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">{t('guias.outroRepositorio')}</summary>
         <p className="mt-1 text-zinc-500">
-          O guia entra na sua lista, junto dos que já estão. Para seguir só ele, tire os outros na lixeira.
+          {t('guias.outroRepositorio.ajuda')}
         </p>
         <GuideInputForm
           disabled={!loaded || syncing}
-          submitLabel="Adicionar guia"
+          submitLabel={t('guias.adicionar')}
           onSubmit={(guide) => replaceGuides([...currentInputs, guide])}
         />
       </details>
 
-      <h4 className="mt-4 text-xs font-semibold text-zinc-200">Sugestões por área</h4>
+      <h4 className="mt-4 text-xs font-semibold text-zinc-200">{t('guias.sugestoes')}</h4>
       <p className="mt-0.5 text-xs text-zinc-500">
-        O app não impõe uma fonte: escolha quais seguir. Dá para seguir as duas ao mesmo tempo.
+        {t('guias.sugestoes.ajuda')}
       </p>
       <ul className="mt-1 space-y-1.5" data-felixo-system-design-suggestions>
         {SYSTEM_DESIGN_SUGGESTIONS.map((suggestion) => {
@@ -166,7 +166,7 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
                 disabled={added || syncing}
                 className="felixo-btn felixo-settings-btn"
               >
-                {added ? 'Já adicionado' : `Adicionar ${suggestion.id === 'doktor' ? 'Doktor' : 'Felixo'}`}
+                {added ? t('guias.adicionado') : t('guias.adicionarNome', { nome: suggestion.id === 'doktor' ? 'Doktor' : 'Felixo' })}
               </button>
             </li>
           )
@@ -191,7 +191,7 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
             aria-hidden="true"
             className={syncing ? 'animate-spin' : undefined}
           />
-          {syncing ? 'Sincronizando…' : 'Sincronizar agora'}
+          {syncing ? t('guias.sincronizando') : t('guias.sincronizar')}
         </button>
         <button
           type="button"
@@ -200,7 +200,7 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
           className="felixo-btn felixo-settings-btn felixo-settings-btn-quiet"
         >
           <Trash2 size={12} aria-hidden="true" />
-          Limpar cache
+          {t('guias.limparCache')}
         </button>
         {isCustom ? (
           <button
@@ -208,10 +208,10 @@ export function SystemDesignSettingsSection({ projectDirectories = [] }: { proje
             onClick={() => void restoreDefaultSource()}
             disabled={syncing}
             className="felixo-btn felixo-settings-btn felixo-settings-btn-quiet"
-            title="Descarta a sua lista e volta a seguir o padrão do app (Felixo System Design)"
+            title={t('guias.voltarPadrao.ajuda')}
           >
             <RotateCcw size={12} aria-hidden="true" />
-            Voltar ao padrão do app
+            {t('guias.voltarPadrao')}
           </button>
         ) : null}
       </div>

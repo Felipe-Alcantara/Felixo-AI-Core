@@ -93,33 +93,21 @@ test('gemini-acp adapter sends session/prompt directly when reusing process', ()
   assert.equal(result.didSendPrompt, true)
 })
 
-test('gemini-acp adapter parses initialize response as authenticate responseInput', () => {
+test('gemini-acp adapter opens the session right after initialize, with the login the person chose', () => {
   adapter.resetRequestId()
   const event = adapter.parseLine(JSON.stringify({
     jsonrpc: '2.0',
     id: 1,
     result: {
       protocolVersion: 1,
+      authMethods: [{ id: 'oauth-personal' }, { id: 'gemini-api-key' }],
       agentCapabilities: { loadSession: true },
-      agentInfo: { name: 'gemini-cli', version: '0.40.1' },
+      agentInfo: { name: 'gemini-cli', version: '0.76.0' },
     },
   }))
 
-  assert.equal(event.type, 'control')
-  assert.ok(event.responseInput, 'should have responseInput')
-  const parsed = JSON.parse(event.responseInput.trim())
-  assert.equal(parsed.method, 'authenticate')
-  assert.equal(parsed.params.methodId, 'oauth-personal')
-  assert.equal(event.readyForSession, undefined)
-})
-
-test('gemini-acp adapter parses authenticate response as readyForSession', () => {
-  const event = adapter.parseLine(JSON.stringify({
-    jsonrpc: '2.0',
-    id: 2,
-    result: {},
-  }))
-
+  // `authenticate` com um método fixo abria o login do Google por cima da chave
+  // configurada e travava o chat; o `session/new` usa o login da própria CLI.
   assert.deepEqual(event, { type: 'control', readyForSession: true })
 })
 
@@ -200,6 +188,17 @@ test('gemini-acp adapter auto-approves session/request_permission with allow_onc
   const response = JSON.parse(event.responseInput.trim())
   assert.equal(response.id, 5)
   assert.deepEqual(response.result, { outcome: { outcome: 'selected', optionId: 'opt-1' } })
+})
+
+test('gemini-acp adapter says where to sign in when the CLI asks for a login', () => {
+  const event = adapter.parseLine(JSON.stringify({
+    jsonrpc: '2.0',
+    id: 2,
+    error: { code: -32000, message: 'Gemini API key is missing or not configured.' },
+  }))
+
+  assert.equal(event.failureCode, -32000)
+  assert.match(event.message, /^O Gemini pede login\. Abra um terminal do Gemini .*Gemini API key is missing/)
 })
 
 test('gemini-acp adapter parses error response', () => {

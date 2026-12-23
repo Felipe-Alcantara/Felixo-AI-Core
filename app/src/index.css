@@ -282,6 +282,13 @@
     height: 8px;
   }
 
+  /* Sem isto, o encontro das duas barras é um quadrado branco. */
+  textarea::-webkit-scrollbar-corner,
+  section::-webkit-scrollbar-corner,
+  div::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
   textarea::-webkit-scrollbar-thumb,
   section::-webkit-scrollbar-thumb,
   div::-webkit-scrollbar-thumb {

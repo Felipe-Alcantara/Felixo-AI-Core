@@ -2,6 +2,7 @@ import { EXTERNAL_WEB_SCHEMES, classifyExternalUrl } from '../../shared/external
 import { describeLinkDestination } from '../../shared/links/link-destination'
 import { isTouchGesture } from '../../shared/links/link-chooser-menu'
 import { exceedsDragThreshold, type PointerPosition } from './terminal-mouse-selection'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * Links vindos da saída de uma CLI não são conteúdo confiável. O terminal
@@ -81,7 +82,7 @@ export function isTerminalLinkDragGesture(
 }
 
 const MAX_HOVER_URL_CHARS = 160
-const HOVER_HINT = 'Ctrl/Cmd+clique ou clique direito: escolher onde abrir'
+const HOVER_HINT = () => translate('agentes.terminal.linkDica')
 
 /**
  * Dica mostrada sobre um link do terminal. Traz o destino de verdade porque,
@@ -91,12 +92,12 @@ const HOVER_HINT = 'Ctrl/Cmd+clique ou clique direito: escolher onde abrir'
 export function describeTerminalLinkHover(uri: string): string {
   const destination = describeLinkDestination(uri, 'terminal')
   if (!destination.ok) {
-    return `Link recusado: ${destination.reason}\nClique direito: copiar`
+    return translate('agentes.terminal.linkRecusado', { reason: destination.reason })
   }
 
   const shown =
     destination.url.length > MAX_HOVER_URL_CHARS
       ? `${destination.url.slice(0, MAX_HOVER_URL_CHARS - 1)}…`
       : destination.url
-  return `${shown}\n${HOVER_HINT}`
+  return `${shown}\n${HOVER_HINT()}`
 }

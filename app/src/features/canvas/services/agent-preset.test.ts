@@ -218,6 +218,15 @@ describe('NATIVE_PRESETS', () => {
   })
 })
 
+describe('Ajustes do PC (nativo)', () => {
+  it('nasce fora do yolo e limitado ao "felixo sistema", sem o padrão de qualidade de programação', () => {
+    const preset = NATIVE_PRESETS.find((item) => item.id === 'native:ajustes-pc')!
+    expect([preset.yolo, preset.execution]).toEqual([false, { permissions: 'minimal', systemRecipesOnly: true }])
+    expect(preset.contextArtifacts?.qualityStandard).toBe(false)
+    expect(preset.contextPrompt).toContain('felixo sistema')
+  })
+})
+
 describe('Diretor de live (nativo)', () => {
   it('exige e recebe o OBS MCP, fora do yolo, e só mexe na transmissão com confirmação', () => {
     const diretor = NATIVE_PRESETS.find((preset) => preset.id === 'native:diretor-de-live')!

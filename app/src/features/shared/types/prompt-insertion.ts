@@ -1,3 +1,5 @@
+import { translate } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 /**
  * Provenance attached to a prompt as it crosses the canvas/terminal boundary.
  *
@@ -282,36 +284,36 @@ export type PromptDisplayLabel = {
  * contexto ("CONTEXTO ENTREGUE EM ARQUIVOS…") ou o aviso do fallback inline,
  * que não dizem o que foi enviado.
  */
-const SOURCE_LABELS: Partial<Record<PromptInsertionSource, string>> = {
-  catalog: 'Prompt do catálogo',
-  skill: 'Skill',
-  file: 'Arquivo do canvas',
-  system: 'Contexto do app',
-  handoff: 'Passagem de responsabilidade',
-  collaboration: 'Colaboração entre agentes',
-  rename: 'Renomeação do agente',
-  preset: 'Preset do agente',
-  generator: 'Prompt do gerador',
+const SOURCE_LABELS: Partial<Record<PromptInsertionSource, MessageKey>> = {
+  catalog: 'origem.catalogo',
+  skill: 'origem.skill',
+  file: 'origem.arquivo',
+  system: 'origem.sistema',
+  handoff: 'origem.passagem',
+  collaboration: 'origem.colaboracao',
+  rename: 'origem.renomeacao',
+  preset: 'origem.preset',
+  generator: 'origem.gerador',
 }
 
-const SOURCE_DETAILS: Record<PromptInsertionSource, string> = {
-  catalog: 'Catálogo',
-  skill: 'Skill',
-  manual: 'Texto digitado',
-  file: 'Arquivo do canvas',
-  system: 'Contexto do app',
-  handoff: 'Passagem de responsabilidade',
-  collaboration: 'Colaboração entre agentes',
-  rename: 'Renomeação do agente',
-  preset: 'Preset do agente',
-  generator: 'Gerador de prompts',
-  unknown: 'Origem desconhecida',
+const SOURCE_DETAILS: Record<PromptInsertionSource, MessageKey> = {
+  catalog: 'origem.catalogoCurto',
+  skill: 'origem.skill',
+  manual: 'origem.manual',
+  file: 'origem.arquivo',
+  system: 'origem.sistema',
+  handoff: 'origem.passagem',
+  collaboration: 'origem.colaboracao',
+  rename: 'origem.renomeacao',
+  preset: 'origem.preset',
+  generator: 'origem.geradorPrompts',
+  unknown: 'origem.desconhecida',
 }
 
 export function getPromptInsertionSourceLabel(source: string | undefined) {
   return source && Object.prototype.hasOwnProperty.call(SOURCE_DETAILS, source)
-    ? SOURCE_DETAILS[source as PromptInsertionSource]
-    : 'Origem não registrada'
+    ? translate(SOURCE_DETAILS[source as PromptInsertionSource])
+    : translate('origem.naoRegistrada')
 }
 
 /**
@@ -347,7 +349,8 @@ export function resolvePromptDisplayLabel(
     return { label: name, detail, named: true }
   }
 
-  const sourceLabel = insertion?.source ? SOURCE_LABELS[insertion.source as PromptInsertionSource] : undefined
+  const sourceKey = insertion?.source ? SOURCE_LABELS[insertion.source as PromptInsertionSource] : undefined
+  const sourceLabel = sourceKey ? translate(sourceKey) : undefined
   if (sourceLabel) {
     return { label: sourceLabel, detail, named: false }
   }

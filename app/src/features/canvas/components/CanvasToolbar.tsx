@@ -15,6 +15,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
+import { useI18n } from '../../i18n/useI18n'
 import type { ResizableSidebarWidth } from '../hooks/useResizableSidebarWidth'
 import { restoreFocusIfLost } from '../services/restore-focus'
 import { openSettings } from '../../settings/settings-events'
@@ -187,6 +188,7 @@ export function CanvasToolbar({
   onSidebarCollapsedChange,
   sidebarResize,
 }: CanvasToolbarProps) {
+  const { t } = useI18n()
   const importInputRef = useRef<HTMLInputElement>(null)
   const appVersion = useAppVersion()
   const help = useHelpMenu()
@@ -210,7 +212,7 @@ export function CanvasToolbar({
   return (
     <aside
       className={`felixo-workbench-sidebar ${sidebarCollapsed ? 'is-collapsed' : ''}`}
-      aria-label="Navegação do canvas"
+      aria-label={t('blocos.toolbar.navegacao')}
       data-felixo-region="sidebar"
     >
       {!sidebarCollapsed && (
@@ -219,24 +221,24 @@ export function CanvasToolbar({
           onDoubleClick={sidebarResize.reset}
           onKeyDown={onResizeKeyDown}
           role="separator"
-          aria-label="Redimensionar sidebar"
+          aria-label={t('blocos.toolbar.redimensionar')}
           aria-orientation="vertical"
           aria-valuenow={sidebarResize.width}
           aria-valuemin={sidebarResize.minWidth}
           aria-valuemax={sidebarResize.maxWidth}
-          aria-description="Use as setas para ajustar e Home para restaurar a largura padrão."
+          aria-description={t('blocos.toolbar.redimensionarAjuda')}
           tabIndex={0}
-          title="Arraste para redimensionar; dois cliques para a largura padrão. Teclado: setas (Shift: passo maior) e Home"
+          title={t('blocos.toolbar.redimensionarDica')}
           data-felixo-sidebar-resize-handle
           className={`felixo-resize-handle ${sidebarResize.resizing ? 'is-resizing' : ''}`}
         />
       )}
-      <nav className="felixo-activity-rail" aria-label="Ações principais">
+      <nav className="felixo-activity-rail" aria-label={t('blocos.toolbar.acoesPrincipais')}>
         {/* O icone da secao abre e fecha a propria coluna, como a barra de
             atividades de um editor: clicar de novo recolhe. O enquadramento
             continua no botao "Enquadrar", em ORGANIZAR. */}
         <ActivityRailButton
-          label={sidebarCollapsed ? 'Abrir menu do canvas' : 'Fechar menu do canvas'}
+          label={sidebarCollapsed ? t('blocos.toolbar.abrirMenu') : t('blocos.toolbar.fecharMenu')}
           active={!sidebarCollapsed}
           expanded={!sidebarCollapsed}
           onClick={toggleSidebar}
@@ -249,7 +251,7 @@ export function CanvasToolbar({
           <MessageSquare size={18} />
         </ActivityRailButton>
         <ActivityRailButton
-          label="Buscar"
+          label={t('blocos.toolbar.buscar')}
           hint={formatShortcutKeys('Mod+K', platform)}
           onClick={() => onSelectTool('search')}
           dataCanvasToolTrigger="search"
@@ -257,15 +259,15 @@ export function CanvasToolbar({
           <Search size={18} />
         </ActivityRailButton>
         <ActivityRailButton
-          label="Projetos"
+          label={t('blocos.toolbar.projetos')}
           onClick={() => onSelectTool('projects')}
           tourAnchor="rail-projetos"
         >
           <FolderOpen size={18} />
         </ActivityRailButton>
         <ActivityRailButton
-          label={notificationCount > 0 ? `Notificações (${notificationCount})` : 'Notificações'}
-          hint={`${formatShortcutKeys(agentShortcuts['next-pending'], platform)} vai ao próximo agente que precisa de você`}
+          label={notificationCount > 0 ? t('blocos.toolbar.notificacoesN', { n: notificationCount }) : t('blocos.toolbar.notificacoes')}
+          hint={t('blocos.toolbar.proximoAgente', { atalho: formatShortcutKeys(agentShortcuts['next-pending'], platform) })}
           active={activeTool === 'notifications'}
           onClick={() => onSelectTool('notifications')}
           highlight={notificationCount > 0}
@@ -313,18 +315,18 @@ export function CanvasToolbar({
               continua onde estava. Com a janela baixa o trilho rola em vez de
               cortar o último botão (overflow-y em .felixo-activity-rail). */}
           <ActivityRailButton
-            label="Atalhos"
+            label={t('blocos.toolbar.atalhos')}
             active={activeTool === 'shortcuts'}
             onClick={() => onSelectTool('shortcuts')}
             dataCanvasToolTrigger="shortcuts"
           >
             <Keyboard size={18} />
           </ActivityRailButton>
-          <ActivityRailButton label="Configurações" onClick={() => openSettings()}>
+          <ActivityRailButton label={t('blocos.toolbar.configuracoes')} onClick={() => openSettings()}>
             <Settings size={18} />
           </ActivityRailButton>
           <ActivityRailButton
-            label={sidebarCollapsed ? 'Expandir sidebar' : 'Recolher sidebar'}
+            label={sidebarCollapsed ? t('blocos.toolbar.expandir') : t('blocos.toolbar.recolher')}
             onClick={toggleSidebar}
             keepsDrawer
           >
@@ -347,8 +349,8 @@ export function CanvasToolbar({
             className="felixo-btn-icon felixo-sidebar-collapse-button"
             onClick={toggleSidebar}
             {...{ [KEEPS_DRAWER_ATTRIBUTE]: true }}
-            title="Recolher coluna do canvas"
-            aria-label="Recolher coluna do canvas"
+            title={t('blocos.toolbar.recolherColuna')}
+            aria-label={t('blocos.toolbar.recolherColuna')}
           >
             <PanelLeftClose size={16} />
           </button>
@@ -356,12 +358,12 @@ export function CanvasToolbar({
         <header className="felixo-sidebar-header">
           <div>
             <strong>Canvas</strong>
-            <span>Meu canvas</span>
+            <span>{t('blocos.toolbar.meuCanvas')}</span>
           </div>
         </header>
 
         <div className="felixo-sidebar-scroll">
-          <SidebarSection title="Criar" anchorId="secao-criar">
+          <SidebarSection title={t('blocos.criar')} anchorId="secao-criar">
             <TerminalMenu
               projects={projects}
               openRequest={agentMenuRequest}
@@ -376,13 +378,13 @@ export function CanvasToolbar({
             <NamedCreateButton
               icon={<FileText size={16} />}
               tipo="file"
-              buttonLabel="Novo bloco"
+              buttonLabel={t('blocos.toolbar.novoBloco')}
               tourAnchor="criar-bloco"
-              placeholder="Nome do arquivo (opcional)"
-              title="Bloco de arquivo .md compartilhado (agentes podem editar)"
+              placeholder={t('blocos.toolbar.nomeArquivo')}
+              title={t('blocos.toolbar.blocoArquivo')}
               onCreate={onAddFile}
-              secondaryLabel="Abrir arquivo existente…"
-              secondaryTitle="Abrir um arquivo de texto do disco num bloco do canvas"
+              secondaryLabel={t('blocos.toolbar.abrirExistente')}
+              secondaryTitle={t('blocos.toolbar.abrirExistenteDica')}
               onSecondary={onOpenFile}
               reopen={{ namesInUse: canvasFileNamesInUse, onReopen: onReopenFile }}
             />
@@ -391,10 +393,10 @@ export function CanvasToolbar({
               onClick={onOpenImage}
               data-tipo="drawing"
               className={TOOLBAR_BUTTON_CLASS}
-              title="Abrir uma imagem autorizada no bloco do canvas"
+              title={t('blocos.toolbar.abrirImagemDica')}
             >
               <ImageIcon size={16} />
-              Abrir imagem
+              {t('blocos.toolbar.abrirImagem')}
             </button>
             {/* A imagem gerada chega sozinha ao canvas (evento `canvas:image-generated`,
                 escutado pelo CanvasView): o botão não precisa de callback do canvas. */}
@@ -404,21 +406,21 @@ export function CanvasToolbar({
             <NamedCreateButton
               icon={<Group size={16} />}
               tipo="group"
-              buttonLabel="Grupo"
-              title="Cria uma moldura; arraste um bloco para dentro dela para agrupar"
-              placeholder="Nome do grupo (opcional)"
+              buttonLabel={t('blocos.toolbar.grupo')}
+              title={t('blocos.toolbar.grupoDica')}
+              placeholder={t('blocos.toolbar.nomeGrupo')}
               onCreate={onAddGroup}
             />
             <UrlCreateButton
               icon={<Globe size={16} />}
               tipo="webpage"
-              buttonLabel="Página Web"
+              buttonLabel={t('blocos.toolbar.paginaWeb')}
               tourAnchor="criar-pagina-web"
               onCreate={onAddWebpage}
             />
           </SidebarSection>
 
-          <SidebarSection title="Organizar" anchorId="secao-organizar">
+          <SidebarSection title={t('blocos.toolbar.organizar')} anchorId="secao-organizar">
             <OrganizeButton
               onOrganize={onOrganizeBlocks}
               arrangeableCount={arrangeableCount}
@@ -430,21 +432,21 @@ export function CanvasToolbar({
                 className={TOOLBAR_BUTTON_CLASS}
                 title={
                   canvasMode === 'select'
-                    ? 'Modo seleção — Q para mover a tela; Shift+clique seleciona vários'
-                    : 'Modo mover tela — Q para selecionar'
+                    ? t('blocos.toolbar.modoSelecaoDica')
+                    : t('blocos.toolbar.modoMoverDica')
                 }
               >
                 {canvasMode === 'select' ? <MousePointer2 size={15} /> : <Hand size={15} />}
-                {canvasMode === 'select' ? 'Selecionar' : 'Mover'}
+                {canvasMode === 'select' ? t('blocos.toolbar.selecionar') : t('blocos.toolbar.mover')}
               </button>
               <button type="button" onClick={onFitView} className={TOOLBAR_BUTTON_CLASS}>
                 <Maximize size={15} />
-                Enquadrar
+                {t('blocos.toolbar.enquadrar')}
               </button>
             </div>
           </SidebarSection>
 
-          <SidebarSection title="Ferramentas" defaultOpen={false} anchorId="secao-ferramentas">
+          <SidebarSection title={t('blocos.toolbar.ferramentas')} defaultOpen={false} anchorId="secao-ferramentas">
             <CanvasToolsMenu
               activeTool={activeTool}
               onSelect={onSelectTool}
@@ -472,10 +474,10 @@ export function CanvasToolbar({
               disabled={clearButtonState(locked, isBusy).disabled}
               className="felixo-btn felixo-sidebar-danger"
               title={clearButtonState(locked, isBusy).title}
-              aria-label={locked ? 'Limpar (canvas travado)' : undefined}
+              aria-label={locked ? t('blocos.toolbar.limparTravado') : undefined}
             >
               <Trash2 size={13} />
-              {isClearing ? 'Limpando…' : 'Limpar'}
+              {isClearing ? t('blocos.toolbar.limpando') : t('blocos.toolbar.limpar')}
             </button>
           </div>
           {deveMostrarRodapeDeStatus({
@@ -629,6 +631,7 @@ function OrganizeButton({
   onOrganize,
   arrangeableCount,
 }: OrganizeButtonProps) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -697,22 +700,22 @@ function OrganizeButton({
           className="felixo-btn-flat flex flex-1 items-center gap-2 bg-(--f-core-structural) px-3 py-2 text-sm text-(--f-core-white-soft) enabled:hover:bg-(--f-structural-hover) disabled:cursor-not-allowed"
           title={
             disabled
-              ? 'Adicione pelo menos dois blocos para organizá-los'
-              : `Organizar ${arrangeableCount} blocos em uma matriz, na ordem do dock, mantendo os conectados lado a lado`
+              ? t('blocos.toolbar.organizarMinimo')
+              : t('blocos.toolbar.organizarDica', { n: arrangeableCount })
           }
         >
           <LayoutGrid size={16} />
-          Organizar
+          {t('blocos.toolbar.organizar')}
         </button>
         <button
           type="button"
           onClick={() => setOpen((current) => !current)}
           disabled={disabled}
-          aria-label="Modos de organização"
+          aria-label={t('blocos.toolbar.modos')}
           aria-expanded={open}
           aria-controls="canvas-organize-modes"
           className="felixo-btn-flat flex items-center border-l border-white/10 bg-(--f-core-structural) px-1.5 text-(--f-core-secondary) enabled:hover:bg-(--f-structural-hover) disabled:cursor-not-allowed"
-          title="Modos de organização"
+          title={t('blocos.toolbar.modos')}
         >
           <ChevronDown size={14} />
         </button>
@@ -723,7 +726,7 @@ function OrganizeButton({
           ref={panelRef}
           id="canvas-organize-modes"
           role="group"
-          aria-label="Modos de organização do canvas"
+          aria-label={t('blocos.toolbar.modosCanvas')}
           className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
         >
           <button
@@ -731,9 +734,9 @@ function OrganizeButton({
             onClick={() => organize('single')}
             className="felixo-btn w-full rounded-sm px-2 py-1.5 text-left text-sm text-(--f-core-white-soft) hover:bg-white/6"
           >
-            Matriz única
+            {t('blocos.toolbar.matrizUnica')}
             <span className="mt-0.5 block text-[11px] text-zinc-400">
-              Todos os blocos numa grade só, na ordem do dock.
+              {t('blocos.toolbar.matrizUnicaDica')}
             </span>
           </button>
           <button
@@ -741,9 +744,9 @@ function OrganizeButton({
             onClick={() => organize('by-repository')}
             className="felixo-btn mt-1 w-full rounded-sm px-2 py-1.5 text-left text-sm text-(--f-core-white-soft) hover:bg-white/6"
           >
-            Uma matriz por repositório
+            {t('blocos.toolbar.porRepositorio')}
             <span className="mt-0.5 block text-[11px] text-zinc-400">
-              Uma faixa por pasta de trabalho; blocos sem pasta ficam por último.
+              {t('blocos.toolbar.porRepositorioDica')}
             </span>
           </button>
           <button
@@ -751,9 +754,9 @@ function OrganizeButton({
             onClick={() => organize('by-repository-row')}
             className="felixo-btn mt-1 w-full rounded-sm px-2 py-1.5 text-left text-sm text-(--f-core-white-soft) hover:bg-white/6"
           >
-            Uma linha por pasta
+            {t('blocos.toolbar.porPasta')}
             <span className="mt-0.5 block text-[11px] text-zinc-400">
-              Uma linha lado a lado por pasta de trabalho; blocos sem pasta ficam por último.
+              {t('blocos.toolbar.porPastaDica')}
             </span>
           </button>
         </div>
@@ -805,6 +808,7 @@ function NamedCreateButton({
   reopen,
   tourAnchor,
 }: NamedCreateButtonProps) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const popoverId = useId()
@@ -878,7 +882,7 @@ function NamedCreateButton({
           ref={panelRef}
           id={popoverId}
           role="group"
-          aria-label={`Criar bloco ${buttonLabel}`}
+          aria-label={t('blocos.toolbar.criarBloco', { nome: buttonLabel })}
           className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
         >
           <input
@@ -905,7 +909,7 @@ function NamedCreateButton({
             onClick={create}
             className="felixo-btn felixo-primary-action w-full px-3 py-1.5 text-sm"
           >
-            Criar
+            {t('blocos.criar')}
           </button>
 
           {secondaryLabel && onSecondary && (
@@ -956,6 +960,7 @@ type UrlCreateButtonProps = {
  * client-side via explainUrlInput, which says why); the name stays optional.
  */
 function UrlCreateButton({ icon, tipo, buttonLabel, tourAnchor, onCreate }: UrlCreateButtonProps) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState('')
   const [name, setName] = useState('')
@@ -1004,7 +1009,7 @@ function UrlCreateButton({ icon, tipo, buttonLabel, tourAnchor, onCreate }: UrlC
       // O mesmo motivo que o menu de link e a barra do bloco dão, em vez de
       // um "endereço inválido" que não diz o que corrigir.
       setUrlError(
-        url.trim() ? `Endereço não aceito: ${result.reason}.` : 'Informe o endereço do site.',
+        url.trim() ? t('blocos.toolbar.enderecoRecusado', { motivo: result.reason }) : t('blocos.toolbar.informeEndereco'),
       )
       window.requestAnimationFrame(() => urlInputRef.current?.focus())
       return
@@ -1042,7 +1047,7 @@ function UrlCreateButton({ icon, tipo, buttonLabel, tourAnchor, onCreate }: UrlC
           ref={panelRef}
           id={popoverId}
           role="group"
-          aria-label={`Criar bloco ${buttonLabel}`}
+          aria-label={t('blocos.toolbar.criarBloco', { nome: buttonLabel })}
           className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
         >
           <input
@@ -1064,8 +1069,8 @@ function UrlCreateButton({ icon, tipo, buttonLabel, tourAnchor, onCreate }: UrlC
                 window.requestAnimationFrame(() => triggerRef.current?.focus())
               }
             }}
-            placeholder="URL (ex: google.com)"
-            aria-label="Endereço do site"
+            placeholder={t('blocos.toolbar.urlExemplo')}
+            aria-label={t('blocos.toolbar.enderecoSite')}
             aria-invalid={urlError ? true : undefined}
             aria-describedby={urlError ? `${popoverId}-error` : undefined}
             className="mb-1.5 felixo-field w-full px-2 py-1.5 text-sm outline-hidden"
@@ -1089,8 +1094,8 @@ function UrlCreateButton({ icon, tipo, buttonLabel, tourAnchor, onCreate }: UrlC
                 window.requestAnimationFrame(() => triggerRef.current?.focus())
               }
             }}
-            placeholder="Nome (opcional)"
-            aria-label="Nome do bloco (opcional)"
+            placeholder={t('blocos.toolbar.nomeOpcional')}
+            aria-label={t('blocos.toolbar.nomeBlocoOpcional')}
             className="mb-2 felixo-field w-full px-2 py-1.5 text-sm outline-hidden"
           />
           {profiles.length > 0 && (
@@ -1099,11 +1104,11 @@ function UrlCreateButton({ icon, tipo, buttonLabel, tourAnchor, onCreate }: UrlC
                 value={profileId}
                 onChange={setProfileId}
                 options={[
-                  { value: '', label: 'Perfil: Padrão' },
-                  ...profiles.map((profile) => ({ value: profile.id, label: `Perfil: ${profile.name}` })),
+                  { value: '', label: t('blocos.toolbar.perfilPadrao') },
+                  ...profiles.map((profile) => ({ value: profile.id, label: t('blocos.toolbar.perfil', { nome: profile.name }) })),
                 ]}
-                menuLabel="Perfil do navegador"
-                aria-label="Perfil do navegador"
+                menuLabel={t('blocos.toolbar.perfilNavegador')}
+                aria-label={t('blocos.toolbar.perfilNavegador')}
               />
             </div>
           )}
@@ -1112,7 +1117,7 @@ function UrlCreateButton({ icon, tipo, buttonLabel, tourAnchor, onCreate }: UrlC
             onClick={create}
             className="felixo-btn felixo-primary-action w-full px-3 py-1.5 text-sm"
           >
-            Criar
+            {t('blocos.criar')}
           </button>
         </div>
       )}

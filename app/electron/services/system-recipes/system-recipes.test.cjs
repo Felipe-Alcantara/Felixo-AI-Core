@@ -50,9 +50,9 @@ function montar(t, opcoes, platform = 'win32', env = { SystemRoot: 'C:\\Windows'
 }
 
 test('receitas: lista fechada, com o contrato completo e sem nada que peça administrador', () => {
-  for (const [platform, ids] of [['win32', ['tema', 'inicializacao', 'rede']], ['darwin', ['rede']], ['linux', ['tema', 'rede']]]) {
+  for (const platform of ['win32', 'darwin', 'linux']) {
     const receitas = createRecipes({ platform, env: {} })
-    assert.deepEqual(receitas.map((receita) => receita.id), ids)
+    assert.deepEqual(receitas.map((receita) => receita.id), ['tema', 'inicializacao', 'rede'])
     for (const receita of receitas) {
       assert.ok(receita.rotulo && receita.sistemas.includes(platform), receita.id)
       assert.ok(['leitura', 'ajuste'].includes(receita.nivel), receita.id)
@@ -172,15 +172,110 @@ test('Linux: o tema muda pelo gsettings, só no GNOME', async (t) => {
   assert.equal(esquema, "'default'\n")
 })
 
+test('Linux: desliga o que abre ao entrar gravando Hidden=true, e o desfazer devolve o arquivo como era', async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo início ção-'))
+  t.after(() => removeTreeSync(home))
+  const pasta = path.join(home, '.config', 'autostart')
+  fs.mkdirSync(pasta, { recursive: true })
+  const atalho = '[Desktop Entry]\nType=Application\nName=Programa de ação\nExec=/opt/x\n\n[Desktop Action novo]\nName=Novo\n'
+  const antigo = '[Desktop Entry]\nName=Parado\nX-GNOME-Autostart-enabled=false\n'
+  fs.writeFileSync(path.join(pasta, 'x.desktop'), atalho)
+  fs.writeFileSync(path.join(pasta, 'parado.desktop'), antigo)
+  fs.writeFileSync(path.join(pasta, 'leia-me.txt'), 'não é atalho')
+  const recipes = createRecipes({ platform: 'linux', env: { HOME: home } })
+  const servico = createSystemRecipeService({ userData: path.join(home, 'dados'), recipes })
+  const ler = (nome) => fs.readFileSync(path.join(pasta, nome), 'utf8')
+
+  assert.equal(await servico.receita('inicializacao').mostrar(), 'Parado: desligado\nPrograma de ação: ligado')
+  const desligado = await servico.aplicar('inicializacao', { programa: 'programa de ação', estado: 'desligado' })
+  assert.equal(desligado.texto, 'Abrir ao entrar na conta, Programa de ação: desligado')
+  assert.equal(ler('x.desktop'), atalho.replace('[Desktop Entry]\n', '[Desktop Entry]\nHidden=true\n'))
+  await servico.desfazer(desligado.mudancaId)
+  assert.equal(ler('x.desktop'), atalho)
+
+  const ligado = await servico.aplicar('inicializacao', { programa: 'Parado', estado: 'ligado' })
+  assert.match(ler('parado.desktop'), /^X-GNOME-Autostart-enabled=true$/m)
+  await servico.desfazer(ligado.mudancaId)
+  assert.equal(ler('parado.desktop'), antigo)
+
+  await assert.rejects(servico.planejar('inicializacao', { programa: '../x', estado: 'desligado' }), /Não há "..\/x"/)
+  // Registro editado à mão não escreve fora da pasta.
+  await assert.rejects(recipes[1].escrever({ arquivo: '../../.bashrc.desktop', hidden: 'true', gnome: null }), /inválido/)
+})
+
+/** `osascript` e `defaults` de mentira, com a aparência e os Itens de Início de um Mac. */
+function macFalso({ automatico = false, negado = false } = {}) {
+  const mac = { escuro: false, automatico, itens: [{ nome: 'Programa de ação', caminho: '/Applications/Programa de ação.app', oculto: true }] }
+  const chamadas = []
+  const run = async (arquivo, args) => {
+    chamadas.push([arquivo, ...args])
+    if (arquivo === '/usr/bin/defaults') {
+      if (args[0] === 'read') {
+        if (!mac.automatico) throw Object.assign(new Error('does not exist'), { code: 1 })
+        return '1\n'
+      }
+      mac.automatico = args[0] === 'write'
+      return ''
+    }
+    if (negado) throw Object.assign(new Error('Command failed'), { cmd: 'osascript', stderr: 'Not authorized to send Apple events to System Events. (-1743)' })
+    if (args[0] === '-l') return JSON.stringify(mac.itens)
+    const [, script, ...valores] = args
+    if (script.includes('get dark mode')) return `${mac.escuro}\n`
+    if (script.includes('set dark mode')) mac.escuro = script.endsWith('true')
+    if (script.includes('delete login item')) mac.itens = mac.itens.filter((item) => item.nome !== valores[0])
+    if (script.includes('make login item')) mac.itens.push({ nome: path.posix.basename(valores[0], '.app'), caminho: valores[0], oculto: valores[1] === 'true' })
+    return ''
+  }
+  return { mac, chamadas, run }
+}
+
+function servicoMac(t, falso) {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-mac-'))
+  t.after(() => removeTreeSync(userData))
+  return createSystemRecipeService({ userData, recipes: createRecipes({ platform: 'darwin', run: falso.run, existe: () => true }) })
+}
+
+test('macOS: tema pelo System Events, e o desfazer devolve a aparência automática', async (t) => {
+  const falso = macFalso({ automatico: true })
+  const servico = servicoMac(t, falso)
+
+  const feito = await servico.aplicar('tema', { modo: 'escuro' })
+  assert.equal(feito.texto, 'Tema: escuro')
+  assert.deepEqual([falso.mac.escuro, falso.mac.automatico], [true, false])
+  await servico.desfazer(feito.mudancaId)
+  assert.deepEqual([falso.mac.escuro, falso.mac.automatico], [false, true])
+})
+
+test('macOS: tira o Item de Início e o desfazer o recria; nome e caminho vão como argumento', async (t) => {
+  const falso = macFalso()
+  const servico = servicoMac(t, falso)
+  const antes = structuredClone(falso.mac.itens)
+
+  const feito = await servico.aplicar('inicializacao', { programa: 'programa de ação', estado: 'desligado' })
+  assert.deepEqual(falso.mac.itens, [])
+  assert.ok(falso.chamadas.every(([, , script]) => !String(script).includes('Programa de')))
+  await servico.desfazer(feito.mudancaId)
+  assert.deepEqual(falso.mac.itens, antes)
+  await assert.rejects(servico.planejar('inicializacao', { programa: 'não existe', estado: 'desligado' }), /Não há "não existe"/)
+  await assert.rejects(servico.planejar('inicializacao', { programa: 'não existe', estado: 'ligado' }), /desfazer/)
+})
+
+test('macOS sem permissão de Automação: diz onde liberar e não grava nada', async (t) => {
+  const servico = servicoMac(t, macFalso({ negado: true }))
+
+  await assert.rejects(servico.aplicar('tema', { modo: 'escuro' }), /Privacidade e Segurança > Automação/)
+  assert.deepEqual(servico.historico(), [])
+})
+
 test('rede: diagnóstico só consulta e diz o que falhou', async () => {
-  const [rede] = createRecipes({
+  const rede = createRecipes({
     platform: 'darwin',
     rede: {
       interfaces: () => ({ en0: [{ family: 'IPv4', address: '192.0.2.10', internal: false }], lo0: [{ family: 'IPv4', address: '127.0.0.1', internal: true }] }),
       resolver: async () => {},
       conectar: async () => Promise.reject(new Error('sem rota')),
     },
-  })
+  }).at(-1)
 
   const texto = await rede.mostrar()
 

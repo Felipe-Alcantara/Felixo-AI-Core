@@ -4,6 +4,7 @@
 import { reportActionFailure } from './canvas-persistence-status'
 import type { NewTerminalOptions } from './new-terminal-options'
 import type { TerminalWorktree } from '../types'
+import { translate } from '../../i18n/i18n-store'
 
 /**
  * A worktree vale enquanto o bloco está na pasta dela: escolher uma conversa de
@@ -44,7 +45,7 @@ export async function isolateLaunch(options: NewTerminalOptions | null): Promise
     ?.worktreeCreate({ projectPath: rest.cwd ?? '', name: isolate.name, base: isolate.base })
     .catch(() => undefined)
   if (!result?.ok || !result.path || !result.repoRoot || !result.branch || !result.baseBranch) {
-    reportActionFailure('worktree', result?.message ?? 'Não foi possível criar a worktree.', 15_000)
+    reportActionFailure('worktree', result?.message ?? translate('agentes.worktree.falhaCriar'), 15_000)
     return null
   }
   if (result.warnings?.length) reportActionFailure('worktree', result.warnings.join(' '), 15_000)
@@ -66,7 +67,7 @@ export async function isolateLaunches(list: NewTerminalOptions[]): Promise<NewTe
 export function describeWorktreeStatus(status: { changes?: number; ahead?: number | null }): string {
   const parts = [
     status.changes ? `${status.changes} por commitar` : '',
-    status.ahead ? `${status.ahead} ${status.ahead === 1 ? 'commit' : 'commits'} à frente` : '',
+    status.ahead ? translate(status.ahead === 1 ? 'agentes.worktree.aFrenteUm' : 'agentes.worktree.aFrente', { total: status.ahead }) : '',
   ].filter(Boolean)
   return parts.join(' · ') || 'sem mudança'
 }

@@ -1,3 +1,5 @@
+import type { MessageKey } from '../../i18n/messages.pt-BR'
+import { useI18n } from '../../i18n/useI18n'
 import { ChevronDown, ChevronUp, Network } from 'lucide-react'
 import { useOrchestrationDashboard } from '../../shared/orchestrator/useOrchestrationDashboard'
 
@@ -6,11 +8,11 @@ type Props = {
   onToggleOpen: () => void
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  running: 'em execução',
-  completed: 'concluído',
-  error: 'erro',
-  fallback: 'migrando modelo',
+const STATUS_LABEL: Record<string, MessageKey> = {
+  running: 'chat.orq.running',
+  completed: 'chat.orq.completed',
+  error: 'chat.orq.error',
+  fallback: 'chat.orq.fallback',
 }
 
 const STATUS_COLOR: Record<string, string> = {
@@ -21,6 +23,7 @@ const STATUS_COLOR: Record<string, string> = {
 }
 
 export function OrchestrationDashboardPanel({ isOpen, onToggleOpen }: Props) {
+  const { t } = useI18n()
   const { runs, limitedModels } = useOrchestrationDashboard()
   const totalAgents = runs.reduce((sum, run) => sum + run.agents.size, 0)
   const runningAgents = runs.reduce(
@@ -44,24 +47,24 @@ export function OrchestrationDashboardPanel({ isOpen, onToggleOpen }: Props) {
       <header className="felixo-tech-strip-header">
         <div className="flex min-w-0 items-center gap-2 text-[11px] font-medium text-zinc-400">
           <Network size={13} aria-hidden="true" />
-          <span>Orquestração</span>
+          <span>{t('chat.orq.titulo')}</span>
           <span className="rounded-full border border-white/8 px-2 py-0.5 font-mono text-[10px] text-zinc-500">
             {runs.length}
           </span>
           {totalAgents > 0 ? (
             <span className="truncate font-normal text-zinc-500">
-              {runningAgents}/{totalAgents} agente(s) ativos
+              {runningAgents}/{totalAgents} {t('chat.orq.ativos')}
             </span>
           ) : null}
           {limitedModels.length > 0 ? (
             <span className="truncate font-normal text-(--color-warning)">
-              {limitedModels.length} modelo(s) com limite
+              {limitedModels.length} {t('chat.orq.comLimite')}
             </span>
           ) : null}
         </div>
         <button
           type="button"
-          title={isOpen ? 'Recolher orquestração' : 'Abrir orquestração'}
+          title={isOpen ? t('chat.orq.recolher') : t('chat.orq.abrir')}
           onClick={onToggleOpen}
           className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/6 hover:text-zinc-200"
         >
@@ -70,7 +73,7 @@ export function OrchestrationDashboardPanel({ isOpen, onToggleOpen }: Props) {
           ) : (
             <ChevronUp size={14} aria-hidden="true" />
           )}
-          <span className="sr-only">{isOpen ? 'Recolher orquestração' : 'Abrir orquestração'}</span>
+          <span className="sr-only">{isOpen ? t('chat.orq.recolher') : t('chat.orq.abrir')}</span>
         </button>
       </header>
 
@@ -78,15 +81,14 @@ export function OrchestrationDashboardPanel({ isOpen, onToggleOpen }: Props) {
         <div className="space-y-3 px-4 pb-3">
           {runs.length === 0 && limitedModels.length === 0 ? (
             <p className="text-xs text-zinc-500">
-              Nenhuma orquestração ativa. Quando o orquestrador delegar tarefas, os
-              sub-agentes e fallbacks aparecem aqui.
+              {t('chat.orq.nenhuma')}
             </p>
           ) : null}
 
           {limitedModels.length > 0 ? (
             <div>
               <h4 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-(--color-warning)">
-                Modelos com limite
+                {t('chat.orq.modelosLimite')}
               </h4>
               <ul className="space-y-1">
                 {limitedModels.map((entry) => (
@@ -100,7 +102,7 @@ export function OrchestrationDashboardPanel({ isOpen, onToggleOpen }: Props) {
                     </div>
                     {entry.resetLabel ? (
                       <div className="text-[11px] text-(--color-warning)">
-                        Reset previsto: {entry.resetLabel}
+                        {t('chat.orq.resetPrevisto')} {entry.resetLabel}
                       </div>
                     ) : null}
                   </li>
@@ -119,7 +121,7 @@ export function OrchestrationDashboardPanel({ isOpen, onToggleOpen }: Props) {
                   <span>
                     Run <span className="font-mono text-zinc-300">{run.runId}</span>
                   </span>
-                  <span>{agents.length} agente(s)</span>
+                  <span>{agents.length} {t('chat.orq.agentes')}</span>
                 </div>
                 <ul className="space-y-1">
                   {agents.map((agent) => (
@@ -136,7 +138,7 @@ export function OrchestrationDashboardPanel({ isOpen, onToggleOpen }: Props) {
                             STATUS_COLOR[agent.status] ?? STATUS_COLOR.running
                           }`}
                         >
-                          {STATUS_LABEL[agent.status] ?? agent.status}
+                          {STATUS_LABEL[agent.status] ? t(STATUS_LABEL[agent.status]) : agent.status}
                         </span>
                       </div>
                       <div className="text-[11px] text-zinc-400">
@@ -149,7 +151,7 @@ export function OrchestrationDashboardPanel({ isOpen, onToggleOpen }: Props) {
                             <span key={index} className="block">
                               ↻ {entry.fromCliType} → {entry.toCliType}
                               {entry.spreadFromCliType
-                                ? ` (espalhado de ${entry.spreadFromCliType})`
+                                ? ` ${t('chat.orq.espalhado', { origem: entry.spreadFromCliType })}`
                                 : ''}
                             </span>
                           ))}

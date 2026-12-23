@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { describeFailure } from './canvas-persistence-status'
 
 export type FileWriteOutcome = { ok: true } | { ok: false; message: string }
@@ -27,8 +28,8 @@ export async function writeFileNodeContent(
     const result = await request
     return result?.ok
       ? { ok: true }
-      : { ok: false, message: describeFailure(result, 'o disco não aceitou a gravação.') }
+      : { ok: false, message: describeFailure(result, translate('blocos.arquivoBloco.discoRecusou')) }
   } catch (error) {
-    return { ok: false, message: describeFailure(error, 'a gravação falhou.') }
+    return { ok: false, message: describeFailure(error, translate('blocos.arquivoBloco.gravacaoFalhou')) }
   }
 }

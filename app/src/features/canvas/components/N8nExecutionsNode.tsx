@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { Suspense, useCallback, useState } from 'react'
 import { Handle, NodeResizer, Position, useReactFlow, type NodeProps } from '@xyflow/react'
 import { Workflow } from 'lucide-react'
@@ -20,6 +21,7 @@ const painel = lazyRecarregavel(() =>
  * filtro e até onde as falhas já foram vistas; a chave e as execuções ficam no processo principal.
  */
 export function N8nExecutionsNode({ id, data, selected }: NodeProps) {
+  const { t } = useI18n()
   const { deleteElements } = useReactFlow()
   const nodeData = data as DataWithHandler
   const [falhasNovas, setFalhasNovas] = useState(0)
@@ -38,17 +40,17 @@ export function N8nExecutionsNode({ id, data, selected }: NodeProps) {
       />
       <Handle type="target" position={Position.Left} />
       <NodeHeader
-        title={falhasNovas > 0 ? `Execuções do n8n · ${falhasNovas} ${falhasNovas === 1 ? 'falha nova' : 'falhas novas'}` : 'Execuções do n8n'}
+        title={falhasNovas > 0 ? t(falhasNovas === 1 ? 'blocos.n8n.falhaNova' : 'blocos.n8n.falhasNovas', { n: falhasNovas }) : t('blocos.n8n.execucoes')}
         icon={<Workflow size={13} />}
         className="bg-white/4 text-(--f-core-white)"
         onRemove={() => void deleteElements({ nodes: [{ id }] })}
       />
       <div className="nodrag nowheel nopan min-h-0 flex-1 overflow-auto bg-zinc-900 p-3">
-        <BlockErrorBoundary rotulo="as execuções do n8n" aoTentarDeNovo={painel.renovar}>
+        <BlockErrorBoundary rotulo={t('blocos.erroBloco.n8n')} aoTentarDeNovo={painel.renovar}>
           {() => {
             const Panel = painel.atual()
             return (
-              <Suspense fallback={<p className="text-xs text-zinc-500">Carregando…</p>}>
+              <Suspense fallback={<p className="text-xs text-zinc-500">{t('blocos.carregando')}</p>}>
                 <Panel
                   workflowId={nodeData.workflowId}
                   falhasVistasAte={nodeData.falhasVistasAte}

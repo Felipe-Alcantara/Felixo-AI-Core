@@ -14,7 +14,7 @@ function clampText(value) {
  *
  * Quem decide QUANDO avisar é o renderer (foco, preferências, agrupamento);
  * aqui só se executa. O texto vem pronto de lá e nunca leva saída de terminal.
- * shortcut: macOS sem assinatura pode recusar a notificação (o Dock segue
+ * shortcut: o macOS recusa a notificação do pacote sem assinatura (o Dock segue
  * funcionando); trocar quando o app for assinado.
  */
 function createDesktopAttention({
@@ -48,8 +48,11 @@ function createDesktopAttention({
     // `whileFocused`: aviso que o app em foco não consegue mostrar (janela encaixada por cima de todo o canto).
     notify({ title, body, nodeId, whileFocused } = {}) {
       const win = getMainWindow()
-      if (!win || win.isDestroyed() || (win.isFocused() && whileFocused !== true)) return { shown: false }
-      if (!win.isFocused()) flash(win)
+      if (!win || win.isDestroyed()) return { shown: false }
+      // Minimizada nunca está em foco: no Windows 11 o isFocused() segue verdadeiro quando quem está na frente é uma janela do sistema.
+      const emFoco = win.isFocused() && !win.isMinimized()
+      if (emFoco && whileFocused !== true) return { shown: false }
+      if (!emFoco) flash(win)
       if (!Notification.isSupported()) return { shown: false, flashed: true }
       const notification = new Notification({
         title: clampText(title) || 'Felixo AI Core',

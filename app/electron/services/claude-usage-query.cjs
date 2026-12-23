@@ -4,7 +4,8 @@ const os = require('node:os')
 const { createAccountCliEnv } = require('./cli-process-manager.cjs')
 const { redactSecrets } = require('./official-cli-account-status.cjs')
 const { runBufferedCommand } = require('./official-cli-service.cjs')
-const { parseClaudeReset } = require('./accounts/reset-time.cjs')
+const { parseClaudeReset } = require('./accounts/reset-time.cjs')
+const { appText } = require('../core/app-locale.cjs')
 
 const DEFAULT_TIMEOUT_MS = 30_000
 // O executor corta o começo acima de 12 mil caracteres, e a saída em lista de
@@ -89,7 +90,7 @@ function createClaudeUsageQuery({ runCommand = runBufferedCommand, now = () => D
 
     const parsed = parseClaudeUsageText(reply.result, { now })
     if (result.ok !== true || reply.is_error || !parsed.metrics.length) {
-      return failure('O Claude não informou os limites de uso desta conta. Confira se ela está conectada.')
+      return failure(missingLimitsMessage(reply, result))
     }
 
     const measuredAt = toIso(now())
@@ -98,6 +99,23 @@ function createClaudeUsageQuery({ runCommand = runBufferedCommand, now = () => D
 }
 
 const queryClaudeUsage = createClaudeUsageQuery()
+
+/**
+ * Por que veio sem limites. É o que o painel mostra e o que o log de QA guarda.
+ * Uma busca do uso que falha (429, 500, 401 ou sem rede) não vira erro na CLI:
+ * ela sai com sucesso, só sem as janelas (medido na 2.1.356).
+ */
+function missingLimitsMessage(reply, result) {
+  if (result.ok === true && !reply.is_error) {
+    if (/^Current /m.test(reply.result)) {
+      return appText('O Claude informou o uso num formato que o app não reconhece. Atualize o app.', "Claude reported usage in a format the app doesn't recognize. Update the app.")
+    }
+    if (/^You are currently using your /m.test(reply.result)) {
+      return appText('O Claude respondeu sem os limites desta vez. Atualize em alguns minutos; se continuar, entre de novo nesta conta.', 'Claude replied without the limits this time. Refresh in a few minutes; if it continues, sign in to this account again.')
+    }
+  }
+  return appText('O Claude não informou os limites de uso desta conta. Confira se ela está conectada.', "Claude didn't report this account's usage limits. Check that it's signed in.")
+}
 
 /**
  * A saída é uma linha de JSON, e avisos da CLI podem vir antes dela. A linha é o

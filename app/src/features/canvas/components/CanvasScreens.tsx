@@ -1,6 +1,7 @@
 // As telas extras do canvas: cada uma é uma janela própria, num monitor, com um
 // segundo <ReactFlow> sobre os MESMOS blocos, com a SUA vista (x, y e zoom) e a
 // SUA seleção. O estado dos blocos é um só (o da principal).
+import { useI18n } from '../../i18n/useI18n'
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Background, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewport, type Edge, type EdgeChange, type Node, type NodeChange, type NodeProps, type NodeTypes, type ReactFlowProps } from '@xyflow/react'
 import { Expand, Maximize, Minus, MoveRight, Plus, Shrink } from 'lucide-react'
@@ -20,7 +21,7 @@ import {
   syncContinuousFrom,
   type ScreenLayout,
 } from '../services/canvas-continuous'
-import { TEXTOS_DO_REACT_FLOW } from '../services/react-flow-textos'
+import { textosDoReactFlow } from '../services/react-flow-textos'
 
 /** O que as telas herdam da principal: blocos, ligações e os mesmos tratadores de mudança. */
 export type ScreenFlowProps = Pick<
@@ -65,13 +66,14 @@ const TIPO_ESPELHO = 'webpage-espelho'
  * nas telas extras ela aparece como uma moldura, e a página continua na principal.
  */
 function EspelhoDePagina({ data, width, height }: NodeProps) {
-  const rotulo = typeof (data as { label?: unknown } | undefined)?.label === 'string' ? (data as { label: string }).label : 'Página Web'
+  const { t } = useI18n()
+  const rotulo = typeof (data as { label?: unknown } | undefined)?.label === 'string' ? (data as { label: string }).label : t('blocos.toolbar.paginaWeb')
   return (
     <div
       className="flex items-center justify-center rounded-lg border border-dashed border-white/20 bg-white/4 p-3 text-center text-xs text-zinc-400"
       style={{ width: width ?? 320, height: height ?? 220 }}
     >
-      {rotulo} · aberta na janela principal
+      {rotulo} · {t('blocos.telas.naPrincipal')}
     </div>
   )
 }
@@ -121,6 +123,7 @@ const BARRA = 'felixo-btn-icon flex items-center gap-1 rounded-sm px-2 py-1 text
 
 /** No Windows é a janela maximizada, sem tela cheia exclusiva: o nome do botão diz o que acontece. */
 function BotaoTelaCheia({ auxId, janela }: { auxId: string; janela: Window | null }) {
+  const { t } = useI18n()
   const [cheia, setCheia] = useState(false)
   // A janela também muda pela barra de título do sistema: o botão relê o estado a cada mudança de tamanho.
   useEffect(() => {
@@ -129,16 +132,17 @@ function BotaoTelaCheia({ auxId, janela }: { auxId: string; janela: Window | nul
     janela?.addEventListener('resize', ler)
     return () => janela?.removeEventListener('resize', ler)
   }, [auxId, janela])
-  const [entrar, sair] = window.felixo?.platform === 'win32' ? ['Maximizar', 'Restaurar'] : ['Tela cheia', 'Sair da tela cheia']
+  const [entrar, sair] = window.felixo?.platform === 'win32' ? [t('blocos.telas.maximizar'), t('blocos.telas.restaurar')] : [t('blocos.telas.telaCheia'), t('blocos.telas.sairTelaCheia')]
   const Icone = cheia ? Shrink : Expand
   return (
-    <button type="button" className={BARRA} onClick={() => void window.felixo?.auxWindows?.fullScreen(auxId, !cheia).then(setCheia)} title="Vale só para esta tela">
+    <button type="button" className={BARRA} onClick={() => void window.felixo?.auxWindows?.fullScreen(auxId, !cheia).then(setCheia)} title={t('blocos.telas.soEsta')}>
       <Icone size={14} aria-hidden /> {cheia ? sair : entrar}
     </button>
   )
 }
 
 function BarraDaTela({ auxId, janela, onMoveSelection, reduceMotion }: { auxId: string; janela: Window | null; onMoveSelection: () => void; reduceMotion: boolean }) {
+  const { t } = useI18n()
   const { zoomIn, zoomOut, fitView, getNodes, getNodesBounds } = useReactFlow()
   const { zoom } = useViewport()
   const enquadrar = () => {
@@ -147,21 +151,21 @@ function BarraDaTela({ auxId, janela, onMoveSelection, reduceMotion }: { auxId: 
   }
   return (
     <Panel position="top-left">
-      <div role="toolbar" aria-label="Vista desta tela" className="flex items-center gap-1 rounded-lg bg-zinc-800/90 p-1 ring-1 ring-white/10">
-        <button type="button" className={BARRA} onClick={() => void zoomOut({ duration: reduceMotion ? 0 : 120 })} aria-label="Diminuir o zoom desta tela" title="Diminuir o zoom">
+      <div role="toolbar" aria-label={t('blocos.telas.vista')} className="flex items-center gap-1 rounded-lg bg-zinc-800/90 p-1 ring-1 ring-white/10">
+        <button type="button" className={BARRA} onClick={() => void zoomOut({ duration: reduceMotion ? 0 : 120 })} aria-label={t('blocos.telas.diminuirDesta')} title={t('blocos.telas.diminuir')}>
           <Minus size={14} aria-hidden />
         </button>
         <span className="min-w-10 text-center text-xs tabular-nums text-zinc-300" aria-live="off">
           {Math.round(zoom * 100)}%
         </span>
-        <button type="button" className={BARRA} onClick={() => void zoomIn({ duration: reduceMotion ? 0 : 120 })} aria-label="Aumentar o zoom desta tela" title="Aumentar o zoom">
+        <button type="button" className={BARRA} onClick={() => void zoomIn({ duration: reduceMotion ? 0 : 120 })} aria-label={t('blocos.telas.aumentarDesta')} title={t('blocos.telas.aumentar')}>
           <Plus size={14} aria-hidden />
         </button>
-        <button type="button" className={BARRA} onClick={enquadrar} title="Enquadrar todos os blocos">
-          <Maximize size={14} aria-hidden /> Enquadrar
+        <button type="button" className={BARRA} onClick={enquadrar} title={t('blocos.telas.enquadrarTodos')}>
+          <Maximize size={14} aria-hidden /> {t('blocos.toolbar.enquadrar')}
         </button>
-        <button type="button" className={BARRA} onClick={onMoveSelection} title="Levar a seleção para a próxima tela (Ctrl+Alt+M)">
-          <MoveRight size={14} aria-hidden /> Mover seleção
+        <button type="button" className={BARRA} onClick={onMoveSelection} title={t('blocos.telas.levar')}>
+          <MoveRight size={14} aria-hidden /> {t('blocos.telas.moverSelecao')}
         </button>
         <BotaoTelaCheia auxId={auxId} janela={janela} />
       </div>
@@ -230,7 +234,7 @@ function VistaDaTela({ number, flowProps, onMoveSelection, renderNodeMenu, perfo
     <div ref={caixa} style={{ position: 'relative', flex: '1 1 0', minHeight: 0 }} data-felixo-canvas-screen={number}>
       <ReactFlow
         {...flowProps}
-        ariaLabelConfig={TEXTOS_DO_REACT_FLOW}
+        ariaLabelConfig={textosDoReactFlow()}
         nodes={nodes}
         edges={edges}
         onNodesChange={aoMudarNos}
@@ -277,6 +281,7 @@ function ConteudoDaTela(props: Props & { number: number }) {
 }
 
 const TelaDoCanvas = memo(function TelaDoCanvas({ number, ...props }: Props & { number: number }) {
+  const { t } = useI18n()
   const abrir = useCallback(
     (auxId: string) => {
       const janela = abrirJanelaAuxiliar(auxId)
@@ -288,7 +293,7 @@ const TelaDoCanvas = memo(function TelaDoCanvas({ number, ...props }: Props & { 
     [number],
   )
   return (
-    <SuperficieDestacavel id={screenSurfaceId(number)} titulo={`Canvas · tela ${number} — Felixo AI Core`} abrir={abrir}>
+    <SuperficieDestacavel id={screenSurfaceId(number)} titulo={t('blocos.telas.titulo', { n: number })} abrir={abrir}>
       <ConteudoDaTela number={number} {...props} />
     </SuperficieDestacavel>
   )

@@ -6,6 +6,7 @@ import {
   formatAgentUsageResetCreditType,
   getAgentUsageResetCredits,
 } from './agent-usage'
+import { useI18n } from '../../i18n/useI18n'
 import type { AgentUsageResetCredit, AgentUsageSample } from './agent-usage'
 
 type ResetActionResult = {
@@ -32,6 +33,7 @@ export function AgentUsageResetCreditsView({
   canUse = false,
   onUse,
 }: AgentUsageResetCreditsViewProps) {
+  const { t } = useI18n()
   const resetCredits = getAgentUsageResetCredits(sample)
 
   // Sem reset guardado não há o que mostrar nem o que fazer.
@@ -42,7 +44,7 @@ export function AgentUsageResetCreditsView({
   return (
     <section
       className="felixo-settings-item"
-      aria-label="Resets guardados desta conta"
+      aria-label={t('uso.reset.secao')}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2">
@@ -50,21 +52,20 @@ export function AgentUsageResetCreditsView({
             <Gift size={14} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h4 className="text-xs font-medium text-zinc-200">Resets guardados</h4>
+            <h4 className="text-xs font-medium text-zinc-200">{t('uso.reset.titulo')}</h4>
             <p className="mt-0.5 text-[11px] leading-snug text-zinc-500">
-              Cada um zera a janela desta conta antes da hora, uma vez só.
+              {t('uso.reset.ajuda')}
             </p>
           </div>
         </div>
         <span data-tone={resetCredits.availableCount > 0 ? 'ok' : undefined} className="felixo-settings-pill">
-          {resetCredits.availableCount} disponível
-          {resetCredits.availableCount === 1 ? '' : 'is'}
+          {t(resetCredits.availableCount === 1 ? 'uso.reset.disponiveis.um' : 'uso.reset.disponiveis.varios', { total: resetCredits.availableCount })}
         </span>
       </div>
 
       {resetCredits.credits.length === 0 ? (
         <p className="mt-2 text-xs text-zinc-500">
-          A ferramenta informou a quantidade, mas não os detalhes de cada um.
+          {t('uso.reset.semDetalhes')}
         </p>
       ) : (
         <div className="mt-2 space-y-2">
@@ -81,7 +82,7 @@ export function AgentUsageResetCreditsView({
 
       {!canUse && resetCredits.availableCount > 0 && (
         <p className="mt-2 text-[11px] leading-snug text-(--color-warning)">
-          Atualize esta conta para poder usar.
+          {t('uso.reset.atualize')}
         </p>
       )}
     </section>
@@ -97,6 +98,7 @@ function ResetCreditCard({
   canUse: boolean
   onUse?: (creditId: string) => Promise<ResetActionResult>
 }) {
+  const { t } = useI18n()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const isAvailable = credit.status === 'available'
@@ -107,12 +109,12 @@ function ResetCreditCard({
       return
     }
 
-    const title = credit.title ?? 'Reset guardado'
+    const title = credit.title ?? t('uso.reset.guardado')
     const validity = credit.expiresAt
-      ? `Validade: até ${formatAgentUsageDate(credit.expiresAt)}`
-      : 'Validade: não informada pela CLI'
+      ? t('uso.reset.validadeAte', { data: formatAgentUsageDate(credit.expiresAt) })
+      : t('uso.reset.validadeSem')
     const confirmed = window.confirm(
-      `Usar "${title}" agora?\n\n${validity}.\nEsta ação pode zerar imediatamente a janela de uso desta conta e não pode ser desfeita.`,
+      t('uso.reset.confirmar', { titulo: title, validade: validity }),
     )
 
     if (!confirmed) {
@@ -125,11 +127,11 @@ function ResetCreditCard({
       const result = await onUse(credit.id)
       setMessage(
         result.ok
-          ? result.message ?? 'Reset aplicado com sucesso.'
-          : result.message ?? 'Não foi possível usar este reset.',
+          ? result.message ?? t('uso.reset.sucesso')
+          : result.message ?? t('uso.reset.falha'),
       )
     } catch {
-      setMessage('Não foi possível comunicar com o processo principal.')
+      setMessage(t('uso.semProcesso'))
     } finally {
       setBusy(false)
     }
@@ -146,7 +148,7 @@ function ResetCreditCard({
               <Clock3 size={12} className="shrink-0 text-zinc-500" aria-hidden="true" />
             )}
             <h5 className="truncate text-[11px] font-medium text-zinc-200">
-              {credit.title ?? 'Reset guardado'}
+              {credit.title ?? t('uso.reset.guardado')}
             </h5>
           </div>
           <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-zinc-500">
@@ -163,7 +165,7 @@ function ResetCreditCard({
             className="felixo-btn felixo-settings-btn"
           >
             <RotateCcw size={11} className={busy ? 'animate-spin' : undefined} aria-hidden="true" />
-            {busy ? 'Usando…' : 'Usar reset'}
+            {busy ? t('uso.reset.usando') : t('uso.reset.usar')}
           </button>
         )}
       </div>
@@ -173,18 +175,18 @@ function ResetCreditCard({
       )}
 
       <div className="mt-1.5 grid gap-x-3 gap-y-0.5 text-[11px] text-zinc-500 sm:grid-cols-2">
-        <span>Concedido: {formatAgentUsageDate(credit.grantedAt)}</span>
+        <span>{t('uso.reset.concedido')} {formatAgentUsageDate(credit.grantedAt)}</span>
         <span>
-          Validade:{' '}
+          {t('uso.reset.validade')}{' '}
           {credit.expiresAt
-            ? `até ${formatAgentUsageDate(credit.expiresAt)}`
-            : 'não informada'}
+            ? t('uso.reset.ate', { data: formatAgentUsageDate(credit.expiresAt) })
+            : t('uso.reset.naoInformada')}
         </span>
       </div>
 
       {isAvailable && !hasAction && canUse && (
         <p className="mt-1 text-[11px] text-zinc-500">
-          A CLI não forneceu um identificador utilizável para este crédito.
+          {t('uso.reset.semId')}
         </p>
       )}
       {message && (

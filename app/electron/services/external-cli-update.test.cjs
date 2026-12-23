@@ -55,6 +55,7 @@ test('a origem vem só do caminho: nativo, Homebrew, pnpm e Volta; npm e o resto
   assert.equal(classifyExecutable(at('.local', 'bin'), options('codex')), null, 'o nativo só existe para o Claude')
   assert.equal(classifyExecutable(at('.volta', 'bin'), options()).origin, 'volta')
   assert.equal(classifyExecutable(at('.local', 'share', 'pnpm'), options()).origin, 'pnpm')
+  assert.equal(classifyExecutable(at('.local', 'share', 'pnpm', 'bin'), options()).origin, 'pnpm', 'pnpm 11 em diante')
   assert.equal(classifyExecutable(at('AppData', 'Roaming', 'npm'), options()), null)
   assert.equal(classifyExecutable(at('AppData', 'Roaming', 'felixo-ai-core', 'clis'), options()), null)
   const cask = classifyExecutable(path.join(home, 'brew', 'bin', 'claude'), {
@@ -94,10 +95,10 @@ test('quem desligou a atualização do Claude é reconhecido pelo ambiente e pel
     assert.match(read({ DISABLE_UPDATES: '1' }), /DISABLE_UPDATES/)
     assert.equal(read({ DISABLE_UPDATES: '0' }), null)
     settings({ env: { DISABLE_AUTOUPDATER: '1' } })
-    assert.match(read(), /DISABLE_AUTOUPDATER esta ligado em settings\.json/)
+    assert.match(read(), /DISABLE_AUTOUPDATER está ligado em settings\.json/)
     settings({ minimumVersion: '2.1.0' }, 'settings.local.json')
     settings({})
-    assert.match(read(), /minimumVersion \(2\.1\.0\) esta definido em settings\.local\.json/)
+    assert.match(read(), /minimumVersion \(2\.1\.0\) está definido em settings\.local\.json/)
   }))
 
 test('descobre a versão e a trava, sem executar nada além de --version', () =>
@@ -153,7 +154,7 @@ test('nativo: sem o pré-lançamento no canal nativo, cai no claude update e diz
 
     assert.equal(result.ok, true)
     assert.equal(result.version, '2.1.9')
-    assert.match(result.note, /canal nativo nao tem a 2\.2\.0-next\.1/)
+    assert.match(result.note, /canal nativo não tem a 2\.2\.0-next\.1/)
     assert.deepEqual(realCalls(fake), ['claude install 2.2.0-next.1', 'claude update'])
   }))
 
@@ -164,7 +165,7 @@ test('nativo: o claude update que não troca a versão é falha, não sucesso', 
 
     assert.equal(result.ok, false)
     assert.equal(result.version, '2.1.5')
-    assert.match(result.message, /nao trouxe versao nova/)
+    assert.match(result.message, /não trouxe versão nova/)
   }))
 
 test('Homebrew: usa o cask instalado e aceita o canal dele abaixo do alvo, dizendo isso', () =>
@@ -180,14 +181,14 @@ test('Homebrew: usa o cask instalado e aceita o canal dele abaixo do alvo, dizen
 
     assert.equal(result.ok, true)
     assert.equal(result.version, '2.1.4')
-    assert.match(result.note, /canal do Homebrew esta na 2\.1\.4/)
+    assert.match(result.note, /canal do Homebrew está na 2\.1\.4/)
     assert.deepEqual(realCalls(fake), ['brew upgrade --cask claude-code@latest'])
   }))
 
 test('pnpm e Volta instalam a versão exata do pacote e conferem no executável', () =>
   withDir(async (dir) => {
     const cases = [
-      ['pnpm', path.join('pnpm'), `pnpm add --global ${PACKAGE}@2.2.0-next.1`],
+      ['pnpm', path.join('pnpm'), `pnpm add --global --allow-build=${PACKAGE} ${PACKAGE}@2.2.0-next.1`],
       ['volta', path.join('.volta', 'bin'), `volta install ${PACKAGE}@2.2.0-next.1`],
     ]
     for (const [origin, folder, command] of cases) {
@@ -202,10 +203,19 @@ test('pnpm e Volta instalam a versão exata do pacote e conferem no executável'
     }
   }))
 
+test('o pnpm 9, que não conhece --allow-build, atualiza sem a opção', () =>
+  withDir(async (dir) => {
+    const { fake, env, found } = await install(dir, { version: '2.1.0', tools: ['pnpm'], oldPnpm: true, claudeDir: path.join(dir, 'pnpm') })
+    const result = await updateExternalInstall({ install: found, npmPackage: PACKAGE, to: '2.2.0', env, homeDir: dir })
+
+    assert.equal(result.ok, true, result.message)
+    assert.deepEqual(realCalls(fake), [`pnpm add --global --allow-build=${PACKAGE} ${PACKAGE}@2.2.0`, `pnpm add --global ${PACKAGE}@2.2.0`])
+  }))
+
 test('no pnpm e no Volta, a versão nova que não abre dá lugar à anterior', () =>
   withDir(async (dir) => {
     for (const [origin, folder, command] of [
-      ['pnpm', 'pnpm', 'pnpm add --global'],
+      ['pnpm', 'pnpm', `pnpm add --global --allow-build=${PACKAGE}`],
       ['volta', path.join('.volta', 'bin'), 'volta install'],
     ]) {
       const base = path.join(dir, origin)

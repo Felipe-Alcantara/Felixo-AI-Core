@@ -17,7 +17,7 @@ export const DEFAULT_SIZE: Record<
   n8nExecutions: { width: 720, height: 480 },
   drawing: { width: 360, height: 280 },
   excalidrawDrawing: { width: 760, height: 560 },
-  diagram: { width: 760, height: 560 },
+  diagram: { width: 960, height: 640 },
   'cloud-session': { width: 460, height: 560 },
   'claude-api': { width: 560, height: 640 },
 }

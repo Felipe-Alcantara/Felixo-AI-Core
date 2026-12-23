@@ -13,7 +13,7 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { execFile } = require('node:child_process')
+const { execFile, spawn } = require('node:child_process')
 
 const {
   ID_ROTINA,
@@ -28,6 +28,8 @@ const {
   normalizeRoutine,
 } = require('../core/routines.cjs')
 const { isInsideTemporaryDirectory } = require('../core/autostart.cjs')
+const { buildAppImageRelaunchEnv, describeRunningAppImage } = require('../core/app-relaunch.cjs')
+const { appText } = require('../core/app-locale.cjs')
 
 const COMANDO_TIMEOUT_MS = 10 * 60 * 1000
 
@@ -42,6 +44,18 @@ function executarComando(arquivo, args) {
 
 const tentar = (promessa) => promessa.then(() => true, () => false)
 
+/** Solta o programa: a rotina termina e ele continua. */
+function lancarPrograma(arquivo, args, env) {
+  return new Promise((resolve, reject) => {
+    const filho = spawn(arquivo, args, { detached: true, stdio: 'ignore', env })
+    filho.once('error', reject)
+    filho.once('spawn', () => {
+      filho.unref()
+      resolve()
+    })
+  })
+}
+
 /** Caminho que a tarefa do sistema chama: no AppImage o `execPath` é uma montagem que some. */
 function executavelDaRotina({ platform = process.platform, env = process.env, execPath = process.execPath } = {}) {
   return platform === 'linux' && env.APPIMAGE ? env.APPIMAGE : execPath
@@ -51,6 +65,8 @@ function createRoutineService({
   configDir,
   openPath,
   isPackaged,
+  // Serviço das receitas de `felixo sistema`: a rotina de ajuste aplica por ele, com histórico e desfazer.
+  ajustes,
   platform = process.platform,
   env = process.env,
   exe = executavelDaRotina({ platform, env }),
@@ -58,6 +74,7 @@ function createRoutineService({
   tmpDir = os.tmpdir(),
   uid = process.getuid?.(),
   run = executarComando,
+  lancar = lancarPrograma,
   isTemporary = isInsideTemporaryDirectory,
   now = () => Date.now(),
   newId = () => `r-${crypto.randomBytes(4).toString('hex')}`,
@@ -115,7 +132,7 @@ function createRoutineService({
         await run(schtasks, ['/Delete', '/TN', tarefa(id), '/F'])
       } catch (error) {
         // Já não existir é sucesso; continuar existindo é falha, e a rotina fica na lista.
-        if (await noSistema(id)) throw new Error('O Windows não deixou remover a tarefa.', { cause: error })
+        if (await noSistema(id)) throw new Error(appText('O Windows não deixou remover a tarefa.', 'Windows didn\'t allow the task to be removed.'), { cause: error })
       }
     } else if (platform === 'darwin') {
       // Arquivo primeiro: o `bootout` pode encerrar o próprio processo que está rodando a rotina.
@@ -123,6 +140,9 @@ function createRoutineService({
       await tentar(run('launchctl', ['bootout', `gui/${uid}/${PREFIXO_MAC}${id}`]))
     } else {
       await tentar(run('systemctl', ['--user', 'disable', '--now', `${PREFIXO_LINUX}${id}.timer`]))
+      // O carimbo do `Persistent=true` fica em disco: sobraria depois de remover e, ao religar, dispararia o
+      // horário que passou durante a pausa.
+      await tentar(run('systemctl', ['--user', 'clean', '--what=state', `${PREFIXO_LINUX}${id}.timer`]))
       apagar(unidade(id, 'timer'))
       apagar(unidade(id, 'service'))
       await tentar(run('systemctl', ['--user', 'daemon-reload']))
@@ -144,7 +164,7 @@ function createRoutineService({
       // cai no erro abaixo
     }
     // Nunca tratar como vazia: gravar por cima perderia o que já está no sistema.
-    throw new Error(`A lista de rotinas está ilegível (${arquivo}). Nada foi alterado.`)
+    throw new Error(appText(`A lista de rotinas está ilegível (${arquivo}). Nada foi alterado.`, `The routine list is unreadable (${arquivo}). Nothing was changed.`))
   }
 
   function gravar(rotinas) {
@@ -167,11 +187,29 @@ function createRoutineService({
 
   /** Por que não dá para registrar no sistema daqui; '' quando dá. */
   function bloqueio() {
-    if (!isPackaged) return 'Rotinas só podem ser criadas no app instalado.'
+    if (!isPackaged) return appText('Rotinas só podem ser criadas no app instalado.', 'Routines can only be created in the installed app.')
     if (isTemporary(exe)) {
-      return 'O app está rodando de uma pasta temporária e a rotina deixaria de funcionar. Instale o app e tente de novo.'
+      return appText('O app está rodando de uma pasta temporária e a rotina deixaria de funcionar. Instale o app e tente de novo.', 'The app is running from a temporary folder and the routine would stop working. Install the app and try again.')
     }
     return ''
+  }
+
+  /**
+   * No Linux o `openPath` é o `xdg-open`, que mostra o arquivo em vez de rodar o
+   * programa e ainda responde que deu certo: atalho `.desktop` e executável são
+   * lançados direto. O resto (um documento) continua com o `openPath`.
+   */
+  async function abrirPrograma(programa) {
+    const desktop = programa.endsWith('.desktop')
+    if (platform !== 'linux' || (!desktop && !(fs.statSync(programa).mode & 0o111))) {
+      const erro = await openPath(programa)
+      if (erro) throw new Error(erro)
+      return
+    }
+    // Sem as pastas da montagem do AppImage, que quebrariam o outro programa.
+    const montagem = describeRunningAppImage({ environment: env, execPath: process.execPath, platformName: platform, isPackaged })
+    const ambiente = montagem ? buildAppImageRelaunchEnv(env, { ...montagem, extracted: false }) : env
+    await (desktop ? lancar('gio', ['launch', programa], ambiente) : lancar(programa, [], ambiente))
   }
 
   async function registrarNoSistema(rotina) {
@@ -179,7 +217,7 @@ function createRoutineService({
       await instalar(rotina)
     } catch (error) {
       console.error('[felixo] rotina recusada pelo sistema:', error?.stderr || error)
-      throw new Error('O sistema não aceitou a rotina.', { cause: error })
+      throw new Error(appText('O sistema não aceitou a rotina.', 'The system didn\'t accept the routine.'), { cause: error })
     }
   }
 
@@ -198,20 +236,23 @@ function createRoutineService({
     if (motivo) throw new Error(motivo)
     const rotina = {
       id: newId(),
-      ...normalizeRoutine(definicao, now()),
+      ...normalizeRoutine(definicao, now(), ajustes?.listar()),
       origem,
       criadaEm: new Date(now()).toISOString(),
       pausada: false,
     }
     if (rotina.acao === 'abrir-programa') {
       if (!programa || !path.isAbsolute(programa) || !fs.existsSync(programa)) {
-        throw new Error('Escolha o programa que a rotina vai abrir.')
+        throw new Error(appText('Escolha o programa que a rotina vai abrir.', 'Choose the program the routine will open.'))
       }
       rotina.programa = programa
+    } else if (rotina.acao === 'ajuste') {
+      // Recusa agora o que só falharia na hora marcada (programa que não está na lista, sistema sem o ajuste).
+      await ajustes.planejar(rotina.receita, rotina.params)
     } else {
-      if (platform !== 'darwin') throw new Error('Atalhos só existem no macOS.')
+      if (platform !== 'darwin') throw new Error(appText('Atalhos só existem no macOS.', 'Shortcuts only exist on macOS.'))
       const { stdout } = await run('shortcuts', ['list'])
-      if (!stdout.split(/\r?\n/).includes(rotina.atalho)) throw new Error(`Não há atalho chamado "${rotina.atalho}".`)
+      if (!stdout.split(/\r?\n/).includes(rotina.atalho)) throw new Error(appText(`Não há atalho chamado "${rotina.atalho}".`, `There's no shortcut called "${rotina.atalho}".`))
     }
 
     gravar([...ler(), rotina])
@@ -235,13 +276,13 @@ function createRoutineService({
 
   const setPaused = emFila(async (id, pausada) => {
     const rotina = encontrar(id)
-    if (!rotina) throw new Error('Essa rotina não existe mais.')
+    if (!rotina) throw new Error(appText('Essa rotina não existe mais.', 'That routine no longer exists.'))
     if (pausada) {
       await desinstalar(id)
     } else {
       const motivo = bloqueio()
       if (motivo) throw new Error(motivo)
-      if (rotina.quando === 'uma-vez' && !nextRoutineRun(rotina, now())) throw new Error('A data desta rotina já passou.')
+      if (rotina.quando === 'uma-vez' && !nextRoutineRun(rotina, now())) throw new Error(appText('A data desta rotina já passou.', 'The date of this routine has passed.'))
       await registrarNoSistema(rotina)
     }
     gravar(ler().map((item) => (item.id === id ? { ...item, pausada: Boolean(pausada) } : item)))
@@ -272,10 +313,11 @@ function createRoutineService({
     try {
       if (rotina.acao === 'atalho') {
         await run('shortcuts', ['run', rotina.atalho])
+      } else if (rotina.acao === 'ajuste') {
+        await ajustes.aplicar(rotina.receita, rotina.params, { origem: `rotina ${rotina.nome}` })
       } else {
-        if (!fs.existsSync(rotina.programa)) throw new Error(`O programa não está mais em ${rotina.programa}.`)
-        const erro = await openPath(rotina.programa)
-        if (erro) throw new Error(erro)
+        if (!fs.existsSync(rotina.programa)) throw new Error(appText(`O programa não está mais em ${rotina.programa}.`, `The program is no longer at ${rotina.programa}.`))
+        await abrirPrograma(rotina.programa)
       }
       resultado = { ok: true }
     } catch (error) {

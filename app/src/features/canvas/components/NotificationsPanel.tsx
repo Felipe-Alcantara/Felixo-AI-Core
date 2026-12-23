@@ -27,6 +27,8 @@ import type { CanvasNodeData } from '../types'
 import type { UpdatePresentation } from '../../updates/update-presentation'
 import type { PendingProposalGroup } from '../services/account-chain-view'
 import { PAINEL_REGISTRO_BR, dataBr, textoDoPrazo, type AvisoDeDominio } from '../services/dominios'
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 
 /** Atualização pendente a mostrar como um item fixo no topo da lista, no
  *  lugar do antigo aviso flutuante no canto da tela. */
@@ -100,6 +102,7 @@ export function NotificationsPanel({
   onClearRead,
   onToggleMuted,
 }: NotificationsPanelProps) {
+  const { t } = useI18n()
   const [filter, setFilter] = useState<HistoryFilter>('unread')
   const [query, setQuery] = useState('')
 
@@ -138,8 +141,8 @@ export function NotificationsPanel({
           onClick={onMarkAllRead}
           disabled={unreadCount === 0}
           className="felixo-btn-icon ml-auto rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-30"
-          title="Marcar todas como lidas"
-          aria-label="Marcar todas como lidas"
+          title={t('agentes.avisos.marcarTodas')}
+          aria-label={t('agentes.avisos.marcarTodas')}
         >
           <CheckCheck size={14} />
         </button>
@@ -150,19 +153,19 @@ export function NotificationsPanel({
           type="button"
           onClick={onToggleMuted}
           className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
-          title={muted ? 'Ativar som das notificações' : 'Mutar notificações'}
-          aria-label={muted ? 'Ativar som das notificações' : 'Mutar notificações'}
+          title={muted ? t('agentes.avisos.ativarSom') : t('agentes.avisos.mutar')}
+          aria-label={muted ? t('agentes.avisos.ativarSom') : t('agentes.avisos.mutar')}
           aria-pressed={muted}
         >
           {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
         </button>
-        <span className="text-[11px] text-zinc-500">{muted ? 'Mudo' : `Som em ${Math.round(volume * 100)}%`}</span>
+        <span className="text-[11px] text-zinc-500">{muted ? t('agentes.avisos.mudo') : t('agentes.avisos.somEm', { volume: Math.round(volume * 100) })}</span>
         <button
           type="button"
           onClick={() => openSettings('notificacoes')}
           className="felixo-btn ml-auto shrink-0 rounded-sm px-1.5 py-1 text-[11px] text-zinc-400 underline hover:text-white"
         >
-          Som e avisos nas Configurações
+          {t('agentes.avisos.configuracoes')}
         </button>
       </div>
 
@@ -171,12 +174,12 @@ export function NotificationsPanel({
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar notificações…"
-          aria-label="Buscar notificações"
+          placeholder={t('agentes.avisos.buscarPlaceholder')}
+          aria-label={t('agentes.avisos.buscar')}
           className="min-w-0 flex-1 bg-transparent text-xs text-zinc-200 outline-hidden placeholder:text-zinc-600"
         />
         {query && (
-          <button type="button" onClick={() => setQuery('')} aria-label="Limpar busca">
+          <button type="button" onClick={() => setQuery('')} aria-label={t('agentes.avisos.limparBusca')}>
             <X size={12} />
           </button>
         )}
@@ -184,12 +187,12 @@ export function NotificationsPanel({
 
       <div className="flex items-center gap-1 border-b border-white/10 pb-1.5">
         <FilterTab
-          label={`Não lidas${unreadCount > 0 ? ` (${unreadCount})` : ''}`}
+          label={`${t('agentes.avisos.naoLidas')}${unreadCount > 0 ? ` (${unreadCount})` : ''}`}
           active={filter === 'unread'}
           onClick={() => setFilter('unread')}
         />
         <FilterTab
-          label={`Histórico${allItems.length > 0 ? ` (${allItems.length})` : ''}`}
+          label={`${t('agentes.avisos.historico')}${allItems.length > 0 ? ` (${allItems.length})` : ''}`}
           active={filter === 'all'}
           onClick={() => setFilter('all')}
         />
@@ -198,10 +201,10 @@ export function NotificationsPanel({
             type="button"
             onClick={onClearRead}
             className="felixo-btn ml-auto flex items-center gap-1 rounded-sm px-1.5 py-1 text-[11px] text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
-            title="Limpar notificações lidas"
+            title={t('agentes.avisos.limparLidasDica')}
           >
             <Trash2 size={12} />
-            Limpar lidas
+            {t('agentes.avisos.limparLidas')}
           </button>
         )}
       </div>
@@ -232,10 +235,10 @@ export function NotificationsPanel({
         <div className="flex items-center gap-2 px-1 py-5 text-xs text-zinc-500">
           <CheckCircle2 size={15} className="text-(--f-core-white-soft)" />
           {filter === 'unread'
-            ? 'Nenhum agente aguardando ação.'
+            ? t('agentes.avisos.nenhumAguardando')
             : query
-              ? 'Nenhuma notificação encontrada.'
-              : 'Nenhuma notificação nos últimos 7 dias.'}
+              ? t('agentes.avisos.nenhumaEncontrada')
+              : t('agentes.avisos.nenhuma7dias')}
         </div>
       ) : (
         <div className="felixo-anim-stagger-list max-h-[38vh] overflow-auto -mx-1">
@@ -287,8 +290,8 @@ export function NotificationsPanel({
                       type="button"
                       onClick={() => onMarkRead(notification.id)}
                       className="felixo-btn-icon rounded-sm bg-zinc-800 p-1 text-zinc-400 hover:text-white"
-                      title="Marcar como lida"
-                      aria-label={`Marcar como lida: ${node.data.label || node.id}`}
+                      title={t('agentes.avisos.marcarLida')}
+                      aria-label={t('agentes.avisos.marcarLidaDe', { nome: node.data.label || node.id })}
                     >
                       <Check size={12} />
                     </button>
@@ -297,8 +300,8 @@ export function NotificationsPanel({
                     type="button"
                     onClick={() => onRemove(notification.id)}
                     className="felixo-btn-icon rounded-sm bg-zinc-800 p-1 text-zinc-400 hover:text-white"
-                    title="Remover notificação"
-                    aria-label={`Remover notificação: ${node.data.label || node.id}`}
+                    title={t('agentes.avisos.remover')}
+                    aria-label={t('agentes.avisos.removerDe', { nome: node.data.label || node.id })}
                   >
                     <X size={12} />
                   </button>
@@ -322,6 +325,7 @@ const UPDATE_TONE_TEXT: Record<UpdatePresentation['tone'], string> = {
 /** Item fixo no topo do painel quando há uma atualização em andamento ou
  *  pronta — no lugar do antigo card flutuante no canto da tela. */
 function UpdateNotificationRow({ item }: { item: UpdateNotificationItem }) {
+  const { t } = useI18n()
   const { presentation, onInstall, onDismiss } = item
   return (
     <div className="rounded-md border border-[color-mix(in_srgb,var(--f-core-active)_38%,transparent)] bg-white/5 px-2.5 py-2">
@@ -351,14 +355,14 @@ function UpdateNotificationRow({ item }: { item: UpdateNotificationItem }) {
                 onClick={onInstall}
                 className="felixo-btn rounded-md bg-white/90 px-2.5 py-1 text-xs font-medium text-slate-950 hover:bg-(--f-core-active)"
               >
-                Reiniciar agora
+                {t('agentes.avisos.reiniciarAgora')}
               </button>
               <button
                 type="button"
                 onClick={onDismiss}
                 className="felixo-btn rounded-md px-2.5 py-1 text-xs text-slate-300 hover:bg-white/10"
               >
-                Depois
+                {t('agentes.avisos.depois')}
               </button>
             </div>
           )}
@@ -367,7 +371,7 @@ function UpdateNotificationRow({ item }: { item: UpdateNotificationItem }) {
           type="button"
           onClick={onDismiss}
           className="felixo-btn-icon -mr-1 -mt-1 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-zinc-300"
-          aria-label="Dispensar aviso de atualização"
+          aria-label={t('agentes.avisos.dispensarAtualizacao')}
         >
           <X size={13} />
         </button>
@@ -378,6 +382,7 @@ function UpdateNotificationRow({ item }: { item: UpdateNotificationItem }) {
 
 /** Item fixo de um domínio perto de vencer: some com "Já vi" até o marco seguinte. */
 function DomainExpiryRow({ aviso, onMarcarVisto }: { aviso: AvisoDeDominio; onMarcarVisto: (aviso: AvisoDeDominio) => void }) {
+  const { t } = useI18n()
   return (
     <div
       role="status"
@@ -390,7 +395,7 @@ function DomainExpiryRow({ aviso, onMarcarVisto }: { aviso: AvisoDeDominio; onMa
             {aviso.dominio} {textoDoPrazo(aviso.dias)}
           </p>
           <p className="mt-0.5 text-xs text-zinc-400">
-            Data no Registro.br: {dataBr(aviso.venceEm)}. Domínio vencido derruba o site e o e-mail.
+            {t('agentes.avisos.dominioData', { data: dataBr(aviso.venceEm) })}
           </p>
           <div className="mt-2 flex gap-2">
             <a
@@ -399,15 +404,15 @@ function DomainExpiryRow({ aviso, onMarcarVisto }: { aviso: AvisoDeDominio; onMa
               rel="noreferrer"
               className="felixo-btn rounded-md bg-white/90 px-2.5 py-1 text-xs font-medium text-slate-950 hover:bg-(--f-core-active)"
             >
-              Abrir o Registro.br
+              {t('agentes.avisos.abrirRegistro')}
             </a>
             <button
               type="button"
               onClick={() => onMarcarVisto(aviso)}
-              aria-label={`Já vi o aviso de ${aviso.dominio}`}
+              aria-label={t('agentes.avisos.jaViDe', { dominio: aviso.dominio })}
               className="felixo-btn rounded-md px-2.5 py-1 text-xs text-slate-300 hover:bg-white/10"
             >
-              Já vi
+              {t('agentes.avisos.jaVi')}
             </button>
           </div>
         </div>
@@ -418,6 +423,7 @@ function DomainExpiryRow({ aviso, onMarcarVisto }: { aviso: AvisoDeDominio; onMa
 
 /** Item fixo das falhas do n8n: some ao marcar como vistas, aqui ou no bloco. */
 function N8nFailuresRow({ item, onView }: { item: N8nNotificationItem; onView: () => void }) {
+  const { t } = useI18n()
   const [ultima] = item.falhas
   const quantas = item.falhas.length
   return (
@@ -430,7 +436,7 @@ function N8nFailuresRow({ item, onView }: { item: N8nNotificationItem; onView: (
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline gap-2">
             <span className="min-w-0 flex-1 text-sm text-zinc-100">
-              n8n: {quantas} {quantas === 1 ? 'falha nova' : 'falhas novas'}
+              n8n: {quantas} {t(quantas === 1 ? 'agentes.avisos.falhas.um' : 'agentes.avisos.falhas.varios')}
             </span>
             <span className="shrink-0 text-[10px] text-zinc-500">
               {formatRelativeTime(Date.parse(ultima.startedAt ?? ''))}
@@ -443,14 +449,14 @@ function N8nFailuresRow({ item, onView }: { item: N8nNotificationItem; onView: (
               onClick={onView}
               className="felixo-btn rounded-md bg-white/90 px-2.5 py-1 text-xs font-medium text-slate-950 hover:bg-(--f-core-active)"
             >
-              Ver execuções
+              {t('agentes.avisos.verExecucoes')}
             </button>
             <button
               type="button"
               onClick={item.onMarcarVistas}
               className="felixo-btn rounded-md px-2.5 py-1 text-xs text-slate-300 hover:bg-white/10"
             >
-              Marcar como vistas
+              {t('agentes.avisos.marcarVistas')}
             </button>
           </div>
         </div>
@@ -467,6 +473,7 @@ function ChainProposalRow({
   group: PendingProposalGroup
   onView?: (proposalId: string, trigger: HTMLElement | null) => void
 }) {
+  const { t } = useI18n()
   return (
     <div
       role="status"
@@ -477,7 +484,7 @@ function ChainProposalRow({
         <div className="min-w-0 flex-1">
           <p className="text-sm text-zinc-100">{group.text}</p>
           <p className="mt-0.5 text-xs text-zinc-400">
-            A cadeia tem uma proposta de troca. Nada troca sem a sua confirmação.
+            {t('agentes.avisos.proposta')}
           </p>
           {onView && (
             <button
@@ -485,7 +492,7 @@ function ChainProposalRow({
               onClick={(event) => onView(group.firstProposalId, event.currentTarget)}
               className="felixo-btn mt-2 rounded-md bg-white/90 px-2.5 py-1 text-xs font-medium text-slate-950 hover:bg-(--f-core-active)"
             >
-              Ver opções
+              {t('agentes.avisos.verOpcoes')}
             </button>
           )}
         </div>
@@ -519,14 +526,14 @@ function FilterTab({
 
 function notificationText(snapshot: SessionSnapshot): string {
   if (snapshot.activity === 'idle') {
-    return 'Terminou de trabalhar e está aguardando uma nova ação.'
+    return translate('agentes.avisos.terminou')
   }
   if (snapshot.activity === 'exited') {
     return snapshot.exitCode === 0
-      ? 'Sessão encerrada. Revise o resultado e decida o próximo passo.'
-      : `Sessão encerrada com código ${snapshot.exitCode ?? 'desconhecido'}. Verifique o agente.`
+      ? translate('agentes.avisos.encerrada')
+      : translate('agentes.avisos.encerradaCodigo', { codigo: snapshot.exitCode ?? translate('agentes.avisos.desconhecido') })
   }
-  return 'O agente está aguardando uma aprovação ou resposta.'
+  return translate('agentes.avisos.aguardando')
 }
 
 function lastNotificationMessage(snapshot: SessionSnapshot): string {

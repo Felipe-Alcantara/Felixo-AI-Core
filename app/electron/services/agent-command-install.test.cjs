@@ -113,7 +113,39 @@ test('no Windows o comando vira .cmd e não recebe chmod', () => {
     fs.readFileSync(caminho, 'utf8'),
     /set "FELIXO_USER_DATA_DIR=C:\\Users\\pessoa\\AppData\\Roaming\\felixo-ai-core"/,
   )
+  // Ao lado dele, o shim sem extensão: é o que o Git Bash acha pelo nome.
+  assert.match(fs.readFileSync(path.join(binDir, 'felixo'), 'utf8'), /^#!\/bin\/sh\n/)
 })
+
+const GIT_BASH = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe')
+
+test(
+  'no Windows o Git Bash acha o comando pelo nome e não corta o argumento de várias linhas',
+  { skip: process.platform !== 'win32' || !fs.existsSync(GIT_BASH) },
+  () => {
+    const root = pastaTemporaria()
+    const binDir = path.join(root, 'bin com espaço')
+    const userData = path.join(root, 'perfil da Programação')
+    instalarComandoDoAgente({
+      binDir,
+      execPath: process.execPath,
+      entrypoint: path.join(__dirname, '..', 'cli', 'felixo.cjs'),
+      userData,
+      plataforma: 'win32',
+    })
+
+    const saida = execFileSync(
+      GIT_BASH,
+      // Sem LANG/LC_ALL, como num terminal comum do Windows.
+      ['-c', `unset LANG LC_ALL; PATH="$(cygpath -u "$PASTA"):$PATH"; felixo canvas abrir-agentes $'Task A\\ncontexto' 'Task B'`],
+      { encoding: 'utf8', env: { ...process.env, PASTA: binDir } },
+    )
+
+    assert.match(saida, /Tasks: 2/)
+    // O acento chega inteiro ao comando: o pedido cai no perfil certo.
+    assert.equal(fs.readdirSync(path.join(userData, 'agent-requests')).length, 1)
+  },
+)
 
 /**
  * Executa o shim instalado como um terminal faria: no POSIX o arquivo já é o

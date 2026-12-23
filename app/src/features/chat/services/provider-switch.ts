@@ -1,6 +1,8 @@
 // Modelo de visão das perguntas de troca de provedor do orquestrador. Funções
 // puras: quem decide e executa é o runner no processo principal; aqui só se
 // mantém a lista do que está pendente e se monta o texto do card.
+import { translate } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
 import type {
   OrchestrationCliType,
   ProviderSwitchErrorCode,
@@ -18,14 +20,14 @@ const PROVIDER_LABELS: Record<OrchestrationCliType, string> = {
   'gemini-acp': 'Gemini',
 }
 
-const RULE_LABELS: Record<string, string> = {
-  'provider-fallback': 'Fallback para outro provedor (o pedido está indisponível)',
-  'last-resort': 'Último recurso (nenhum provedor sem limite)',
-  'best-available-model': 'Melhor modelo disponível',
-  'preferred-model': 'Modelo preferido',
-  'account-chain': 'Próxima conta apta da cadeia (a conta atual bateu o limite)',
-  'cost-cap': 'Teto de custo da execução',
-  'cli-permission': 'Pedido de permissão da CLI (ação sensível)',
+const RULE_LABELS: Record<string, MessageKey> = {
+  'provider-fallback': 'chat.troca.regra.fallback',
+  'last-resort': 'chat.troca.regra.ultimo',
+  'best-available-model': 'chat.troca.regra.melhor',
+  'preferred-model': 'chat.troca.regra.preferido',
+  'account-chain': 'chat.troca.regra.cadeia',
+  'cost-cap': 'chat.troca.regra.teto',
+  'cli-permission': 'chat.troca.regra.permissao',
 }
 
 function formatUsd(value: number) {
@@ -38,16 +40,16 @@ export const ORCHESTRATOR_AGENT_ID = 'orquestrador'
 
 /** Título do card, por tipo de pergunta. */
 export function formatProviderSwitchTitle(request: ProviderSwitchRequest) {
-  if (request.kind === 'cost') return 'Continuar acima do teto de custo?'
-  if (request.kind === 'permission') return `Permitir? ${request.reason ?? 'A CLI pede permissão'}`
-  return request.kind === 'account' ? 'Trocar de conta?' : 'Trocar de provedor?'
+  if (request.kind === 'cost') return translate('chat.troca.acimaDoTeto')
+  if (request.kind === 'permission') return translate('chat.troca.permitir', { motivo: request.reason ?? translate('chat.troca.pedePermissao') })
+  return request.kind === 'account' ? translate('chat.troca.deConta') : translate('chat.troca.deProvedor')
 }
 
 /** Rótulos dos dois botões. */
 export function formatProviderSwitchActions(request: ProviderSwitchRequest) {
-  if (request.kind === 'cost') return { accept: 'Continuar', refuse: 'Parar' }
-  if (request.kind === 'permission') return { accept: 'Permitir', refuse: 'Negar' }
-  return { accept: `Trocar para ${formatProviderSwitchTarget(request)}`, refuse: 'Não trocar' }
+  if (request.kind === 'cost') return { accept: translate('chat.troca.continuar'), refuse: translate('chat.troca.parar') }
+  if (request.kind === 'permission') return { accept: translate('chat.troca.permitirBotao'), refuse: translate('chat.troca.negar') }
+  return { accept: translate('chat.troca.para', { destino: formatProviderSwitchTarget(request) }), refuse: translate('chat.troca.naoTrocar') }
 }
 
 /** O terceiro botão da permissão; o mesmo texto no chat e no painel de aprovações. */
@@ -55,15 +57,19 @@ export const SESSION_APPROVAL_LABEL = 'Aprovar tudo desta sessão'
 export const SESSION_APPROVAL_NOTICE =
   'Aprovar tudo: os próximos pedidos deste agente passam sem perguntar, inclusive apagar e enviar, até a sessão dele encerrar.'
 
+/** Os dois textos acima no idioma ligado; as constantes ficam para quem ainda as importa (painel de aprovações do canvas). */
+export const sessionApprovalLabel = () => translate('chat.troca.aprovarSessao')
+export const sessionApprovalNotice = () => translate('chat.troca.aprovarSessaoAviso')
+
 /** O que acontece sem resposta no prazo. */
 export function formatProviderSwitchTimeoutNote(request: ProviderSwitchRequest) {
-  if (request.kind === 'cost') return 'sem resposta, a execução para no teto.'
+  if (request.kind === 'cost') return translate('chat.troca.prazo.custo')
   if (request.kind === 'permission') {
     return request.onTimeout === 'allow'
-      ? 'sem resposta, vale a opção recomendada: permitir.'
-      : 'sem resposta, a permissão é negada.'
+      ? translate('chat.troca.prazo.permitir')
+      : translate('chat.troca.prazo.negar')
   }
-  return 'sem resposta, conta como recusa e nada é trocado.'
+  return translate('chat.troca.prazo.recusa')
 }
 
 /**
@@ -74,13 +80,13 @@ export function formatProviderSwitchTimeoutNote(request: ProviderSwitchRequest) 
 export function formatProviderSwitchDetails(request: ProviderSwitchRequest): string[] {
   if (request.kind === 'cost') {
     const lines = [
-      `Gasto informado: ${formatUsd(request.spentUsd ?? 0)} de ${formatUsd(request.capUsd ?? 0)}.`,
-      'Continuar libera mais um teto; Parar não abre mais nenhum sub-agente nesta execução.',
+      translate('chat.troca.gasto', { gasto: formatUsd(request.spentUsd ?? 0), teto: formatUsd(request.capUsd ?? 0) }),
+      translate('chat.troca.continuarAjuda'),
     ]
     const unknown = request.unknownCostCount ?? 0
     if (unknown > 0) {
       lines.push(
-        `${unknown} ${unknown === 1 ? 'resposta ficou' : 'respostas ficaram'} fora da soma: só o Claude informa custo (Codex e Gemini, não).`,
+        translate(unknown === 1 ? 'chat.troca.foraDaSoma.um' : 'chat.troca.foraDaSoma.varios', { total: unknown }),
       )
     }
     return lines
@@ -91,14 +97,17 @@ export function formatProviderSwitchDetails(request: ProviderSwitchRequest): str
   return []
 }
 
-const ERROR_MESSAGES: Record<ProviderSwitchErrorCode, string> = {
-  DECISION_NOT_PENDING: 'Essa troca já foi respondida ou expirou.',
-  RUN_FINISHED: 'A orquestração já terminou; nenhum provedor foi trocado.',
-  RUN_FAILED: 'A orquestração falhou ao aplicar a resposta.',
-  INVALID_PARAMS: 'Resposta inválida; tente de novo.',
+const ERROR_MESSAGES: Record<ProviderSwitchErrorCode, MessageKey> = {
+  DECISION_NOT_PENDING: 'chat.troca.erro.respondida',
+  RUN_FINISHED: 'chat.troca.erro.terminou',
+  RUN_FAILED: 'chat.troca.erro.falhou',
+  INVALID_PARAMS: 'chat.troca.erro.invalida',
 }
 
 /** Custo da troca, sempre visível no card (decisão 1: confirmar sabendo o custo). */
+export const providerSwitchCostNotice = () => translate('chat.troca.custoProvedor')
+export const accountSwitchCostNotice = () => translate('chat.troca.custoConta')
+
 export const PROVIDER_SWITCH_COST_NOTICE =
   'Muda de provedor e de conta de cobrança; o destino roda na conta escolhida no chat para ele, ou no Login do sistema.'
 
@@ -124,7 +133,7 @@ export function formatProviderSwitchRoute(request: ProviderSwitchRequest) {
   }
 
   if (isAccountSwitch(request)) {
-    const from = request.fromAccountLabel ?? 'conta atual'
+    const from = request.fromAccountLabel ?? translate('chat.troca.contaAtual')
     return `${from} → ${formatProviderSwitchTarget(request)} (${formatProviderLabel(request.toCliType)})`
   }
 
@@ -140,22 +149,22 @@ export function formatProviderSwitchRule(rule: string | null) {
     return null
   }
 
-  return RULE_LABELS[rule] ?? rule
+  return RULE_LABELS[rule] ? translate(RULE_LABELS[rule]) : rule
 }
 
 export function formatProviderSwitchStage(request: ProviderSwitchRequest) {
-  if (request.kind === 'cost') return `O sub-agente ${request.agentId} espera para abrir.`
+  if (request.kind === 'cost') return translate('chat.troca.esperaAbrir', { id: request.agentId })
   if (request.kind === 'permission') {
     return request.agentId === 'conversa'
-      ? 'A conversa está parada esperando a resposta.'
-      : `O sub-agente ${request.agentId} está parado esperando a resposta.`
+      ? translate('chat.troca.conversaParada')
+      : translate('chat.troca.agenteParado', { id: request.agentId })
   }
   if (request.agentId === ORCHESTRATOR_AGENT_ID) {
-    return 'O orquestrador parou no meio da tarefa. Trocar refaz só este passo; sem a troca, a execução termina.'
+    return translate('chat.troca.orquestradorParou')
   }
   return request.kind === 'initial'
-    ? `O sub-agente ${request.agentId} ainda não começou.`
-    : `O sub-agente ${request.agentId} parou no meio da tarefa.`
+    ? translate('chat.troca.naoComecou', { id: request.agentId })
+    : translate('chat.troca.parouNoMeio', { id: request.agentId })
 }
 
 /** "até 14:32 (em 9 min)", no fuso da pessoa. */
@@ -171,9 +180,9 @@ export function formatProviderSwitchDeadline(expiresAt: string, now: number = Da
     minute: '2-digit',
   })
   const minutesLeft = Math.max(0, Math.ceil((expiresAtMs - now) / 60_000))
-  const remaining = minutesLeft === 0 ? 'vencida' : `em ${minutesLeft} min`
+  const remaining = minutesLeft === 0 ? translate('chat.troca.vencida') : translate('chat.troca.emMin', { total: minutesLeft })
 
-  return `até ${time} (${remaining})`
+  return translate('chat.troca.ate', { hora: time, restante: remaining })
 }
 
 /**
@@ -197,15 +206,15 @@ export function formatProviderSwitchWaitingStatus(requests: ProviderSwitchReques
   const route = `${formatProviderLabel(first.fromCliType)} → ${formatProviderLabel(first.toCliType)}`
   const extra = requests.length > 1 ? ` (+${requests.length - 1})` : ''
 
-  return `Aguardando sua confirmação para trocar ${route}…${extra}`
+  return translate('chat.troca.aguardando', { rota: route, extra })
 }
 
 export function describeProviderSwitchError(result: ProviderSwitchRespondResult | null | undefined) {
   if (result?.code && ERROR_MESSAGES[result.code]) {
-    return ERROR_MESSAGES[result.code]
+    return translate(ERROR_MESSAGES[result.code])
   }
 
-  return result?.message ?? 'Não foi possível responder à troca de provedor.'
+  return result?.message ?? translate('chat.troca.falhaResponder')
 }
 
 /** Aplica um evento do stream à lista pendente, sem duplicar nem reordenar. */
@@ -301,7 +310,7 @@ export function createProviderSwitchResponder(
       })
       .catch((): ProviderSwitchRespondResult => ({
         ok: false,
-        message: 'Não foi possível responder à troca de provedor.',
+        message: translate('chat.troca.falhaResponder'),
       }))
       .finally(() => {
         inFlight.delete(decisionId)

@@ -32,6 +32,24 @@
       "https://www.remotion.dev/docs/ai/skills",
       "https://www.remotion.dev/docs/ai/mcp",
       "https://www.remotion.pro/license"
-    ]
+    ],
+    "en": {
+      "description": "Video made with code: the agent writes it, you see the preview and get the MP4.",
+      "nome": "Remotion (video with code)",
+      "riscos": [
+        "Companies with more than 3 employees have to buy the Remotion license (Company License).",
+        "Downloads packages and its own browser; Windows ARM does not render."
+      ],
+      "naoOferecidos": [
+        "@remotion/mcp (discontinued by Remotion; the remotion-docs skill searches the documentation)",
+        "remotion-saas skill (paid cloud rendering, with AWS keys)"
+      ],
+      "conteudo": [
+        "project created by the app in a folder of yours, with pinned versions",
+        "preview in a Web Page block",
+        "9 official Remotion skills",
+        "“Video with code” preset"
+      ]
+    }
   }
 }

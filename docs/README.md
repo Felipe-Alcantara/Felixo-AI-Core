@@ -30,6 +30,8 @@ compatibilidade com histórico legado.
 | [projeto/POLITICA-VERSIONAMENTO.md](projeto/POLITICA-VERSIONAMENTO.md) | Política de branches e commits do projeto. |
 | [projeto/RODAR-VIA-CODIGO-FONTE.md](projeto/RODAR-VIA-CODIGO-FONTE.md) | Como rodar o app a partir do código-fonte. |
 | [design/BRAND-SYSTEM.md](design/BRAND-SYSTEM.md) | Tokens e princípios visuais do Felixo AI Core. |
+| [divulgacao/PLANO-DE-LANCAMENTO.md](divulgacao/PLANO-DE-LANCAMENTO.md) | Plano de divulgação por canal: regras, textos, calendário e métricas. |
+| [divulgacao/MIDIA.md](divulgacao/MIDIA.md) | Peças da marca, animações e vídeos: onde estão, como refazer por script e o que pode aparecer. Traz o kit de imprensa e o roteiro da demonstração. |
 | [design/NODES.md](design/NODES.md) | Padrão compartilhado dos nodes e handles. |
 | [design/CONNECTIONS.md](design/CONNECTIONS.md) | Estados e regra de evidência das rotas. |
 | [design/MOTION.md](design/MOTION.md) | Motion, hover, foco e reduced motion. |

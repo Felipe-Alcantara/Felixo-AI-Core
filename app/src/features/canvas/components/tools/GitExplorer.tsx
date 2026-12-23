@@ -14,6 +14,7 @@ import {
   type RepoDirNode,
   type RepoNode,
 } from './repo-tree'
+import { useI18n } from '../../../i18n/useI18n'
 
 type GitExplorerProps = {
   root: RepoDirNode
@@ -54,6 +55,7 @@ export function GitExplorer({
   onToggleDir,
   onOpenFile,
 }: GitExplorerProps) {
+  const { t } = useI18n()
   const visible = useMemo(
     () => (query.trim() || changedOnly ? filterRepoTree(root, { query, changedOnly }) : root),
     [changedOnly, query, root],
@@ -64,7 +66,7 @@ export function GitExplorer({
   const forceOpen = Boolean(query.trim()) || changedOnly
 
   return (
-    <section className="felixo-scm-explorer" aria-label="Explorador do repositório">
+    <section className="felixo-scm-explorer" aria-label={t('explorador.rotulo')}>
       <header className="felixo-scm-explorer-head">
         <span className="felixo-scm-group-title">Explorer</span>
         <span className="felixo-scm-count">{total}</span>
@@ -72,7 +74,7 @@ export function GitExplorer({
           type="button"
           onClick={() => onChangedOnlyChange(!changedOnly)}
           className={`felixo-btn-icon felixo-scm-explorer-toggle ${changedOnly ? 'is-on' : ''}`}
-          title={changedOnly ? 'Mostrar todo o repositório' : 'Mostrar só o que mudou'}
+          title={changedOnly ? t('explorador.todo') : t('explorador.mudou')}
           aria-pressed={changedOnly}
         >
           <ListFilter size={13} aria-hidden />
@@ -84,18 +86,18 @@ export function GitExplorer({
         <input
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Filtrar arquivos…"
-          aria-label="Filtrar arquivos do repositório"
+          placeholder={t('explorador.filtrar')}
+          aria-label={t('explorador.filtrarRepo')}
           spellCheck={false}
         />
       </div>
 
       <div className="felixo-scm-tree" role="tree">
-        {loading && <p className="felixo-scm-explorer-note">Lendo o repositório…</p>}
+        {loading && <p className="felixo-scm-explorer-note">{t('explorador.lendo')}</p>}
 
         {!loading && visible.children.length === 0 && (
           <p className="felixo-scm-explorer-note">
-            {changedOnly ? 'Nada alterado por aqui.' : 'Nenhum arquivo corresponde ao filtro.'}
+            {changedOnly ? t('explorador.nadaAlterado') : t('explorador.nenhumArquivo')}
           </p>
         )}
 
@@ -114,8 +116,7 @@ export function GitExplorer({
 
         {truncated && (
           <p className="felixo-scm-explorer-note">
-            Repositório grande: a árvore mostra os primeiros arquivos. Use o filtro para
-            chegar no resto.
+            {t('explorador.grande')}
           </p>
         )}
       </div>
@@ -142,6 +143,7 @@ function TreeRow({
   onToggleDir,
   onOpenFile,
 }: TreeRowProps) {
+  const { t } = useI18n()
   // O recuo é do botão, não de um espaçador à parte: assim a faixa de clique
   // cobre a linha inteira, como em qualquer árvore de arquivos.
   const indent = { paddingLeft: `${depth * 0.7 + 0.3}rem` }
@@ -174,7 +176,7 @@ function TreeRow({
           {node.changed > 0 && (
             <span
               className="felixo-scm-tree-changed"
-              title={`${node.changed} arquivo(s) alterado(s) aqui dentro`}
+              title={t('explorador.alterados', { changed: node.changed })}
             >
               {node.changed}
             </span>

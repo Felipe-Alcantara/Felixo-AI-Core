@@ -3,6 +3,7 @@ import { ReactFlowProvider, type NodeProps } from '@xyflow/react'
 import { act, cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLocale } from '../../i18n/i18n-store'
 import { ler, detectar } from '../diagrama/leitores'
 import type { Resposta } from '../diagrama/resposta'
 import type { DiagramNodeData } from '../types'
@@ -113,6 +114,17 @@ describe('bloco Diagrama', () => {
     render(<Canvas inicial={{ text: 'servico a\nbanana' }} />)
     expect(await screen.findByText(/Não entendi "banana"/)).toBeTruthy()
     expect(screen.queryByRole('heading')).toBeNull()
+  })
+
+  it('trocar o idioma com o bloco aberto troca a frase do erro, sem ler o texto de novo', async () => {
+    render(<Canvas inicial={{ text: 'servico a "A"\na -> z' }} />)
+    expect(await screen.findByText(/A ligação usa "z", que não existe/)).toBeTruthy()
+
+    act(() => setLocale('en'))
+    expect(screen.queryByText(/A ligação usa/)).toBeNull()
+    expect(screen.getByText(/"z"/)).toBeTruthy()
+    act(() => setLocale('pt-BR'))
+    expect(screen.getByText(/A ligação usa "z", que não existe/)).toBeTruthy()
   })
 
   it('ligado a um arquivo, se redesenha quando ele muda e guarda a última cópia no canvas', async () => {

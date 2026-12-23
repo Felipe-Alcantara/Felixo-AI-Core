@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type {
   ChatMessage,
   ContextAttachment,
@@ -146,12 +147,12 @@ function createMarkdownExport(
   const lines = [
     `# ${title || 'Felixo AI Core Chat'}`,
     '',
-    `Exportado em: ${exportedAt}`,
+    translate('export.exportadoEm', { data: exportedAt }),
     '',
   ]
 
   if (params.activeProjects.length > 0) {
-    lines.push('## Projetos ativos', '')
+    lines.push(translate('export.projetos'), '')
     for (const project of params.activeProjects) {
       lines.push(`- ${project.name}: ${project.path}`)
     }
@@ -159,17 +160,17 @@ function createMarkdownExport(
   }
 
   if (params.attachments.length > 0) {
-    lines.push('## Anexos de contexto', '')
+    lines.push(translate('export.anexos'), '')
     for (const attachment of params.attachments) {
       lines.push(`- ${attachment.name} (${attachment.type}, ${attachment.size} B)`)
     }
     lines.push('')
   }
 
-  lines.push('## Conversa', '')
+  lines.push(translate('export.conversa'), '')
 
   for (const message of params.messages.filter((item) => item.content.trim())) {
-    const role = message.role === 'user' ? 'Usuario' : 'Assistente'
+    const role = message.role === 'user' ? translate('export.usuario') : translate('export.assistente')
     const model = resolveModelName(message.model, params.models)
     const suffix = model ? ` — ${model}` : ''
     lines.push(`### ${role}${suffix}`, '', message.content.trim(), '')
@@ -185,12 +186,12 @@ function createTextExport(
 ) {
   const lines = [
     title || 'Felixo AI Core Chat',
-    `Exportado em: ${exportedAt}`,
+    translate('export.exportadoEm', { data: exportedAt }),
     '',
   ]
 
   for (const message of params.messages.filter((item) => item.content.trim())) {
-    const role = message.role === 'user' ? 'Usuario' : 'Assistente'
+    const role = message.role === 'user' ? translate('export.usuario') : translate('export.assistente')
     const model = resolveModelName(message.model, params.models)
     const suffix = model ? ` (${model})` : ''
     lines.push(`[${role}${suffix}]`, message.content.trim(), '')
@@ -216,19 +217,19 @@ function createAnalysisMarkdownExport(
     0,
   )
   const lines = [
-    `# ${title || 'Felixo AI Core Chat'} - Analise e debug`,
+    translate('export.tituloAnalise', { titulo: title || 'Felixo AI Core Chat' }),
     '',
-    `Exportado em: ${exportedAt}`,
+    translate('export.exportadoEm', { data: exportedAt }),
     '',
-    '## Resumo',
+    translate('export.resumo'),
     '',
-    `- Mensagens do chat: ${messages.length}`,
-    `- Entradas do QA Logger: ${qaLogSnapshot.entries.length}`,
-    `- Sessoes de CLI: ${terminalSessions.length}`,
-    `- Eventos logicos de CLI: ${terminalEventsCount}`,
-    `- Eventos visiveis de CLI: ${terminalVisibleEventsCount}`,
-    `- Projetos ativos: ${params.activeProjects.length}`,
-    `- Anexos de contexto: ${params.attachments.length}`,
+    translate('export.mensagens', { total: messages.length }),
+    translate('export.entradasQa', { total: qaLogSnapshot.entries.length }),
+    translate('export.sessoesCli', { total: terminalSessions.length }),
+    translate('export.eventosLogicosCli', { total: terminalEventsCount }),
+    translate('export.eventosVisiveisCli', { total: terminalVisibleEventsCount }),
+    translate('export.projetosAtivos', { total: params.activeProjects.length }),
+    translate('export.anexosContexto', { total: params.attachments.length }),
     '',
   ]
 
@@ -242,10 +243,10 @@ function createAnalysisMarkdownExport(
 }
 
 function appendProjectsSection(lines: string[], projects: Project[]) {
-  lines.push('## Projetos ativos', '')
+  lines.push(translate('export.projetos'), '')
 
   if (projects.length === 0) {
-    lines.push('Nenhum projeto ativo no momento da exportacao.', '')
+    lines.push(translate('export.semProjeto'), '')
     return
   }
 
@@ -260,10 +261,10 @@ function appendAttachmentsSection(
   lines: string[],
   attachments: ContextAttachment[],
 ) {
-  lines.push('## Anexos de contexto', '')
+  lines.push(translate('export.anexos'), '')
 
   if (attachments.length === 0) {
-    lines.push('Nenhum anexo de contexto no momento da exportacao.', '')
+    lines.push(translate('export.semAnexo'), '')
     return
   }
 
@@ -283,25 +284,25 @@ function appendConversationSection(
   messages: ChatMessage[],
   models: Model[],
 ) {
-  lines.push('## Conversa', '')
+  lines.push(translate('export.conversa'), '')
 
   if (messages.length === 0) {
-    lines.push('Nenhuma mensagem com conteudo no chat atual.', '')
+    lines.push(translate('export.semMensagem'), '')
     return
   }
 
   messages.forEach((message, index) => {
-    const role = message.role === 'user' ? 'Usuario' : 'Assistente'
+    const role = message.role === 'user' ? translate('export.usuario') : translate('export.assistente')
     const model = resolveModelName(message.model, models)
     const suffix = model ? ` - ${model}` : ''
 
-    lines.push(`### Mensagem ${index + 1} - ${role}${suffix}`, '')
-    lines.push(`- Criada em: ${message.createdAt}`)
+    lines.push(translate('export.mensagem', { numero: index + 1, papel: `${role}${suffix}` }), '')
+    lines.push(translate('export.criadaEm', { data: message.createdAt }))
     if (message.sessionId) {
       lines.push(`- Session ID: ${message.sessionId}`)
     }
     if (message.attachments?.length) {
-      lines.push(`- Anexos na mensagem: ${message.attachments.length}`)
+      lines.push(translate('export.anexosMensagem', { total: message.attachments.length }))
     }
     lines.push('', message.content.trim(), '')
   })
@@ -314,11 +315,11 @@ function appendQaLoggerSection(
   lines.push('## QA Logger', '')
 
   if (qaLogSnapshot.error) {
-    lines.push(`Falha ao carregar QA Logger: ${qaLogSnapshot.error}`, '')
+    lines.push(translate('export.falhaQa', { erro: qaLogSnapshot.error }), '')
   }
 
   if (qaLogSnapshot.entries.length === 0) {
-    lines.push('Nenhuma entrada disponivel no QA Logger.', '')
+    lines.push(translate('export.semQa'), '')
     return
   }
 
@@ -327,15 +328,15 @@ function appendQaLoggerSection(
       `### QA ${index + 1} - ${entry.level.toUpperCase()} - ${createSingleLine(entry.scope)}`,
       '',
       `- ID: ${entry.id}`,
-      `- Criado em: ${entry.createdAt}`,
+      translate('export.criadoEm', { data: entry.createdAt }),
     )
     if (entry.sessionId) {
       lines.push(`- Session ID: ${entry.sessionId}`)
     }
-    lines.push('', entry.message || '(sem mensagem)', '')
+    lines.push('', entry.message || translate('export.semMensagemQa'), '')
 
     if (entry.details !== null) {
-      lines.push('Detalhes:', '', createCodeFence(formatUnknown(entry.details), 'json'), '')
+      lines.push(translate('export.detalhes'), '', createCodeFence(formatUnknown(entry.details), 'json'), '')
     }
   })
 }
@@ -344,16 +345,16 @@ function appendCliLogsSection(
   lines: string[],
   terminalSessions: TerminalOutputSession[],
 ) {
-  lines.push('## Logs da CLI', '')
+  lines.push(translate('export.logs'), '')
 
   if (terminalSessions.length === 0) {
-    lines.push('Nenhuma sessao de CLI registrada no frontend.', '')
+    lines.push(translate('export.semSessao'), '')
     return
   }
 
   if (terminalSessions.some((session) => session.historyTruncated)) {
     lines.push(
-      '> O começo desta execução foi descartado pelo teto de 256 MB: as sessões marcadas abaixo estão incompletas.',
+      translate('export.cortado'),
       '',
     )
   }
@@ -363,19 +364,13 @@ function appendCliLogsSection(
       `### CLI ${sessionIndex + 1} - ${session.sessionId}`,
       '',
       `- Status: ${session.status}`,
-      `- Inicio: ${session.startedAt}`,
-      `- Atualizado em: ${session.updatedAt}`,
-      `- Eventos logicos: ${session.totalChunkCount}`,
-      `- Eventos visiveis: ${session.chunks.length}`,
-      `- Eventos fora da janela visual: ${session.droppedChunkCount}`,
-      `- Historico completo disponivel: ${
-        session.historyTruncated
-          ? 'nao (o começo foi descartado pelo teto de 256 MB)'
-          : session.historyAvailable
-            ? 'sim'
-            : 'nao'
-      }`,
-      `- Tamanho acumulado: ${session.outputSize} B`,
+      translate('export.inicio', { data: session.startedAt }),
+      translate('export.atualizadoEm', { data: session.updatedAt }),
+      translate('export.eventosLogicos', { total: session.totalChunkCount }),
+      translate('export.eventosVisiveis', { total: session.chunks.length }),
+      translate('export.eventosFora', { total: session.droppedChunkCount }),
+      translate('export.historico', { valor: session.historyTruncated ? translate('export.historicoCortado') : translate(session.historyAvailable ? 'export.sim' : 'export.nao') }),
+      translate('export.tamanho', { total: session.outputSize }),
     )
     if (session.parentThreadId) {
       lines.push(`- Parent thread ID: ${session.parentThreadId}`)
@@ -383,17 +378,15 @@ function appendCliLogsSection(
     lines.push('')
 
     if (session.chunks.length === 0) {
-      lines.push('Nenhum evento registrado nesta sessao.', '')
+      lines.push(translate('export.semEvento'), '')
       return
     }
 
     session.chunks.forEach((chunk, chunkIndex) => {
       lines.push(
-        `#### Evento ${chunkIndex + 1} - ${createSingleLine(
-          chunk.title ?? chunk.kind ?? chunk.source,
-        )}`,
+        translate('export.evento', { numero: chunkIndex + 1, titulo: createSingleLine(chunk.title ?? chunk.kind ?? chunk.source) }),
         '',
-        `- Criado em: ${chunk.createdAt}`,
+        translate('export.criadoEm', { data: chunk.createdAt }),
         `- Source: ${chunk.source}`,
       )
       if (chunk.kind) {

@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import { useSyncExternalStore } from 'react'
 
 /**
@@ -97,15 +98,10 @@ export function shouldSuggestPerformanceMode({
 
 /** Texto da sugestão, com o número desta máquina e o ganho medido. */
 export function describeLowCpuSuggestion(profile: HardwareProfile): string {
+  const n = profile.logicalCpuCount
   const cpus =
-    profile.logicalCpuCount === null
-      ? 'poucos processadores lógicos'
-      : `${profile.logicalCpuCount} ${profile.logicalCpuCount === 1 ? 'processador lógico' : 'processadores lógicos'}`
-  return (
-    `Este computador tem ${cpus}. Numa máquina assim, o Modo Performance deixou a ` +
-    'interface de 16% a 23% mais fluida nas medições do projeto. O histórico menor dos terminais vale só ' +
-    'para os abertos depois. Dá para mudar depois em Configurações.'
-  )
+    n === null ? translate('hardware.poucasCpus') : translate(n === 1 ? 'hardware.cpu.um' : 'hardware.cpu.varios', { n })
+  return translate('hardware.sugestao', { cpus })
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   type AgentModelRefreshResult,
   type AgentModelStatus,
 } from '../services/agent-model-overlay'
+import { translate } from '../../i18n/i18n-store'
 
 /** Só estas CLIs têm lista por conta (ver `agent-model-accounts.cjs`). */
 const PROVEDORES_POR_CONTA = new Set(['claude', 'codex'])
@@ -158,7 +159,7 @@ export function useAgentModelCatalog(conta?: { providerId: string; accountId: st
     (result: AgentModelRefreshResult | undefined) => {
       applyCatalog(result?.catalog)
       if (result?.ok === false) {
-        setRefreshError(result.message ?? 'Não foi possível consultar as CLIs.')
+        setRefreshError(result.message ?? translate('modelos.erroCli'))
         return
       }
       setRefreshError(null)
@@ -175,7 +176,7 @@ export function useAgentModelCatalog(conta?: { providerId: string; accountId: st
       if (!rodada) return
       void rodada
         .then((result) => vivo() && applyRefresh(result))
-        .catch(() => vivo() && setRefreshError('Não foi possível consultar as CLIs.'))
+        .catch(() => vivo() && setRefreshError(translate('modelos.erroCli')))
         .finally(() => vivo() && setRefreshing(false))
     },
     [applyRefresh],

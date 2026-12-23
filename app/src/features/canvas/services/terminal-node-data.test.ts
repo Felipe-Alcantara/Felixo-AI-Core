@@ -36,6 +36,7 @@ describe('buildTerminalNodeData', () => {
   it('a parada nas ações de risco fica no bloco, para valer ao reiniciar e retomar', () => {
     expect(buildTerminalNodeData({ label: 'Revisor', command: 'claude', confirmRisky: true }, ligado).confirmRisky).toBe(true)
     expect(buildTerminalNodeData({ label: 'Revisor', command: 'claude' }, ligado)).not.toHaveProperty('confirmRisky')
+    expect(buildTerminalNodeData({ label: 'Ajustes', command: 'claude', systemRecipesOnly: true }, ligado).systemRecipesOnly).toBe(true)
   })
 
   it('as pastas liberadas entram no contexto inicial, mesmo sem lembrete nem preset', () => {

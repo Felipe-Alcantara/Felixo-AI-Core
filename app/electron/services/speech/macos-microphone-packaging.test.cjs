@@ -12,6 +12,12 @@ test('o app do macOS declara por que usa o microfone (sem isso o sistema nega o 
   assert.ok(texto.trim().length >= 20, 'a descrição precisa explicar o uso, não ser um placeholder')
 })
 
+test('o app do macOS declara por que controla o System Events (ajustes do sistema)', () => {
+  assert.ok(pkg.build?.mac?.extendInfo?.NSAppleEventsUsageDescription?.trim().length >= 20)
+  const plist = fs.readFileSync(path.join(__dirname, '..', '..', '..', pkg.build.mac.entitlements), 'utf8')
+  assert.match(plist, /<key>com\.apple\.security\.automation\.apple-events<\/key>\s*<true\/>/)
+})
+
 test('o macOS assinado (runtime reforçado é o padrão) mantém a permissão de áudio de entrada', () => {
   const mac = pkg.build.mac
   assert.notEqual(mac.hardenedRuntime, false, 'se desligar o runtime reforçado, revise este teste')

@@ -1,3 +1,4 @@
+const { appText } = require('../core/app-locale.cjs')
 const fs = require('fs/promises')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
@@ -104,14 +105,14 @@ async function pickContextAttachments(params, options = {}) {
   const mode = params?.mode
 
   if (!CONTEXT_PICK_MODES.has(mode)) {
-    return { ok: false, message: 'Modo de selecao de contexto invalido.' }
+    return { ok: false, message: appText('Modo de selecao de contexto invalido.', 'Invalid context selection mode.') }
   }
 
   const dialogOptions = {
     title:
       mode === 'directory'
-        ? 'Adicionar pasta ao contexto'
-        : 'Adicionar arquivos ao contexto',
+        ? appText('Adicionar pasta ao contexto', 'Add folder to context')
+        : appText('Adicionar arquivos ao contexto', 'Add files to context'),
     properties:
       mode === 'directory'
         ? ['openDirectory']
@@ -141,7 +142,7 @@ async function pickContextAttachments(params, options = {}) {
     if (result.filePaths.length > 0 && attachments.length === 0) {
       return {
         ok: false,
-        message: 'Nao foi possivel acessar os caminhos selecionados.',
+        message: appText('Nao foi possivel acessar os caminhos selecionados.', 'Could not access the selected paths.'),
       }
     }
 
@@ -152,7 +153,7 @@ async function pickContextAttachments(params, options = {}) {
       message:
         error instanceof Error
           ? error.message
-          : 'Falha ao abrir o seletor de contexto.',
+          : appText('Falha ao abrir o seletor de contexto.', 'Could not open the context picker.'),
     }
   }
 }
@@ -186,7 +187,7 @@ async function pickImageArtifact(options = {}) {
   try {
     const result = await showContextOpenDialog(
       {
-        title: 'Abrir imagem no canvas',
+        title: appText('Abrir imagem no canvas', 'Open image on the canvas'),
         properties: ['openFile'],
         filters: IMAGE_PICK_FILTERS,
       },
@@ -209,7 +210,7 @@ async function pickImageArtifact(options = {}) {
     if (!artifact) {
       return {
         ok: false,
-        message: 'Selecione um arquivo de imagem suportado e menor que 25 MB.',
+        message: appText('Selecione um arquivo de imagem suportado e menor que 25 MB.', 'Select a supported image file smaller than 25 MB.'),
       }
     }
 
@@ -220,7 +221,7 @@ async function pickImageArtifact(options = {}) {
       message:
         error instanceof Error
           ? error.message
-          : 'Falha ao abrir o seletor de imagens.',
+          : appText('Falha ao abrir o seletor de imagens.', 'Could not open the image picker.'),
     }
   }
 }
@@ -313,21 +314,21 @@ async function saveAttachment(params, attachmentDir) {
   const buffer = toBuffer(params?.data)
 
   if (!mimeType || !mimeType.startsWith('image/')) {
-    return { ok: false, message: 'Tipo de anexo invalido.' }
+    return { ok: false, message: appText('Tipo de anexo invalido.', 'Invalid attachment type.') }
   }
 
   if (!IMAGE_MIME_EXTENSIONS.has(mimeType)) {
-    return { ok: false, message: 'Formato de imagem nao suportado.' }
+    return { ok: false, message: appText('Formato de imagem nao suportado.', 'Unsupported image format.') }
   }
 
   if (!buffer || buffer.length === 0) {
-    return { ok: false, message: 'Imagem vazia ou invalida.' }
+    return { ok: false, message: appText('Imagem vazia ou invalida.', 'Empty or invalid image.') }
   }
 
   if (buffer.length > MAX_ATTACHMENT_BYTES) {
     return {
       ok: false,
-      message: 'Imagem maior que o limite de 25 MB.',
+      message: appText('Imagem maior que o limite de 25 MB.', 'Image larger than the 25 MB limit.'),
     }
   }
 
@@ -352,7 +353,7 @@ async function saveAttachment(params, attachmentDir) {
       message:
         error instanceof Error
           ? error.message
-          : 'Falha ao salvar imagem anexada.',
+          : appText('Falha ao salvar imagem anexada.', 'Could not save the attached image.'),
     }
   }
 }
@@ -362,15 +363,15 @@ async function readImageAttachment(params, options = {}) {
   const mimeType = resolveAttachmentMimeType(params)
 
   if (!filePath) {
-    return { ok: false, message: 'Caminho da imagem invalido.' }
+    return { ok: false, message: appText('Caminho da imagem invalido.', 'Invalid image path.') }
   }
 
   if (!mimeType || !mimeType.startsWith('image/')) {
-    return { ok: false, message: 'Tipo de anexo invalido.' }
+    return { ok: false, message: appText('Tipo de anexo invalido.', 'Invalid attachment type.') }
   }
 
   if (!IMAGE_MIME_EXTENSIONS.has(mimeType)) {
-    return { ok: false, message: 'Formato de imagem nao suportado.' }
+    return { ok: false, message: appText('Formato de imagem nao suportado.', 'Unsupported image format.') }
   }
 
   try {
@@ -378,13 +379,13 @@ async function readImageAttachment(params, options = {}) {
     const stats = await fs.stat(authorizedPath)
 
     if (!stats.isFile()) {
-      return { ok: false, message: 'Anexo nao e um arquivo.' }
+      return { ok: false, message: appText('Anexo nao e um arquivo.', 'The attachment is not a file.') }
     }
 
     if (stats.size > MAX_ATTACHMENT_BYTES) {
       return {
         ok: false,
-        message: 'Imagem maior que o limite de 25 MB.',
+        message: appText('Imagem maior que o limite de 25 MB.', 'Image larger than the 25 MB limit.'),
       }
     }
 
@@ -402,7 +403,7 @@ async function readImageAttachment(params, options = {}) {
       message:
         error instanceof Error
           ? error.message
-          : 'Falha ao abrir imagem anexada.',
+          : appText('Falha ao abrir imagem anexada.', 'Could not open the attached image.'),
     }
   }
 }
@@ -427,7 +428,7 @@ async function resolveAuthorizedImagePath(filePath, options = {}) {
     }
   }
 
-  throw new Error('Caminho da imagem nao autorizado.')
+  throw new Error(appText('Caminho da imagem nao autorizado.', 'Image path not authorized.'))
 }
 
 /**
@@ -442,13 +443,13 @@ async function saveGeneratedImage(params, generatedImageDir) {
   const buffer = toBuffer(params?.data)
 
   if (!mimeType || !IMAGE_MIME_EXTENSIONS.has(mimeType)) {
-    return { ok: false, message: 'Formato de imagem gerada nao suportado.' }
+    return { ok: false, message: appText('Formato de imagem gerada nao suportado.', 'Unsupported generated image format.') }
   }
   if (!buffer || buffer.length === 0) {
-    return { ok: false, message: 'Imagem gerada vazia ou invalida.' }
+    return { ok: false, message: appText('Imagem gerada vazia ou invalida.', 'Empty or invalid generated image.') }
   }
   if (buffer.length > MAX_ATTACHMENT_BYTES) {
-    return { ok: false, message: 'Imagem maior que o limite de 25 MB.' }
+    return { ok: false, message: appText('Imagem maior que o limite de 25 MB.', 'Image larger than the 25 MB limit.') }
   }
 
   const fileName = createAttachmentFileName(params?.name || 'generated-image', mimeType)
@@ -471,7 +472,7 @@ async function saveGeneratedImage(params, generatedImageDir) {
     return { ok: true, artifact, ...artifact }
   } catch {
     await fs.rm(filePath, { force: true }).catch(() => {})
-    return { ok: false, message: 'Nao foi possivel salvar a imagem gerada.' }
+    return { ok: false, message: appText('Nao foi possivel salvar a imagem gerada.', 'Could not save the generated image.') }
   }
 }
 
@@ -516,7 +517,7 @@ async function openImageArtifact(params, options = {}) {
     const filePath = await resolveAuthorizedImagePath(params?.path, options)
     const type = imageMimeTypeFromFileName(filePath)
     if (!type || !IMAGE_MIME_EXTENSIONS.has(type)) {
-      return { ok: false, message: 'Formato de imagem nao suportado.' }
+      return { ok: false, message: appText('Formato de imagem nao suportado.', 'Unsupported image format.') }
     }
     const openPath = options.openPath || (async (target) => {
       const { shell } = require('electron')
@@ -524,11 +525,11 @@ async function openImageArtifact(params, options = {}) {
     })
     const errorMessage = await openPath(filePath)
     if (errorMessage) {
-      return { ok: false, message: 'Nao foi possivel abrir a imagem no sistema.' }
+      return { ok: false, message: appText('Nao foi possivel abrir a imagem no sistema.', 'Could not open the image in the system.') }
     }
     return { ok: true }
   } catch {
-    return { ok: false, message: 'Imagem nao autorizada ou indisponivel.' }
+    return { ok: false, message: appText('Imagem nao autorizada ou indisponivel.', 'Image not authorized or unavailable.') }
   }
 }
 
@@ -549,7 +550,7 @@ async function saveImageCopy(params, options = {}) {
     await fs.copyFile(sourcePath, result.filePath)
     return { ok: true, filePath: result.filePath }
   } catch {
-    return { ok: false, message: 'Nao foi possivel salvar uma copia da imagem.' }
+    return { ok: false, message: appText('Nao foi possivel salvar uma copia da imagem.', 'Could not save a copy of the image.') }
   }
 }
 
@@ -575,17 +576,17 @@ async function duplicateImage(params, options = {}) {
     const sourcePath = await resolveAuthorizedImagePath(params?.path, options)
     const generatedImageDir = options.generatedImageDir
     if (typeof generatedImageDir !== 'string' || !generatedImageDir) {
-      return { ok: false, message: 'Diretorio de imagens geradas indisponivel.' }
+      return { ok: false, message: appText('Diretorio de imagens geradas indisponivel.', 'Generated images folder unavailable.') }
     }
 
     const root = await fs.realpath(generatedImageDir)
     if (!isPathInside(root, sourcePath)) {
-      return { ok: false, message: 'Somente imagens geradas podem ser duplicadas.' }
+      return { ok: false, message: appText('Somente imagens geradas podem ser duplicadas.', 'Only generated images can be duplicated.') }
     }
 
     const type = imageMimeTypeFromFileName(sourcePath)
     if (!type || !IMAGE_MIME_EXTENSIONS.has(type)) {
-      return { ok: false, message: 'Formato de imagem nao suportado.' }
+      return { ok: false, message: appText('Formato de imagem nao suportado.', 'Unsupported image format.') }
     }
 
     await fs.mkdir(generatedImageDir, { recursive: true })
@@ -608,7 +609,7 @@ async function duplicateImage(params, options = {}) {
     }
     return { ok: true, artifact, ...artifact }
   } catch {
-    return { ok: false, message: 'Nao foi possivel duplicar a imagem.' }
+    return { ok: false, message: appText('Nao foi possivel duplicar a imagem.', 'Could not duplicate the image.') }
   }
 }
 
@@ -618,7 +619,7 @@ async function removeGeneratedImage(params, ...generatedDirs) {
     const filePath = await fs.realpath(params?.path)
     const roots = await Promise.all(generatedDirs.map((dir) => fs.realpath(dir).catch(() => null)))
     if (!roots.some((root) => root && root !== filePath && isPathInside(root, filePath))) {
-      return { ok: false, message: 'Imagem temporaria nao autorizada.' }
+      return { ok: false, message: appText('Imagem temporaria nao autorizada.', 'Temporary image not authorized.') }
     }
     await fs.rm(filePath, { force: true })
     return { ok: true, deleted: true }
@@ -626,7 +627,7 @@ async function removeGeneratedImage(params, ...generatedDirs) {
     if (error?.code === 'ENOENT') {
       return { ok: true, deleted: false }
     }
-    return { ok: false, message: 'Nao foi possivel remover a imagem temporaria.' }
+    return { ok: false, message: appText('Nao foi possivel remover a imagem temporaria.', 'Could not remove the temporary image.') }
   }
 }
 

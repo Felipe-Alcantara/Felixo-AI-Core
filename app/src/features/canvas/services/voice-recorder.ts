@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 /**
  * Gravador de voz sobre `getUserMedia` + `MediaRecorder`. As dependências
  * entram por parâmetro: o teste usa dublês, e o app usa as do navegador.
@@ -83,7 +84,7 @@ export function createVoiceRecorder({ getUserMedia, MediaRecorderCtor, now = () 
     /** Para e devolve o áudio inteiro; o microfone é liberado de qualquer jeito. */
     stop(): Promise<RecordedAudio> {
       const current = recorder
-      if (!current) return Promise.reject(new Error('Nenhuma gravação em andamento.'))
+      if (!current) return Promise.reject(new Error(translate('blocos.ditado.semGravacao')))
       const durationMs = now() - startedAt
       return new Promise<RecordedAudio>((resolve, reject) => {
         let settled = false
@@ -111,7 +112,7 @@ export function createVoiceRecorder({ getUserMedia, MediaRecorderCtor, now = () 
           if (settled) return
           settled = true
           release()
-          reject(event instanceof Error ? event : new Error('Falha na gravação.'))
+          reject(event instanceof Error ? event : new Error(translate('blocos.ditado.falhaGravacao')))
         }
         try {
           if (current.state === 'inactive') void finish()

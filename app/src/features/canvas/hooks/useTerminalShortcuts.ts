@@ -7,11 +7,12 @@ import {
   shortcutAllowedOn,
 } from '../services/canvas-shortcuts'
 import { useAgentShortcuts } from './useAgentShortcuts'
+import { translate } from '../../i18n/i18n-store'
 
 /** Quanto tempo os números ficam à vista (e a espera pelo segundo dígito do #10+). */
 export const NUMBERS_VISIBLE_MS = 2000
 const SECOND_DIGIT_MS = 700
-export const NO_PENDING_MESSAGE = 'Ninguém esperando você'
+export const NO_PENDING_MESSAGE = () => translate('agentes.atalhos.ninguem')
 
 type Options = {
   /** Ids dos terminais na ordem do #N (o primeiro é o #1). */
@@ -117,7 +118,7 @@ export function useTerminalShortcuts(options: Options) {
           latest.current.openTerminal(nodeId)
         } else {
           window.clearTimeout(messageTimer.current)
-          setMessage(NO_PENDING_MESSAGE)
+          setMessage(NO_PENDING_MESSAGE())
           messageTimer.current = window.setTimeout(() => setMessage(null), 2500)
         }
       }

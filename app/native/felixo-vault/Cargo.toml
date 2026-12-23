@@ -15,6 +15,10 @@ napi-derive = "3"
 # keyring 4 no modo `v1` (padrão): Credential Manager, Keychain e Secret Service (zbus, Rust puro, sem libdbus).
 keyring = "4"
 zeroize = "1"
+# Envio do ditado (R5): HTTP bloqueante com rustls e as raízes da Mozilla, as mesmas do `fetch` do Node.
+# Provedor `ring` no lugar do `aws-lc-rs` padrão do ureq: só pede o compilador C, sem CMake nem NASM.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [build-dependencies]
 napi-build = "2"

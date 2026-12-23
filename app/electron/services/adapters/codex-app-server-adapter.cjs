@@ -29,9 +29,15 @@
 const {
   createCodexConfigOptionArgs,
   createCodexExecOptionArgs,
-} = require('./model-options.cjs')
+} = require('./model-options.cjs')
+const { appText } = require('../../core/app-locale.cjs')
 
 let nextRequestId = 1
+// O pedido de aprovação de arquivo só traz o `itemId`: os caminhos vêm antes, no `item/started`.
+const openFileChanges = new Map()
+const MAX_FILES_ON_CARD = 10
+const fileChangeVerb = (type) =>
+  type === 'add' ? appText('Criar', 'Create') : type === 'delete' ? appText('Apagar', 'Delete') : appText('Alterar', 'Change')
 
 function getPersistentSpawnArgs(context = {}) {
   return {
@@ -145,9 +151,13 @@ function parseServerNotification(payload) {
       return null
 
     case 'item/started':
+      if (payload.params?.item?.type === 'fileChange') {
+        openFileChanges.set(fileChangeKey(payload.params.threadId, payload.params.item.id), payload.params.item.changes)
+      }
       return null
 
     case 'item/completed':
+      openFileChanges.delete(fileChangeKey(payload.params?.threadId, payload.params?.item?.id))
       return null
 
     case 'error': {
@@ -270,10 +280,26 @@ function parseElicitationRequest(payload) {
   }
 }
 
+function fileChangeKey(threadId, itemId) {
+  return `${threadId}:${itemId}`
+}
+
+/** Uma linha por arquivo que a alteração pedida mexe. */
+function describeFileChanges(changes) {
+  if (!Array.isArray(changes)) return []
+  const lines = changes.slice(0, MAX_FILES_ON_CARD).map((change) => {
+    const movedTo = change?.kind?.move_path
+    return `${fileChangeVerb(change?.kind?.type)}: ${change?.path}${movedTo ? appText(` (mover para ${movedTo})`, ` (move to ${movedTo})`) : ''}`
+  })
+  if (changes.length > MAX_FILES_ON_CARD) lines.push(appText(`E mais ${changes.length - MAX_FILES_ON_CARD} arquivo(s).`, `And ${changes.length - MAX_FILES_ON_CARD} more file(s).`))
+  return lines
+}
+
 /** O que a pessoa lê no card: o que o Codex quer fazer, e onde. */
 function describeApprovalRequest(method, params) {
   const command = Array.isArray(params.command) ? params.command.join(' ') : params.command
   const parts = [
+    ...describeFileChanges(openFileChanges.get(fileChangeKey(params.threadId, params.itemId))),
     typeof command === 'string' && command.trim() ? `Comando: ${command.trim()}` : null,
     typeof params.cwd === 'string' && params.cwd ? `Pasta: ${params.cwd}` : null,
     typeof params.grantRoot === 'string' && params.grantRoot ? `Pasta pedida: ${params.grantRoot}` : null,

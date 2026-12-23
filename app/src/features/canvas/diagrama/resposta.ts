@@ -1,4 +1,5 @@
 import type { Posicoes } from './layout'
+import type { Mensagem } from './mensagem'
 import type { Diagrama, Erro } from './modelo'
 
 export interface Desenho {
@@ -15,4 +16,4 @@ export type Resposta =
     }
 
 /** Linha 0: o problema é do texto inteiro, não de uma linha. */
-export const falha = (mensagem: string): Resposta => ({ desenho: null, erros: [{ linha: 0, mensagem }] })
+export const falha = (mensagem: Mensagem): Resposta => ({ desenho: null, erros: [{ linha: 0, mensagem }] })

@@ -15,6 +15,8 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
+import { translate } from '../../i18n/i18n-store'
+import { useI18n } from '../../i18n/useI18n'
 import { documentoDe, janelaDe } from '../janelas/multijanela'
 import { FelixoPopoverSurface } from './FelixoPopoverSurface'
 import { claimFelixoSelect } from './felixo-select-coordinator'
@@ -73,17 +75,18 @@ export function FelixoSelect({
   value,
   options,
   onChange,
-  placeholder = 'Selecionar…',
+  placeholder = translate('comum.selecionar'),
   disabled = false,
   loading = false,
   invalid = false,
   searchable = false,
-  searchPlaceholder = 'Buscar…',
+  searchPlaceholder = translate('comum.buscar'),
   menuLabel,
   className = '',
   autoFocus = false,
   'aria-label': ariaLabel,
 }: Props) {
+  const { t } = useI18n()
   const generatedId = useId()
   const triggerId = id ?? `${generatedId}-trigger`
   const listboxId = `${triggerId}-listbox`
@@ -298,7 +301,7 @@ export function FelixoSelect({
             <span className="felixo-select-leading" aria-hidden="true"><LoaderCircle className="felixo-select-loading" size={14} strokeWidth={1.5} /></span>
           ) : selectedOption?.icon && <span className="felixo-select-leading" aria-hidden="true">{selectedOption.icon}</span>}
           <span className={selectedOption ? 'felixo-select-label' : 'felixo-select-label is-placeholder'}>
-            {loading ? 'Carregando…' : selectedOption?.label ?? placeholder}
+            {loading ? t('comum.carregando') : selectedOption?.label ?? placeholder}
           </span>
         </span>
         <ChevronDown className="felixo-select-chevron" size={14} strokeWidth={1.6} aria-hidden="true" />
@@ -335,7 +338,7 @@ export function FelixoSelect({
           )}
           <div className="felixo-select-options" role="listbox" aria-label={menuLabel ?? ariaLabel}>
             {visibleOptions.length === 0 ? (
-              <div className="felixo-select-empty">Nenhuma opção encontrada</div>
+              <div className="felixo-select-empty">{t('comum.semOpcao')}</div>
             ) : visibleOptions.map((option, index) => (
               <div
                 id={optionId(index)}

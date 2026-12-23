@@ -1470,6 +1470,7 @@ async function checarMesaComNotaEPaginaWeb(page, base) {
   if (!(await paginaIntacta())) falhar('a Página Web recarregou na tela cheia')
   await capturar('tela-cheia')
   if (process.platform === 'win32') await checarJanelaEncaixada(page, { exigir, falhar })
+  if (process.platform === 'darwin') await checarJanelaEncaixadaNoMac(page, { exigir, falhar })
 
   // Trabalhar no bloco não o marca no canvas, e o Delete num botão do painel não o apaga.
   await page.locator('[data-felixo-mesa-slot="fixture-note"] textarea').click()
@@ -1630,6 +1631,107 @@ async function checarJanelaEncaixada(page, { exigir, falhar }) {
     if ((await lab.call('foreground')) !== alvo) falhar('o atalho de voltar seguiu registrado sem janela encaixada')
     // O resto da sessão segue com o app no tamanho de antes.
     await doApp(9)
+    await page.setViewportSize(antes)
+  } finally {
+    lab.close()
+  }
+}
+
+/**
+ * No macOS com a Acessibilidade liberada (os runners a têm): o painel encaixa a janela de outro processo, ela
+ * acompanha, fica acima do Felixo, volta pelo atalho e é devolvida ao soltar. Medido por fora do app, em pontos.
+ */
+async function checarJanelaEncaixadaNoMac(page, { exigir, falhar }) {
+  if (!(await page.evaluate(() => window.felixo.windowDock.availability())).available) {
+    console.log('[canvas-smoke] mesa: encaixe pulado, sem a permissão de Acessibilidade neste Mac')
+    return
+  }
+  const { createWindowLab, sameRect } = require('../electron/__fixtures__/window-dock-lab.cjs')
+  const lab = createWindowLab()
+  try {
+    const alvo = await lab.call('create', { title: 'felixo-smoke-alvo', x: 60, y: 80, width: 500, height: 400 })
+    const estado = () => lab.call('state', { number: alvo })
+    const original = await estado()
+    const moldura = await lab.call('titlebar')
+    const janelaDoApp = () => lab.call('appWindow')
+    const app = await janelaDoApp()
+    if (!app) falhar('a janela do app não foi achada para medir')
+    // A página do tamanho da janela de verdade: o que se mede no CSS é o que está na tela.
+    const antes = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+    await page.setViewportSize({ width: app.width, height: app.height - moldura.height })
+    const painel = page.locator('[data-felixo-janela-encaixada]')
+    const esperado = async () => {
+      const janela = await janelaDoApp()
+      const caixa = await painel.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return { x: r.left, y: r.top, width: r.width, height: r.height, densidade: devicePixelRatio }
+      })
+      const k = caixa.densidade / moldura.scale
+      return {
+        x: Math.round(janela.x + caixa.x * k),
+        y: Math.round(janela.y + moldura.height + caixa.y * k),
+        width: Math.round(caixa.width * k),
+        height: Math.round(caixa.height * k),
+      }
+    }
+    const medida = async () => ({ janela: await estado(), painel: await esperado(), app: await janelaDoApp() })
+    const noPainel = async () => {
+      const { janela, painel: lugar } = await medida()
+      return !janela.iconic && sameRect(janela, lugar)
+    }
+    const minimizada = async () => (await estado()).iconic
+    const acima = async () => {
+      const pilha = await lab.call('stack')
+      return pilha.includes(alvo) && pilha.indexOf(alvo) < pilha.indexOf(app.number)
+    }
+
+    await page.getByRole('button', { name: 'Encaixar janela' }).click()
+    await page.getByRole('menuitem', { name: 'felixo-smoke-alvo' }).click()
+    await exigir(noPainel, 'a janela não coincidiu com o painel', medida)
+    await exigir(acima, 'a janela ficou atrás do Felixo', () => lab.call('stack'))
+    await page.locator('[data-felixo-header-menu="gaveta"]').click()
+    await page.locator('[data-felixo-drawer-layout="colunas"]').click()
+    await exigir(noPainel, 'a janela não acompanhou a troca de arranjo', medida)
+    const largura = (await esperado()).width
+    await page.locator('[data-felixo-mosaic-divider]').last().press('ArrowRight')
+    await exigir(async () => (await esperado()).width !== largura && (await noPainel()), 'a janela não acompanhou a divisória', medida)
+
+    await lab.call('appMinimize', { pid: app.pid, minimized: true })
+    await exigir(minimizada, 'minimizar o Felixo não minimizou a janela')
+    await lab.call('appMinimize', { pid: app.pid, minimized: false })
+    await exigir(async () => Boolean(await janelaDoApp()) && (await noPainel()), 'a janela não voltou com o Felixo')
+
+    await page.locator('[data-felixo-mesa-pane]:has([data-felixo-janela-encaixada]) [data-felixo-header-menu="painel"]').click()
+    await exigir(minimizada, 'o menu sobre o painel não minimizou a janela')
+    await page.keyboard.press('Escape')
+    await exigir(noPainel, 'a janela não voltou depois do menu', medida)
+
+    await page.getByRole('button', { name: 'Sair da tela cheia' }).click()
+    await exigir(minimizada, 'sair da tela cheia não minimizou a janela')
+    await page.locator('[data-felixo-header-menu="gaveta"]').click()
+    await page.getByRole('menuitemcheckbox', { name: 'Tela cheia' }).click()
+    await exigir(noPainel, 'a janela não voltou com a tela cheia', medida)
+
+    const foto = visualOutputPath('mesa-janela-encaixada-tela.png')
+    fs.mkdirSync(path.dirname(foto), { recursive: true })
+    await lab.call('screenshot', { path: foto })
+
+    // ⌘+⌥+⇧+M (tecla 46) de dentro da janela encaixada devolve o foco ao Felixo, sem a encaixada ir para trás.
+    await lab.call('front', { number: alvo })
+    await exigir(async () => (await lab.call('frontmost')) === lab.pid, 'não foi possível focar a janela de teste')
+    await lab.call('chord', { key: 46 })
+    await exigir(async () => (await lab.call('frontmost')) === app.pid, 'o atalho de voltar não trouxe o Felixo')
+    await exigir(acima, 'a janela ficou atrás do Felixo depois do atalho', () => lab.call('stack'))
+
+    await page.getByRole('button', { name: 'Soltar janela' }).click()
+    await exigir(
+      async () => {
+        const janela = await estado()
+        return !janela.iconic && sameRect(janela, original)
+      },
+      'soltar não devolveu o retângulo original',
+      async () => ({ janela: await estado(), original }),
+    )
     await page.setViewportSize(antes)
   } finally {
     lab.close()

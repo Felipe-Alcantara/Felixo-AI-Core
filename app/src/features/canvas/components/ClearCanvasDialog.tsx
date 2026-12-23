@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
  * deixa o resto inerte e devolve o foco ao botão quando o diálogo fecha.
  */
 export function ClearCanvasDialog({ onCancel, onConfirm }: Props) {
+  const { t } = useI18n()
   const id = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -37,10 +39,10 @@ export function ClearCanvasDialog({ onCancel, onConfirm }: Props) {
       className="nokey felixo-anim-sequential-panel m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto felixo-flyout rounded-lg bg-zinc-800 p-5 classico:p-4 text-zinc-100 shadow-2xl ring-1 ring-white/10 backdrop:bg-black/60"
     >
       <h2 id={`${id}-titulo`} className="mb-2 text-sm font-semibold">
-        Limpar todo o canvas?
+        {t('blocos.limparDialogo.titulo')}
       </h2>
       <p id={`${id}-texto`} className="mb-3 text-xs leading-relaxed text-zinc-300">
-        Todos os blocos, conexões e arquivos .md do canvas serão excluídos permanentemente.
+        {t('blocos.limparDialogo.texto')}
       </p>
       <label className="flex items-start gap-2 text-xs leading-relaxed">
         <input
@@ -50,11 +52,10 @@ export function ClearCanvasDialog({ onCancel, onConfirm }: Props) {
           aria-describedby={`${id}-historico`}
           className="mt-0.5"
         />
-        Apagar também o histórico salvo dos terminais
+        {t('blocos.limparDialogo.historico')}
       </label>
       <p id={`${id}-historico`} className="mb-4 ml-5 mt-1 text-[11px] leading-relaxed text-zinc-400">
-        Inclui o de blocos já removidos, sem como recuperar. As conversas que as CLIs guardam por conta própria
-        continuam no computador.
+        {t('blocos.limparDialogo.historicoDica')}
       </p>
       <div className="flex justify-end gap-2">
         <button
@@ -63,14 +64,14 @@ export function ClearCanvasDialog({ onCancel, onConfirm }: Props) {
           onClick={onCancel}
           className="felixo-btn rounded-sm px-3 py-1.5 text-sm text-zinc-300 hover:bg-white/5"
         >
-          Cancelar
+          {t('blocos.cancelar')}
         </button>
         <button
           type="button"
           onClick={() => onConfirm(deleteHistory)}
           className="felixo-btn rounded-sm border border-theme-error px-3 py-1.5 text-sm text-theme-error hover:bg-white/5"
         >
-          Limpar canvas
+          {t('blocos.limparDialogo.confirmar')}
         </button>
       </div>
     </dialog>

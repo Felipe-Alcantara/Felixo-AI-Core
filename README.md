@@ -1,5 +1,7 @@
 # Felixo AI Core
 
+![Felixo AI Core: pare de trocar de IA, comece a orquestrar. Ao lado, o canvas do app com três agentes, uma página e um cartaz.](docs/divulgacao/pecas/banner-readme.webp)
+
 Times de agentes de IA para qualquer área, começando por código e tarefas no Notion, num canvas, com as contas de IA que você já tem.
 
 > **Pare de trocar de IA. Comece a orquestrar.**
@@ -14,6 +16,7 @@ Times de agentes de IA para qualquer área, começando por código e tarefas no 
 
 ## Índice
 
+- [Veja funcionando](#veja-funcionando)
 - [Para quem não programa](#para-quem-não-programa)
 - [O que é](#o-que-é)
 - [Arquitetura atual](#arquitetura-atual)
@@ -29,6 +32,28 @@ Times de agentes de IA para qualquer área, começando por código e tarefas no 
 - [Validação](#validação)
 - [Roadmap](#roadmap)
 - [Licença e contribuições](#licença-e-contribuições)
+
+---
+
+## Veja funcionando
+
+**Vários agentes ao mesmo tempo.** Cada um no seu bloco, com a resposta aparecendo ao vivo.
+
+![Três agentes, Claude, Gemini e Codex, trabalhando lado a lado no canvas, ligados a uma nota com o pedido.](docs/divulgacao/pecas/animacao-agentes.webp)
+
+**O agente pede, você decide.** Uma página só abre no canvas depois do seu clique.
+
+![Um agente pede para abrir uma página; a pessoa clica em Abrir como Página Web e o site aparece num bloco.](docs/divulgacao/pecas/animacao-pagina.webp)
+
+**Imagem no canvas.** Descreva, veja o preço antes e confirme.
+
+![A pessoa descreve um cartaz, confirma o preço e a imagem gerada vira um bloco do canvas.](docs/divulgacao/pecas/animacao-imagem.webp)
+
+**Nada é escrito sem você ver.** O agente propõe o texto da nota, e você aceita ou recusa.
+
+![Um agente propõe o texto de uma nota no painel Pedidos de escrita; a pessoa aceita e o texto entra na nota.](docs/divulgacao/pecas/animacao-escrita.webp)
+
+As telas são do app real. O projeto e as respostas dos agentes são exemplos.
 
 ---
 
@@ -64,7 +89,7 @@ O projeto agora segue uma arquitetura híbrida:
 
 - **Terminal Adapters** controlam CLIs autenticadas por assinatura.
 - **Orchestrator Core** decide modo de execução, continuidade e contexto.
-- **MCP Layer** (em construção): os servidores cadastrados em [Configurações → Integrações](./docs/guias/GUIA-USUARIO.md#mcps-dos-agentes) chegam ao Claude, ao Codex e ao Gemini ao abrir o terminal e são gravados também na configuração das CLIs do login do sistema (ali as senhas ficam em texto); no app, os segredos ficam no cofre do sistema. Dá para trazer os MCPs que você já tinha e entrar pelo Codex sem terminal. O [catálogo curado](./docs/guias/GUIA-USUARIO.md#pelo-catálogo-sem-terminal) instala OBS Studio, [Blender](./docs/guias/GUIA-USUARIO.md#blender-cenas-objetos-e-materiais) (com o add-on), [YouTube](./docs/guias/GUIA-USUARIO.md#youtube-seu-canal) (com o seu projeto Google), Zernio, um [navegador para o agente](./docs/guias/GUIA-USUARIO.md#dar-um-navegador-ao-agente-playwright), o [Chrome DevTools para medir um site](./docs/guias/GUIA-USUARIO.md#medir-o-seu-site-com-um-agente-chrome-devtools), o [Firecrawl para ler e acompanhar sites](./docs/guias/GUIA-USUARIO.md#ler-e-acompanhar-sites-firecrawl) e o [GitHub oficial](./docs/guias/GUIA-USUARIO.md#github-leitura-por-padrão) (só leitura por padrão, usando a conta já conectada) sem terminal, com a origem e os riscos à vista ([formato das entradas](./docs/guias/GUIA-DESENVOLVEDOR.md#entrada [MCP do Storybook do próprio projeto](./docs/guias/GUIA-USUARIO.md#storybook-do-próprio-projeto-componentes) é reconhecido sozinho e vai só aos agentes abertos na pasta dele. Os [domínios .br](./docs/guias/GUIA-USUARIO.md#domínios-br-registrobr-função-do-app) são função do próprio app, sem MCP: os agentes consultam vencimento e DNS com `felixo dominio`, e o app avisa antes de vencer.
+- **MCP Layer** (em construção): os servidores cadastrados em [Configurações → Integrações](./docs/guias/GUIA-USUARIO.md#mcps-dos-agentes) chegam ao Claude, ao Codex e ao Gemini ao abrir o terminal e são gravados também na configuração das CLIs do login do sistema (ali as senhas ficam em texto); no app, os segredos ficam no cofre do sistema. Dá para trazer os MCPs que você já tinha e entrar pelo Codex sem terminal. Cada MCP mostra o [estado e o motivo](./docs/guias/GUIA-USUARIO.md#o-que-fazer-quando-um-mcp-fica-vermelho), por agente e por conta do Claude e do Codex, e o app pode manter no ar um servidor compartilhado, um só para todos os agentes. O [catálogo curado](./docs/guias/GUIA-USUARIO.md#pelo-catálogo-sem-terminal) instala OBS Studio, [Blender](./docs/guias/GUIA-USUARIO.md#blender-cenas-objetos-e-materiais) (com o add-on), [YouTube](./docs/guias/GUIA-USUARIO.md#youtube-seu-canal) (com o seu projeto Google), Zernio, um [navegador para o agente](./docs/guias/GUIA-USUARIO.md#dar-um-navegador-ao-agente-playwright), o [Chrome DevTools para medir um site](./docs/guias/GUIA-USUARIO.md#medir-o-seu-site-com-um-agente-chrome-devtools), o [Firecrawl para ler e acompanhar sites](./docs/guias/GUIA-USUARIO.md#ler-e-acompanhar-sites-firecrawl) e o [GitHub oficial](./docs/guias/GUIA-USUARIO.md#github-leitura-por-padrão) (só leitura por padrão, usando a conta já conectada) sem terminal, com a origem e os riscos à vista ([formato das entradas](./docs/guias/GUIA-DESENVOLVEDOR.md#entrada [MCP do Storybook do próprio projeto](./docs/guias/GUIA-USUARIO.md#storybook-do-próprio-projeto-componentes) é reconhecido sozinho e vai só aos agentes abertos na pasta dele. Os [domínios .br](./docs/guias/GUIA-USUARIO.md#domínios-br-registrobr-função-do-app) são função do próprio app, sem MCP: os agentes consultam vencimento e DNS com `felixo dominio`, e o app avisa antes de vencer.
 
 MCP não substitui as CLIs nem vira uma API universal de modelos. No Felixo AI Core, MCP é a camada de ferramentas; os modelos continuam entrando por adapters de terminal, APIs futuras ou modelos locais.
 

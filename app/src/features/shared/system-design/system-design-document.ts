@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { SystemDesignDocumentSummary } from './types'
 
 type SystemDesignBridge = NonNullable<NonNullable<Window['felixo']>['systemDesign']>
@@ -19,9 +20,6 @@ export const LOADING_DOCUMENT: SystemDesignDocumentReadState = { status: 'loadin
 
 export const DOCUMENT_READER_UNAVAILABLE_MESSAGE =
   'A leitura dos guias só está disponível no app desktop.'
-
-const DOCUMENT_NOT_FOUND_MESSAGE =
-  'Documento não encontrado no cache local. Sincronize e tente de novo.'
 
 /**
  * Identidade do conteúdo de um guia na prévia: caminho + commit de onde veio.
@@ -51,7 +49,7 @@ export async function readSystemDesignDocument(
   guideKey?: string,
 ): Promise<SystemDesignDocumentReadState> {
   if (!reader?.getDocument) {
-    return { status: 'error', message: DOCUMENT_READER_UNAVAILABLE_MESSAGE }
+    return { status: 'error', message: translate('guias.leituraSoDesktop') }
   }
 
   try {
@@ -59,7 +57,7 @@ export async function readSystemDesignDocument(
       ? await reader.getDocument(documentPath, guideKey)
       : await reader.getDocument(documentPath)
     if (!result.ok || !result.document) {
-      return { status: 'error', message: result.message ?? DOCUMENT_NOT_FOUND_MESSAGE }
+      return { status: 'error', message: result.message ?? translate('guias.naoNoCache') }
     }
 
     const content = typeof result.document.content === 'string' ? result.document.content : ''

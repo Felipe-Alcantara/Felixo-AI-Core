@@ -77,6 +77,7 @@ import {
   type AccountSelectionIssue,
 } from '../services/agent-account-selection'
 import { needsLaunchStep, presetAllowsYolo } from '../services/preset-launch'
+import { translate } from '../../i18n/i18n-store'
 
 export type AgentConfigProject = { id: string; name: string; path: string }
 
@@ -219,7 +220,7 @@ export function useAgentConfig(
     const bridge = window.felixo?.openia
     if (!bridge) {
       const result = Promise.resolve({ interfaces: [], models: [] })
-      setOpeniaError('A integração do Openia não está disponível nesta versão do Felixo.')
+      setOpeniaError(translate('agentes.openia.semIntegracao'))
       return result
     }
     if (openiaLoadRef.current && !refreshModels) {
@@ -251,8 +252,8 @@ export function useAgentConfig(
       } else {
         errors.push(
           interfacesResult.status === 'fulfilled'
-            ? interfacesResult.value.message ?? 'Nenhuma interface do Openia foi encontrada.'
-            : 'Não foi possível consultar as interfaces do Openia.',
+            ? interfacesResult.value.message ?? translate('agentes.openia.semInterfaces')
+            : translate('agentes.openia.falhaInterfaces'),
         )
       }
 
@@ -264,7 +265,7 @@ export function useAgentConfig(
           return next
         })
       } else if (modelsResult.status === 'fulfilled' && !modelsResult.value.ok) {
-        errors.push(modelsResult.value.message ?? 'Não foi possível carregar os modelos.')
+        errors.push(modelsResult.value.message ?? translate('agentes.openia.falhaModelos'))
       }
 
       setOpeniaError(errors.length > 0 ? errors.join(' ') : undefined)
@@ -392,7 +393,7 @@ export function useAgentConfig(
     setChainLaunchError(undefined)
     if (chainSelectionIssue) return false
     if (!chainPreview || chainPreview.status !== 'ready') {
-      setChainLaunchError('A cadeia ainda está escolhendo a conta. Tente de novo em instantes.')
+      setChainLaunchError(translate('agentes.conta.cadeiaAindaEscolhendo'))
       return false
     }
     const result = await confirmChainLaunch(getAccountChainBridge(), chainPreview.proposal)
@@ -418,7 +419,7 @@ export function useAgentConfig(
     setChainLaunchError(undefined)
     if (chainSelectionIssue) return false
     if (!chainPreview || chainPreview.status !== 'ready') {
-      setChainLaunchError('A cadeia ainda está escolhendo a conta. Tente de novo em instantes.')
+      setChainLaunchError(translate('agentes.conta.cadeiaAindaEscolhendo'))
       return false
     }
     return true
@@ -569,7 +570,7 @@ export function useAgentConfig(
 
       const bridge = window.felixo?.openia
       if (!bridge) {
-        setOpeniaError('A integração do Openia não está disponível nesta versão do Felixo.')
+        setOpeniaError(translate('agentes.openia.semIntegracao'))
         return false
       }
 
@@ -592,7 +593,7 @@ export function useAgentConfig(
           accountIdRef.current.trim() === '' &&
           providerIdRef.current === 'openia'
         ) {
-          setOpeniaError('Não foi possível consultar a chave do Openia.')
+          setOpeniaError(translate('agentes.openia.falhaConsultarChave'))
         }
         return false
       }
@@ -613,10 +614,10 @@ export function useAgentConfig(
   const createAccount = useCallback(
     async (label: string, secret?: string, authKind?: CliAccountAuthKind) => {
       if (!providerId) {
-        return { ok: false, message: 'Escolha um agente antes de criar a conta.' }
+        return { ok: false, message: translate('agentes.conta.escolhaAgente') }
       }
       if (authKind && !secret?.trim()) {
-        return { ok: false, message: 'Cole a chave de API da conta.' }
+        return { ok: false, message: translate('agentes.conta.coleChave') }
       }
 
       const criada = await window.felixo?.cliAccounts?.create({
@@ -626,7 +627,7 @@ export function useAgentConfig(
       })
 
       if (!criada?.ok || !criada.account) {
-        return { ok: false, message: criada?.message ?? 'Não foi possível criar a conta.' }
+        return { ok: false, message: criada?.message ?? translate('agentes.conta.falhaCriar') }
       }
 
       if (secret?.trim()) {
@@ -641,7 +642,7 @@ export function useAgentConfig(
           // Desfazer a criação não é uma remoção escolhida pela pessoa: a
           // conta acabou de nascer e nenhum terminal abriu nela.
           await window.felixo?.cliAccounts?.remove(criada.account.id, { confirmed: true })
-          return { ok: false, message: guardada?.message ?? 'Não foi possível guardar a chave.' }
+          return { ok: false, message: guardada?.message ?? translate('agentes.conta.falhaGuardarChave') }
         }
       }
 
@@ -670,7 +671,7 @@ export function useAgentConfig(
     ): Promise<AccountRemovalOutcome> => {
       const bridge = window.felixo?.cliAccounts
       if (!bridge) {
-        return { status: 'failed', message: 'Não foi possível remover a conta.' }
+        return { status: 'failed', message: translate('agentes.conta.falhaRemover') }
       }
 
       const resultado = await removeAccountWithConfirmation({
@@ -772,15 +773,15 @@ export function useAgentConfig(
     const accountsBridge = window.felixo?.cliAccounts
 
     if (selectedAccountId && !accountsBridge) {
-      setOpeniaError('A integração de contas do Openia não está disponível nesta versão do Felixo.')
+      setOpeniaError(translate('agentes.openia.semContas'))
       return false
     }
     if (!selectedAccountId && !openiaBridge) {
-      setOpeniaError('A integração do Openia não está disponível nesta versão do Felixo.')
+      setOpeniaError(translate('agentes.openia.semIntegracao'))
       return false
     }
     if (!key) {
-      setOpeniaError('Informe uma chave do OpenRouter para salvar.')
+      setOpeniaError(translate('agentes.openia.informeChave'))
       return false
     }
 
@@ -794,8 +795,8 @@ export function useAgentConfig(
         setOpeniaError(
           result.message ??
             (selectedAccountId
-              ? 'Não foi possível salvar a chave nesta conta do Openia.'
-              : 'Não foi possível salvar a chave no Openia.'),
+              ? translate('agentes.openia.falhaSalvarConta')
+              : translate('agentes.openia.falhaSalvar')),
         )
         return false
       }
@@ -811,7 +812,7 @@ export function useAgentConfig(
       return true
     } catch (error) {
       setOpeniaError(
-        error instanceof Error ? error.message : 'Não foi possível salvar a chave no Openia.',
+        error instanceof Error ? error.message : translate('agentes.openia.falhaSalvar'),
       )
       return false
     } finally {
@@ -854,7 +855,7 @@ export function useAgentConfig(
       if (loaded.models.length > 0) models = loaded.models
     }
     if (interfaces.length === 0) {
-      setOpeniaError('Não foi possível carregar as interfaces do Openia. Instale-o e tente novamente.')
+      setOpeniaError(translate('agentes.openia.falhaCarregarInterfaces'))
       return false
     }
 
@@ -868,7 +869,7 @@ export function useAgentConfig(
     )
     const project = projects.find((item) => item.id === projectId)
     if (selectedInterface?.isCodeAgent && !project?.path) {
-      setOpeniaError('Selecione um projeto antes de abrir um agente de código do Openia.')
+      setOpeniaError(translate('agentes.openia.escolhaProjeto'))
       return false
     }
 
@@ -896,11 +897,11 @@ export function useAgentConfig(
       setOpeniaKeyConfiguredState(resolved.configured)
 
       if (!selectedAccount) {
-        setOpeniaError('A conta selecionada não existe mais. Escolha outra conta ou use o login do sistema.')
+        setOpeniaError(translate('agentes.openia.contaSumiu'))
         return false
       }
       if (!resolved.configured) {
-        setOpeniaError('Configure a chave do OpenRouter nesta conta antes de abrir o Openia.')
+        setOpeniaError(translate('agentes.openia.configureConta'))
         return false
       }
       return true
@@ -908,7 +909,7 @@ export function useAgentConfig(
 
     const bridge = window.felixo?.openia
     if (!bridge) {
-      setOpeniaError('A integração do Openia não está disponível nesta versão do Felixo.')
+      setOpeniaError(translate('agentes.openia.semIntegracao'))
       return false
     }
     try {
@@ -923,7 +924,7 @@ export function useAgentConfig(
       // A mensagem abaixo é a mesma para ausência de chave e falha de consulta;
       // não expõe detalhes do processo nem transforma o segredo em diagnóstico.
     }
-    setOpeniaError('Configure a chave do OpenRouter na interface antes de abrir o Openia.')
+    setOpeniaError(translate('agentes.openia.configureInterface'))
     return false
   }, [agent, cadeiaProntaParaFila, carregarContas, confirmarCadeia, githubIssueMessage, loadOpenia, model, openiaInterfaces, openiaKeyDraft, openiaModels, projectId, projects, saveOpeniaKey])
 
@@ -998,7 +999,7 @@ export function useAgentConfig(
           preset.githubSessionChoice !== 'system' &&
           !githubSnapshot.sessions.some((item) => item.id === preset.githubSessionChoice)
         setGithubSessionChoice(sumiu ? GITHUB_DEFAULT_CHOICE : preset.githubSessionChoice)
-        setGithubSessionNotice(sumiu ? 'A conta do GitHub deste preset não existe mais; usando a conta padrão.' : '')
+        setGithubSessionNotice(sumiu ? translate('agentes.github.presetSumiu') : '')
       }
       setActivePreset(preset)
     },
@@ -1013,6 +1014,8 @@ export function useAgentConfig(
       const execution = {
         // A proteção do preset ativo não se perde ao salvar um novo a partir dele.
         ...(activePreset?.execution?.confirmRisky ? { confirmRisky: true as const } : {}),
+        ...(activePreset?.execution?.permissions ? { permissions: activePreset.execution.permissions } : {}),
+        ...(activePreset?.execution?.systemRecipesOnly ? { systemRecipesOnly: true as const } : {}),
         ...(vsCodeBridge && agent.id === 'claude' ? { vsCodeBridge: true as const } : {}),
       }
       const saved = await agentPresets.create({
@@ -1112,7 +1115,7 @@ export function useAgentConfig(
   const buildCloudOptions = useCallback((): NewCloudSessionOptions => {
     const customName = name.trim()
     return {
-      label: customName || `Agente na nuvem · ${cloudProject ? cloudProject.name : 'sem pasta'}`,
+      label: customName || translate('agentes.nuvem.tituloBloco', { name: cloudProject ? cloudProject.name : translate('agentes.nuvem.semPasta') }),
       task: cloudTask.trim(),
       cwd: cloudProject?.path ?? '',
       accountId: accountIdRef.current || undefined,
@@ -1153,7 +1156,10 @@ export function useAgentConfig(
     const customName = name.trim()
     const responsibleField = responsible.trim() ? { responsible: responsible.trim() } : {}
     // Vai também no lançador opaco: lá as regras não existem, e o main recusa em vez de abrir sem elas.
-    const riskField = activePreset?.execution?.confirmRisky ? { confirmRisky: true } : {}
+    const riskField = {
+      ...(activePreset?.execution?.confirmRisky ? { confirmRisky: true } : {}),
+      ...(activePreset?.execution?.systemRecipesOnly ? { systemRecipesOnly: true } : {}),
+    }
     // A escolha vai sempre (inclusive 'default'): o main resolve na hora do spawn.
     // O login é só rótulo para o contexto do agente; quem autentica é o main.
     const githubLogin = githubSnapshot ? describeGithubChoice(githubSessionChoice, githubSnapshot).login : undefined
@@ -1226,7 +1232,7 @@ export function useAgentConfig(
       activePreset || context
         ? {
             id: activePreset?.id,
-            name: activePreset?.name ?? 'Contexto do agente',
+            name: activePreset?.name ?? translate('agentes.api.contextoNome'),
             contextPrompt: context,
             skillIds: activePreset?.skillIds ?? [],
             ...(activePreset?.color ? { color: activePreset.color } : {}),
@@ -1282,16 +1288,16 @@ export function useAgentConfig(
   const claudeApiProject = projects.find((item) => item.id === projectId)
   const claudeApiIssue =
     isClaudeApi && !claudeApiProject?.path
-      ? 'Escolha um projeto: o Claude por chave de API trabalha dentro de uma pasta.'
+      ? translate('agentes.nuvem.escolhaProjeto')
       : isClaudeApi && selectedAccount?.secretConfigured === false
-        ? 'Esta conta está sem chave. Remova e crie de novo com a chave.'
+        ? translate('agentes.api.semChave')
         : null
 
   const buildClaudeApiOptions = useCallback((): NewClaudeApiOptions => {
     const terminalOptions = buildOptions()
     const account = accounts.find((item) => item.id === accountIdRef.current)
     return {
-      label: name.trim() || `Claude (chave de API) · ${claudeApiProject?.name ?? 'sem pasta'}`,
+      label: name.trim() || translate('agentes.api.tituloBloco', { projeto: claudeApiProject?.name ?? translate('agentes.nuvem.semPasta') }),
       accountId: accountIdRef.current,
       accountLabel: account?.label,
       cwd: claudeApiProject?.path ?? '',

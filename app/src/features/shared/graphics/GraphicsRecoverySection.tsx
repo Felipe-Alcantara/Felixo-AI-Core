@@ -1,5 +1,8 @@
 import { Cpu } from 'lucide-react'
 import { useState } from 'react'
+import { translate } from '../../i18n/i18n-store'
+import type { MessageKey } from '../../i18n/messages.pt-BR'
+import { useI18n } from '../../i18n/useI18n'
 import { FelixoSelect, type FelixoSelectOption } from '../components/FelixoSelect'
 import { SettingsHeader } from '../../settings/SettingsSection'
 import { GpuPreferenceField } from './GpuPreferenceField'
@@ -9,19 +12,18 @@ import { announceGraphicsConfigChanged, useGraphicsConfig } from './use-graphics
 
 type GraphicsMode = 'auto' | 'hardware' | 'software'
 
-const MODE_LABELS: Record<GraphicsMode, string> = {
-  auto: 'Automático',
-  hardware: 'GPU normal',
-  software: 'Modo compatível (sem GPU)',
+const MODE_LABELS: Record<GraphicsMode, MessageKey> = {
+  auto: 'gpu.modo.auto',
+  hardware: 'gpu.modo.hardware',
+  software: 'gpu.modo.software',
 }
 
-const GRAPHICS_MODE_OPTIONS: FelixoSelectOption[] = (Object.keys(MODE_LABELS) as GraphicsMode[]).map((value) => ({
-  value,
-  label: MODE_LABELS[value],
-}))
+function graphicsModeOptions(): FelixoSelectOption[] {
+  return (Object.keys(MODE_LABELS) as GraphicsMode[]).map((value) => ({ value, label: modeLabel(value) }))
+}
 
 function modeLabel(mode: GraphicsMode): string {
-  return MODE_LABELS[mode]
+  return translate(MODE_LABELS[mode])
 }
 
 function isGraphicsMode(value: string): value is GraphicsMode {
@@ -36,6 +38,7 @@ function isGraphicsMode(value: string): value is GraphicsMode {
  * o tópico já mostra o banner no topo.
  */
 export function GraphicsRecoverySection({ showRecommendation = true }: { showRecommendation?: boolean }) {
+  const { t } = useI18n()
   const { config, error } = useGraphicsConfig()
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
@@ -46,7 +49,7 @@ export function GraphicsRecoverySection({ showRecommendation = true }: { showRec
   async function saveMode(next: GraphicsMode) {
     const bridge = window.felixo?.graphics
     if (!bridge) {
-      setMessage('Esta opção só está disponível no app Electron.')
+      setMessage(t('gpu.soElectron'))
       return
     }
     setSaving(true)
@@ -54,13 +57,13 @@ export function GraphicsRecoverySection({ showRecommendation = true }: { showRec
       const result = await bridge.setMode(next)
       setMessage(
         result.ok
-          ? (result.message ?? 'Modo gráfico salvo.')
-          : (result.message ?? 'Não foi possível salvar o modo gráfico.'),
+          ? (result.message ?? t('gpu.modoSalvo'))
+          : (result.message ?? t('gpu.falhaModo')),
       )
       // Salvar também resolve a recomendação pendente no processo principal: relê para tirá-la da tela.
       if (result.ok) announceGraphicsConfigChanged()
     } catch {
-      setMessage('Não foi possível salvar o modo gráfico.')
+      setMessage(t('gpu.falhaModo'))
     } finally {
       setSaving(false)
     }
@@ -68,9 +71,8 @@ export function GraphicsRecoverySection({ showRecommendation = true }: { showRec
 
   return (
     <section>
-      <SettingsHeader icon={Cpu} title="Renderização e recuperação">
-        O modo automático usa a placa de vídeo e só passa para software no Windows com pouca memória. Se a janela
-        continuar preta por causa de um driver antigo, use o modo compatível.
+      <SettingsHeader icon={Cpu} title={t('gpu.renderizacao')}>
+        {t('gpu.renderizacao.ajuda')}
       </SettingsHeader>
       {showRecommendation && (
         <div className="mt-3">
@@ -78,27 +80,26 @@ export function GraphicsRecoverySection({ showRecommendation = true }: { showRec
         </div>
       )}
       <div className="mt-3 block text-xs font-medium text-zinc-300">
-        Modo gráfico salvo
+        {t('gpu.modoSalvoRotulo')}
         <FelixoSelect
           value={saved}
-          options={GRAPHICS_MODE_OPTIONS}
+          options={graphicsModeOptions()}
           onChange={(value) => {
             if (isGraphicsMode(value)) void saveMode(value)
           }}
           disabled={saving || config === null}
-          aria-label="Modo gráfico"
+          aria-label={t('gpu.modoRotulo')}
           className="mt-1"
         />
       </div>
       <div className="mt-2 text-xs text-zinc-500">
         {config?.softwareRenderingActive
-          ? 'Esta abertura está usando rasterização por software.'
-          : 'Esta abertura está usando a aceleração gráfica normal.'}
+          ? t('gpu.usandoSoftware')
+          : t('gpu.usandoAceleracao')}
       </div>
       {mismatch && (
         <p role="status" className="mt-1 text-xs leading-relaxed text-(--color-warning)">
-          Modo desta abertura: {modeLabel(config.mode)}. O modo salvo ({modeLabel(saved)}) vale a partir da próxima
-          abertura do app.
+          {t('gpu.divergente', { atual: modeLabel(config.mode), salvo: modeLabel(saved) })}
         </p>
       )}
       {(message || error) && (
@@ -109,9 +110,7 @@ export function GraphicsRecoverySection({ showRecommendation = true }: { showRec
       {mismatch && <RelaunchButton />}
       <GpuPreferenceField />
       <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-        Se a interface travar, o botão “Recarregar interface” recupera somente
-        o renderer e mantém os terminais vivos. O modo salvo é aplicado na
-        próxima abertura do app.
+        {t('gpu.travar')}
       </p>
     </section>
   )

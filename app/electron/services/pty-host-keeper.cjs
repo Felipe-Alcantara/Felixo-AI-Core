@@ -14,6 +14,7 @@ const path = require('node:path')
 const runtimeModule = require('./pty-host-runtime.cjs')
 const wire = require('./pty-host-wire.cjs')
 const { connectPtyHost, launchPtyHost } = require('./pty-host-client.cjs')
+const { appText } = require('../core/app-locale.cjs')
 const { ensureManagedCliRuntime } = require('./managed-cli-runtime.cjs')
 
 const SETTING_KEY = 'app.keepAgentsAlive'
@@ -25,8 +26,14 @@ const RESTART_GAP_MS = 60_000
 const ABSENT = new Set(['ENOENT', 'ECONNREFUSED'])
 /** Listas de caminhos em que o AppImage põe a própria montagem, que some junto com o app. */
 const MOUNT_LISTS = ['LD_LIBRARY_PATH', 'XDG_DATA_DIRS', 'GSETTINGS_SCHEMA_DIR']
-const DENIED = 'O sistema não deixou gravar ou abrir os arquivos (um antivírus costuma fazer isso).'
-const REASONS = { ENOSPC: 'Falta espaço no disco para a cópia.', EPERM: DENIED, EACCES: DENIED, EBUSY: DENIED }
+const denied = () =>
+  appText('O sistema não deixou gravar ou abrir os arquivos (um antivírus costuma fazer isso).', "The system didn't allow writing or opening the files (an antivirus often does this).")
+const REASONS = {
+  ENOSPC: () => appText('Falta espaço no disco para a cópia.', "There isn't enough disk space for the copy."),
+  EPERM: denied,
+  EACCES: denied,
+  EBUSY: denied,
+}
 
 /**
  * O ambiente de um terminal que vai viver além do app: o `node` do app (que o
@@ -109,7 +116,7 @@ function createPtyHostKeeper({
 
   function describe(error) {
     logger.warn(`[felixo] serviço de terminais: ${error.code ?? error.message}`)
-    return REASONS[error.code] ?? error.message
+    return REASONS[error.code]?.() ?? error.message
   }
 
   async function install() {
@@ -182,11 +189,13 @@ function createPtyHostKeeper({
    */
   async function endIncompatible(old) {
     const choice = await ask({
-      titulo: 'Agentes de outra versão do app',
-      mensagem: 'Há agentes rodando num serviço de terminais de outra versão do Felixo AI Core.',
-      detalhe:
+      titulo: appText('Agentes de outra versão do app', 'Agents from another version of the app'),
+      mensagem: appText('Há agentes rodando num serviço de terminais de outra versão do Felixo AI Core.', 'There are agents running in a terminal service from another version of Felixo AI Core.'),
+      detalhe: appText(
         'Esta versão não consegue mostrá-los. Se ficarem, seguem rodando por até 30 minutos sem aparecer aqui e então são encerrados. Retomar a conversa agora abriria uma segunda cópia do mesmo agente.',
-      botoes: ['Deixar rodando', 'Encerrar esses agentes'],
+        "This version can't show them. If they stay, they keep running for up to 30 minutes without appearing here and are then ended. Resuming the conversation now would open a second copy of the same agent.",
+      ),
+      botoes: [appText('Deixar rodando', 'Leave them running'), appText('Encerrar esses agentes', 'End these agents')],
     })
     if (choice === 1) {
       await old.shutdown()
@@ -273,10 +282,10 @@ function createPtyHostKeeper({
         problem = describe(error)
         if (client || !enabled) return
         void ask({
-          titulo: 'Os agentes não vão sobreviver desta vez',
-          mensagem: 'O programa que mantém os agentes vivos não abriu. Os terminais abrem como antes.',
+          titulo: appText('Os agentes não vão sobreviver desta vez', "Agents won't survive this time"),
+          mensagem: appText('O programa que mantém os agentes vivos não abriu. Os terminais abrem como antes.', "The program that keeps agents alive didn't open. Terminals open as before."),
           detalhe: problem,
-          botoes: ['Entendi'],
+          botoes: [appText('Entendi', 'Got it')],
         })
       })
       .finally(() => {
@@ -304,7 +313,7 @@ function createPtyHostKeeper({
       if (value) {
         if (!client) {
           const connected = await connectOrStart()
-          if (!connected) throw new Error('Um serviço de outra versão ainda está rodando.')
+          if (!connected) throw new Error(appText('Um serviço de outra versão ainda está rodando.', 'A service from another version is still running.'))
           use(connected)
         }
         settings.set(SETTING_KEY, true)
@@ -390,7 +399,7 @@ function createPtyHostKeeper({
 function registerPtyHostIpc({ ipcMain, keeper }) {
   ipcMain.handle('pty-host:status', () => ({ ok: true, ...keeper.status() }))
   ipcMain.handle('pty-host:set-enabled', (_event, value) =>
-    typeof value === 'boolean' ? keeper.setEnabled(value) : { ok: false, message: 'Escolha inválida.' })
+    typeof value === 'boolean' ? keeper.setEnabled(value) : { ok: false, message: appText('Escolha inválida.', 'Invalid choice.') })
 }
 
 module.exports = { SETTING_KEY, createPtyHostKeeper, registerPtyHostIpc, terminalEnv }

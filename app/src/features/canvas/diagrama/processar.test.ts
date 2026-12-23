@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { dizer } from './dizer'
 import { montarPedido } from './pedido'
 import { LIMITE_DE_CAIXAS, processar } from './processar'
 
@@ -23,7 +24,7 @@ describe('processar', () => {
     const { desenho, erros } = await processar(texto)
     expect(desenho).toBeNull()
     expect(erros[0].linha).toBe(0)
-    expect(erros[0].mensagem).toContain(`O limite é ${LIMITE_DE_CAIXAS} caixas`)
+    expect(dizer(erros[0].mensagem)).toContain(`O limite é ${LIMITE_DE_CAIXAS} caixas`)
   })
 
   it('não se perde com ids que são nomes internos do JavaScript', async () => {
@@ -66,7 +67,7 @@ describe('desenhar', () => {
   it('texto acima do limite nem chega ao worker', async () => {
     const { LIMITE_DE_LETRAS, desenhar } = await import('./desenhar')
     const resposta = await desenhar('x'.repeat(LIMITE_DE_LETRAS + 1), undefined, livre())
-    expect(resposta!.erros[0].mensagem).toContain('Texto grande demais')
+    expect(dizer(resposta!.erros[0].mensagem)).toContain('Texto grande demais: 200.001 letras')
     expect(WorkerFalso.criados).toHaveLength(0)
   })
 
@@ -75,7 +76,7 @@ describe('desenhar', () => {
     const travado = desenhar('a', undefined, livre())
     const seguinte = desenhar('b', undefined, livre())
     await vi.advanceTimersByTimeAsync(20_000)
-    expect((await travado)!.erros[0].mensagem).toContain('demorou demais')
+    expect(dizer((await travado)!.erros[0].mensagem)).toContain('demorou demais')
     const [primeiro, segundo] = WorkerFalso.criados
     expect(primeiro.encerrado).toBe(true)
     expect(segundo.pedidos).toEqual([{ texto: 'b', arquivo: undefined }])

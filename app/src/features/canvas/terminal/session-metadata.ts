@@ -2,6 +2,7 @@ import type { ProgramBlockKind } from './program-status'
 import type { SessionActivity } from './terminal-session-store'
 import type { AgentSessionReference } from '../services/agent-session'
 import type { PromptInsertion, PromptInsertionMetadata } from '../../shared/types/prompt-insertion'
+import { getLocale, translate } from '../../i18n/i18n-store'
 
 export type SessionMetadata = {
   elementId: string
@@ -22,18 +23,30 @@ export type SessionMetadata = {
 }
 
 export const SESSION_ACTIVITY_LABEL: Record<SessionActivity, string> = {
-  starting: 'Iniciando',
-  working: 'Trabalhando',
-  idle: 'Ocioso',
-  waiting_approval: 'Aguardando aprovação',
-  exited: 'Encerrado',
-  error: 'Erro',
+  get starting() {
+    return translate('agentes.sessao.iniciando')
+  },
+  get working() {
+    return translate('agentes.sessao.trabalhando')
+  },
+  get idle() {
+    return translate('agentes.sessao.ocioso')
+  },
+  get waiting_approval() {
+    return translate('agentes.sessao.aguardando')
+  },
+  get exited() {
+    return translate('agentes.sessao.encerrado')
+  },
+  get error() {
+    return translate('agentes.sessao.erro')
+  },
 }
 
 /** Formats the PTY lifetime without pretending to know time before spawn. */
 export function formatSessionAge(startedAt: number | undefined, now = Date.now()): string {
   if (startedAt == null || !Number.isFinite(startedAt)) {
-    return 'tempo indisponível'
+    return translate('agentes.sessao.tempoIndisponivel')
   }
 
   const elapsed = Math.max(0, now - startedAt)
@@ -51,16 +64,16 @@ export function formatSessionAge(startedAt: number | undefined, now = Date.now()
 
 export function formatSessionStart(startedAt: number | undefined): string {
   if (startedAt == null || !Number.isFinite(startedAt)) {
-    return 'início indisponível'
+    return translate('agentes.sessao.inicioIndisponivel')
   }
-  return new Date(startedAt).toLocaleString('pt-BR')
+  return new Date(startedAt).toLocaleString(getLocale())
 }
 
 /** O selo de quem parou esperando a pessoa. Sem `blockKind` (estado lido da tela) vale a aprovação. */
 export function waitingLabel(blockKind: ProgramBlockKind | undefined): string {
-  if (blockKind === 'question') return 'aguardando resposta'
-  if (blockKind === 'auth') return 'precisa de login'
-  return 'aguardando aprovação'
+  if (blockKind === 'question') return translate('agentes.sessao.aguardandoResposta')
+  if (blockKind === 'auth') return translate('agentes.sessao.precisaLogin')
+  return translate('agentes.estado.aguardandoAprovacao')
 }
 
 export function activityLabel(activity: SessionActivity): string {

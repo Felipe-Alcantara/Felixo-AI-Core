@@ -27,7 +27,7 @@ Electron main
 ├── services/             IPC, PTY, adapters, contas, uso, Git e persistência
 ├── orchestration/        execuções multi-agente e continuidade
 ├── orchestrator/         planejamento, disponibilidade e políticas de spawn
-├── mcp/                  registro central de MCPs (cofre safeStorage, injeção no spawn do Claude, do Codex e do Gemini; o cliente OAuth fixo de uma entrada, como o do Slack, vai só ao Claude), o MCP do Storybook do projeto do agente (`storybook-mcp.cjs`, sem cadastro), saúde e supervisão dos compartilhados (`saude.cjs`: estado único, sonda por `initialize` nos endereços locais, um processo por servidor, log sem segredo), validador do catálogo curado, intermediário do controle da tela (`tela-mcp.cjs`: um agente por vez, só ferramentas de tela, fora do yolo), regras do Notion (`notion-mcp.cjs`: um por agente, chave da conexão do bloco Tarefas, só leitura no yolo, como o WhatsApp Business) e catálogo planejado do Felixo
+├── mcp/                  registro central de MCPs (cofre safeStorage, injeção no spawn do Claude, do Codex e do Gemini; o cliente OAuth fixo de uma entrada, como o do Slack, vai só ao Claude), o MCP do Storybook do projeto do agente (`storybook-mcp.cjs`, sem cadastro), saúde e supervisão dos compartilhados (`saude.cjs`: estado único, sonda por `initialize` nos endereços locais, um processo por servidor, log sem segredo; por conta, `mcp-claude-status.cjs` com um `claude mcp get` por MCP de endereço, nunca `mcp list`, e `mcp-codex-status.cjs` pelo app-server), validador do catálogo curado, intermediário do controle da tela (`tela-mcp.cjs`: um agente por vez, só ferramentas de tela, fora do yolo), regras do Notion (`notion-mcp.cjs`: um por agente, chave da conexão do bloco Tarefas, só leitura no yolo, como o WhatsApp Business) e catálogo planejado do Felixo
 └── windows/              janela principal e estado da janela
         │ preload tipado / contextIsolation
         ▼
@@ -59,6 +59,9 @@ o que a versão anterior cifrou continua sendo lido.
   cifra" e não grava.
 - Um arquivo novo de segredo entra em `ARQUIVOS_CIFRADOS`; o teste do módulo
   confere a lista contra o que as lojas gravam.
+- **Exceção do ditado (R5):** no app instalado do Windows, com a cópia no
+  cofre do sistema em dia, `speech-key.bin` não é decifrado nem ao abrir nem ao
+  transcrever: o addon `felixo-vault` envia o áudio com a chave do cofre.
 
 ### Tarefas do Notion no Canvas
 
@@ -465,7 +468,13 @@ geral) abre em `--permission-mode default --permission-prompt-tool stdio` e mand
 `mcpServer/elicitation/request` de sim/nao viram card; elicitation com campo ou link e
 `item/tool/requestUserInput` sao recusadas com aviso no painel de atividade; o resto recebe erro
 `-32601`. Formatos medidos no Claude Code 2.1.355 e no codex-cli 0.180.0-alpha.24 (testes
-`contrato` dos adaptadores).
+`contrato` dos adaptadores). O pedido de alteracao de arquivo so traz o `itemId`: o adaptador guarda os
+caminhos do `item/started` para o card dizer quais arquivos.
+
+O Gemini ACP nao manda `authenticate`: o `session/new` entra com o login escolhido na CLI (chave de
+API, Vertex ou Google). `node scripts/validar-chat-clis.cjs <saida>` roda o chat com o Codex App
+Server, o Gemini ACP e o Claude reais contra um modelo falso (cartao, Negar e Permitir, teto de custo
+e custo por resposta), sem conta.
 
 Acesso dos modos sem terminal: acesso total e o padrao, menos no Codex App Server e no Gemini ACP,
 que perguntam porque a caixa geral de confirmacao nasce marcada na tela (a do Claude nasce
@@ -945,14 +954,23 @@ igual nos 3 SOs e sem binarios, com o motor atras de uma fronteira estreita
 (`speech-transcription.cjs`) para trocar por whisper local depois.
 
 Fluxo: o renderer grava (`voice-recorder.ts`, getUserMedia + MediaRecorder) e
-manda o audio ao processo principal (`speech:transcribe`), que le a chave
-cifrada e chama a API; so o texto volta. A chave fica em arquivo proprio,
+manda o audio ao processo principal (`speech:transcribe`), que chama a API; so o
+texto volta. A chave fica em arquivo proprio,
 cifrada pelo `safeStorage` (`speech-settings-store.cjs`), e o renderer so sabe
 SE ela existe. Sem cifra disponivel (Linux sem keyring) a chave NAO e gravada
 em texto puro. O endereco so aceita https (ou http em loopback), e vem da
 config guardada no processo principal — o renderer nao escolhe para onde a
 chave vai. Mensagens de erro da API passam pela redacao (elas costumam ecoar
 parte da chave).
+
+Quem envia (R5): onde a copia no cofre do sistema esta ligada (`vault-mirror.cjs`,
+so no app instalado do Windows), o JS monta o multipart e o addon `felixo-vault`
+(`src/envio.rs`) le a chave no cofre, poe o `Authorization` e faz a requisicao:
+o processo principal nao tem a chave como string. A copia e gravada como
+`<sha256 do speech-key.bin>\n<chave>`, e o Rust so a usa se a digital for a do
+arquivo atual; senao (copia que falhou, outro perfil) o JS decifra o arquivo e
+envia como nos outros sistemas, e a copia e refeita na proxima abertura. O
+`speech-key.bin` continua sendo gravado e e o que manda.
 
 O texto transcrito vem de uma API externa e vai para um shell/agente, entao:
 `sanitizeDictatedText` troca quebras por espaco e remove todo controle
@@ -1092,7 +1110,9 @@ snapshots de sessão só o conjunto de blocos que pedem ação
 (`useSessionActivity`). Dois pontos seguram o memo de quem não se mexeu: os
 handlers `onNode*` do `<ReactFlow>` têm identidade estável (o React Flow os
 repassa a todo NodeWrapper) e a lista Elementos (`TerminalsPanel`, memoizada)
-recebe a lista estrutural. A bancada pura do quadro de arrasto é opt-in com
+recebe a lista estrutural. O que fica fora do React Flow e renderiza junto com
+o canvas também não pode varrer o DOM no render: a pilha dos avisos de baixo
+(`NoticeStackItem`) é procurada só entre os filhos do `body`. A bancada pura do quadro de arrasto é opt-in com
 `$env:FELIXO_CANVAS_DRAG_BENCHMARK='1'; npx vitest run src/features/canvas/services/canvas-drag-frame-benchmark.test.ts`.
 
 Para medir o renderer, a bancada `npm run benchmark:canvas-connections --
@@ -3125,8 +3145,11 @@ da referência enviada à PTY: ela leva o nome gerado (`felixo-context-...txt`),
 nunca o caminho absoluto da máquina que criou o arquivo. O agente lê o conteúdo
 com `felixo context read "<nome>"` (ou `felixo contexto ler "<nome>"`); o shim
 instalado pelo próprio app resolve o `userData` ativo no Linux, macOS ou
-Windows. Nome inválido, traversal, arquivo ausente e erro de permissão são
-falhas explícitas; o agente não deve escolher outro artefato silenciosamente.
+Windows. No Windows são dois arquivos, como nos pacotes do npm: `felixo.cmd`
+(`cmd` e PowerShell) e `felixo`, sem extensão, para o Git Bash, que o Claude
+Code usa e que não acha um `.cmd` pelo nome. Nome inválido, traversal, arquivo
+ausente e erro de permissão são falhas explícitas; o agente não deve escolher
+outro artefato silenciosamente.
 No erro de sistema (permissão negada, arquivo em uso), a resposta e o registro
 QA levam só o código e o nome do artefato: a mensagem do Node traz o caminho
 absoluto do perfil, com o nome da conta, e fica de fora.
@@ -3411,7 +3434,7 @@ faixa do bloco (`WebpageScriptsStrip`) diz o que rodou no documento atual. Limit
 Uma rotina é persistência: continua rodando depois que o agente sai. Por isso o agente só propõe
 (`felixo rotina propor|remover`, ações `rotina-criar` e `rotina-remover` na fila `agent-requests`, nunca
 resolvidas sozinhas) e quem registra é o app. `core/routines.cjs` tem as listas fechadas (ações
-`abrir-programa` e `atalho`; gatilhos `diaria`, `semanal`, `uma-vez`, `ao-entrar`) e monta o XML do
+`abrir-programa`, `atalho` e `ajuste`; gatilhos `diaria`, `semanal`, `uma-vez`, `ao-entrar`) e monta o XML do
 Agendador de Tarefas, o plist do launchd e as unidades do systemd do usuário. O que o sistema guarda é só o
 executável do app e `--rotina=<id>`, com id gerado pelo app: nenhum texto de agente vira comando, e o
 programa sai do diálogo de arquivo no aceite. `routines-service.cjs` mantém `config/rotinas.json` (gravada
@@ -3419,8 +3442,9 @@ antes de registrar e apagada depois de remover; ilegível é erro, nunca lista v
 cada uma em `config/rotinas-execucoes/`. Em `main.cjs`, `--rotina` sai cedo: sem janela, sem GPU, sem a
 trava de instância única e com `sessionData` à parte, porque o app pode estar aberto. Criar exige app
 instalado e fora de pasta temporária (no AppImage o caminho é o `APPIMAGE`). Desinstalar no Windows apaga a
-pasta de tarefas (`installer/instalador.nsh`, pulado na atualização). As rotinas ainda não rodam receitas
-(ver abaixo).
+pasta de tarefas (`installer/instalador.nsh`, pulado na atualização). A ação `ajuste` repete uma receita de
+nível `ajuste` (ver abaixo) com parâmetros validados no pedido, no aceite e de novo na hora de rodar; cada
+execução passa pelo serviço das receitas, então fica no registro e pode ser desfeita.
 
 ## Ajustes do sistema (felixo sistema)
 
@@ -3429,12 +3453,25 @@ Para configurar o computador sem MCP de acesso total, o app tem uma lista fechad
 `ler`, `destino`, `texto` e `escrever`; aplicar é `escrever(destino)` e desfazer é `escrever(antes)`, o mesmo
 caminho. Comandos saem por `execFile` com argumentos fixos (`reg.exe` pelo caminho completo do System32); os
 dois scripts de PowerShell são constantes, sem nada vindo de fora (avisar a troca de tema e listar o que abre
-com o Windows em UTF-8, porque o `reg.exe` estraga nome com acento). `service.cjs` grava
+com o Windows em UTF-8, porque o `reg.exe` estraga nome com acento). No macOS o tema e os Itens de Início
+passam pelo System Events (`osascript`, com nome e caminho como argumentos do script; o pacote declara
+`NSAppleEventsUsageDescription` e o entitlement `automation.apple-events`); no Linux o tema é `gsettings`
+(GNOME) e os itens são os `.desktop` de `~/.config/autostart`, onde desligar grava `Hidden=true`. `service.cjs` grava
 `userData/sistema/registro.jsonl` (antes, depois, quem pediu, resultado) ANTES de mexer, confere lendo de volta
 e volta atrás se falhar. `felixo sistema listar|ler|historico` consulta direto; `propor` e `desfazer` só
 registram `sistema-aplicar`/`sistema-desfazer` na fila `agent-requests` (nunca resolvidas sozinhas) e esperam
 o clique no painel de aprovações (`system-recipes-ipc-handlers.cjs`). Receita nova não pode pedir
 administrador nem mexer em segurança, contas ou instalação: o canal de hoje é o do preset leigo.
+
+O preset "Ajustes do PC" (`execution.systemRecipesOnly`) limita o Claude ao canal: o `--settings` do terminal
+leva `defaultMode: dontAsk` e `allow` só para `felixo sistema`, a leitura do contexto (`context read`, pelo
+caminho do comando do app) e `--help` (`claude-statusline-service.cjs`). O que o Claude trata como só leitura
+(Read, `ls` na pasta de trabalho) segue liberado; escrita, Monitor e subagentes são negados. Sem conseguir gravar as regras, o
+Claude não abre. A marca fica no bloco, então reiniciar, retomar e trocar de conta a mantêm. O bloco de
+conversa da conta por chave de API (`claude-api`) não recebe a trava: sem yolo, ele pergunta à pessoa. Codex e Gemini
+não têm lista por comando equivalente ligada aqui: neles vale a instrução do preset e a confirmação do app.
+No Windows, o app instala o comando como `felixo.cmd` e como `felixo` sem extensão, porque o Git Bash (o
+shell do Claude Code) não acha o `.cmd` pelo nome curto.
 
 ## Canvas em várias telas
 
@@ -3582,8 +3619,9 @@ e no build do repositorio:
   programa dela, e o Felixo so a acompanha. A tela manda o estado inteiro por `window-dock:sync` (janela e
   retangulo do painel; sem retangulo, minimizar; fora da lista, soltar), e `window-dock-service.cjs` o traduz para
   o contrato de um adaptador por sistema (`dock`, `place`, `minimize`, `release`, eventos `closed`/`size`/`lost`;
-  o comentario do modulo descreve). No Windows o adaptador (`window-dock-win32.cjs`) conversa por linhas JSON com um
-  PowerShell que fica vivo (`window-dock-win32.ps1`, fora do asar): sem modulo nativo para compilar. **Nunca ha
+  o comentario do modulo descreve). Cada adaptador conversa por linhas JSON com um ajudante que fica vivo
+  (`window-dock-helper.cjs`), sem modulo nativo para compilar. No Windows (`window-dock-win32.cjs`) ele e um
+  PowerShell (`window-dock-win32.ps1`, fora do asar). **Nunca ha
   relacao de dono entre as janelas** (juntaria as filas de entrada, e um programa travado travaria o Felixo); todo
   pedido e assincrono (`SWP_ASYNCWINDOWPOS`, `ShowWindowAsync`); enquanto ha janela encaixada o ajudante confere a
   cada 60 ms se ela fechou, se saiu do lugar (ate 4 reaplicacoes, para nao brigar em laco) e se continua logo acima
@@ -3595,6 +3633,17 @@ e no build do repositorio:
   com o app, as janelas continuam normais e na barra de tarefas. Nada e gravado (o identificador nao sobrevive) e
   titulos de janela nao vao para log. Prova com janelas de verdade: `window-dock-win32.integration.test.cjs` e o
   passo "janela encaixada" do smoke do mosaico (`electron/__fixtures__/window-dock-lab.*`).
+- **Encaixe no macOS** (`window-dock-darwin.cjs` e `.jxa`, fora do asar): o ajudante e um `osascript` (JavaScript
+  com a ponte ObjC) que mexe nas janelas pela **Acessibilidade**. A permissao e do Felixo (o filho herda), e so e
+  pedida no clique (`window-dock:request-permission`, uma vez por execucao); sem ela `availability` responde
+  `accessibility: false` e a imagem ao vivo continua oferecida. O macOS nao deixa por a janela de outro programa
+  acima da janela ativa: quando o Felixo fica por cima de uma encaixada, o ajudante levanta a encaixada
+  (`AXRaise`) e avisa `restack`, e o processo principal poe o **Felixo** logo acima da primeira janela que esta
+  abaixo dela (`BrowserWindow.moveAbove`), sem perder o foco. Dialogo preso (`sheet-begin`) e tela cheia do sistema
+  minimizam as encaixadas, mas o `hide` de janela so coberta por outra (ela segue
+  `isVisible`) e ignorado; a lista so traz janelas de programas do Dock no Espaco atual ou minimizadas. Retangulos
+  em pontos, sem escala (`screenRect`). Prova com janelas de verdade: `window-dock-darwin.integration.test.cjs`
+  (`electron/__fixtures__/window-dock-lab-mac.cjs`).
 - **Imagem ao vivo onde nao ha encaixe** (`window-live.cjs`, `useImagemAoVivo.ts`): quando `availability` responde
   `available: false`, o painel vazio (so em tela cheia) oferece a janela pela captura do Electron. A tela escolhe a
   janela (`window-dock:live-choose`) e chama `getDisplayMedia`; o `setDisplayMediaRequestHandler` da sessao padrao so
@@ -3613,7 +3662,9 @@ e no build do repositorio:
 - **Reabertura** (`canvas/components/detached-windows-memory.ts`): o renderer lembra quem estava destacado e em que
   modo; a posicao e o tamanho ficam em `window.aux.<id>.state`. Na partida a gaveta abre esses paineis (ate o teto
   dela) e cada um destaca o seu quando o terminal existe. O X da janela so esquece depois de 2 s, porque sair do app
-  tambem fecha as janelas. Recarregar ou travar a principal fecha as auxiliares (`aux-windows.cjs`), que reabrem.
+  tambem fecha as janelas. Ao Sair com agente rodando a principal fica segura para perguntar, e o Electron fecharia as
+  outras mesmo assim (no macOS, antes dela): a guarda (`close-guard.cjs`) segura tambem as auxiliares ate a resposta.
+  Recarregar ou travar a principal fecha as auxiliares (`aux-windows.cjs`), que reabrem.
 - **Superficie destacavel** (`shared/janelas/SuperficieDestacavel.tsx`): painel de ferramenta (todo `CanvasPanel`),
   Elementos, Mini Map, nota, arquivo e Pagina Web. O conteudo e desenhado por portal num elemento que so muda de
   lugar, entao nao remonta: estado, rolagem e rascunho seguem. Quem esta la dentro pergunta por `useSuperficie()`

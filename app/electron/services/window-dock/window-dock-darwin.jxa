@@ -1,0 +1,340 @@
+// Ajudante do encaixe de janelas no macOS (window-dock-darwin.cjs), rodado pelo `osascript -l JavaScript`.
+// Fica vivo, le um pedido JSON por linha e responde uma linha JSON; mexe nas janelas pela Acessibilidade.
+// Toda chamada tem prazo (programa travado nao segura o ajudante) e titulo de janela nunca vai para log.
+ObjC.import('ApplicationServices')
+ObjC.import('CoreGraphics')
+ObjC.import('AppKit')
+
+ObjC.bindFunction('AXUIElementCreateApplication', ['id', ['int']])
+ObjC.bindFunction('AXUIElementCreateSystemWide', ['id', []])
+ObjC.bindFunction('AXUIElementSetMessagingTimeout', ['int', ['id', 'float']])
+ObjC.bindFunction('AXUIElementCopyAttributeValue', ['int', ['id', 'id', 'id*']])
+ObjC.bindFunction('AXUIElementSetAttributeValue', ['int', ['id', 'id', 'id']])
+ObjC.bindFunction('AXUIElementIsAttributeSettable', ['int', ['id', 'id', 'bool*']])
+ObjC.bindFunction('AXUIElementPerformAction', ['int', ['id', 'id']])
+// Privada, mas e o unico jeito de casar o elemento da Acessibilidade com o numero da janela do sistema.
+ObjC.bindFunction('_AXUIElementGetWindow', ['int', ['id', 'unsigned int*']])
+ObjC.bindFunction('AXValueCreate', ['id', ['int', 'void *']])
+ObjC.bindFunction('AXValueGetValue', ['bool', ['id', 'int', 'void *']])
+ObjC.bindFunction('CGEventSourceButtonState', ['bool', ['int', 'unsigned int']])
+ObjC.bindFunction('poll', ['int', ['void *', 'unsigned int', 'int']])
+ObjC.bindFunction('signal', ['void *', ['int', 'int']])
+ObjC.bindFunction('CFRelease', ['void', ['void *']])
+
+const AX_INVALID = -25202
+const AX_DISABLED = -25211
+// Programa que nao respondeu no prazo (travado).
+const AX_BUSY = -25204
+const AX_POINT = 1
+const AX_SIZE = 2
+// Por quanto tempo insistir em minimizar ou restaurar: o Dock anima, e um pedido no meio pode ser engolido.
+const SETTLE_MS = 2000
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+
+const items = new Map()
+let host = 0
+let ownPid = 0
+let raises = 0
+let raised = 0
+
+function send(value) {
+  $.NSFileHandle.fileHandleWithStandardOutput.writeData($(JSON.stringify(value) + '\n').dataUsingEncoding($.NSUTF8StringEncoding))
+}
+
+function windowList(option) {
+  const ref = $.CGWindowListCopyWindowInfo(option, 0)
+  const list = ObjC.deepUnwrap(ObjC.castRefToObject(ref))
+  // E uma copia: sem soltar, cada conferencia deixa a lista inteira na memoria.
+  if (list) $.CFRelease(ref)
+  return list || []
+}
+/** As janelas comuns a vista, da frente para o fundo. */
+const stack = () => windowList($.kCGWindowListOptionOnScreenOnly | $.kCGWindowListExcludeDesktopElements).filter((w) => w.kCGWindowLayer === 0)
+// A lista inteira: a consulta por uma janela so (IncludingWindow) nao devolve a minimizada.
+const info = (number) => windowList($.kCGWindowListOptionAll).find((w) => w.kCGWindowNumber === number)
+
+function attr(element, name) {
+  const out = Ref()
+  const error = $.AXUIElementCopyAttributeValue(element, name, out)
+  return { error, value: error ? undefined : out[0] }
+}
+const read = (element, name) => {
+  const { value } = attr(element, name)
+  return value === undefined ? undefined : ObjC.unwrap(value)
+}
+const setFlag = (element, name, flag) => $.AXUIElementSetAttributeValue(element, name, $.NSNumber.numberWithBool(flag))
+const settable = (element, name) => {
+  const out = Ref()
+  return $.AXUIElementIsAttributeSettable(element, name, out) === 0 && Boolean(out[0])
+}
+
+const hung = (element) => attr(element, 'AXRole').error === AX_BUSY
+/** Cada chamada a um programa travado gasta o prazo inteiro: na primeira, deixa para depois. */
+function responds(item) {
+  if (Date.now() < item.busy) return false
+  if (!hung(item.element)) return true
+  item.busy = Date.now() + 1000
+  return false
+}
+
+function numberOf(element) {
+  const out = Ref()
+  return $._AXUIElementGetWindow(element, out) === 0 ? out[0] : 0
+}
+
+function windowsOf(pid) {
+  const { value } = attr($.AXUIElementCreateApplication(pid), 'AXWindows')
+  const found = []
+  for (let i = 0; value && i < value.count; i++) found.push(value.objectAtIndex(i))
+  return found
+}
+
+// CGPoint e CGSize sao dois double: sem modulo nativo, eles entram e saem como base64.
+function toBase64(bytes) {
+  let text = ''
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i] << 16) | ((bytes[i + 1] || 0) << 8) | (bytes[i + 2] || 0)
+    text += B64[n >> 18] + B64[(n >> 12) & 63] + (i + 1 < bytes.length ? B64[(n >> 6) & 63] : '=') + (i + 2 < bytes.length ? B64[n & 63] : '=')
+  }
+  return text
+}
+
+function fromBase64(text) {
+  const bytes = []
+  let bits = 0
+  let size = 0
+  for (const char of text.replace(/=+$/, '')) {
+    bits = ((bits << 6) | B64.indexOf(char)) & 0xffffff
+    size += 6
+    if (size >= 8) bytes.push((bits >> (size -= 8)) & 0xff)
+  }
+  return new Uint8Array(bytes)
+}
+
+function pair(element, name, type) {
+  const { value } = attr(element, name)
+  const data = $.NSMutableData.dataWithLength(16)
+  if (value === undefined || !$.AXValueGetValue(value, type, data.mutableBytes)) return null
+  return new Float64Array(fromBase64(ObjC.unwrap(data.base64EncodedStringWithOptions(0))).buffer)
+}
+
+function setPair(element, name, type, a, b) {
+  const text = toBase64(new Uint8Array(new Float64Array([a, b]).buffer))
+  const data = $.NSData.alloc.initWithBase64EncodedStringOptions(text, 0)
+  return $.AXUIElementSetAttributeValue(element, name, $.AXValueCreate(type, data.bytes))
+}
+
+function frame(element) {
+  const position = pair(element, 'AXPosition', AX_POINT)
+  const size = pair(element, 'AXSize', AX_SIZE)
+  return position && size ? { x: position[0], y: position[1], width: size[0], height: size[1] } : null
+}
+
+// Tamanho, posicao e tamanho de novo: ao mudar de monitor o macOS corta o que nao cabe no de partida.
+function setFrame(element, rect) {
+  setPair(element, 'AXSize', AX_SIZE, rect.width, rect.height)
+  setPair(element, 'AXPosition', AX_POINT, rect.x, rect.y)
+  setPair(element, 'AXSize', AX_SIZE, rect.width, rect.height)
+}
+
+const near = (a, b) => Math.abs(a - b) <= 1
+const sameRect = (a, b) => Boolean(a && b) && near(a.x, b.x) && near(a.y, b.y) && near(a.width, b.width) && near(a.height, b.height)
+
+/** Janelas comuns dos programas com icone no Dock, no Espaco atual ou no Dock, fora as do Felixo. */
+function list(pid) {
+  ownPid = pid
+  const onScreen = new Set(stack().map((w) => w.kCGWindowNumber))
+  const pids = new Set(windowList($.kCGWindowListOptionAll).filter((w) => w.kCGWindowLayer === 0).map((w) => w.kCGWindowOwnerPID))
+  pids.delete(ownPid)
+  const found = []
+  for (const owner of pids) {
+    const running = $.NSRunningApplication.runningApplicationWithProcessIdentifier(owner)
+    // Regular = tem icone no Dock: fora os itens da barra de menus e os agentes.
+    if (running.isNil() || Number(running.activationPolicy) !== 0) continue
+    const app = ObjC.unwrap(running.localizedName)
+    for (const element of windowsOf(owner)) {
+      if (hung(element)) break
+      if (read(element, 'AXSubrole') !== 'AXStandardWindow') continue
+      const number = numberOf(element)
+      // Janela de outro Espaco nao acompanharia o painel.
+      if (!number || !(onScreen.has(number) || running.hidden || read(element, 'AXMinimized'))) continue
+      const resizable = settable(element, 'AXSize') && settable(element, 'AXPosition')
+      found.push({ id: String(number), title: read(element, 'AXTitle') || app, app, resizable })
+    }
+  }
+  return found
+}
+
+function dock(id) {
+  if (items.has(id)) return
+  const number = Number(id)
+  const owner = info(number)
+  const element = owner && windowsOf(owner.kCGWindowOwnerPID).find((candidate) => numberOf(candidate) === number)
+  const rect = element && frame(element)
+  if (!rect) throw new Error('closed')
+  items.set(id, { element, number, original: { rect, minimized: Boolean(read(element, 'AXMinimized')) }, shown: false, tries: 0, applied: 0, busy: 0 })
+}
+
+function apply(item) {
+  if (read(item.element, 'AXMinimized')) setFlag(item.element, 'AXMinimized', false)
+  setFrame(item.element, item.target)
+  item.applied = Date.now()
+}
+
+function place(id, rect, hostNumber, pid) {
+  const item = items.get(id)
+  if (!item) return
+  host = hostNumber
+  ownPid = pid
+  const awake = responds(item)
+  const same = awake && item.shown && sameRect(item.target, rect) && !read(item.element, 'AXMinimized')
+  item.shown = true
+  item.target = rect
+  item.until = Date.now() + SETTLE_MS
+  raises = 0
+  if (same) return
+  item.tries = 0
+  // Travado: a conferencia aplica quando ele voltar a responder.
+  if (awake) apply(item)
+}
+
+function minimize(id) {
+  const item = items.get(id)
+  if (!item) return
+  item.shown = false
+  item.until = Date.now() + SETTLE_MS
+  if (!read(item.element, 'AXMinimized')) setFlag(item.element, 'AXMinimized', true)
+}
+
+function release(id) {
+  const item = items.get(id)
+  if (!item) return
+  items.delete(id)
+  if (read(item.element, 'AXMinimized') && !item.original.minimized) setFlag(item.element, 'AXMinimized', false)
+  setFrame(item.element, item.original.rect)
+  if (item.original.minimized) setFlag(item.element, 'AXMinimized', true)
+}
+
+const releaseAll = () => [...items.keys()].forEach(release)
+
+// Nenhuma API poe a janela de outro programa acima da janela ativa: quem desce e o Felixo, para logo
+// acima da primeira janela que esta abaixo das encaixadas (quem ordena a dele e o Electron).
+function restack() {
+  const shown = [...items.values()].filter((item) => item.shown)
+  const order = stack()
+  const at = (number) => order.findIndex((w) => w.kCGWindowNumber === number)
+  const hostAt = at(host)
+  if (hostAt < 0 || !shown.some((item) => at(item.number) > hostAt)) {
+    raises = 0
+    return
+  }
+  // Poucas tentativas seguidas: se o sistema recusar, nada de brigar em laco.
+  if (raises >= 6 || Date.now() - raised < 100) return
+  raises++
+  raised = Date.now()
+  shown.filter(responds).forEach((item) => $.AXUIElementPerformAction(item.element, 'AXRaise'))
+  const after = stack()
+  const numbers = new Set(shown.map((item) => item.number))
+  const last = Math.max(...after.map((w, index) => (numbers.has(w.kCGWindowNumber) ? index : -1)))
+  const below = after.slice(last + 1).find((w) => w.kCGWindowOwnerPID !== ownPid && !numbers.has(w.kCGWindowNumber))
+  // Sem nenhuma outra janela embaixo, a area de trabalho serve de referencia.
+  const floor = below || windowList($.kCGWindowListOptionOnScreenOnly).find((w) => w.kCGWindowLayer < 0)
+  if (floor) send({ type: 'restack', above: floor.kCGWindowNumber })
+}
+
+function tick() {
+  if (items.size === 0) return
+  for (const [id, item] of items) {
+    if (Date.now() < item.busy) continue
+    const { error } = attr(item.element, 'AXRole')
+    if (error === AX_BUSY) item.busy = Date.now() + 1000
+    if (error === AX_DISABLED) {
+      items.clear()
+      send({ type: 'lost' })
+      return
+    }
+    // Programa encerrado pode responder outro erro: ai a lista do sistema desempata.
+    if (error === AX_INVALID || (error && !info(item.number))) {
+      items.delete(id)
+      send({ type: 'closed', id })
+    }
+  }
+  restack()
+  const dragging = $.CGEventSourceButtonState(0, 0)
+  for (const [id, item] of items) {
+    if (!responds(item)) continue
+    const minimized = Boolean(read(item.element, 'AXMinimized'))
+    if (minimized === item.shown && Date.now() < item.until) {
+      setFlag(item.element, 'AXMinimized', !item.shown)
+      continue
+    }
+    // Minimizada pelo proprio botao: fica, ate o painel mudar.
+    if (!item.shown || minimized || Date.now() - item.applied < 250) continue
+    const now = frame(item.element)
+    if (!now) continue
+    if (!sameRect(now, item.target)) {
+      // A pessoa arrastando a janela: volta ao painel quando soltar. Fora isso, poucas
+      // tentativas, para nao brigar em laco com quem se reposiciona.
+      if (dragging) {
+        item.tries = 0
+        continue
+      }
+      if (item.tries < 4) {
+        item.tries++
+        apply(item)
+        continue
+      }
+    }
+    const tooBig = now.width > item.target.width + 1 || now.height > item.target.height + 1
+    if (tooBig !== Boolean(item.tooBig)) {
+      item.tooBig = tooBig
+      send({ type: 'size', id, tooBig })
+    }
+  }
+}
+
+function handle(line) {
+  let request
+  try {
+    request = JSON.parse(line)
+    let result = null
+    if (request.cmd === 'list') result = list(request.pid)
+    else if (request.cmd === 'dock') dock(request.id)
+    else if (request.cmd === 'place') place(request.id, request.rect, request.host, request.pid)
+    else if (request.cmd === 'minimize') minimize(request.id)
+    else if (request.cmd === 'release') release(request.id)
+    else if (request.cmd === 'release-all') releaseAll()
+    else throw new Error('unknown command')
+    send({ seq: request.seq, ok: true, result })
+  } catch (error) {
+    send({ seq: request && request.seq, ok: false, error: error.message })
+  }
+}
+
+function run() {
+  // Cano fechado do outro lado vira excecao, e nao a morte do processo antes de soltar as janelas.
+  $.signal(13, 1)
+  $.AXUIElementSetMessagingTimeout($.AXUIElementCreateSystemWide(), 0.5)
+  const input = $.NSFileHandle.fileHandleWithStandardInput
+  // struct pollfd { fd = 0, events = POLLIN }
+  const wait = $.NSMutableData.alloc.initWithBase64EncodedStringOptions('AAAAAAEAAAA=', 0)
+  let buffer = ''
+  try {
+    for (;;) {
+      // Sem janela encaixada dorme ate chegar pedido; com ela, confere a cada poucos quadros.
+      if ($.poll(wait.mutableBytes, 1, items.size ? 80 : -1) > 0) {
+        const data = input.availableData
+        // O osascript devolve os inteiros grandes do sistema como texto: sem o Number o fim nunca chega.
+        if (Number(data.length) === 0) break
+        buffer += ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding))
+        const lines = buffer.split('\n')
+        buffer = lines.pop()
+        lines.forEach(handle)
+      }
+      tick()
+    }
+  } finally {
+    // Entrada fechada (o Felixo saiu): devolve cada janela ao lugar de antes.
+    releaseAll()
+  }
+}

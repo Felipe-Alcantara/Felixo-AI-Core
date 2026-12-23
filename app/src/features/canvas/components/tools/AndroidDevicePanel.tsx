@@ -6,39 +6,42 @@ import type {
   AndroidDeviceState,
   AndroidStatusResult,
 } from '../../../shared/types/android-device'
+import type { MessageKey } from '../../../i18n/messages.pt-BR'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 type Props = { onClose: () => void; toolsMenuOpen?: boolean }
 
-const STATE_LABELS: Record<AndroidDeviceState, string> = {
-  ready: 'Pronto',
-  unauthorized: 'Não autorizado',
-  offline: 'Desconectado',
-  'no-permissions': 'Sem permissão',
-  other: 'Indisponível',
+const STATE_LABELS: Record<AndroidDeviceState, MessageKey> = {
+  ready: 'android.pronto',
+  unauthorized: 'android.naoAutorizado',
+  offline: 'android.desconectado',
+  'no-permissions': 'android.semPermissao',
+  other: 'android.indisponivel',
 }
 
-const STATE_HINTS: Record<Exclude<AndroidDeviceState, 'ready'>, string> = {
-  unauthorized: 'Desbloqueie o celular e aceite "Permitir depuração USB". Depois atualize a lista.',
-  offline: 'Reconecte o cabo e atualize a lista.',
+const STATE_HINTS: Record<Exclude<AndroidDeviceState, 'ready'>, MessageKey> = {
+  unauthorized: 'android.desbloqueie',
+  offline: 'android.reconecte',
   'no-permissions':
-    'Falta liberar o aparelho no Linux (regras udev, pacote android-sdk-platform-tools-common). Reconecte o cabo depois.',
-  other: 'Ligue o celular normalmente (fora do modo de recuperação ou bootloader).',
+    'android.udev',
+  other: 'android.ligueNormal',
 }
 
 /** Passos de instalação da documentação oficial do scrcpy. O app não instala nada. */
-const INSTALL_STEPS: Record<string, string[]> = {
-  win32: ['No terminal: winget install --exact Genymobile.scrcpy (o adb vem junto).'],
-  darwin: ['No terminal: brew install scrcpy', 'E o adb: brew install --cask android-platform-tools'],
+const INSTALL_STEPS: Record<string, MessageKey[]> = {
+  win32: ['android.winget'],
+  darwin: ['android.brew', 'android.brewAdb'],
   linux: [
-    'O adb: sudo apt install adb (ou o pacote da sua distribuição).',
-    'O scrcpy: baixe a versão oficial em github.com/Genymobile/scrcpy (a do apt é antiga).',
+    'android.aptAdb',
+    'android.scrcpyBaixe',
   ],
 }
 
-const USB_STEPS = [
-  'No celular, abra Configurações, Sobre o telefone, e toque 7 vezes em "Número da versão".',
-  'Em Opções do desenvolvedor, ligue "Depuração USB".',
-  'Conecte o cabo, desbloqueie o celular e aceite "Permitir depuração USB".',
+const USB_STEPS: MessageKey[] = [
+  'android.passoSobre',
+  'android.passoDev',
+  'android.passoCabo',
 ]
 
 const ACTION =
@@ -48,6 +51,7 @@ const BOX = 'rounded-sm bg-zinc-800/60 p-2 text-xs text-zinc-300'
 const failure = (message: string) => ({ ok: false as const, message })
 
 export function AndroidDevicePanel({ onClose, toolsMenuOpen }: Props) {
+  const { t } = useI18n()
   const [reloadKey, setReloadKey] = useState(0)
   const [outcome, setOutcome] = useState<{ key: number; status: AndroidStatusResult } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -58,8 +62,8 @@ export function AndroidDevicePanel({ onClose, toolsMenuOpen }: Props) {
   useEffect(() => {
     let cancelled = false
     const bridge = window.felixo?.androidDevice
-    void (bridge ? bridge.status() : Promise.resolve(failure('Disponível só no app.')))
-      .catch(() => failure('Não foi possível consultar os aparelhos.'))
+    void (bridge ? bridge.status() : Promise.resolve(failure(translate('android.soApp'))))
+      .catch(() => failure(translate('android.falhaConsultar')))
       .then((result) => {
         if (!cancelled) setOutcome({ key: reloadKey, status: result })
       })
@@ -76,7 +80,7 @@ export function AndroidDevicePanel({ onClose, toolsMenuOpen }: Props) {
     try {
       setNotice(await bridge[action]({ serial }))
     } catch {
-      setNotice(failure('Não foi possível concluir.'))
+      setNotice(failure(translate('android.falhaConcluir')))
     } finally {
       setBusy(false)
       setReloadKey((key) => key + 1)
@@ -88,7 +92,7 @@ export function AndroidDevicePanel({ onClose, toolsMenuOpen }: Props) {
   return (
     <CanvasPanel
       panelId="android-device"
-      title="Celular Android"
+      title={t('android.titulo')}
       icon={<Smartphone size={15} />}
       onClose={onClose}
       toolsMenuOpen={toolsMenuOpen}
@@ -105,7 +109,7 @@ export function AndroidDevicePanel({ onClose, toolsMenuOpen }: Props) {
           className={`${ACTION} flex items-center gap-1 self-start`}
         >
           <RefreshCw size={12} aria-hidden className={loading ? 'animate-spin' : ''} />
-          Atualizar
+          {t('android.atualizar')}
         </button>
 
         {notice && (
@@ -117,7 +121,7 @@ export function AndroidDevicePanel({ onClose, toolsMenuOpen }: Props) {
           </p>
         )}
 
-        {!status && <p className="text-xs text-zinc-500">Procurando aparelhos…</p>}
+        {!status && <p className="text-xs text-zinc-500">{t('android.procurando')}</p>}
         {status && !status.ok && (
           <p role="alert" className="rounded-sm bg-red-500/10 p-2 text-xs text-red-400">
             {status.message}
@@ -126,29 +130,29 @@ export function AndroidDevicePanel({ onClose, toolsMenuOpen }: Props) {
 
         {status?.ok && missing.length > 0 && (
           <div className={BOX}>
-            <p className="font-medium">Falta instalar: {missing.join(' e ')}</p>
+            <p className="font-medium">{t('android.faltaInstalar')}{missing.join(' e ')}</p>
             <ul className="mt-1 list-disc pl-4">
               {(INSTALL_STEPS[status.platform] ?? INSTALL_STEPS.linux).map((step) => (
-                <li key={step}>{step}</li>
+                <li key={step}>{t(step)}</li>
               ))}
             </ul>
-            <p className="mt-1">Depois, atualize a lista. Se não aparecer, feche e abra o app.</p>
+            <p className="mt-1">{t('android.depois')}</p>
           </div>
         )}
 
         {status?.ok && status.adb && status.devices.length === 0 && (
           <div className={BOX}>
-            <p className="font-medium">Nenhum aparelho encontrado</p>
+            <p className="font-medium">{t('android.nenhum')}</p>
             <ol className="mt-1 list-decimal pl-4">
               {USB_STEPS.map((step) => (
-                <li key={step}>{step}</li>
+                <li key={step}>{t(step)}</li>
               ))}
             </ol>
           </div>
         )}
 
         {status?.ok && (
-          <ul className="flex flex-col gap-1" aria-label="Aparelhos">
+          <ul className="flex flex-col gap-1" aria-label={t('android.aparelhos')}>
             {status.devices.map((device) => {
               const name = device.model || device.serial
               return (
@@ -156,7 +160,7 @@ export function AndroidDevicePanel({ onClose, toolsMenuOpen }: Props) {
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm text-zinc-100">{name}</span>
                     <span className={device.state === 'ready' ? 'text-emerald-400' : 'text-amber-400'}>
-                      {STATE_LABELS[device.state]}
+                      {t(STATE_LABELS[device.state])}
                     </span>
                   </div>
                   <span className="truncate text-zinc-500">{device.serial}</span>
@@ -166,23 +170,23 @@ export function AndroidDevicePanel({ onClose, toolsMenuOpen }: Props) {
                         type="button"
                         onClick={() => void act('mirror', device.serial)}
                         disabled={busy || !status.scrcpy}
-                        aria-label={`Espelhar a tela de ${name}`}
+                        aria-label={t('android.espelharDe', { name })}
                         className={ACTION}
                       >
-                        Espelhar tela
+                        {t('android.espelhar')}
                       </button>
                       <button
                         type="button"
                         onClick={() => void act('screenshot', device.serial)}
                         disabled={busy}
-                        aria-label={`Capturar a tela de ${name} para o canvas`}
+                        aria-label={t('android.capturarDe', { name })}
                         className={ACTION}
                       >
-                        Capturar tela
+                        {t('android.capturar')}
                       </button>
                     </div>
                   ) : (
-                    <p>{STATE_HINTS[device.state]}</p>
+                    <p>{t(STATE_HINTS[device.state])}</p>
                   )}
                 </li>
               )

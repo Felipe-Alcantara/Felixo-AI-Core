@@ -23,6 +23,8 @@ import {
   shortcutConflicts,
   type SidebarShortcutAction,
 } from '../../services/sidebar-shortcuts'
+import { useI18n } from '../../../i18n/useI18n'
+import { translate } from '../../../i18n/i18n-store'
 
 const CAPTURE = 'felixo-btn felixo-settings-btn min-w-36'
 const SIDE = 'felixo-btn felixo-settings-btn felixo-settings-btn-quiet'
@@ -42,6 +44,7 @@ type Row = {
  * app e os outros daqui. Usado pelo tópico Atalhos das Configurações e pelo painel Atalhos do canvas.
  */
 export function ShortcutsEditor() {
+  const { t } = useI18n()
   const platform = window.felixo?.platform ?? 'linux'
   const { shortcuts, setShortcut } = useSidebarShortcuts()
   const { shortcuts: agentShortcuts, setShortcut: setAgentShortcut } = useAgentShortcuts()
@@ -77,7 +80,7 @@ export function ShortcutsEditor() {
     }),
     {
       id: 'dictation',
-      label: 'Ditado por voz',
+      label: translate('atalhos.ditado'),
       value: dictation,
       sidebar: null,
       fallback: DEFAULT_DICTATION_SHORTCUT,
@@ -85,7 +88,7 @@ export function ShortcutsEditor() {
     },
     {
       id: 'quick-question',
-      label: 'Perguntar (pergunta rápida)',
+      label: translate('atalhos.perguntar'),
       value: quickQuestion.shortcut,
       sidebar: null,
       fallback: DEFAULT_QUICK_QUESTION_SHORTCUT,
@@ -104,12 +107,12 @@ export function ShortcutsEditor() {
       // Os de agente leem a tecla física, como quem os escuta.
       const read = capturing! in DEFAULT_AGENT_SHORTCUTS ? physicalShortcutFromEvent : shortcutFromEvent
       const next = read(event, platform)
-      if (!next) return setMessage('Use Ctrl/Cmd ou Alt junto de uma tecla (ex.: Ctrl+Alt+1).')
+      if (!next) return setMessage(translate('atalhos.useModificador'))
       if (capturing === 'jump' && !/\+[1-9]$/.test(next)) {
-        return setMessage('Use um número de 1 a 9 junto de Ctrl/Cmd ou Alt (ex.: Alt+1); vale para os nove agentes.')
+        return setMessage(translate('atalhos.useNumero'))
       }
       if (capturing === 'drawer-focus' && !/\+Arrow(Left|Right|Up|Down)$/.test(next)) {
-        return setMessage('Use uma seta junto de Ctrl/Cmd ou Alt (ex.: Alt+Shift+seta para a esquerda); vale para as quatro setas.')
+        return setMessage(translate('atalhos.useSeta'))
       }
       capture(next)
       setCapturing(null)
@@ -134,8 +137,7 @@ export function ShortcutsEditor() {
   return (
     <div className="flex flex-col gap-2" data-shortcuts-panel>
       <p className="text-xs leading-relaxed text-zinc-400">
-        Clique e pressione a combinação (com Ctrl/⌘ ou Alt). Os atalhos valem fora do terminal e dos campos de texto (os
-        de agentes e os de painéis da gaveta valem também dentro do terminal) e ficam guardados neste computador.
+        {t('atalhos.ajuda')}
       </p>
       {rows.map((row) => (
         <div key={row.id} className="felixo-settings-item flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
@@ -149,32 +151,32 @@ export function ShortcutsEditor() {
               className={CAPTURE}
               aria-pressed={capturing === row.id}
               data-capturing-shortcut={capturing === row.id || undefined}
-              aria-label={`Atalho de ${row.label}`}
+              aria-label={t('atalhos.atalhoDe', { label: row.label })}
             >
               {capturing === row.id
-                ? 'Pressione as teclas… (Esc cancela)'
+                ? t('atalhos.pressione')
                 : row.value
                   ? <ShortcutKeys
                       shortcut={row.id in DEFAULT_AGENT_SHORTCUTS
                         ? formatShortcutKeys(agentShortcutKeys(row.id as AgentShortcutId, agentShortcuts), platform)
                         : formatShortcut(row.value, platform)}
                     />
-                  : 'Definir atalho'}
+                  : t('atalhos.definir')}
             </button>
             {row.sidebar && row.value && (
-              <button type="button" onClick={() => row.set(null)} className={SIDE} aria-label={`Remover o atalho de ${row.label}`}>
-                Remover
+              <button type="button" onClick={() => row.set(null)} className={SIDE} aria-label={t('atalhos.removerDe', { label: row.label })}>
+                {t('atalhos.remover')}
               </button>
             )}
             {row.fallback && row.value !== row.fallback && (
-              <button type="button" onClick={() => row.set(null)} className={SIDE} aria-label={`Restaurar o padrão de ${row.label}`}>
-                Restaurar padrão
+              <button type="button" onClick={() => row.set(null)} className={SIDE} aria-label={t('atalhos.restaurarDe', { label: row.label })}>
+                {t('atalhos.restaurar')}
               </button>
             )}
           </div>
           {conflictsOf(row).map((conflict) => (
             <p key={conflict.message} role="status" className="basis-full text-xs leading-snug text-(--color-warning)">
-              {conflict.kind === 'sistema' ? 'Conflito com o sistema: ' : 'Conflito no app: '}
+              {conflict.kind === 'sistema' ? t('atalhos.conflitoSistema') : t('atalhos.conflitoApp')}
               {conflict.message}
             </p>
           ))}
@@ -191,11 +193,12 @@ export function ShortcutsEditor() {
 
 /** Os atalhos do próprio app, que não mudam. */
 export function FixedShortcutsList() {
+  const { t } = useI18n()
   const platform = window.felixo?.platform ?? 'linux'
   return (
-    <section aria-label="Atalhos fixos">
-      <SettingsHeader icon={Lock} title="Atalhos fixos">
-        Estes são do próprio app e não mudam.
+    <section aria-label={t('atalhos.fixos')}>
+      <SettingsHeader icon={Lock} title={t('atalhos.fixos')}>
+        {t('atalhos.fixosAjuda')}
       </SettingsHeader>
       <dl className="mt-3 grid gap-1.5 text-xs md:grid-cols-2">
         {CANVAS_SHORTCUTS.filter((entry) => !(entry.id in DEFAULT_AGENT_SHORTCUTS)).map((entry) => (

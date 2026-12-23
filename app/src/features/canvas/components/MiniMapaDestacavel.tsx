@@ -1,7 +1,8 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { MiniMap, Panel, type MiniMapNodeProps } from '@xyflow/react'
 import { AppWindow } from 'lucide-react'
-import { DICA_DE_DESTACAR } from '../../shared/janelas/atalhos-de-janela'
+import { dicaDeDestacar } from '../../shared/janelas/atalhos-de-janela'
 import { useSuperficie } from '../../shared/janelas/superficie-contexto'
 
 type Props = {
@@ -25,6 +26,7 @@ const CORES = {
 
 /** O Mini Map no canto do canvas ou ocupando a própria janela, navegando o canvas principal. */
 export function MiniMapaDestacavel({ tamanho, nodeComponent }: Props) {
+  const { t } = useI18n()
   const superficie = useSuperficie()
   const caixaRef = useRef<HTMLDivElement>(null)
   const [medida, setMedida] = useState<{ width: number; height: number }>()
@@ -69,8 +71,8 @@ export function MiniMapaDestacavel({ tamanho, nodeComponent }: Props) {
             type="button"
             onClick={superficie.destacar}
             className="felixo-btn-icon rounded-sm bg-zinc-900/80 p-1 text-zinc-300 hover:bg-zinc-800"
-            aria-label="Abrir Mini Map em janela"
-            title={DICA_DE_DESTACAR}
+            aria-label={t('blocos.minimapa.abrir')}
+            title={dicaDeDestacar()}
             data-felixo-abrir-em-janela
           >
             <AppWindow size={13} />

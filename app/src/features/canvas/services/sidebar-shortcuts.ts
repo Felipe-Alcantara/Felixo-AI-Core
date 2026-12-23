@@ -4,6 +4,7 @@
  * `useSidebarShortcuts` guarda, a seção da barra lateral mostra e o canvas escuta.
  * O formato do atalho é o do ditado (`Mod+Shift+M`), gerado por `shortcutFromEvent`.
  */
+import { translate } from '../../i18n/i18n-store'
 import type { ArrangeMode } from './canvas-matrix-layout'
 import { CANVAS_SHORTCUTS, DEFAULT_AGENT_SHORTCUTS } from './canvas-shortcuts'
 import { matchesShortcut, readShortcut } from './dictation'
@@ -11,12 +12,12 @@ import { matchesShortcut, readShortcut } from './dictation'
 export type SidebarShortcutAction = 'arrange-single' | 'arrange-by-repository' | 'arrange-by-repository-row' | 'toggle-mode' | 'fit-view' | 'open-prompts'
 
 export const SIDEBAR_SHORTCUT_ACTIONS: readonly { id: SidebarShortcutAction; label: string }[] = [
-  { id: 'arrange-single', label: 'Matriz única' },
-  { id: 'arrange-by-repository', label: 'Uma matriz por repositório' },
-  { id: 'arrange-by-repository-row', label: 'Uma linha por pasta' },
-  { id: 'toggle-mode', label: 'Selecionar / Mover' },
-  { id: 'fit-view', label: 'Enquadrar' },
-  { id: 'open-prompts', label: 'Abrir Prompts' },
+  { id: 'arrange-single', get label() { return translate('blocos.toolbar.matrizUnica') } },
+  { id: 'arrange-by-repository', get label() { return translate('blocos.toolbar.porRepositorio') } },
+  { id: 'arrange-by-repository-row', get label() { return translate('blocos.toolbar.porPasta') } },
+  { id: 'toggle-mode', get label() { return translate('blocos.atalhos.selecionarMover') } },
+  { id: 'fit-view', get label() { return translate('blocos.toolbar.enquadrar') } },
+  { id: 'open-prompts', get label() { return translate('blocos.atalhos.abrirPrompts') } },
 ]
 
 /** As três ações de organizar → modo do `useMatrixArrange`. */
@@ -58,48 +59,48 @@ export function sidebarActionFromEvent(event: KeyEventLike, shortcuts: SidebarSh
 // ── Conflitos ──────────────────────────────────────────────────────────────
 
 /** Atalhos que o sistema operacional pega antes do app (ou que fecham/escondem a janela). */
-const SYSTEM_SHORTCUTS: Record<'win32' | 'darwin' | 'linux', Record<string, string>> = {
+const SYSTEM_SHORTCUTS: Record<'win32' | 'darwin' | 'linux', Record<string, Parameters<typeof translate>[0]>> = {
   win32: {
-    'Alt+F4': 'fecha a janela',
-    'Alt+Space': 'abre o menu da janela',
-    'Alt+Tab': 'troca de janela',
-    'Alt+Escape': 'troca de janela',
-    'Mod+Escape': 'abre o menu Iniciar',
-    'Mod+Shift+Escape': 'abre o Gerenciador de Tarefas',
-    'Mod+Alt+Delete': 'abre a tela de segurança',
-    'Mod+Alt+Tab': 'troca de janela',
-    'Alt+PrintScreen': 'captura a janela',
+    'Alt+F4': 'blocos.atalhos.sistema.1',
+    'Alt+Space': 'blocos.atalhos.sistema.2',
+    'Alt+Tab': 'blocos.atalhos.sistema.3',
+    'Alt+Escape': 'blocos.atalhos.sistema.3',
+    'Mod+Escape': 'blocos.atalhos.sistema.4',
+    'Mod+Shift+Escape': 'blocos.atalhos.sistema.5',
+    'Mod+Alt+Delete': 'blocos.atalhos.sistema.6',
+    'Mod+Alt+Tab': 'blocos.atalhos.sistema.3',
+    'Alt+PrintScreen': 'blocos.atalhos.sistema.7',
   },
   darwin: {
-    'Mod+Space': 'abre o Spotlight',
-    'Mod+Tab': 'troca de app',
-    'Mod+`': 'troca de janela do app',
-    'Mod+Q': 'fecha o app',
-    'Mod+H': 'oculta o app',
-    'Mod+M': 'minimiza a janela',
-    'Mod+W': 'fecha a janela',
-    'Mod+Shift+3': 'captura a tela',
-    'Mod+Shift+4': 'captura parte da tela',
-    'Mod+Shift+5': 'abre a captura de tela',
-    'Mod+Alt+Escape': 'abre Forçar Encerrar',
-    'Mod+Alt+D': 'mostra ou esconde o Dock',
+    'Mod+Space': 'blocos.atalhos.sistema.8',
+    'Mod+Tab': 'blocos.atalhos.sistema.9',
+    'Mod+`': 'blocos.atalhos.sistema.10',
+    'Mod+Q': 'blocos.atalhos.sistema.11',
+    'Mod+H': 'blocos.atalhos.sistema.12',
+    'Mod+M': 'blocos.atalhos.sistema.13',
+    'Mod+W': 'blocos.atalhos.sistema.1',
+    'Mod+Shift+3': 'blocos.atalhos.sistema.14',
+    'Mod+Shift+4': 'blocos.atalhos.sistema.15',
+    'Mod+Shift+5': 'blocos.atalhos.sistema.16',
+    'Mod+Alt+Escape': 'blocos.atalhos.sistema.17',
+    'Mod+Alt+D': 'blocos.atalhos.sistema.18',
   },
   linux: {
-    'Alt+F4': 'fecha a janela',
-    'Alt+F2': 'abre o executar comando',
-    'Alt+Tab': 'troca de janela',
-    'Alt+Space': 'abre o menu da janela',
-    'Mod+Alt+T': 'abre um terminal',
-    'Mod+Alt+Delete': 'encerra a sessão',
-    'Mod+Alt+ArrowLeft': 'troca de área de trabalho',
-    'Mod+Alt+ArrowRight': 'troca de área de trabalho',
-    'Mod+Alt+ArrowUp': 'troca de área de trabalho',
-    'Mod+Alt+ArrowDown': 'troca de área de trabalho',
+    'Alt+F4': 'blocos.atalhos.sistema.1',
+    'Alt+F2': 'blocos.atalhos.sistema.19',
+    'Alt+Tab': 'blocos.atalhos.sistema.3',
+    'Alt+Space': 'blocos.atalhos.sistema.2',
+    'Mod+Alt+T': 'blocos.atalhos.sistema.20',
+    'Mod+Alt+Delete': 'blocos.atalhos.sistema.21',
+    'Mod+Alt+ArrowLeft': 'blocos.atalhos.sistema.22',
+    'Mod+Alt+ArrowRight': 'blocos.atalhos.sistema.22',
+    'Mod+Alt+ArrowUp': 'blocos.atalhos.sistema.22',
+    'Mod+Alt+ArrowDown': 'blocos.atalhos.sistema.22',
   },
 }
 
 /** Atalhos fixos do app por combinação (os configuráveis entram por `extraApp`). Tecla sem Mod/Alt fica de fora: a pessoa não consegue escolhê-la. */
-const APP_SHORTCUTS: Record<string, string> = Object.fromEntries(
+const appShortcuts = (): Record<string, string> => Object.fromEntries(
   // Os de agente a pessoa troca: a tecla em uso vem em `extraApp`, não a de fábrica.
   CANVAS_SHORTCUTS.filter((entry) => !(entry.id in DEFAULT_AGENT_SHORTCUTS)).flatMap((entry) =>
     (entry.combos ?? entry.keys.split(' / '))
@@ -122,17 +123,17 @@ export function shortcutConflicts(
 ): ShortcutConflict[] {
   const conflicts: ShortcutConflict[] = []
   const os = platform === 'darwin' || platform === 'win32' ? platform : 'linux'
-  const systemName = os === 'win32' ? 'Windows' : os === 'darwin' ? 'macOS' : 'sistema'
+  const systemName = os === 'win32' ? 'Windows' : os === 'darwin' ? 'macOS' : translate('blocos.atalhos.nomeSistema')
   const system = SYSTEM_SHORTCUTS[os][shortcut]
-  if (system) conflicts.push({ kind: 'sistema', message: `No ${systemName}, esta combinação ${system}.` })
+  if (system) conflicts.push({ kind: 'sistema', message: translate('blocos.atalhos.conflitoSistema', { sistema: systemName, efeito: translate(system) }) })
   if (os === 'win32' && /^Mod\+Alt\+[^+]$/.test(shortcut)) {
-    conflicts.push({ kind: 'sistema', message: 'No Windows, Ctrl+Alt equivale ao AltGr e pode digitar um caractere (@, €…) em alguns teclados.' })
+    conflicts.push({ kind: 'sistema', message: translate('blocos.atalhos.altgr') })
   }
-  const app = { ...APP_SHORTCUTS, ...extraApp }[shortcut]
-  if (app) conflicts.push({ kind: 'app', message: `Já é o atalho de "${app}" no app.` })
+  const app = { ...appShortcuts(), ...extraApp }[shortcut]
+  if (app) conflicts.push({ kind: 'app', message: translate('blocos.atalhos.conflitoApp', { nome: app }) })
   for (const other of SIDEBAR_SHORTCUT_ACTIONS) {
     if (other.id !== action && shortcuts[other.id] === shortcut) {
-      conflicts.push({ kind: 'app', message: `Já é o atalho de "${other.label}" nesta seção.` })
+      conflicts.push({ kind: 'app', message: translate('blocos.atalhos.conflitoSecao', { nome: other.label }) })
     }
   }
   return conflicts

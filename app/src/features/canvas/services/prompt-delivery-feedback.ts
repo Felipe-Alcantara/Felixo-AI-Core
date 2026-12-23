@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/i18n-store'
 import type { SkillActivationResult } from '../components/tools/SkillsPanel'
 import type { SendTextResult } from '../terminal/terminal-session-api'
 
@@ -20,26 +21,26 @@ export type PromptDeliveryFeedback = {
  * foi direto, e o bloco mostra o aviso. É entrega, não erro — só não pode ler
  * igual ao caminho normal.
  */
-const INLINE_SUFFIX = 'direto no texto, porque o arquivo temporário do contexto falhou (veja o aviso no bloco).'
+const inlineSuffix = () => translate('prompts.entrega.direto')
 /**
  * O painel só digita (decisão de 30/09/2026): o texto fica na linha de
  * entrada, e quem envia é a pessoa. O retorno diz isso, para ninguém esperar
  * o agente responder sozinho.
  */
-const REVIEW_HINT = 'Revise e aperte Enter para enviar.'
-const FAILED_TEXT = 'O terminal não confirmou o recebimento. Tente novamente.'
+const reviewHint = () => translate('prompts.entrega.revise')
+const failedText = () => translate('prompts.entrega.falha')
 
 export function describeSingleInsertFeedback(result: SkillActivationResult): PromptDeliveryFeedback {
   if (result === 'sent') {
-    return { text: `Digitado no terminal aberto. ${REVIEW_HINT}`, isError: false }
+    return { text: translate('prompts.entrega.digitado', { dica: reviewHint() }), isError: false }
   }
   if (result === 'sent-inline') {
-    return { text: `Digitado no terminal aberto, ${INLINE_SUFFIX} ${REVIEW_HINT}`, isError: false }
+    return { text: translate('prompts.entrega.digitadoDireto', { direto: inlineSuffix(), dica: reviewHint() }), isError: false }
   }
   if (result === 'copied') {
-    return { text: 'Sem terminal aberto — copiado para a área de transferência.', isError: false }
+    return { text: translate('prompts.entrega.copiado'), isError: false }
   }
-  return { text: FAILED_TEXT, isError: true }
+  return { text: failedText(), isError: true }
 }
 
 /**
@@ -52,29 +53,29 @@ export function describeCombinedInsertFeedback(
   count: number,
 ): PromptDeliveryFeedback {
   if (result === 'sent') {
-    return { text: `${count} prompts combinados e digitados no terminal. ${REVIEW_HINT}`, isError: false }
+    return { text: translate('prompts.entrega.combinados', { total: count, dica: reviewHint() }), isError: false }
   }
   if (result === 'sent-inline') {
-    return { text: `${count} prompts combinados e digitados ${INLINE_SUFFIX} ${REVIEW_HINT}`, isError: false }
+    return { text: translate('prompts.entrega.combinadosDireto', { total: count, direto: inlineSuffix(), dica: reviewHint() }), isError: false }
   }
   if (result === 'copied') {
-    return { text: `${count} prompts combinados e copiados.`, isError: false }
+    return { text: translate('prompts.entrega.combinadosCopiados', { total: count }), isError: false }
   }
-  return { text: FAILED_TEXT, isError: true }
+  return { text: failedText(), isError: true }
 }
 
 /** O mesmo para a ativação de uma skill no painel de skills. */
 export function describeSkillActivationFeedback(result: SkillActivationResult): PromptDeliveryFeedback {
   if (result === 'sent') {
-    return { text: `Digitada no terminal aberto. ${REVIEW_HINT}`, isError: false }
+    return { text: translate('prompts.entrega.digitada', { dica: reviewHint() }), isError: false }
   }
   if (result === 'sent-inline') {
-    return { text: `Digitada no terminal aberto, ${INLINE_SUFFIX} ${REVIEW_HINT}`, isError: false }
+    return { text: translate('prompts.entrega.digitadaDireto', { direto: inlineSuffix(), dica: reviewHint() }), isError: false }
   }
   if (result === 'copied') {
-    return { text: 'Sem terminal aberto — copiada para a área de transferência.', isError: false }
+    return { text: translate('prompts.entrega.copiada'), isError: false }
   }
-  return { text: FAILED_TEXT, isError: true }
+  return { text: failedText(), isError: true }
 }
 
 /** O que o painel mostra para uma entrega no terminal aberto. */
