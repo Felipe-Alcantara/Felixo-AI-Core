@@ -441,6 +441,39 @@ const scenarios = {
     await assertNothingLeft(pid)
   },
 
+  /** A opção nas Configurações, nos dois temas: ligar e desligar pela própria chave. */
+  async tela() {
+    const app = await openApp(prepareAgent())
+    const section = app.page.locator('[data-settings-id="agentes-sempre-vivos"]')
+    const toggle = section.getByRole('switch', { name: 'Manter os agentes vivos quando o app atualiza ou trava' })
+    const checked = async () => (await toggle.getAttribute('aria-checked')) === 'true'
+    for (const theme of ['light', 'dark']) {
+      await app.page.evaluate(async (value) => {
+        localStorage.setItem('felixo-ai-core.theme', value)
+        await window.felixo.onboarding?.setAutoOpen?.(false)
+      }, theme)
+      await app.page.reload()
+      await app.page.locator('.react-flow').waitFor({ timeout: 60_000 })
+      await app.page.evaluate(() => window.dispatchEvent(new CustomEvent('felixo:abrir-configuracoes', { detail: { topico: 'agentes', configuracao: 'agentes-sempre-vivos' } })))
+      await section.getByText(/cerca de \d+ MB/).waitFor({ timeout: 30_000 })
+      assert.equal(await checked(), false, 'a opção tem de nascer desligada')
+      note(`cartão (${theme})`, (await section.innerText()).replace(/\s+/g, ' '))
+      await section.screenshot({ path: path.join(OUTPUT, `tela-${theme}.png`) })
+    }
+    await toggle.click()
+    await until('a chave ligar', checked, 120_000)
+    await section.screenshot({ path: path.join(OUTPUT, 'tela-ligada.png') })
+    const copy = path.join(USER_DATA, 'pty-host', 'runtime')
+    note('cópia na pasta de dados', fs.readdirSync(copy))
+    await toggle.click()
+    await until('a chave desligar', async () => !(await checked()), 60_000)
+    await until('a cópia sair', () => !fs.existsSync(copy), 30_000)
+    note('desligar apagou a cópia')
+    await until('o serviço sair', () => !appProcesses().some((item) => item.line.includes('pty-host-server')), 30_000)
+    note('desligar encerrou o serviço')
+    await quit(app)
+  },
+
   async hoje() {
     assert.ok(!ENABLE, 'este cenário é o da opção desligada')
     const env = prepareAgent()
