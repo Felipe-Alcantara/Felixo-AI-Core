@@ -75,13 +75,14 @@ const INDICE_FECHAR = 1
  * @param {{ sessoesVivas: number, perguntar: (pergunta: object) => Promise<number> }} params
  * @returns {Promise<boolean>} Se pode instalar.
  */
-async function confirmarAtualizacao({ sessoesVivas, perguntar }) {
+async function confirmarAtualizacao({ sessoesVivas, perguntar, continuaSozinho = false }) {
   if (sessoesVivas <= 0) return true
   const resposta = await perguntar({
     titulo: appText('Reiniciar para atualizar?', 'Restart to update?'),
     mensagem: montarPergunta(sessoesVivas).mensagem,
-    detalhe:
-      appText('Atualizar fecha o app e encerra os agentes em execução, e o trabalho em andamento neles se perde. A atualização já baixada espera: dá para reiniciar depois.', 'Updating closes the app and stops the running agents, and their work in progress is lost. The downloaded update waits: you can restart later.'),
+    detalhe: continuaSozinho
+      ? appText('Atualizar fecha o app e interrompe os agentes em execução. Ao abrir, o app retoma cada conversa e manda quem estava trabalhando continuar. A atualização já baixada espera: dá para reiniciar depois.', 'Updating closes the app and interrupts the running agents. When it opens, the app resumes each conversation and tells the ones that were working to continue. The downloaded update waits: you can restart later.')
+      : appText('Atualizar fecha o app e encerra os agentes em execução, e o trabalho em andamento neles se perde. A atualização já baixada espera: dá para reiniciar depois.', 'Updating closes the app and stops the running agents, and their work in progress is lost. The downloaded update waits: you can restart later.'),
     botoes: [appText('Cancelar', 'Cancel'), appText('Reiniciar e atualizar', 'Restart and update')],
   })
   return resposta === INDICE_FECHAR

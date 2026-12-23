@@ -695,9 +695,9 @@ export const overlaySurfaces: InventoryElement[] = [
     states: {
       normal: 'Nenhum agente tinha ponto de salvamento (workMark) quando o app fechou, ou voltou do chat com os processos vivos: sem aviso.',
       pending: 'Agentes restaurados do disco com workMark e conversa associada: "Workflow interrompido" lista os nomes; Retomar workflow manda cada um continuar, 4 por vez, na ordem das ligações; Agora não apaga os pontos. Os sem conversa associada entram numa linha à parte, fora do Retomar, com "Ir até" o bloco; se só houver eles, o aviso não tem Retomar e o botão é Dispensar.',
-      loading: 'Retomando: mostra quantos já receberam o pedido; Ocultar só esconde o andamento.',
+      loading: 'Retomando: mostra quantos já receberam o pedido; Ocultar só esconde o andamento. Na primeira abertura depois de uma atualização (agents-after-update:get), quem trabalhava nas últimas 24 h entra direto aqui, sem clique, com o título "App atualizado: continuando os agentes".',
       error: 'Agente que não ficou pronto em 90 s ou cuja entrega falhou fica de fora e o aviso volta só com ele, mantendo o ponto de salvamento.',
-      disabled: 'Canvas ou ligações ainda não hidratados, ou retomada dos restaurados ainda não capturada: sem aviso.',
+      disabled: 'Canvas ou ligações ainda não hidratados, retomada dos restaurados ainda não capturada, ou processo principal ainda sem dizer se o app atualizou: sem aviso.',
     },
     controls: [
       {
@@ -709,8 +709,8 @@ export const overlaySurfaces: InventoryElement[] = [
         test: { file: 'src/features/canvas/components/WorkflowRecoveryNotice.test.tsx' },
       },
     ],
-    persistence: ['data.workMark do bloco de terminal (SQLite do canvas); não viaja no pacote exportado'],
-    ipc: [],
+    persistence: ['data.workMark do bloco de terminal (SQLite do canvas); não viaja no pacote exportado', 'app.continueAgentsAfterUpdate e app.lastVersion (SQLite, settings)'],
+    ipc: ['agents-after-update:get'],
     dependsOn: ['useWorkflowRecovery', 'workflow-recovery', 'terminalRunRegistry', 'NoticeToast'],
     tests: [
       { file: 'src/features/canvas/services/workflow-recovery.test.ts' },

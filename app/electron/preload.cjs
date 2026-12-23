@@ -957,6 +957,11 @@ contextBridge.exposeInMainWorld('felixo', {
     get: () => ipcRenderer.invoke('app:get-close-behavior'),
     set: (behavior) => ipcRenderer.invoke('app:set-close-behavior', behavior),
   },
+  // "Depois de atualizar, continuar os agentes sozinho" (core/continue-after-update.cjs).
+  agentsAfterUpdate: {
+    get: () => ipcRenderer.invoke('agents-after-update:get'),
+    set: (enabled) => ipcRenderer.invoke('agents-after-update:set', enabled),
+  },
   // "Manter os agentes vivos quando o app atualiza ou trava" (services/pty-host-keeper.cjs).
   ptyHost: {
     status: () => ipcRenderer.invoke('pty-host:status'),

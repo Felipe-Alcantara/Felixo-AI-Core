@@ -10,13 +10,15 @@
  * Confere: voltar do chat com os processos vivos não mostra o aviso; depois da
  * queda ele lista os agentes na ordem das ligações; Retomar workflow entrega o
  * pedido a cada um, 4 por vez; numa segunda queda, Agora não apaga os pontos de
- * salvamento e não envia nada.
+ * salvamento e não envia nada; e, reaberto numa versão nova, os seis continuam
+ * sem nenhum clique.
  */
 
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
+const { DatabaseSync } = require('node:sqlite')
 const { esperarAte } = require('./canvas-smoke-wait.cjs')
 const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 const { SMOKE_STREAM_TRIGGER } = require('../electron/services/devtools-fake-cli-pty.cjs')
@@ -175,20 +177,20 @@ async function checarRetomadaDepoisDaQueda(deps) {
   await esperar('R4', 'os pontos de salvamento sumirem com o fim dos turnos', async () =>
     (await comPonto()).length === 0, comPonto)
 
-  const terminais = await recebido()
-  const pasta = path.join(estadoDaSessao().userData, 'context-deliveries')
-  for (const id of IDS) {
-    const { texto } = terminais[`canvas:${id}`]
-    exigir(texto.split(ENTREGA).length === 2, 'R4', `${id} não recebeu o pedido exatamente uma vez`, texto)
-    const arquivo = /- collaboration: "?([^\s"]+\.txt)/.exec(texto)?.[1]
-    exigir(Boolean(arquivo), 'R4', `${id} recebeu a entrega sem o arquivo`, texto)
-    const conteudo = fs.readFileSync(path.join(pasta, arquivo), 'utf8')
-    exigir(
-      conteudo.includes('O app fechou de repente enquanto você trabalhava') &&
-        conteudo.includes('sem refazer o que foi concluído'),
-      'R4', `o arquivo de ${id} não traz o pedido de retomada`, conteudo,
-    )
+  const conferirPedidos = (passo, terminais, abertura) => {
+    const pasta = path.join(estadoDaSessao().userData, 'context-deliveries')
+    for (const id of IDS) {
+      const { texto } = terminais[`canvas:${id}`]
+      exigir(texto.split(ENTREGA).length === 2, passo, `${id} não recebeu o pedido exatamente uma vez`, texto)
+      const arquivo = /- collaboration: "?([^\s"]+\.txt)/.exec(texto)?.[1]
+      exigir(Boolean(arquivo), passo, `${id} recebeu a entrega sem o arquivo`, texto)
+      const conteudo = fs.readFileSync(path.join(pasta, arquivo), 'utf8')
+      exigir(conteudo.includes(abertura) && conteudo.includes('sem refazer o que foi concluído'), passo,
+        `o arquivo de ${id} não traz o pedido de retomada`, conteudo)
+    }
   }
+  const terminais = await recebido()
+  conferirPedidos('R4', terminais, 'O app fechou de repente enquanto você trabalhava')
   const chegada = LIGADOS.map((nome) => ({ nome, em: terminais[`canvas:${idDe(nome)}`].em })).sort((a, b) => a.em - b.em)
   const primeiros = chegada.slice(0, POR_VEZ).map((item) => item.nome).sort()
   exigir(primeiros.join() === LIGADOS.slice(0, POR_VEZ).sort().join(), 'R4',
@@ -209,6 +211,28 @@ async function checarRetomadaDepoisDaQueda(deps) {
   const depois = Object.values(await recebido()).filter((item) => item.texto.includes(ENTREGA))
   exigir(depois.length === 0, 'R5', 'Agora não enviou pedido a um terminal', depois)
   log('R5 Agora não: aviso fechado, pontos apagados, nada enviado: ok')
+
+  // --- R6: reaberto numa versão nova, continua sozinho ------------------------
+
+  await porParaTrabalhar('R6')
+  const banco = new DatabaseSync(path.join(estadoDaSessao().userData, 'database', 'felixo.sqlite'), { timeout: 5_000 })
+  try {
+    const { changes } = banco.prepare("UPDATE settings SET value_json = '\"0.0.1\"' WHERE key = 'app.lastVersion'").run()
+    exigir(Number(changes) === 1, 'R6', 'o app não guardou a versão com que abriu')
+  } finally {
+    banco.close()
+  }
+  page = await reabrir()
+  await checarMontagem(page)
+  await ouvirOsTerminais()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.getByRole('button', { name: 'Enquadrar todos os blocos' }).dispatchEvent('click')
+  const andamento = page.getByRole('status').filter({ hasText: 'App atualizado: continuando os agentes' })
+  await esperar('R6', 'o aviso de que os agentes continuam sozinhos', async () => (await andamento.count()) === 1)
+  await esperar('R6', 'os seis receberem o pedido sem nenhum clique', async () => (await entregues()) === IDS.length, recebido)
+  await esperar('R6', 'os pontos de salvamento sumirem com o fim dos turnos', async () => (await comPonto()).length === 0, comPonto)
+  conferirPedidos('R6', await recebido(), 'O Felixo AI Core foi atualizado e reabriu')
+  log('R6 reaberto numa versão nova: os seis continuam sem nenhum clique: ok')
 }
 
 module.exports = { CRIADOS, LIGADOS, checarRetomadaDepoisDaQueda, fluxoDeAgentes }

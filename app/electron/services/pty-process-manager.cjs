@@ -126,7 +126,7 @@ class PtyProcessManager {
    * @param {(() => PtyFactory | null) | null} [dependencies.resolveServiceSpawn] - Fábrica do serviço de terminais, quando ligado e conectado (`pty-host-keeper.cjs`).
    * @param {((sessionId: string) => void) | null} [dependencies.releaseSessionMcp] - Apaga os temporários de MCP de um terminal adotado.
    */
-  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null , resolveServiceSpawn = null, releaseSessionMcp = null } = {}) {
+  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, afterUpdateLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null , resolveServiceSpawn = null, releaseSessionMcp = null } = {}) {
     this.sessions = new Map()
     // MCPs do registro central entram so no spawn (args, env, arquivo de sessao); nunca na config da CLI.
     this.buildMcpInjection = buildMcpInjection
@@ -158,6 +158,8 @@ class PtyProcessManager {
     // Captura de consumo por terminal do Claude (`--settings` + ID do terminal no ambiente).
     this.claudeSessionLaunch = typeof claudeSessionLaunch === 'function' ? claudeSessionLaunch : null
     this.statuslineSessionsDir = statuslineSessionsDir
+    // O que a primeira abertura depois de uma atualização soma ao Claude retomado (core/continue-after-update.cjs).
+    this.afterUpdateLaunch = afterUpdateLaunch
   }
 
   /**
@@ -334,6 +336,13 @@ class PtyProcessManager {
       launch = null
     }
     if (!launch?.settingsPath) return withoutCapture(failed)
+    try {
+      const reabertura = this.afterUpdateLaunch?.({ sessionId, args, env })
+      if (reabertura) launch = { ...launch, args: [...(launch.args ?? []), ...reabertura.args], env: { ...launch.env, ...reabertura.env } }
+    } catch (error) {
+      // Sem o Remote Control, mas com o agente aberto.
+      this.logDiagnostic?.({ level: 'warn', scope: 'after-update', message: error instanceof Error ? error.message : String(error) })
+    }
     env.FELIXO_PTY_SESSION_ID = statuslineFileId(sessionId)
     if (launch.pathDir) {
       const pathKey = platform.getPathEnvKey(env)

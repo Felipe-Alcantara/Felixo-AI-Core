@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { BookOpen, CloudDownload, DoorOpen, Download, RefreshCw, SquareTerminal } from 'lucide-react'
+import { BookOpen, CloudDownload, DoorOpen, Download, RefreshCw, RotateCcw, SquareTerminal } from 'lucide-react'
 import { getLocale, translate } from '../../i18n/i18n-store'
 import { LanguageField } from '../../i18n/LanguageField'
 import { useI18n } from '../../i18n/useI18n'
@@ -254,6 +254,50 @@ export function UpdatesField() {
   )
 }
 
+/** Na primeira abertura de uma versão nova: retomar e continuar os agentes sozinho (padrão) ou perguntar antes. */
+export function ContinueAfterUpdateField() {
+  const { t } = useI18n()
+  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [message, setMessage] = useState('')
+  const bridge = typeof window === 'undefined' ? undefined : window.felixo?.agentsAfterUpdate
+
+  useEffect(() => {
+    let cancelled = false
+    void resultadoDeIpc(() => bridge?.get(), translate('config.atualizacoes.continuarErroLer')).then((result) => {
+      if (cancelled) return
+      if (!result.ok) return setMessage(result.message)
+      setEnabled(result.value.enabled !== false)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [bridge])
+
+  async function change(next: boolean) {
+    setMessage('')
+    const result = await resultadoDeIpc(() => bridge?.set(next), t('config.atualizacoes.continuarErroSalvar'))
+    if (!result.ok) return setMessage(result.message)
+    setEnabled(next)
+  }
+
+  return (
+    <div>
+      <SettingsHeader
+        icon={RotateCcw}
+        title={t('config.atualizacoes.continuar')}
+        action={<FelixoToggle checked={enabled !== false} disabled={enabled === null} onChange={(next) => void change(next)} label={t('config.atualizacoes.continuar')} />}
+      >
+        {t('config.atualizacoes.continuarAjuda')}
+      </SettingsHeader>
+      {message && (
+        <p role="alert" data-tone="warn" className={ERROR_CLASS}>
+          {message}
+        </p>
+      )}
+    </div>
+  )
+}
+
 /** Avançado: baixar a atualização assim que ela aparece (padrão) ou esperar o "Baixar agora". */
 export function AutoDownloadField() {
   const { t } = useI18n()
@@ -365,6 +409,9 @@ export function Geral() {
       </TopicSection>
       <TopicSection id="atualizacoes">
         <UpdatesField />
+      </TopicSection>
+      <TopicSection id="atualizacoes-continuar-agentes">
+        <ContinueAfterUpdateField />
       </TopicSection>
       <TopicSection id="clis-instalacao-automatica">
         <CliAutoInstallField />
