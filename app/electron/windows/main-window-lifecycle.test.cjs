@@ -89,4 +89,6 @@ test('contrato: os terminais só morrem depois da guarda de fechamento, nunca no
   assert.doesNotMatch(main, /app\.(on|once)\('before-quit'/)
   const saida = main.indexOf("app.on('will-quit', (event) => {")
   assert.ok(saida >= 0 && main.indexOf('ptyHandlers.dispose()') > saida)
+  // Encerrados, a saída ainda espera o fim de cada shell: sem isso o app aborta no Windows (node-pty-windows-kill.cjs).
+  assert.match(main.slice(saida), /killAll\?\.\(\{ force: true, [^\n]+\r?\n  if \(holdQuitForShells\(event, app\)\) return/)
 })
