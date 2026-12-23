@@ -2913,7 +2913,8 @@ salvamento não viaja no pacote de exportação do canvas.
 
 ### Depois de atualizar, os agentes continuam sozinhos
 
-Na primeira abertura de uma versão nova, o app não espera o clique:
+Na primeira abertura de uma versão nova, o app não espera o clique. Se você
+fechar o app antes de os agentes voltarem, a abertura seguinte continua sozinha:
 
 1. Cada agente volta na conversa em que estava, inclusive a que você escolheu com
    `/resume` ou abriu com `/clear` dentro do Claude.

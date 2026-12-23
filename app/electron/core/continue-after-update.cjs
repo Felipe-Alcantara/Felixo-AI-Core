@@ -10,6 +10,8 @@
 /** Opção "Depois de atualizar, continuar os agentes sozinho" (Configurações → Geral); ausente = ligada. */
 const CONTINUE_AFTER_UPDATE_KEY = 'app.continueAgentsAfterUpdate'
 const LAST_VERSION_KEY = 'app.lastVersion'
+/** Fica ligada até o canvas dizer que terminou: fechar o app logo depois de atualizar não perde a continuação. */
+const PENDING_KEY = 'app.continueAgentsPending'
 
 /**
  * @param {object} deps
@@ -17,17 +19,6 @@ const LAST_VERSION_KEY = 'app.lastVersion'
  * @param {string} deps.version - A versão que está abrindo.
  */
 function createContinueAfterUpdate({ settingsRepository, version }) {
-  let atualizou = false
-  try {
-    // Sem versão anterior guardada, veio de uma que ainda não a guardava (ou é a primeira instalação, sem agentes).
-    atualizou = settingsRepository.get(LAST_VERSION_KEY) !== version
-    if (atualizou) settingsRepository.set(LAST_VERSION_KEY, version)
-  } catch {
-    // Sem conseguir gravar, toda abertura pareceria uma atualização: melhor perguntar.
-    atualizou = false
-  }
-  let aReabrir = new Map()
-
   function enabled() {
     try {
       return settingsRepository.get(CONTINUE_AFTER_UPDATE_KEY) !== false
@@ -36,10 +27,35 @@ function createContinueAfterUpdate({ settingsRepository, version }) {
     }
   }
 
+  let atualizou = false
+  try {
+    // Sem versão anterior guardada, veio de uma que ainda não a guardava (ou é a primeira instalação, sem agentes).
+    const mudou = settingsRepository.get(LAST_VERSION_KEY) !== version
+    if (mudou) {
+      settingsRepository.set(PENDING_KEY, enabled())
+      settingsRepository.set(LAST_VERSION_KEY, version)
+    }
+    atualizou = mudou || settingsRepository.get(PENDING_KEY) === true
+  } catch {
+    // Sem conseguir gravar, toda abertura pareceria uma atualização: melhor perguntar.
+    atualizou = false
+  }
+  let concluida = false
+  let aReabrir = new Map()
+
+  function done() {
+    concluida = true
+    settingsRepository.set(PENDING_KEY, false)
+  }
+
   return {
     enabled,
-    active: () => atualizou && enabled(),
-    setEnabled: (value) => settingsRepository.set(CONTINUE_AFTER_UPDATE_KEY, value),
+    active: () => atualizou && !concluida && enabled(),
+    done,
+    setEnabled: (value) => {
+      settingsRepository.set(CONTINUE_AFTER_UPDATE_KEY, value)
+      if (!value) done()
+    },
     /** Os terminais que esta abertura vai retomar, com o nome do bloco de cada um. */
     expect: (nomes) => {
       aReabrir = new Map(nomes)
@@ -67,6 +83,14 @@ function createContinueAfterUpdate({ settingsRepository, version }) {
 function registerContinueAfterUpdateIpc({ ipcMain, continueAfterUpdate }) {
   const estado = () => ({ ok: true, enabled: continueAfterUpdate.enabled(), continueNow: continueAfterUpdate.active() })
   ipcMain.handle('agents-after-update:get', estado)
+  ipcMain.handle('agents-after-update:done', () => {
+    try {
+      continueAfterUpdate.done()
+    } catch {
+      return { ok: false, message: 'Não foi possível salvar o que fazer depois de atualizar.' }
+    }
+    return estado()
+  })
   ipcMain.handle('agents-after-update:set', (_event, enabled) => {
     if (typeof enabled !== 'boolean') return { ok: false, message: 'Escolha inválida para continuar os agentes.' }
     try {

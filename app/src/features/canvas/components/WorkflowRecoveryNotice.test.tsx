@@ -126,4 +126,15 @@ describe('WorkflowRecoveryNotice', () => {
     expect(sessions.store.sendText).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Retomar workflow' })).toBeTruthy()
   })
+
+  it('depois de atualizar, só dá a continuação por feita depois dos envios e da janela de espera', async () => {
+    vi.useFakeTimers()
+    const done = vi.fn()
+    await open([agent('a', 'Revisor', conversation)], true)
+    Object.assign(window.felixo!.agentsAfterUpdate!, { done })
+    expect(done).not.toHaveBeenCalled()
+    for (let turno = 0; turno < 4; turno += 1) await act(async () => void (await vi.advanceTimersByTimeAsync(120_000)))
+    expect(done).toHaveBeenCalled()
+    vi.useRealTimers()
+  })
 })

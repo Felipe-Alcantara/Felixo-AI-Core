@@ -6,7 +6,7 @@ import { useEffect, useState, type RefObject } from 'react'
 
 import { NoticeToast } from '../../shared/hardware/HardwareNotices'
 import { useWorkflowRecovery } from '../hooks/useWorkflowRecovery'
-import { MAX_PARALLEL_RESUMES } from '../services/workflow-recovery'
+import { MAX_PARALLEL_RESUMES, READY_TIMEOUT_MS } from '../services/workflow-recovery'
 
 const MAX_NAMES = 4
 
@@ -52,6 +52,17 @@ export function WorkflowRecoveryNotice(props: Props) {
   const continueNow = useContinueNow()
   const { interrupted, unlinked, run, resume, dismiss, automatic } = useWorkflowRecovery({ ...props, autoContinue: continueNow })
   const [hidden, setHidden] = useState(false)
+
+  const { ready } = props
+  const running = run !== null
+  // Só depois de todos terem tido tempo de subir, e sem envio em andamento: até lá, reabrir o app continua sozinho.
+  const settling = ready && continueNow === true && !running
+  useEffect(() => {
+    if (!settling) return
+    const timer = setTimeout(() => void window.felixo?.agentsAfterUpdate?.done?.(), READY_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [settling])
+
   if (continueNow === null || (interrupted.length === 0 && unlinked.length === 0) || (hidden && run)) return null
 
   const names = describeNames(interrupted.map((agent) => agent.label))

@@ -962,6 +962,7 @@ contextBridge.exposeInMainWorld('felixo', {
   // "Depois de atualizar, continuar os agentes sozinho" (core/continue-after-update.cjs).
   agentsAfterUpdate: {
     get: () => ipcRenderer.invoke('agents-after-update:get'),
+    done: () => ipcRenderer.invoke('agents-after-update:done'),
     set: (enabled) => ipcRenderer.invoke('agents-after-update:set', enabled),
   },
   // "Manter os agentes vivos quando o app atualiza ou trava" (services/pty-host-keeper.cjs).
