@@ -72,12 +72,11 @@ import { TerminalDrawer, type TerminalDrawerPane } from './TerminalDrawer'
 import { desistirDaReabertura, pedirJanela, prepararReabertura } from './detached-windows-memory'
 import { auxIdDoTerminal, fecharJanelaDoTerminal, terminaisEmJanela } from './terminal-detach'
 import {
-  MAX_DRAWER_PANES,
   reduceDrawerPanes,
   type DrawerPanes,
   type DrawerPanesAction,
 } from './terminal-drawer-panes'
-import { PANE_DRAG_TYPE, type PaneDropZone } from './pane-drag'
+import { useArrasteDaLista } from '../hooks/useArrasteDaLista'
 import { isEmptyPane, newEmptyPaneId, type MosaicRect } from './terminal-mosaic'
 import { readingProfileFor } from '../terminal/reading/reading-profiles'
 import { TerminalDetailsPanel } from './TerminalDetailsPanel'
@@ -731,18 +730,12 @@ function CanvasInner({
     },
     [acknowledgeNodeNotifications, commitDrawerPanes, setNotificationHistory],
   )
-  // Bloco arrastado pelo nome na lista Elementos: a gaveta (ou o canvas, com ela fechada) recebe o que for solto.
-  const [listDrag, setListDrag] = useState<string | null>(null)
-  const dropNodeOnDrawer = useCallback(
-    (nodeId: string, target: string, zone: PaneDropZone, outer: boolean, area: MosaicRect) => {
-      const full = (drawerPanesRef.current?.panes.length ?? 0) >= MAX_DRAWER_PANES
-      // No meio do painel (ou sem lugar para mais um), o bloco ocupa o lugar dele.
-      if (zone === 'center' || full) return openTerminal(nodeId, { replace: target })
-      openTerminal(nodeId, { sideBySide: true, beside: target, area })
-      commitDrawerPanes({ type: 'move', id: nodeId, target: outer ? null : target, side: zone, area })
-    },
-    [commitDrawerPanes, openTerminal],
-  )
+  const { listDrag, setListDrag, dropNodeOnDrawer, canvasDragProps } = useArrasteDaLista({
+    drawerPanesRef,
+    drawerAberta: drawerPanes !== null,
+    openTerminal,
+    commitDrawerPanes,
+  })
 
   // "Abrir em janela" pelo cartão: o painel da gaveta é quem destaca o xterm vivo.
   const openTerminalInWindow = useCallback(
@@ -3302,18 +3295,7 @@ function CanvasInner({
             flowInstanceRef.current = instance
             setFlowReady(true)
           }}
-          // Com a gaveta fechada, soltar no canvas um bloco da lista o abre nela; o próximo já divide.
-          onDragOver={(event) => {
-            if (!listDrag || drawerPanes || !event.dataTransfer.types.includes(PANE_DRAG_TYPE)) return
-            event.preventDefault()
-            event.dataTransfer.dropEffect = 'move'
-          }}
-          onDrop={(event) => {
-            if (!listDrag || drawerPanes) return
-            event.preventDefault()
-            openTerminal(listDrag)
-            setListDrag(null)
-          }}
+          {...canvasDragProps}
           onNodesChange={onNodesChange}
           onNodeDragStop={onNodeDragStop}
           onNodeContextMenu={openColorMenu}
