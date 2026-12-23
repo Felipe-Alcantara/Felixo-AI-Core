@@ -24,7 +24,7 @@ export function WorkflowRecoveryNotice(props: {
   ready: boolean
   holdable: ReadonlySet<string>
   nodesRef: RefObject<Node[]>
-  edgesRef: RefObject<Edge[]>
+  edges: readonly Edge[]
   updateNodeData: (nodeId: string, patch: Record<string, unknown>) => void
   onFocusNode: (nodeId: string) => void
 }) {

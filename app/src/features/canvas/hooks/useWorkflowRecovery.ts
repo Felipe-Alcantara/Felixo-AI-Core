@@ -38,10 +38,11 @@ export function useWorkflowRecovery(input: {
   /** Os restaurados do disco nesta execução, ainda sem processo (ver `terminalRunRegistry`). */
   holdable: ReadonlySet<string>
   nodesRef: RefObject<Node[]>
-  edgesRef: RefObject<Edge[]>
+  /** As desta renderização, e não uma ref: o efeito do pai que a atualizaria roda depois do daqui. */
+  edges: readonly Edge[]
   updateNodeData: (nodeId: string, patch: Record<string, unknown>) => void
 }) {
-  const { ready, holdable, nodesRef, edgesRef, updateNodeData } = input
+  const { ready, holdable, nodesRef, edges, updateNodeData } = input
   const store = useTerminalSessions()
   const [interrupted, setInterrupted] = useState<InterruptedAgent[]>([])
   const [unlinked, setUnlinked] = useState<InterruptedAgent[]>([])
@@ -61,7 +62,7 @@ export function useWorkflowRecovery(input: {
       const nodes = nodesRef.current
       // Só quem veio do disco: voltar do chat reabre o canvas com os PTYs vivos, sem queda.
       const found = interruptedAgentIds(nodes)
-      const ids = orderByDelivery(found.resumable.filter((id) => holdable.has(id)), edgesRef.current)
+      const ids = orderByDelivery(found.resumable.filter((id) => holdable.has(id)), edges)
       const lost = found.unlinked.filter((id) => holdable.has(id))
       pendingRef.current = new Set([...ids, ...lost])
       unlinkedRef.current = new Set(lost)
@@ -85,7 +86,7 @@ export function useWorkflowRecovery(input: {
         if (patch) updateNodeData(node.id, patch)
       }
     })
-  }, [ready, holdable, store, nodesRef, edgesRef, updateNodeData])
+  }, [ready, holdable, store, nodesRef, edges, updateNodeData])
 
   const finishRun = useCallback((finished: ResumeRun) => {
     const skipped = finished.order.filter((id) => finished.entries[id].phase === 'skipped')

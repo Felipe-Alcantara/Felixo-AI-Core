@@ -465,10 +465,11 @@ jobs:
   # 5. O smoke completo do canvas (todas as sessões padrão) fora do Linux. No PR
   #    ele roda só no Linux; o Release valida o app instalado em cada SO.
   #    Os prazos abaixo cortam o job sem dizer o motivo, e o log parece travado no
-  #    último check. Medido em 22/12/2026: 1226 s no Windows e 1116 s no macOS,
-  #    mais até 6 min quando a sessão mais longa repete. Sessão nova pede nova medida.
+  #    último check. Em 23/12/2026 o Windows passou dos 35 min na última sessão e o
+  #    macOS levou 33: por isso as duas partes, iguais às do PR (~19 min a maior).
+  #    `canvas-smoke-sessoes.test.cjs` reprova sessão que falte aqui.
   canvas-smoke:
-    name: Canvas smoke (${{ matrix.os }})
+    name: Canvas smoke (${{ matrix.os }}, ${{ matrix.parte }} de 2)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -477,6 +478,12 @@ jobs:
         os:
           - windows-latest
           - macos-latest
+        parte: [1, 2]
+        include:
+          - parte: 1
+            sessoes: A,B,C,D,E,J,K,N,S
+          - parte: 2
+            sessoes: F,G,H,I,L,M,O,P,Q,R
     defaults:
       run:
         working-directory: app
@@ -502,13 +509,15 @@ jobs:
 
       - name: Test Canvas smoke
         timeout-minutes: 35
+        env:
+          FELIXO_SMOKE_SESSOES: ${{ matrix.sessoes }}
         run: npm run test:canvas-smoke
 
       - name: Upload canvas smoke evidence
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: canvas-smoke-${{ matrix.os }}
+          name: canvas-smoke-${{ matrix.os }}-${{ matrix.parte }}
           path: |
             app/build/canvas-smoke-evidencia/**
             app/build/canvas-reading-smoke/**
