@@ -1306,7 +1306,7 @@ export const workspaceToolSurfaces: InventoryElement[] = [
         locator: 'onClick={() => onDiscard(entry)}',
         kind: 'button',
         effect:
-          'window.confirm (arquivo novo: "Apagar o arquivo novo …"; demais: "Descartar as alterações de … e voltar ao último commit?") e git:discard-file; renomeação devolve o nome antigo; relê status e árvore',
+          'window.confirm (arquivo novo: "Mover o arquivo novo … para a lixeira"; demais: "Descartar as alterações de … e voltar ao último commit?") e git:discard-file; renomeação devolve o nome antigo; relê status e árvore',
         failure: 'cancelar não faz nada; recusa vira mensagem em vermelho',
         disabledWhen: 'busy',
       },

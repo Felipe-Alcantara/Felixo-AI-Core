@@ -2762,7 +2762,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `onClick={() => onOpen(entry)}` (button) | clique | abre o diff do arquivo contra o último commit (git:get-file-diff) e revela as pastas dele no explorador | diff recusado: mensagem em vermelho e o leitor diz "Não foi possível ler as diferenças deste arquivo." | — |
-| `onClick={() => onDiscard(entry)}` (button) | clique | window.confirm (arquivo novo: "Apagar o arquivo novo …"; demais: "Descartar as alterações de … e voltar ao último commit?") e git:discard-file; renomeação devolve o nome antigo; relê status e árvore (desabilitado: busy) | cancelar não faz nada; recusa vira mensagem em vermelho | — |
+| `onClick={() => onDiscard(entry)}` (button) | clique | window.confirm (arquivo novo: "Mover o arquivo novo … para a lixeira"; demais: "Descartar as alterações de … e voltar ao último commit?") e git:discard-file; renomeação devolve o nome antigo; relê status e árvore (desabilitado: busy) | cancelar não faz nada; recusa vira mensagem em vermelho | — |
 
 ### Explorador do repositório (Source Control)
 

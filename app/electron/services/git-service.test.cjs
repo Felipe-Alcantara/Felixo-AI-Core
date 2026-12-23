@@ -30,6 +30,13 @@ const {
   readRepoFile,
 } = require('./git-service.cjs')
 
+// Lixeira de mentira: guarda o que recebeu (o app usa `shell.trashItem`).
+const lixeira = []
+async function jogarFora(alvo) {
+  lixeira.push(alvo)
+  fsp.unlinkSync(alvo)
+}
+
 test('parseBranchTracking le upstream e distancia do cabecalho do porcelain', () => {
   assert.deepEqual(parseBranchTracking(['## main...origin/main [ahead 2, behind 1]']), {
     upstream: 'origin/main',
@@ -60,10 +67,11 @@ test('a allowlist de rede e branch aceita so as formas fixas', () => {
 })
 
 test('descartar nunca aceita a raiz inteira como caminho', () => {
-  assert.doesNotThrow(() => assertAllowedGitArgs(['clean', '-f', '--', 'novo.txt']))
+  assert.doesNotThrow(() => assertAllowedGitArgs(['ls-files', '--others', '--exclude-standard', '--', 'novo.txt']))
   assert.doesNotThrow(() => assertAllowedGitArgs(['restore', '--staged', '--worktree', '--', 'a.ts']))
-  assert.throws(() => assertAllowedGitArgs(['clean', '-f', '--', '.']), /invalido/)
-  assert.throws(() => assertAllowedGitArgs(['clean', '-fd', '--', 'x']), /nao permitido/)
+  assert.throws(() => assertAllowedGitArgs(['ls-files', '--others', '--exclude-standard', '--', '.']), /invalido/)
+  // Apagar pelo git não é mais permitido: arquivo novo vai para a lixeira.
+  assert.throws(() => assertAllowedGitArgs(['clean', '-f', '--', 'x']), /nao permitido/)
   assert.throws(() => assertSafeRepoRelativePath('.'), /invalido/)
 })
 
@@ -195,8 +203,8 @@ test('a allowlist aceita as formas por arquivo e continua recusando o resto', ()
 
   // O caminho variavel nao pode ser porta de entrada para outro comando nem
   // para um arquivo fora do repositorio.
-  assert.throws(() => assertAllowedGitArgs(['clean', '-f', '--', '../../fora.txt']), /fora do reposit/)
-  assert.throws(() => assertAllowedGitArgs(['clean', '-f', '--', '--force']), /invalido/)
+  assert.throws(() => assertAllowedGitArgs(['ls-files', '--others', '--exclude-standard', '--', '../../fora.txt']), /fora do reposit/)
+  assert.throws(() => assertAllowedGitArgs(['ls-files', '--others', '--exclude-standard', '--', '--force']), /invalido/)
   assert.throws(() => assertAllowedGitArgs([...diff, 'HEAD', '--', 'a', '../b']), /fora do reposit/)
   assert.throws(() => assertAllowedGitArgs(['push', '--force']), /nao permitido/)
   assert.throws(() => assertAllowedGitArgs(['checkout', '--', 'src/app.ts']), /nao permitido/)
@@ -350,7 +358,7 @@ test('primeiro commit e descarte em repositorio sem commit', async () => {
   escrever('sai.txt', 'sai\n')
   git('add', '.')
 
-  await discardFileChanges(repo, 'sai.txt')
+  await discardFileChanges(repo, 'sai.txt', { trash: jogarFora })
   assert.equal(fsp.existsSync(path.join(repo, 'sai.txt')), false)
 
   await commitSelectedFiles(repo, { title: 'primeiro', files: ['fica.txt'] })
@@ -412,7 +420,7 @@ test('descartar renomeacao devolve o nome antigo e tira o novo', async () => {
   const { repo, git, status } = repositorio()
   git('mv', 'velho.txt', 'renomeado.txt')
 
-  await discardFileChanges(repo, 'renomeado.txt', { originalPath: 'velho.txt' })
+  await discardFileChanges(repo, 'renomeado.txt', { originalPath: 'velho.txt', trash: jogarFora })
 
   assert.deepEqual(status(), [])
   assert.ok(fsp.existsSync(path.join(repo, 'velho.txt')))
@@ -424,10 +432,30 @@ test('descartar um arquivo com colchete no nome nao apaga o vizinho', async () =
   escrever('[id].txt', 'rota\n')
   escrever('i.txt', 'outro\n')
 
-  await discardFileChanges(repo, '[id].txt', { untracked: true })
+  await discardFileChanges(repo, '[id].txt', { untracked: true, trash: jogarFora })
 
   assert.equal(fsp.existsSync(path.join(repo, '[id].txt')), false)
   assert.ok(fsp.existsSync(path.join(repo, 'i.txt')))
+})
+
+test('arquivo novo descartado vai para a lixeira, e nada é apagado sem ela', async () => {
+  const { repo, escrever } = repositorio()
+  escrever('novo.txt', 'trabalho\n')
+  escrever('leia.txt', 'versionado\n')
+  execFileSync('git', ['add', 'leia.txt'], { cwd: repo })
+  execFileSync('git', ['commit', '-qm', 'base'], { cwd: repo })
+
+  await assert.rejects(discardFileChanges(repo, 'novo.txt', { untracked: true }), /lixeira|recycle bin/i)
+  assert.ok(fsp.existsSync(path.join(repo, 'novo.txt')))
+
+  lixeira.length = 0
+  await discardFileChanges(repo, 'novo.txt', { untracked: true, trash: jogarFora })
+  assert.deepEqual(lixeira, [path.join(repo, 'novo.txt')])
+
+  // Arquivo versionado marcado por engano como novo não vai para a lixeira.
+  await discardFileChanges(repo, 'leia.txt', { untracked: true, trash: jogarFora })
+  assert.deepEqual(lixeira, [path.join(repo, 'novo.txt')])
+  assert.ok(fsp.existsSync(path.join(repo, 'leia.txt')))
 })
 
 test('fetch atualiza o que ha para puxar, sem mexer nos arquivos', async () => {

@@ -82,7 +82,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
-- **Source Control:** descartar um arquivo com colchete no nome (como `[id].tsx`) não apaga mais junto o arquivo vizinho, e uma linha removida que começa com `--` voltou a aparecer no diff.
+- **Source Control:** descartar um arquivo com colchete no nome (como `[id].tsx`) não apaga mais junto o arquivo vizinho, e uma linha removida que começa com `--` voltou a aparecer no diff. Descartar um arquivo novo agora o manda para a lixeira, em vez de apagar de vez.
 - **Tarefas Notion:** sair da vista e voltar não recarrega mais o bloco. A lista, a busca, a rolagem e a edição pela metade ficam como estavam, e a atualização acontece por trás.
 - **Seleção no painel Prompts:** os prompts marcados continuam marcados ao fechar e abrir o painel ou o app. "Desmarcar todos" limpa a seleção.
 - **Mudar a ordem no painel Elementos:** arrastar uma linha voltou a funcionar, também com um agente por pasta: nesse caso a pasta inteira muda de lugar.

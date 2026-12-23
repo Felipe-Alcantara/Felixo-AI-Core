@@ -246,7 +246,7 @@ async function readDiff(cwd, args, options) {
  * pegaria "i.tsx" junto no descarte. Nos demais a variavel nao entra: os hooks a herdariam, e um `pre-commit` que
  * filtra por "*.ts" passaria a nao conferir nada.
  */
-const LITERAL_PATH_COMMANDS = new Set(['restore', 'clean', 'rm', 'diff', 'show'])
+const LITERAL_PATH_COMMANDS = new Set(['restore', 'ls-files', 'rm', 'diff', 'show'])
 
 function gitEnv(env, command) {
   // env completo: a sessao ja tirou GH_TOKEN, nao reponha. Sem prompt de senha: sem terminal ele penduraria ate o timeout.
@@ -516,11 +516,11 @@ function isAllowedPathArgs(args) {
   const prefixos = [
     ['restore', '--staged', '--'],
     ['diff', ...DIFF_ARGS, '--'],
-    // Descartar: volta o arquivo ao HEAD nos dois lados, ou apaga o que ainda
-    // nao e rastreado. As duas sao destrutivas de proposito e a interface
-    // confirma antes; aqui so se garante que agem num caminho, nunca em ".".
+    // Descartar: volta o arquivo ao HEAD nos dois lados (destrutivo, a interface
+    // confirma antes); o que ainda nao e rastreado vai para a lixeira, e este
+    // `ls-files` confirma que e novo. Aqui so se garante que agem num caminho, nunca em ".".
     ['restore', '--staged', '--worktree', '--'],
-    ['clean', '-f', '--'],
+    ['ls-files', '--others', '--exclude-standard', '--'],
     // Repositorio sem commit nao tem HEAD para o `restore`.
     ['rm', '--cached', '-f', '--'],
     // Arquivo novo nao tem lado anterior: o git compara com o lado vazio,
@@ -850,10 +850,17 @@ async function runGitWithStderr(cwd, args, options = {}) {
   }
 }
 
+/** Arquivo novo vai para a lixeira, como no GitHub Desktop: apagar de vez perde trabalho. */
+async function trashUntracked(cwd, relativo, trash) {
+  if (typeof trash !== 'function') throw new Error(appText('A lixeira do sistema nao esta disponivel.', 'The system recycle bin is not available.'))
+  const listado = await runGit(cwd, ['ls-files', '--others', '--exclude-standard', '--', relativo])
+  if (listado.trim()) await trash(path.join(cwd, relativo))
+}
+
 /**
  * Descarta a alteracao de um arquivo. Tracked volta ao HEAD nos dois lados
- * (stage e arvore); untracked e apagado. Arquivo novo ja no stage nao existe
- * no HEAD, entao o `restore` falha — ai ele sai do stage e e apagado como
+ * (stage e arvore); untracked vai para a lixeira. Arquivo novo ja no stage nao existe
+ * no HEAD, entao o `restore` falha — ai ele sai do stage e vai para a lixeira como
  * untracked, que e o que "descartar" significa para ele.
  */
 async function discardFileChanges(projectPath, filePath, options = {}) {
@@ -861,13 +868,13 @@ async function discardFileChanges(projectPath, filePath, options = {}) {
   const relativo = assertSafeRepoRelativePath(filePath)
 
   if (options.untracked) {
-    await runGit(cwd, ['clean', '-f', '--', relativo])
+    await trashUntracked(cwd, relativo, options.trash)
     return getGitProjectSummary(cwd)
   }
 
   if (!(await refExists(cwd, 'HEAD'))) {
     await runGit(cwd, ['rm', '--cached', '-f', '--', relativo])
-    await runGit(cwd, ['clean', '-f', '--', relativo])
+    await trashUntracked(cwd, relativo, options.trash)
     return getGitProjectSummary(cwd)
   }
 
@@ -882,7 +889,7 @@ async function discardFileChanges(projectPath, filePath, options = {}) {
     const detalhe = typeof error?.stderr === 'string' ? error.stderr : ''
     if (!/did not match any file|pathspec/.test(detalhe)) throw error
     await runGit(cwd, ['restore', '--staged', '--', relativo])
-    await runGit(cwd, ['clean', '-f', '--', relativo])
+    await trashUntracked(cwd, relativo, options.trash)
   }
   return getGitProjectSummary(cwd)
 }

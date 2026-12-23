@@ -1,4 +1,4 @@
-const { ipcMain } = require('electron')
+const { ipcMain, shell } = require('electron')
 const {
   commitSelectedFiles,
   commitStagedChanges,
@@ -32,6 +32,7 @@ function registerGitIpcHandlers({
   authorizeDirectory = () => {
     throw new Error(appText('Pasta nao autorizada.', 'Folder not authorized.'))
   },
+  trash = (target) => shell.trashItem(target),
 } = {}) {
   // Agente isolado numa worktree. O descarte confere aqui, no processo principal, os terminais abertos.
   const handleWorktree = (channel, fallback, run) =>
@@ -138,7 +139,7 @@ function registerGitIpcHandlers({
     createBranch(projectPath, branch),
   )
   handle('git:discard-file', appText('Falha ao descartar as alteracoes.', 'Failed to discard the changes.'), FILE, ({ projectPath, filePath, originalPath, untracked }) =>
-    summaryOf(discardFileChanges(projectPath, filePath, { originalPath, untracked: Boolean(untracked) })),
+    summaryOf(discardFileChanges(projectPath, filePath, { originalPath, untracked: Boolean(untracked), trash })),
   )
   handle('git:read-file', appText('Falha ao ler o arquivo.', 'Failed to read the file.'), FILE, ({ projectPath, filePath }) => ({
     file: readRepoFile(projectPath, filePath),
