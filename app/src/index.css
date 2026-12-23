@@ -5727,6 +5727,12 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   --color-zinc-600: var(--color-zinc-500);
 }
 
+/* No escuro o mesmo tom também some (medido no app instalado: 2,6:1 em "Arquivo vazio…" e 2,5:1 na dica da Busca):
+   só no texto, ele usa o cinza que o diálogo de Configurações já usa. */
+:root:not([data-theme='light']) :is(.text-zinc-600, .placeholder\:text-zinc-600) {
+  --color-zinc-600: #8c8c95;
+}
+
 :root[data-theme='light'] .felixo-switch {
   background-color: rgb(20 20 22 / 0.14);
 }
