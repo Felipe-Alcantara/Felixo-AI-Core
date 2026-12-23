@@ -562,12 +562,13 @@ async function benchmarkNativePtys({ spawnPty, count, ...options }) {
   }
 
   const memorySamples = []
-  const ptyPids = ptys.map((pty) => pty.pid).filter(Boolean)
+  // No Windows o pid é 0 até a ConPTY conectar (node-pty 1.2): ler a cada uso.
+  const ptyPids = () => ptys.map((pty) => pty.pid).filter(Boolean)
   let sampling = false
   const sample = async () => {
     if (sampling) return
     sampling = true
-    const ptyRssKiB = await sumProcessRssKiB(ptyPids)
+    const ptyRssKiB = await sumProcessRssKiB(ptyPids())
     memorySamples.push({
       benchmarkProcessRssKiB: process.memoryUsage().rss / 1024,
       ptyRssKiB,
@@ -608,7 +609,7 @@ async function benchmarkNativePtys({ spawnPty, count, ...options }) {
     if (outputComplete) break
 
     const childrenGone = exitedBySession.every(Boolean) || (
-      ptyPids.length > 0 && ptyPids.every((pid) => !isProcessAlive(pid))
+      ptyPids().length > 0 && ptyPids().every((pid) => !isProcessAlive(pid))
     )
     if (childrenGone) {
       childrenGoneSince ??= Date.now()
@@ -700,7 +701,7 @@ async function benchmarkNativePtys({ spawnPty, count, ...options }) {
   // perdeu nada em 32 rodadas (Node e Electron, ConPTY do sistema e dll).
   // Matar dezenas de PTYs e abrir outros 20 logo em seguida é o que corta a
   // saída das sessões novas; a próxima fase só começa depois disso.
-  const stillAlive = await waitForProcessesToExit(ptyPids, { timeoutMs: options.teardownTimeoutMs ?? NATIVE_TEARDOWN_TIMEOUT_MS })
+  const stillAlive = await waitForProcessesToExit(ptyPids(), { timeoutMs: options.teardownTimeoutMs ?? NATIVE_TEARDOWN_TIMEOUT_MS })
   if (stillAlive.length > 0) {
     console.warn(`[benchmark] native count=${count}: ${stillAlive.length} PTY(s) ainda vivos após o teto de desmontagem`)
   }

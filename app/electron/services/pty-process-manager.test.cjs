@@ -114,6 +114,29 @@ test('isWindowsLongPathFailure só reconhece o erro real de path longo no Window
   )
 })
 
+test('processo que o Windows não criou (fim sem pid, node-pty 1.2) é falha de abertura, sem shell de emergência', () => {
+  const { fakePty, spawnPty } = createFakePty()
+  fakePty.pid = 0
+  const calls = []
+  const received = []
+  const exits = []
+  const manager = new PtyProcessManager({
+    platform: fakeWin32Platform,
+    logger: { warn() {} },
+    spawnPty: (...args) => {
+      calls.push(args)
+      return spawnPty(...args)
+    },
+  })
+
+  manager.spawn('term-nao-abriu', { cwd: require('node:os').homedir(), onData: (data) => received.push(data), onExit: (event) => exits.push(event) })
+  fakePty.exitListeners.forEach((listener) => listener({ exitCode: 193 }))
+
+  assert.equal(calls.length, 1)
+  assert.match(received.join(''), /Não foi possível criar a sessão do terminal \(erro 193 do Windows\)\./)
+  assert.equal(exits.length, 1)
+})
+
 test('spawn avisa especificamente sobre path longo quando o node-pty recusa com o erro 267 no Windows', () => {
   const cwdLongo = criarPastaComPathLongo()
   try {
@@ -426,100 +449,6 @@ test('missing working directory falls back to the user home', () => {
   assert.deepEqual(warnings[0][1], { reason: 'invalid-cwd', platform: process.platform })
   assert.deepEqual(received, [
     '\r\n[Felixo] Camada: diretório de trabalho. O caminho salvo não está disponível; usando a pasta do usuário.\r\n',
-  ])
-})
-
-test('Windows retries a startup path error with the WinPTY backend before changing shell', () => {
-  const first = createFakePty()
-  const second = createFakePty()
-  const spawnCalls = []
-  const received = []
-  const warnings = []
-  const spawnPty = (file, args, options) => {
-    spawnCalls.push({ file, args, options })
-    return (spawnCalls.length === 1 ? first : second).spawnPty(file, args, options)
-  }
-  const manager = new PtyProcessManager({
-    spawnPty,
-    logger: { warn: (...args) => warnings.push(args) },
-    isDebugSession: () => true,
-    platform: {
-      ...fakeWin32Platform,
-      getDefaultShell: () => 'powershell.exe',
-      getShellArgs: (shell) =>
-        shell === 'cmd.exe' ? ['/d'] : ['-NoLogo', '-NoProfile'],
-    },
-  })
-
-  manager.spawn('term-cwd-error', {
-    cwd: 'C:\\Users\\missing-project',
-    onData: (data) => received.push(data),
-  })
-
-  first.fakePty.emitData('O sistema não pode encontrar o caminho especificado.\r\n')
-  second.fakePty.emitData('C:\\Users\\pessoa>')
-
-  assert.equal(spawnCalls.length, 2)
-  assert.equal(spawnCalls[0].file, 'powershell.exe')
-  assert.equal(spawnCalls[1].file, 'powershell.exe')
-  assert.deepEqual(spawnCalls[1].args, ['-NoLogo', '-NoProfile'])
-  assert.equal(spawnCalls[1].options.useConpty, false)
-  assert.equal(spawnCalls[1].options.cwd, require('node:os').homedir())
-  assert.deepEqual(warnings[1], [
-    'PTY: Diagnóstico bruto do shell Windows.',
-    {
-      reason: 'shell-path-error',
-      platform: 'win32',
-      backend: 'conpty/auto',
-      shell: 'powershell.exe',
-      args: ['-NoLogo', '-NoProfile'],
-      cwd: require('node:os').homedir(),
-      output: 'O sistema não pode encontrar o caminho especificado.\r\n',
-    },
-  ])
-  assert.deepEqual(received, [
-    '\r\n[Felixo] Camada: diretório de trabalho. O caminho salvo não está disponível; usando a pasta do usuário.\r\n',
-    '\r\n[Felixo] Camada: backend PTY do Windows. A camada de terminal reportou um erro de caminho; tentando o backend alternativo.\r\n',
-    'C:\\Users\\pessoa>',
-  ])
-})
-
-test('Windows retries an explicit Codex launch with WinPTY after an early path error', () => {
-  const first = createFakePty()
-  const second = createFakePty()
-  const spawnCalls = []
-  const received = []
-  const spawnPty = (file, args, options) => {
-    spawnCalls.push({ file, args, options })
-    return (spawnCalls.length === 1 ? first : second).spawnPty(file, args, options)
-  }
-  const manager = new PtyProcessManager({
-    spawnPty,
-    platform: fakeWin32Platform,
-    logger: { warn() {} },
-    resolveCodexPath: () => null,
-  })
-
-  manager.spawn('term-codex-conpty-error', {
-    command: 'codex',
-    args: ['--model', 'gpt-5.6-luna'],
-    cwd: require('node:os').homedir(),
-    onData: (data) => received.push(data),
-  })
-  first.fakePty.emitData('O sistema não pode encontrar o caminho especificado.\r\n')
-
-  assert.equal(spawnCalls.length, 2)
-  assert.equal(spawnCalls[1].options.useConpty, false)
-  assert.deepEqual(spawnCalls[1].args, [
-    '/d',
-    '/s',
-    '/c',
-    'codex',
-    '--model',
-    'gpt-5.6-luna',
-  ])
-  assert.deepEqual(received, [
-    '\r\n[Felixo] Camada: backend PTY do Windows. A camada de terminal reportou um erro de caminho; tentando o backend alternativo.\r\n',
   ])
 })
 

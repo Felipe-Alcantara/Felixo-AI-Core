@@ -63,8 +63,6 @@ const FORCE_KILL_DELAY_MS = 5000
 // re-joining to go wrong), so a fast exit there is a real CLI outcome — e.g.
 // `--version`/`--help` — that must reach the caller as-is, not be retried away.
 const EARLY_EXIT_THRESHOLD_MS = 800
-const WINDOWS_SHELL_PATH_ERROR = /(?:cannot find the path specified|sistema não pode encontrar o caminho especificado)/i
-const SHELL_STARTUP_RECOVERY_WINDOW_MS = 3000
 const MAX_REPLAY_BUFFER_CHARS = 200_000
 const AGENT_SESSION_DISCOVERY_WINDOW_MS = 15_000
 const AGENT_SESSION_DISCOVERY_INTERVAL_MS = 250
@@ -117,7 +115,6 @@ class PtyProcessManager {
    * @param {typeof platform} [dependencies.platform] - Injectable platform adapter (tests).
    * @param {{ warn?: (...args: unknown[]) => void }} [dependencies.logger] - Diagnostic logger.
    * @param {(command: string, env: Record<string, string>) => string | null} [dependencies.resolveCodexPath] - Injectable Codex resolver.
-   * @param {() => boolean} [dependencies.isDebugSession] - Whether detailed local diagnostics are enabled.
    * @param {(options: object) => object | null} [dependencies.discoverAgentSession] - Provider history resolver.
    * @param {(accountId: string, providerId?: string) => Record<string, string>} [dependencies.buildAccountEnv] - Ambiente da conta escolhida.
    * @param {(accountId: string, providerId: string) => {ok: boolean, message?: string}} [dependencies.validateAccount] - Confere a conta antes de montar o ambiente.
@@ -128,7 +125,7 @@ class PtyProcessManager {
    * @param {(() => PtyFactory | null) | null} [dependencies.resolveServiceSpawn] - Fábrica do serviço de terminais, quando ligado e conectado (`pty-host-keeper.cjs`).
    * @param {((sessionId: string) => void) | null} [dependencies.releaseSessionMcp] - Apaga os temporários de MCP de um terminal adotado.
    */
-  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null , resolveServiceSpawn = null, releaseSessionMcp = null } = {}) {
+  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null , resolveServiceSpawn = null, releaseSessionMcp = null } = {}) {
     this.sessions = new Map()
     // MCPs do registro central entram so no spawn (args, env, arquivo de sessao); nunca na config da CLI.
     this.buildMcpInjection = buildMcpInjection
@@ -144,7 +141,6 @@ class PtyProcessManager {
     this.logger = logger ?? console
     this.logDiagnostic = logDiagnostic
     this.resolveCodexPath = resolveCodexPath ?? resolveWindowsCodexPath
-    this.isDebugSession = isDebugSession ?? (() => process.env.FELIXO_DEBUG_SESSION === '1')
     // Sem loja de contas o terminal nasce no login do sistema, como antes.
     this.buildAccountEnv = buildAccountEnv ?? (() => ({}))
     this.validateAccount = validateAccount
@@ -208,10 +204,8 @@ class PtyProcessManager {
    * @param {'pinned' | 'chain'} [options.accountMode] - Modo da conta do bloco; ausente = `pinned`.
    * @param {string} [options.lineageId] - Linhagem da cadeia, devolvida pelo ticket confirmado.
    * @param {boolean} [isFallbackRetry] - Internal: true when this call is a
-   *   recovery retry after an early exit or Windows PTY backend error. Callers
-   *   should never pass this themselves.
-   * @param {boolean} [useConpty] - Internal Windows backend override. `false`
-   *   retries through WinPTY after a ConPTY startup-path error.
+   *   recovery retry after an early exit. Callers should never pass this
+   *   themselves.
    * @returns {PtyHandle}
    */
   /**
@@ -406,7 +400,6 @@ class PtyProcessManager {
     options = {},
     isFallbackRetry = false,
     allowEmergencyShellFallback = true,
-    useConpty,
   ) {
     const accountValidation = validatePtyAccountSelection({
       accountId: options.accountId,
@@ -549,10 +542,6 @@ class PtyProcessManager {
       !keepShellOpen &&
       args.length > 0 &&
       !resumeTarget
-    const allowWindowsBackendFallback =
-      !isFallbackRetry &&
-      this.platform.name === 'win32' &&
-      useConpty !== false
     const allowCodexPathFallback =
       !isFallbackRetry &&
       this.platform.name === 'win32' &&
@@ -566,7 +555,6 @@ class PtyProcessManager {
       typeof options.fallbackCommand === 'string' &&
       Boolean(options.fallbackCommand) &&
       options.fallbackCommand !== command
-    let windowsBackendFallbackRetried = false
 
     let ptyProcess
     try {
@@ -578,46 +566,15 @@ class PtyProcessManager {
         // instead of inheriting the app's working directory.
         cwd,
         env,
-        ...(useConpty === false ? { useConpty: false } : {}),
       }
       // Só o Claude: a ConPTY do Windows engole o aviso de estado dele (OSC 7501); a conpty.dll do
       // node-pty deixa passar. É o único lugar que decide; os outros terminais não mudam.
-      ptyProcess = this.platform.name === 'win32' && useConpty !== false && isClaudeCommandName(options.command)
+      ptyProcess = this.platform.name === 'win32' && isClaudeCommandName(options.command)
         ? this.spawnWithConptyDll(spawnPty, launch, spawnOptions)
         : spawnPty(launch.command, launch.args, spawnOptions)
     } catch (error) {
       mcp?.dispose()
-      if (isWindowsLongPathFailure(error, cwd, this.platform.name)) {
-        // Medido ao vivo em 12/09/2026 (release-smoke, v0.1.311): o
-        // WindowsPtyAgent nativo do node-pty recusa abrir sessão quando o
-        // cwd passa do MAX_PATH clássico (260 caracteres) — "Cannot create
-        // process, error code: 267" — mesmo a pasta existindo de verdade no
-        // disco. Sem esta checagem o usuário só via "não foi possível criar
-        // a sessão", sem entender por quê. O comprimento é informação
-        // segura de expor (não vaza o caminho em si).
-        this.reportLayer(
-          options,
-          'inicialização do PTY',
-          `A pasta de trabalho tem um caminho longo demais para o Windows abrir um terminal aqui (${cwd.length} caracteres, limite prático é ~260). Mova o projeto para um caminho mais curto.`,
-          'pty-spawn-error-long-path',
-        )
-        throw new Error(
-          `Camada de inicialização do PTY: cwd excede o limite de caminho do Windows (${cwd.length} caracteres).`,
-          { cause: error },
-        )
-      }
-
-      this.reportLayer(
-        options,
-        'inicialização do PTY',
-        'Não foi possível criar a sessão do terminal.',
-        'pty-spawn-error',
-      )
-      const detalhe = error instanceof Error ? error.message : String(error)
-      throw new Error(
-        `Camada de inicialização do PTY: não foi possível criar a sessão: ${detalhe}`,
-        { cause: error },
-      )
+      throw new Error(this.reportSpawnFailure(options, cwd, error), { cause: error })
     }
 
     const entry = {
@@ -707,35 +664,6 @@ class PtyProcessManager {
       const text = String(data)
       this.recordOutput(entry, text)
       try {
-        // ConPTY can start a default shell successfully and only then report
-        // an invalid path. Only handle the platform's own startup text here:
-        // a CLI may legitimately print "File not found" for its work, and
-        // treating that as a shell failure used to kill Codex sessions.
-        if (
-          allowWindowsBackendFallback &&
-          !windowsBackendFallbackRetried &&
-          this.now() - entry.spawnedAt <= SHELL_STARTUP_RECOVERY_WINDOW_MS &&
-          WINDOWS_SHELL_PATH_ERROR.test(String(data))
-        ) {
-          windowsBackendFallbackRetried = true
-          this.reportWindowsShellStartupDiagnostic(launch, cwd, data, useConpty)
-          this.reportLayer(
-            { ...options, onData: entry.onData },
-            'backend PTY do Windows',
-            'A camada de terminal reportou um erro de caminho; tentando o backend alternativo.',
-            'shell-path-error',
-          )
-          this.safeKill(ptyProcess, 'SIGKILL')
-          this.cleanup(sessionId, ptyProcess)
-          this.spawn(
-            sessionId,
-            { ...options, cwd },
-            true,
-            allowEmergencyShellFallback,
-            false,
-          )
-          return
-        }
         entry.onData?.(data)
       } catch {
         // A renderer callback must not bring down the PTY process.
@@ -757,6 +685,18 @@ class PtyProcessManager {
       // in", o aviso de limite): varre já, sem esperar o debounce, e desliga.
       this.finishSessionOutputWatcher(entry, { flush: true })
 
+      // O node-pty 1.2 cria o processo depois que o spawn() volta: a falha chega como um fim sem pid, com o
+      // código do Windows. Vale como falha de abertura, sem as recuperações de quem abriu e saiu cedo.
+      const neverStarted = this.platform.name === 'win32' && ptyProcess.pid === 0 && !entry.killed
+      if (neverStarted && !event.spawnError) {
+        this.reportSpawnFailure(
+          { ...options, onData: entry.onData },
+          cwd,
+          new Error(`Cannot create process, error code: ${event.exitCode}`),
+          `Não foi possível criar a sessão do terminal (erro ${event.exitCode} do Windows).`,
+        )
+      }
+
       // A recusa da chave pelo `openia run` também é resposta, não lançamento
       // quebrado (ver isOpeniaKeyRefusal): o fim chega ao renderer como veio.
       const exitedEarly =
@@ -765,6 +705,7 @@ class PtyProcessManager {
         event.exitCode !== 0 &&
         // O serviço não lança como o node-pty: a falha chega aqui, já com o motivo na tela.
         !event.spawnError &&
+        !neverStarted &&
         this.now() - entry.spawnedAt < EARLY_EXIT_THRESHOLD_MS &&
         !isOpeniaKeyRefusal(requestedCommand, args, event.exitCode)
 
@@ -1860,24 +1801,35 @@ class PtyProcessManager {
   }
 
   /**
-   * The dedicated launcher console is explicitly for local diagnosis, so it
-   * may contain the actual shell, cwd and startup text. Normal app launches
-   * keep the existing path-free diagnostic to avoid leaking local locations.
+   * Diz no terminal por que ele não abriu e devolve a mensagem do erro.
+   *
+   * @param {object} options
+   * @param {string} cwd
+   * @param {unknown} error
+   * @param {string} [notice]
+   * @returns {string}
    */
-  reportWindowsShellStartupDiagnostic(launch, cwd, data, useConpty) {
-    if (!this.isDebugSession()) {
-      return
+  reportSpawnFailure(options, cwd, error, notice = 'Não foi possível criar a sessão do terminal.') {
+    if (isWindowsLongPathFailure(error, cwd, this.platform.name)) {
+      // Medido ao vivo em 12/09/2026 (release-smoke, v0.1.311): o
+      // WindowsPtyAgent nativo do node-pty recusa abrir sessão quando o
+      // cwd passa do MAX_PATH clássico (260 caracteres) — "Cannot create
+      // process, error code: 267" — mesmo a pasta existindo de verdade no
+      // disco. Sem esta checagem o usuário só via "não foi possível criar
+      // a sessão", sem entender por quê. O comprimento é informação
+      // segura de expor (não vaza o caminho em si).
+      this.reportLayer(
+        options,
+        'inicialização do PTY',
+        `A pasta de trabalho tem um caminho longo demais para o Windows abrir um terminal aqui (${cwd.length} caracteres, limite prático é ~260). Mova o projeto para um caminho mais curto.`,
+        'pty-spawn-error-long-path',
+      )
+      return `Camada de inicialização do PTY: cwd excede o limite de caminho do Windows (${cwd.length} caracteres).`
     }
 
-    this.warn('PTY: Diagnóstico bruto do shell Windows.', {
-      reason: 'shell-path-error',
-      platform: this.platform.name,
-      backend: useConpty === false ? 'winpty' : 'conpty/auto',
-      shell: launch.command,
-      args: launch.args,
-      cwd,
-      output: String(data).replaceAll('\0', '').slice(0, 4000),
-    })
+    this.reportLayer(options, 'inicialização do PTY', notice, 'pty-spawn-error')
+    const detalhe = error instanceof Error ? error.message : String(error)
+    return `Camada de inicialização do PTY: não foi possível criar a sessão: ${detalhe}`
   }
 }
 

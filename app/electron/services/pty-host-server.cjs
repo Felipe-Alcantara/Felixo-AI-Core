@@ -184,7 +184,13 @@ function createPtyHost({
       exit: null,
     }
     sessions.set(id, session)
+    // No Windows o pid é 0 até a ConPTY conectar (node-pty 1.2): quem abriu recebe o real no primeiro pedaço.
+    let pidPendente = !pty.pid
     pty.onData((data) => {
+      if (pidPendente && pty.pid) {
+        pidPendente = false
+        broadcast(session, { t: 'spawned', id, pid: pty.pid })
+      }
       const text = String(data)
       session.tail.append(text)
       session.chars += text.length
