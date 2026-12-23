@@ -219,10 +219,10 @@ export function EncaixarJanela({
               onEscolher={(janela) => encaixar(paneId, janela as JanelaDoSistema)}
             />
             {sistema.extension === 'active' && (
-              <HeaderMenuGroup label="Extensão do GNOME">
+              <HeaderMenuGroup label={t('agentes.janela.extensaoGnome')}>
                 <HeaderMenuItem
-                  label="Remover extensão"
-                  title="Remover do GNOME a extensão do Felixo que encaixa janelas"
+                  label={t('agentes.janela.extensaoRemover')}
+                  title={t('agentes.janela.extensaoRemoverDica')}
                   onSelect={() => void window.felixo?.windowDock?.gnomeExtension('remove').then((resposta) => resposta.ok && reconferir())}
                 />
               </HeaderMenuGroup>

@@ -167,7 +167,7 @@ function registerWindowDockIpcHandlers({
   ipcMain.handle('window-dock:gnome-extension', async (_event, action) => {
     const win = current()
     const extension = dockAdapter.gnomeExtension
-    if (!win || !extension || !Object.hasOwn(CONFIRMAR_EXTENSAO, action)) return { ok: false }
+    if (!win || !extension || !['install', 'remove'].includes(action)) return { ok: false }
     const { response } = await dialog.showMessageBox(win, { type: 'question', defaultId: 1, cancelId: 1, ...confirmarExtensao(action) })
     if (response !== 0) return { ok: false }
     try {
