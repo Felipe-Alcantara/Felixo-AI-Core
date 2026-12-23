@@ -71,6 +71,30 @@ test('lista interfaces pelo contrato JSON e remove campos não públicos', async
   assert.equal(JSON.stringify(result).includes('sk-nunca'), false)
 })
 
+test('repassa lançamento e saída do modelo, e um Openia sem as datas segue igual', async () => {
+  const base = { vendor: 'openai', name: 'GPT', completionPrice: 0 }
+  const service = createOpeniaService({
+    runCommand: async () => ({
+      ok: true,
+      stdout: JSON.stringify({
+        models: [
+          { ...base, id: 'openai/sai', created: 1754587413, expiration_date: '2027-02-09' },
+          { ...base, id: 'openai/invalido', created: 'ontem', expiration_date: 'em breve' },
+          { ...base, id: 'openai/antigo' },
+        ],
+      }),
+    }),
+  })
+
+  const { models } = await service.listModels()
+
+  assert.deepEqual(models, [
+    { ...base, id: 'openai/sai', created: 1754587413, expirationDate: '2027-02-09' },
+    { ...base, id: 'openai/invalido' },
+    { ...base, id: 'openai/antigo' },
+  ])
+})
+
 test('lista modelos e encaminha refresh sem aceitar payload arbitrário', async () => {
   let chamada
   const service = createOpeniaService({

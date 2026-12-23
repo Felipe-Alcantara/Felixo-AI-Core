@@ -104,6 +104,19 @@ export function AgentConfigFields({
     },
     {},
   )
+  // Do mais novo ao mais antigo; sem datas (Openia anterior), a ordem por empresa fica como está.
+  const openiaModelsByRelease = Object.values(openiaModelGroups)
+    .flat()
+    .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))
+  // `T00:00` lê o dia no fuso local; só a data seria UTC e cairia um dia antes no Brasil.
+  const openiaRetirement = (item?: (typeof config.openiaModels)[number]) =>
+    item?.expirationDate
+      ? t('agentes.openia.saiEm', {
+          data: new Date(`${item.expirationDate}T00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' }),
+        })
+      : null
+  const selectedOpeniaModel = config.openiaModels.find((item) => item.id === config.openiaModel)
+  const selectedOpeniaRetirement = openiaRetirement(selectedOpeniaModel)
   const selectedOpeniaInterface = config.openiaInterfaces.find(
     (item) => item.key === config.openiaInterfaceKey,
   )
@@ -296,14 +309,16 @@ export function AgentConfigFields({
                 loading={config.openiaLoading && config.openiaModels.length === 0}
                 options={[
                   { value: '', label: t('agentes.openia.padraoInterface'), description: t('agentes.openia.padraoInterfaceDesc') },
-                  ...Object.entries(openiaModelGroups).flatMap(([vendor, models]) => models.map((item) => ({
+                  ...openiaModelsByRelease.map((item) => ({
                     value: item.id,
                     label: item.name,
-                    meta: `${vendor} · ${item.completionPrice > 0
-                      ? `$${(item.completionPrice * 1_000_000).toFixed(2)}/M`
-                      : 'free'}`,
-                    searchText: `${item.name} ${item.id} ${vendor}`,
-                  }))),
+                    meta: [
+                      item.vendor,
+                      item.completionPrice > 0 ? `$${(item.completionPrice * 1_000_000).toFixed(2)}/M` : 'free',
+                      openiaRetirement(item),
+                    ].filter(Boolean).join(' · '),
+                    searchText: `${item.name} ${item.id} ${item.vendor}`,
+                  })),
                 ]}
                 searchable
                 searchPlaceholder={t('agentes.modelo.buscar')}
@@ -311,6 +326,11 @@ export function AgentConfigFields({
                 aria-label={t('agentes.openia.modelo')}
                 className="mb-2"
               />
+              {selectedOpeniaModel && selectedOpeniaRetirement && (
+                <p className="mb-2 text-[11px] leading-relaxed text-amber-200/80">
+                  {selectedOpeniaModel.name} {selectedOpeniaRetirement}.
+                </p>
+              )}
               <p className="mb-2 text-[11px] leading-relaxed text-zinc-500">
                 {!config.openiaLoading && config.openiaModels.length === 0
                   ? t('agentes.openia.listaFalhou')

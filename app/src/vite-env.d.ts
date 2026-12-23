@@ -228,6 +228,8 @@ type OpeniaModel = {
   vendor: string
   name: string
   completionPrice: number
+  created?: number
+  expirationDate?: string
 }
 
 /** Modelo do catálogo PÚBLICO do OpenRouter com saída de imagem (o Openia não informa capacidade). */
