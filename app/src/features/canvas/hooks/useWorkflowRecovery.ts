@@ -4,10 +4,13 @@ import type { Edge, Node } from '@xyflow/react'
 import { isKnownAgentCommand } from '../services/agent-launch-options'
 import { isAgentSessionReference } from '../services/agent-session'
 import {
+  AUTO_CONTINUE_MAX_AGE_MS,
   RECOVERY_PROMPT,
+  UPDATE_PROMPT,
   advanceResumeRun,
   interruptedAgentIds,
   isResumeRunFinished,
+  isWorkMark,
   orderByDelivery,
   startResumeRun,
   workMarkPatch,
@@ -41,12 +44,15 @@ export function useWorkflowRecovery(input: {
   /** As desta renderização, e não uma ref: o efeito do pai que a atualizaria roda depois do daqui. */
   edges: readonly Edge[]
   updateNodeData: (nodeId: string, patch: Record<string, unknown>) => void
+  /** Primeira abertura depois de atualizar: continua sem esperar o clique. `null` enquanto não se sabe. */
+  autoContinue?: boolean | null
 }) {
-  const { ready, holdable, nodesRef, edges, updateNodeData } = input
+  const { ready, holdable, nodesRef, edges, updateNodeData, autoContinue = false } = input
   const store = useTerminalSessions()
   const [interrupted, setInterrupted] = useState<InterruptedAgent[]>([])
   const [unlinked, setUnlinked] = useState<InterruptedAgent[]>([])
   const [run, setRun] = useState<ResumeRun | null>(null)
+  const [automatic, setAutomatic] = useState(false)
   const capturedRef = useRef(false)
   // Agentes cujo ponto o rastreio não pode tocar: o `idle` do respawn apagaria
   // a evidência antes de a pessoa decidir.
@@ -54,6 +60,7 @@ export function useWorkflowRecovery(input: {
   // Os sem conversa: ao ganhar uma, a pessoa assumiu o agente e o ponto volta ao rastreio.
   const unlinkedRef = useRef(new Set<string>())
   const runRef = useRef<ResumeRun | null>(null)
+  const autoRef = useRef(false)
 
   useEffect(() => {
     if (!ready) return
@@ -93,7 +100,8 @@ export function useWorkflowRecovery(input: {
     for (const id of skipped) pendingRef.current.add(id)
     runRef.current = null
     setRun(null)
-    setInterrupted((current) => current.filter((agent) => skipped.includes(agent.id)))
+    // Fica no aviso quem não recebeu e quem nem entrou nesta rodada.
+    setInterrupted((current) => current.filter((agent) => skipped.includes(agent.id) || !finished.order.includes(agent.id)))
   }, [])
 
   const running = run !== null
@@ -109,7 +117,7 @@ export function useWorkflowRecovery(input: {
       for (const id of step.send) {
         pendingRef.current.delete(id)
         void store
-          .sendText(id, toSubmittedTerminalText(RECOVERY_PROMPT), { kind: 'collaboration' })
+          .sendText(id, toSubmittedTerminalText(autoRef.current ? UPDATE_PROMPT : RECOVERY_PROMPT), { kind: 'collaboration' })
           .then((result) => {
             const latest = runRef.current
             if (result.delivered || !latest) return
@@ -129,12 +137,32 @@ export function useWorkflowRecovery(input: {
     }
   }, [running, store, finishRun])
 
-  const resume = useCallback(() => {
-    if (runRef.current || interrupted.length === 0) return
-    const started = startResumeRun(interrupted.map((agent) => agent.id), Date.now())
+  const start = useCallback((ids: string[], auto: boolean) => {
+    if (runRef.current || ids.length === 0) return
+    autoRef.current = auto
+    setAutomatic(auto)
+    const started = startResumeRun(ids, Date.now())
     runRef.current = started
     setRun(started)
-  }, [interrupted])
+  }, [])
+
+  const resume = useCallback(() => {
+    start(interrupted.map((agent) => agent.id), false)
+  }, [interrupted, start])
+
+  // Uma vez por abertura, e só com quem trabalhava há pouco: o resto fica no aviso, para a pessoa decidir.
+  const triedRef = useRef(false)
+  useEffect(() => {
+    if (!autoContinue || triedRef.current || interrupted.length === 0) return
+    triedRef.current = true
+    const since = Date.now() - AUTO_CONTINUE_MAX_AGE_MS
+    const marks = new Map(nodesRef.current.map((node) => [node.id, node.data.workMark]))
+    const recent = interrupted.map((agent) => agent.id).filter((id) => {
+      const mark = marks.get(id)
+      return isWorkMark(mark) && mark.at >= since
+    })
+    start(recent, true)
+  }, [autoContinue, interrupted, nodesRef, start])
 
   const dismiss = useCallback(() => {
     // Quem já voltou ao rastreio tem um ponto novo, que não é deste aviso.
@@ -146,5 +174,5 @@ export function useWorkflowRecovery(input: {
     setUnlinked([])
   }, [interrupted, unlinked, updateNodeData])
 
-  return { interrupted, unlinked, run, resume, dismiss }
+  return { interrupted, unlinked, run, automatic, resume, dismiss }
 }

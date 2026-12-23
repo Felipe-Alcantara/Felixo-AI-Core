@@ -21,6 +21,15 @@ export const RECOVERY_PROMPT =
   'Releia o plano compartilhado, confira no disco e no git o que já está pronto e continue de onde parou, ' +
   'sem refazer o que foi concluído. Se já tinha terminado, responda só "nada pendente".'
 
+/** Na abertura depois de uma atualização, que manda este pedido sozinha. */
+export const UPDATE_PROMPT =
+  'O Felixo AI Core foi atualizado e reabriu, e esta conversa foi retomada automaticamente. ' +
+  'Confira no disco e no git o que já está pronto e continue de onde parou, sem refazer o que foi concluído. ' +
+  'Se já tinha terminado, responda só "nada pendente".'
+
+/** Trabalho parado há mais tempo que isto não continua sozinho: a pessoa decide no aviso. */
+export const AUTO_CONTINUE_MAX_AGE_MS = 24 * 60 * 60_000
+
 export function isWorkMark(value: unknown): value is WorkMark {
   if (!value || typeof value !== 'object') return false
   const { state, at } = value as Partial<WorkMark>

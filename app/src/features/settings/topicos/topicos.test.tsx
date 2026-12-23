@@ -71,6 +71,10 @@ function stubBridge(overrides: { supported?: boolean; autoOpen?: boolean; status
       history: vi.fn(async () => ({ ok: true, mudancas: [] as unknown[] })),
       undo: vi.fn(async () => ({ ok: true, mudancas: [] as unknown[] })),
     },
+    agentsAfterUpdate: {
+      get: vi.fn(async () => ({ ok: true, enabled: true, continueNow: false })),
+      set: vi.fn(async (enabled: boolean) => ({ ok: true, enabled, continueNow: false })),
+    },
     closeBehavior: {
       get: vi.fn(async () => ({ ok: true, behavior: 'tray' as const, supported: overrides.supported ?? true })),
       set: vi.fn(async (behavior: 'tray' | 'quit') => ({ ok: true, behavior, supported: true })),
@@ -262,13 +266,13 @@ describe('tópico Aparência', () => {
 })
 
 describe('tópico Geral', () => {
-  it('tem as nove configurações visíveis, cada uma com o selo "quando vale" do registro, e o avançado escondido', async () => {
+  it('tem as dez configurações visíveis, cada uma com o selo "quando vale" do registro, e o avançado escondido', async () => {
     stubBridge()
     mountSettings()
     const { view } = await abrir('geral')
 
     const visiveis = SETTINGS_REGISTRY.filter((entry) => entry.topico === 'geral' && !entry.avancada)
-    expect(visiveis).toHaveLength(9)
+    expect(visiveis).toHaveLength(10)
     for (const entry of visiveis) {
       const secao = view.querySelector<HTMLElement>(`[data-settings-id="${entry.id}"]`)
       expect(secao, entry.id).not.toBeNull()
@@ -358,6 +362,24 @@ describe('tópico Geral', () => {
 
     expect((await within(view).findByRole('alert')).textContent).toMatch(/Não foi possível salvar/)
     expect(within(view).getByRole('combobox', { name: 'Ao fechar a janela' }).textContent).toMatch(/Esconder na bandeja/)
+  })
+
+  it('"Depois de atualizar" vem ligado, grava ao mudar e, se a gravação falha, volta e diz por quê', async () => {
+    const { felixo } = stubBridge()
+    mountSettings()
+    const { view } = await abrir('geral')
+    const chave = () => within(view).getByRole('switch', { name: 'Depois de atualizar, continuar os agentes sozinho' })
+    await waitFor(() => expect((chave() as HTMLButtonElement).disabled).toBe(false))
+    expect(chave().getAttribute('aria-checked')).toBe('true')
+
+    felixo.agentsAfterUpdate.set.mockResolvedValueOnce({ ok: false, message: 'Disco cheio.' } as never)
+    fireEvent.click(chave())
+    expect((await within(view).findByRole('alert')).textContent).toBe('Disco cheio.')
+    expect(chave().getAttribute('aria-checked')).toBe('true')
+
+    fireEvent.click(chave())
+    await waitFor(() => expect(chave().getAttribute('aria-checked')).toBe('false'))
+    expect(felixo.agentsAfterUpdate.set).toHaveBeenLastCalledWith(false)
   })
 
   it('sem bandeja (macOS, dev) "Ao fechar a janela" explica em vez de oferecer uma escolha que não faz nada', async () => {

@@ -598,6 +598,11 @@ declare global {
         status: () => Promise<PtyHostStatus>
         setEnabled: (enabled: boolean) => Promise<PtyHostStatus>
       }
+      /** "Depois de atualizar, continuar os agentes sozinho" (`electron/core/continue-after-update.cjs`). */
+      agentsAfterUpdate?: {
+        get: () => Promise<CliInvokeResult & { enabled?: boolean; continueNow?: boolean }>
+        set: (enabled: boolean) => Promise<CliInvokeResult & { enabled?: boolean; continueNow?: boolean }>
+      }
       routines?: {
         list: () => Promise<CliInvokeResult & { rotinas?: CanvasRoutine[] }>
         remove: (id: string) => Promise<CliInvokeResult & { rotinas?: CanvasRoutine[] }>

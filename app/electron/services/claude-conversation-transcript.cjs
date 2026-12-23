@@ -186,4 +186,4 @@ async function readClaudeConversation(target) {
   }
 }
 
-module.exports = { MAX_CONVERSATION_CHARS, currentSessionId, readClaudeConversation, readConversationFile }
+module.exports = { MAX_CONVERSATION_CHARS, currentSessionId, findSessionFile, readClaudeConversation, readConversationFile }

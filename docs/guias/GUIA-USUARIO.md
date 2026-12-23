@@ -2898,9 +2898,27 @@ leva ao bloco para você continuar por lá.
   mas ninguém recebe o pedido. Quando só há agentes sem conversa, o botão se
   chama **Dispensar** e faz o mesmo.
 
-Nada é enviado sem o seu clique. Voltar do chat para o canvas, com os
+Depois de uma queda, nada é enviado sem o seu clique. Voltar do chat para o canvas, com os
 terminais ainda de pé, não é queda e não mostra o aviso. O ponto de
 salvamento não viaja no pacote de exportação do canvas.
+
+### Depois de atualizar, os agentes continuam sozinhos
+
+Na primeira abertura de uma versão nova, o app não espera o clique:
+
+1. Cada agente volta na conversa em que estava, inclusive a que você escolheu com
+   `/resume` ou abriu com `/clear` dentro do Claude.
+2. Todo Claude retomado abre com o **Remote Control** ligado, com o nome do bloco,
+   para você acompanhar e responder pelo celular. Contas por chave de API não têm
+   Remote Control e abrem sem ele.
+3. Quem estava trabalhando ou esperando uma decisão nas últimas 24 horas recebe o
+   pedido para continuar, no máximo 4 por vez. O aviso **App atualizado:
+   continuando os agentes** mostra o andamento. Quem já tinha terminado só volta na
+   conversa e não gasta uso.
+
+Trabalho parado há mais de 24 horas fica no aviso **Workflow interrompido**, para
+você decidir. Para o app perguntar sempre, desligue **Depois de atualizar, continuar
+os agentes sozinho** em **Configurações > Geral**.
 
 ### Agente em horário marcado
 

@@ -205,6 +205,14 @@ const ENTRADAS = [
     dono: `${TOPICOS}/Geral.tsx`,
   },
   {
+    id: 'atualizacoes-continuar-agentes',
+    topico: 'geral',
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'ContinueAfterUpdateField',
+    dono: `${TOPICOS}/Geral.tsx`,
+  },
+  {
     id: 'atualizacoes-baixar-sozinho',
     topico: 'geral',
     quandoVale: 'agora',

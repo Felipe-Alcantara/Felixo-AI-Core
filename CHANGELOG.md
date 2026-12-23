@@ -19,6 +19,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Claude mais rápido:** a primeira resposta de cada conversa, no Chat e na caixa Perguntar, chega uns 5 segundos antes.
 - **Aprovações no alto do canvas:** os pedidos pendentes não cobrem mais o zoom, o Mini Map nem a linha onde você digita.
 - **Rolagem do Claude Code:** em tela cheia, a barra mostra em que ponto aproximado da conversa você está, e o Histórico arquivado abre na conversa inteira.
+- **Agentes continuam depois de atualizar:** ao abrir na versão nova, cada agente volta na conversa dele, o Claude já vem com o Remote Control para você acompanhar no celular, e quem estava trabalhando continua sem você mandar nada. Dá para desligar em Configurações > Geral.
 - **Reiniciar para atualizar:** com agentes rodando, o app pergunta antes de fechar.
 - **Tarefas Notion:** o agente aberto por uma task já começa na pasta do repositório dela e na conta do Codex que você escolheu.
 - **Áudio e vídeo:** o bloco ganhou "Abrir no sistema" e avisa quando um vídeo toca só o som.
@@ -88,6 +89,8 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Ditado pela nuvem:** o modelo padrão agora é o `gpt-transcribe` (US$ 0,0045 por minuto). A OpenAI desliga o `whisper-1` e os `gpt-4o…transcribe` em 26/02/2027: quem usa um deles no endereço da OpenAI passa sozinho para o novo e vê o aviso de preço mais uma vez. Em outro provedor, nada muda.
 - **Canvas depois do Chat:** ele volta na posição e no zoom em que você o deixou, em vez de reenquadrar todos os blocos.
 - **Diálogos encolhidos:** em Projetos, Notas, Exportar, Automações, Skills e Code, o que não cabe passa a rolar por dentro, sem ficar cortado nem coberto. Em janela estreita, a lista de notas fica acima do editor em vez de sumir.
+- **Conversa certa ao reabrir:** se você trocou de conversa dentro do Claude com `/resume` ou `/clear`, é essa que volta quando o app reabre ou atualiza. Antes voltava a primeira do bloco, em geral vazia.
+- **Mensagens ao Codex:** o que o app manda a um agente do Codex (pedido do Diagrama, passagem de responsabilidade, retomada, mensagem a vários agentes) é enviado na hora. Antes ficava escrito na entrada dele, esperando você apertar Enter.
 - **Retomar workflow:** os agentes voltam sempre na ordem das ligações. Às vezes, ao reabrir o app, a ordem vinha trocada.
 - **Passar responsabilidade:** o Tab chega às alças que mudam o tamanho do diálogo.
 - **Mac:** o app baixado deixa de aparecer como "danificado" e volta a se atualizar sozinho. Quem já o tem precisa baixar o .dmg mais uma vez. Depois de cada atualização, o Mac pede a senha do chaveiro.

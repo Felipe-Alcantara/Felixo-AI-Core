@@ -120,6 +120,7 @@ describe('registro de configurações', () => {
         'tutorial-primeiro-uso',
         'tutorial-redefinir',
         'atualizacoes',
+        'atualizacoes-continuar-agentes',
         'atualizacoes-baixar-sozinho',
         'clis-instalacao-automatica',
       ].sort(),

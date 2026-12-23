@@ -2,7 +2,7 @@ import { translate } from '../../i18n/i18n-store'
 import { useI18n } from '../../i18n/useI18n'
 import { RotateCcw } from 'lucide-react'
 import type { Edge, Node } from '@xyflow/react'
-import { useState, type RefObject } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 
 import { NoticeToast } from '../../shared/hardware/HardwareNotices'
 import { useWorkflowRecovery } from '../hooks/useWorkflowRecovery'
@@ -15,23 +15,44 @@ function describeNames(labels: string[]): string {
   return labels.length > MAX_NAMES ? translate('blocos.retomada.eMais', { nomes: shown, n: labels.length - MAX_NAMES }) : shown
 }
 
-/**
- * Aviso de que o app fechou com agentes no meio do trabalho, com o botão que
- * manda cada um continuar. Quem não tem conversa associada entra numa linha à
- * parte, fora do botão, com o atalho até o bloco. Nunca envia nada sozinho.
- */
-export function WorkflowRecoveryNotice(props: {
+type Props = {
   ready: boolean
   holdable: ReadonlySet<string>
   nodesRef: RefObject<Node[]>
   edges: readonly Edge[]
   updateNodeData: (nodeId: string, patch: Record<string, unknown>) => void
   onFocusNode: (nodeId: string) => void
-}) {
+}
+
+/** Primeira abertura depois de atualizar, com a opção ligada? `null` até o processo principal responder. */
+function useContinueNow(): boolean | null {
+  const [continueNow, setContinueNow] = useState<boolean | null>(null)
+  useEffect(() => {
+    let alive = true
+    void Promise.resolve(window.felixo?.agentsAfterUpdate?.get())
+      .catch(() => undefined)
+      .then((result) => {
+        if (alive) setContinueNow(result?.continueNow === true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+  return continueNow
+}
+
+/**
+ * Aviso de que o app fechou com agentes no meio do trabalho, com o botão que
+ * manda cada um continuar. Quem não tem conversa associada entra numa linha à
+ * parte, fora do botão, com o atalho até o bloco. Só envia sem o clique na
+ * primeira abertura depois de uma atualização, e aí mostra o andamento.
+ */
+export function WorkflowRecoveryNotice(props: Props) {
   const { t } = useI18n()
-  const { interrupted, unlinked, run, resume, dismiss } = useWorkflowRecovery(props)
+  const continueNow = useContinueNow()
+  const { interrupted, unlinked, run, resume, dismiss, automatic } = useWorkflowRecovery({ ...props, autoContinue: continueNow })
   const [hidden, setHidden] = useState(false)
-  if ((interrupted.length === 0 && unlinked.length === 0) || (hidden && run)) return null
+  if (continueNow === null || (interrupted.length === 0 && unlinked.length === 0) || (hidden && run)) return null
 
   const names = describeNames(interrupted.map((agent) => agent.label))
   const count = interrupted.length
@@ -61,11 +82,13 @@ export function WorkflowRecoveryNotice(props: {
     const sent = run.order.filter(
       (id) => run.entries[id].phase !== 'waiting' && run.entries[id].phase !== 'skipped',
     ).length
+    const total = run.order.length
+    const inRun = describeNames(interrupted.filter((agent) => run.order.includes(agent.id)).map((agent) => agent.label))
     return (
       <NoticeToast
         icon={<RotateCcw size={18} aria-hidden="true" />}
-        title={t('blocos.retomada.retomando')}
-        description={t(count === 1 ? 'blocos.retomada.enviados.um' : 'blocos.retomada.enviados.varios', { enviados: sent, n: count, nomes: names })}
+        title={t(automatic ? 'blocos.retomada.atualizado' : 'blocos.retomada.retomando')}
+        description={t(total === 1 ? 'blocos.retomada.enviados.um' : 'blocos.retomada.enviados.varios', { enviados: sent, n: total, nomes: inRun })}
         secondaryLabel={t('blocos.retomada.ocultar')}
         onSecondary={() => setHidden(true)}
         dismissLabel={t('blocos.retomada.ocultarAndamento')}
