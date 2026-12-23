@@ -9,6 +9,10 @@
  *
  * `FELIXO_PTY_KILL_SEM_CORRECAO=1` usa o `spawn` cru do node-pty (controle) e
  * `FELIXO_PTY_KILL_DLL=1` abre com a `conpty.dll` do node-pty.
+ *
+ * `FELIXO_PTY_KILL_SOZINHAS=1` não chama `kill()`: cada PTY é um `node` que sai
+ * por conta própria, todos no mesmo instante. É a queda do node-pty 1.1.0 no
+ * Windows que o `kill()` do app não cobre (ver `node-pty-windows-kill.cjs`).
  */
 const fs = require('node:fs')
 const nodePty = require('node-pty')
@@ -30,11 +34,16 @@ function vivo(pid) {
   }
 }
 
+const sozinhas = process.env.FELIXO_PTY_KILL_SOZINHAS === '1'
+
 async function main() {
   for (let lote = 1; lote <= lotes; lote += 1) {
+    // Folga para os processos subirem antes do instante marcado.
+    const saida = Date.now() + 3000
     const abertas = Array.from({ length: sessoes }, () => {
       const comDll = process.env.FELIXO_PTY_KILL_DLL === '1'
-      const sessao = spawn(shell, [], {
+      const argumentos = sozinhas ? ['-e', `setTimeout(() => {}, ${saida} - Date.now())`] : []
+      const sessao = spawn(sozinhas ? process.execPath : shell, argumentos, {
         cols: 80, rows: 24, cwd: process.cwd(), env: process.env,
         ...(comDll ? { useConptyDll: true } : {}),
       })
@@ -48,9 +57,11 @@ async function main() {
         saiu: new Promise((resolve) => sessao.onExit(resolve)),
       }
     })
-    await Promise.all(abertas.map(({ pronta }) => pronta))
-    for (const { sessao } of abertas) sessao.kill()
-    const vivos = abertas.filter(({ sessao }) => vivo(sessao.pid)).length
+    if (!sozinhas) {
+      await Promise.all(abertas.map(({ pronta }) => pronta))
+      for (const { sessao } of abertas) sessao.kill()
+    }
+    const vivos = sozinhas ? 0 : abertas.filter(({ sessao }) => vivo(sessao.pid)).length
     await Promise.all(abertas.map(({ saiu }) => saiu))
     fs.writeSync(1, `${JSON.stringify({ lote, vivos })}\n`)
   }
