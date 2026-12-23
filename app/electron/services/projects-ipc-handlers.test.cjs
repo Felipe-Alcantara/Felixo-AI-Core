@@ -12,7 +12,7 @@ const {
   criarLinkDeDiretorio,
 } = require('../__fixtures__/link-fixtures.cjs')
 
-function createHarness({ projects = [], selection = [], openPath } = {}) {
+function createHarness({ projects = [], selection = [], openPath, createThumbnail } = {}) {
   const storedProjects = projects.map((project) => ({ ...project }))
   const handlers = new Map()
   const ipcMain = {
@@ -53,6 +53,7 @@ function createHarness({ projects = [], selection = [], openPath } = {}) {
     getFocusedWindow: () => null,
     projectsRepository: repository,
     openPath,
+    createThumbnail,
   })
 
   return {
@@ -152,7 +153,7 @@ test('listagem, indexacao e texto usam somente a raiz registrada', async (t) => 
   assert.equal(saved.ok, true)
 
   const root = fs.realpathSync(projectRoot)
-  const listed = listDirectory(null, {
+  const listed = await listDirectory(null, {
     rootPath: root,
     subPath: '',
   })
@@ -170,7 +171,7 @@ test('listagem, indexacao e texto usam somente a raiz registrada', async (t) => 
   assert.equal(indexed.ok, true)
   assert.deepEqual(indexed.entries, [{ filename: 'guia.md', summary: 'Guia' }])
 
-  const inventedRoot = listDirectory(null, { rootPath: externalRoot, subPath: '' })
+  const inventedRoot = await listDirectory(null, { rootPath: externalRoot, subPath: '' })
   assert.equal(inventedRoot.ok, false)
   assert.match(inventedRoot.message, /nao autorizado/i)
   const inventedDocsRoot = buildDocsIndex(null, {
@@ -256,7 +257,7 @@ test('listagem, indexacao e texto rejeitam link simbolico para fora', async (t) 
   assert.equal(save(null, project('symlink', picked)).ok, true)
 
   const root = fs.realpathSync(projectRoot)
-  const listEscape = harness.handlers.get('projects:list-directory')(null, {
+  const listEscape = await harness.handlers.get('projects:list-directory')(null, {
     rootPath: root,
     subPath: 'linked-docs',
   })
@@ -314,4 +315,128 @@ test('projects:open-folder só abre a raiz registrada que é uma pasta', async (
 
   failure = 'sem gerenciador de arquivos'
   assert.deepEqual(await open(null, projectRoot), { ok: false, message: failure })
+})
+
+test('pasta aberta no seletor: navega, mas não vira projeto nem leva para fora', async (t) => {
+  const picked = fs.realpathSync(createTempDirectory('felixo-browse-'))
+  const outside = fs.realpathSync(createTempDirectory('felixo-browse-outside-'))
+  t.after(() => {
+    removeTreeSync(picked)
+    removeTreeSync(outside)
+  })
+  fs.mkdirSync(path.join(picked, 'sub'))
+  fs.mkdirSync(path.join(picked, 'node_modules'))
+  fs.writeFileSync(path.join(picked, 'sub', 'nota.txt'), 'abc')
+  fs.writeFileSync(path.join(picked, '.env'), '')
+  fs.writeFileSync(path.join(outside, 'segredo.txt'), 'x')
+  criarLinkDeDiretorio(outside, path.join(picked, 'fuga'))
+  criarLinkDeDiretorio(path.join(picked, 'sub'), path.join(picked, 'atalho'))
+
+  const { handlers, projectsApi, setSelection } = createHarness()
+  const list = handlers.get('projects:list-directory')
+  const pick = handlers.get('projects:pick-browse-folder')
+
+  // Sem passar pelo seletor, nada é listado: o renderer não nomeia a raiz.
+  const antes = await list(null, { rootPath: picked })
+  assert.equal(antes.ok, false)
+  assert.match(antes.message, /nao autorizado/i)
+
+  setSelection([])
+  assert.deepEqual(await pick(null), { ok: true, path: null })
+  setSelection([path.parse(picked).root])
+  assert.equal((await pick(null)).ok, false)
+  setSelection([picked])
+  assert.deepEqual(await pick(null), { ok: true, path: picked })
+  assert.deepEqual(handlers.get('projects:list')().openedFolders, [picked])
+
+  const raiz = await list(null, { rootPath: picked })
+  assert.equal(raiz.ok, true)
+  const porNome = Object.fromEntries(raiz.entries.map((entry) => [entry.name, entry]))
+  // O link que sai da pasta some; o que fica dentro dela aparece como a pasta que é.
+  assert.deepEqual(Object.keys(porNome).sort(), ['.env', 'atalho', 'node_modules', 'sub'])
+  assert.equal(porNome.atalho.isDirectory, true)
+  assert.equal(porNome.atalho.path, path.join(picked, 'sub'))
+  assert.equal(porNome['.env'].hidden, true)
+  assert.equal(porNome.node_modules.hidden, true)
+  assert.equal(porNome.sub.hidden, false)
+  assert.equal(porNome.sub.size, null)
+
+  const dentro = await list(null, { rootPath: picked, subPath: 'sub' })
+  assert.equal(dentro.entries[0].size, 3)
+  assert.ok(dentro.entries[0].modifiedAt > 0)
+
+  for (const subPath of ['..', '../..', 'fuga', outside]) {
+    const escape = await list(null, { rootPath: picked, subPath })
+    assert.equal(escape.ok, false, subPath)
+    assert.match(escape.message, /fora do projeto/i)
+  }
+  // Uma subpasta não vira raiz, nem a pasta de fora.
+  for (const rootPath of [path.join(picked, 'sub'), outside]) {
+    assert.equal((await list(null, { rootPath })).ok, false, rootPath)
+  }
+  // Abrir para navegar não é cadastrar.
+  assert.equal(handlers.get('projects:save')(null, project('browse', picked)).ok, false)
+
+  // Os blocos de arquivo aceitam o que está nela, e só isso.
+  const textHandlers = new Map()
+  registerTextFileIpcHandlers(() => null, {
+    ipcMain: { handle: (channel, handler) => textHandlers.set(channel, handler) },
+    listProjectRoots: projectsApi.listFileRoots,
+  })
+  const abrir = textHandlers.get('text-file:open-in-project')
+  assert.equal(abrir(null, { path: path.join(picked, 'sub', 'nota.txt') }).ok, true)
+  assert.equal(abrir(null, { path: path.join(outside, 'segredo.txt') }).ok, false)
+  assert.equal(abrir(null, { path: path.join(picked, 'fuga', 'segredo.txt') }).ok, false)
+
+  projectsApi.revokeBrowsedFolders()
+  assert.equal((await list(null, { rootPath: picked })).ok, false)
+  assert.equal(abrir(null, { path: path.join(picked, 'sub', 'nota.txt') }).ok, false)
+})
+
+test('miniatura só de imagem que está dentro da raiz autorizada', async (t) => {
+  const picked = fs.realpathSync(createTempDirectory('felixo-thumb-'))
+  const outside = fs.realpathSync(createTempDirectory('felixo-thumb-outside-'))
+  t.after(() => {
+    removeTreeSync(picked)
+    removeTreeSync(outside)
+  })
+  fs.writeFileSync(path.join(picked, 'foto.png'), 'png')
+  fs.writeFileSync(path.join(picked, 'grande.png'), Buffer.alloc(1024 * 1024 + 1))
+  fs.writeFileSync(path.join(picked, 'texto.txt'), 'abc')
+  fs.writeFileSync(path.join(outside, 'foto.png'), 'fora')
+  criarLinkDeDiretorio(outside, path.join(picked, 'fuga'))
+
+  let sistema = async () => {
+    throw new Error('sem miniatura do sistema')
+  }
+  const { handlers } = createHarness({
+    selection: [picked],
+    createThumbnail: (...args) => sistema(...args),
+  })
+  const thumbnail = handlers.get('projects:thumbnail')
+  const pedir = (file, rootPath = picked) => thumbnail(null, { rootPath, path: file })
+
+  assert.equal((await pedir(path.join(picked, 'foto.png'))).ok, false)
+  await handlers.get('projects:pick-browse-folder')(null)
+
+  assert.deepEqual(await pedir(path.join(picked, 'foto.png')), {
+    ok: true,
+    dataUrl: `data:image/png;base64,${Buffer.from('png').toString('base64')}`,
+  })
+  const recusados = [
+    path.join(outside, 'foto.png'),
+    path.join(picked, 'fuga', 'foto.png'),
+    path.join(picked, 'texto.txt'),
+    path.join(picked, 'grande.png'),
+    picked,
+  ]
+  for (const file of recusados) assert.equal((await pedir(file)).ok, false, file)
+  assert.equal((await pedir(path.join(outside, 'foto.png'), outside)).ok, false)
+
+  // Com miniatura do sistema, a imagem grande também tem a sua.
+  sistema = async () => ({ isEmpty: () => false, toDataURL: () => 'data:image/png;base64,mini' })
+  assert.deepEqual(await pedir(path.join(picked, 'grande.png')), {
+    ok: true,
+    dataUrl: 'data:image/png;base64,mini',
+  })
 })

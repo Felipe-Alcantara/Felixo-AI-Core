@@ -2502,9 +2502,18 @@ canvas (engrenagem no rodapé do rail), em **Configurações → Agentes**.
 
 ### Projetos, Code, Notas e Exportação
 
-- **Projetos:** adicione um repositório individual ou detecte vários repositórios dentro de um workspace. A lista aparece em ordem alfabética, e o mesmo vale para os arquivos ao abrir um projeto (pastas primeiro). A ordenação ignora acento e maiúscula — `Álbum` fica junto de `alfa`, não no fim — e compara número por valor, então `projeto2` vem antes de `projeto10`.
+- **Projetos:** adicione um repositório individual ou detecte vários repositórios dentro de um workspace. A lista aparece em ordem alfabética: a ordenação ignora acento e maiúscula — `Álbum` fica junto de `alfa`, não no fim — e compara número por valor, então `projeto2` vem antes de `projeto10`.
 
-  Ao navegar os arquivos de um projeto, **clicar num arquivo o abre num editor de terminal** para ler e editar ali mesmo. O editor é o do seu `$VISUAL`/`$EDITOR`, se você tiver um configurado; senão o app usa o primeiro que encontrar instalado (`nano`, `micro`, `vim`, `vi`; `notepad` no Windows). Passando o mouse sobre a linha aparecem duas ações extras: **rodar num terminal**, oferecida só em arquivos que o app sabe executar (`.py`, `.js`, `.ts`, `.sh`, `.ps1`, executáveis), e **abrir num bloco do canvas**, para deixar o arquivo visível enquanto você trabalha em outra coisa.
+  **Abrir uma pasta…** navega em qualquer pasta do computador sem cadastrá-la como projeto. Ela fica em **Pastas abertas** até você fechar o app ou limpar o canvas. A raiz do disco não abre.
+
+  Dentro de um projeto ou de uma pasta aberta:
+
+  - o **caminho** no alto é clicável, e a seta volta um nível;
+  - há três visualizações: **Árvore**, **Lista** (tamanho, data e tipo; num painel estreito as colunas somem da direita para a esquerda) e **Ícones** (com miniatura das imagens). No Linux, imagens acima de 1 MB ficam só com o ícone;
+  - dá para **ordenar** por nome, data, tamanho ou tipo (pastas sempre primeiro), **filtrar pelo nome** e mostrar os **ocultos** (nomes com ponto no início, `node_modules`, `Thumbs.db` e `desktop.ini`; o atributo "oculto" do Windows não é considerado);
+  - a visualização, a ordem e a opção de ocultos ficam lembradas.
+
+  **Um clique escolhe o arquivo**, e a barra de baixo mostra o que dá para fazer com ele: **Editor** (abre num editor de terminal: o do seu `$VISUAL`/`$EDITOR`, senão `nano`, `micro`, `vim`, `vi` ou, no Windows, `notepad`), **Rodar** (só em arquivos que o app sabe executar: `.py`, `.js`, `.ts`, `.sh`, `.ps1`, executáveis), **No canvas** (bloco de arquivo) e **VS Code**. O duplo clique abre o texto no editor (um arquivo que não é texto é rodado). Na lista e nos ícones, um clique numa pasta entra nela; na árvore, abre e fecha.
 - **Code:** veja status, branch, diff e commits recentes dos projetos ativos. O painel atual é read-only.
 - **Notas:** registre notas associadas ao uso do app/projetos. Elas são a
   superfície de memória recomendada no canvas; o modo de chat legado também
@@ -2524,8 +2533,8 @@ canvas (engrenagem no rodapé do rail), em **Configurações → Agentes**.
   listas. Se estava aberta, a tela volta para um chat novo. Ela não é apagada: a
   busca ainda a encontra.
 
-Para usar um arquivo de um projeto no canvas, a pasta precisa ter sido escolhida
-no seletor nativo de projetos. Caminhos digitados ou enviados por outro fluxo
+Para usar um arquivo de uma pasta no canvas, ela precisa ter sido escolhida no
+seletor nativo (ao adicionar um projeto ou em **Abrir uma pasta…**). Caminhos digitados ou enviados por outro fluxo
 nao viram raizes de projeto; o app resolve a pasta real e bloqueia a raiz do
 disco, pastas inexistentes e links que saiam dela. Arquivos fora dos projetos
 continuam podendo ser escolhidos explicitamente pelo seletor de arquivos.
@@ -2534,14 +2543,14 @@ continuam podendo ser escolhidos explicitamente pelo seletor de arquivos.
 
 Um bloco de arquivo pode apontar para um arquivo que já existe no disco, para ler e editar sem sair do canvas. Duas formas de abrir:
 
-- na aba **Projetos**, navegue até o arquivo e use o botão de abrir no canvas (ao lado do de rodar);
+- no painel **Projetos**, navegue até o arquivo, clique nele e use **No canvas**;
 - em **Criar → Novo bloco**, na barra, escolha **Abrir arquivo existente…** para pegar qualquer arquivo pelo seletor do sistema.
 
 O bloco não é dono desse arquivo: ele não cria nem apaga nada, só lê e grava no lugar. O caminho aparece logo abaixo do título, e o bloco acompanha o arquivo ao vivo — se um agente editar por fora, o conteúdo se atualiza sozinho.
 
 ### VS Code junto do canvas
 
-O botão **Abrir no VS Code** fica no cartão do agente, ao lado do nome do repositório (abre a pasta dele), no bloco de um arquivo de texto (abre o arquivo na linha do cursor) e nas linhas do painel **Projetos**. Ele procura o VS Code pelo lugar em que o instalador o põe, então não abre o Cursor por engano; sem VS Code instalado, o app avisa.
+O botão **Abrir no VS Code** fica no cartão do agente, ao lado do nome do repositório (abre a pasta dele), no bloco de um arquivo de texto (abre o arquivo na linha do cursor) e no painel **Projetos** (na lista de projetos e na barra de ações do navegador de arquivos). Ele procura o VS Code pelo lugar em que o instalador o põe, então não abre o Cursor por engano; sem VS Code instalado, o app avisa.
 
 Para o agente **Claude** enxergar o editor, abra a pasta do projeto no VS Code (1.94 ou mais novo, com a extensão oficial do Claude Code) e marque **Usar o VS Code aberto nesta pasta** ao criar o agente, ou use o preset **Par de programação no VS Code**. Ligado:
 
