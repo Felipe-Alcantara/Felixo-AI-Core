@@ -10,7 +10,7 @@ import { ExcalidrawDrawingNode } from './ExcalidrawDrawingNode'
 const editor: Array<(scene: unknown) => void> = []
 
 vi.mock('./ExcalidrawCanvas', () => ({
-  default: ({ onSceneChange }: { onSceneChange: (scene: unknown) => void }) => {
+  default: function EditorFalso({ onSceneChange }: { onSceneChange: (scene: unknown) => void }) {
     // Só depois de montar: avisando no render, o teste podia fechar o app antes de o bloco ligar o ouvinte do `pagehide`.
     useEffect(() => void editor.push(onSceneChange), [onSceneChange])
     return null
