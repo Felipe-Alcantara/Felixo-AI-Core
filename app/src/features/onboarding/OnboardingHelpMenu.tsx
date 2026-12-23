@@ -218,12 +218,12 @@ export function OnboardingHelpMenu({ id, triggerRef, onClose, onOpenShortcuts, s
       const trigger = triggerRef.current
       if (!trigger) return
       const anchor = trigger.getBoundingClientRect()
-      const box = surface.getBoundingClientRect()
-      const left = Math.max(VIEWPORT_GAP, Math.min(anchor.right + VIEWPORT_GAP, window.innerWidth - box.width - VIEWPORT_GAP))
-      const top = Math.max(VIEWPORT_GAP, Math.min(anchor.top, window.innerHeight - box.height - VIEWPORT_GAP))
+      surface.style.maxHeight = `${Math.max(0, window.innerHeight - VIEWPORT_GAP * 2)}px`
+      // offset*, e não getBoundingClientRect: a animação de abertura encolhe o retângulo, e um menu alto passava da janela.
+      const left = Math.max(VIEWPORT_GAP, Math.min(anchor.right + VIEWPORT_GAP, window.innerWidth - surface.offsetWidth - VIEWPORT_GAP))
+      const top = Math.max(VIEWPORT_GAP, Math.min(anchor.top, window.innerHeight - surface.offsetHeight - VIEWPORT_GAP))
       surface.style.left = `${left}px`
       surface.style.top = `${top}px`
-      surface.style.maxHeight = `${Math.max(0, window.innerHeight - VIEWPORT_GAP * 2)}px`
       surface.dataset.posicionado = 'true'
     }
     place()

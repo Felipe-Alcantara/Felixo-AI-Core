@@ -702,7 +702,7 @@ function criarCenariosDoTutorial(deps) {
     exigir(contem(card.corpo, rotulo), cenario, `texto do passo ${passo} não cita "${rotulo}"`, card.corpo)
     // `ferramentas`: o estado em que a pessoa deixou a seção; o tour não abre nem fecha.
     exigir(medida.ferramentasExpandida === null || medida.ferramentasExpandida === ferramentas, cenario, 'o tour mexeu na seção Ferramentas', medida.ferramentasExpandida)
-    if (card.modo === 'ancorado' && ancora.startsWith('rail-')) await conferirColunaLivre(cenario, SEL.cartao)
+    if (card.modo === 'ancorado' && /^(rail-|canvas-)/.test(ancora)) await conferirColunaLivre(cenario, SEL.cartao)
     const preso = medida.ancestrais.find((style) => containingBlockReason(style))
     exigir(!preso, cenario, `ancestral do host cria containing block (${preso && containingBlockReason(preso)})`, preso)
     return medida
