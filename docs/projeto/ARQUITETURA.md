@@ -1191,7 +1191,9 @@ quando ela não aparece.
   app inteiro caía no Windows quando vários terminais terminavam juntos. O pacote
   leva os prebuilds que ele publica (`build.npmRebuild: false`). Nessa versão o
   Windows só cria o processo depois que o `spawn` volta: o `pid` começa em 0, e uma
-  falha de abertura chega como fim sem `pid`, com o código do Windows.
+  falha de abertura chega como fim sem `pid`, com o código do Windows. Ao sair, o
+  `will-quit` encerra os terminais e espera o fim de cada shell (`holdQuitForShells`,
+  teto de 3 s): o aviso que chega com o Node já saindo aborta o app (`0xC0000409`).
 - `TerminalSessionStore` mantém a sessão fora da árvore React para que mover o
   terminal entre o bloco e a gaveta não reinicie o processo.
 - `CanvasView.tsx` e `terminal-session-store.ts` têm teto de linhas, cobrado por

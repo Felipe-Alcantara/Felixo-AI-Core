@@ -267,6 +267,7 @@ const {
 const { initAppPaths, resolveDevUserDataOverride } = require('./core/app-paths.cjs')
 const { shouldQuitWhenAllWindowsClosed } = require('./core/app-lifecycle.cjs')
 const { holdQuitForInstalls } = require('./core/active-installs.cjs')
+const { holdQuitForShells } = require('./services/node-pty-windows-kill.cjs')
 const { isReleaseSmokeProcess } = require('./core/release-smoke-mode.cjs')
 const { createSecretVault } = require('./services/secret-vault.cjs')
 const { aquecerCofres } = require('./core/encrypted-file.cjs')
@@ -2006,6 +2007,11 @@ app.on('will-quit', (event) => {
   if (holdQuitForInstalls(event, app)) return
   // No "Sair" o serviço de terminais encerra antes de o app terminar; atualização e reinício só o soltam.
   if (agentKeeper?.holdQuit(event, app)) return
+  // Os terminais encerram já aqui, com o resto do app de pé: no Windows a saída espera o aviso de fim de cada shell,
+  // que derruba o processo quando chega com o Node já saindo. A última saída vai para o disco antes.
+  ptyHandlers?.manager?.outputArchive?.flushAllSync?.()
+  ptyHandlers?.manager?.killAll?.({ force: true, keepService: Boolean(agentKeeper?.keepsSessions()) })
+  if (holdQuitForShells(event, app)) return
   // Nenhum instalador de MCP continua rodando depois do app.
   mcpCatalog?.encerrar()
   remotionProjeto?.encerrar()
