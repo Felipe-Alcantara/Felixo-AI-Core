@@ -1633,7 +1633,8 @@ app.whenReady().then(async () => {
     },
   })
   textFileHandlers = registerTextFileIpcHandlers(getMainWindow, {
-    listProjectRoots: projectsHandlers.listProjectRoots,
+    // Inclui as pastas abertas no navegador de arquivos: ali também se abre no canvas e no VS Code.
+    listProjectRoots: projectsHandlers.listFileRoots,
     appMediaDir: generatedMedia.root,
   })
   // A biblioteca de skills e materializada a cada inicio: instala o que falta,
@@ -1693,7 +1694,10 @@ app.whenReady().then(async () => {
     importTerminalOutputs: (outputs) => importCanvasTerminalOutputs(ptyOutputArchive, outputs),
     // Limpar o canvas apaga os blocos que carregavam as permissoes de arquivo;
     // manter as concessoes vivas depois disso seria guardar acesso sem dono.
-    revokeTextFiles: () => textFileHandlers?.revokeAll(),
+    revokeTextFiles: () => {
+      textFileHandlers?.revokeAll()
+      projectsHandlers.revokeBrowsedFolders()
+    },
   })
   registerAutomationsIpcHandlers({ database: storageDatabase })
   // Agendamento de agentes: so avisa no canvas e espera o clique (nada roda sozinho).

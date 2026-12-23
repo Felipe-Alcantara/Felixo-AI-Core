@@ -79,7 +79,7 @@ describe('findLastEditedFile', () => {
 
 describe('findLaunchedEditorFile', () => {
   it('lê o arquivo da opção de lançamento do bloco', () => {
-    // Como ProjectsPanel monta: [...editor.args, entry.name].
+    // Como FolderBrowser monta: [...editor.args, entry.name].
     expect(
       findLaunchedEditorFile('nano', ['ola-mundo.md'], '/home/pessoa/blog'),
     ).toEqual({ path: '/home/pessoa/blog/ola-mundo.md', name: 'ola-mundo.md' })

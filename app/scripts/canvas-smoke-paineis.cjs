@@ -1986,6 +1986,7 @@ async function checarProjetos(page) {
   try {
     await esperar(page, (sel) => /rodar\.js/.test(document.querySelector(sel)?.innerText ?? ''), navegador, 'o arquivo para rodar não apareceu na pasta')
     const antesDoTerminal = await totalDeBlocos(page)
+    await exigirClique(page, navegador, /^rodar\.js/, 'escolher rodar.js')
     await exigirClique(page, navegador, /^Rodar rodar\.js$/, 'Rodar rodar.js')
     await esperar(page, (n) => Number(/(\d+)\D*bloco/.exec(document.querySelector('.felixo-canvas-statusbar')?.textContent ?? '')?.[1]) === n + 1, antesDoTerminal, 'Rodar não criou o terminal no canvas')
   } finally {
@@ -1999,6 +2000,12 @@ async function checarProjetos(page) {
   await esperar(page, (sel) => /a\.txt/.test(document.querySelector(sel)?.innerText ?? '') && !/b\.txt/.test(document.querySelector(sel)?.innerText ?? ''), navegador, 'entrar na subpasta não mostrou o conteúdo dela')
   await exigirClique(page, navegador, /^Voltar para a pasta anterior$/, 'voltar para a pasta anterior')
   await esperar(page, (sel) => /b\.txt/.test(document.querySelector(sel)?.innerText ?? ''), navegador, 'Voltar não devolveu a pasta do projeto')
+  // As três visualizações mostram a mesma pasta; a escolhida volta à lista antes de seguir (a fixture é reaproveitada).
+  for (const [vista, papel] of [['Árvore', '[role="treeitem"]'], ['Ícones', 'li button'], ['Lista', 'li button']]) {
+    await exigirClique(page, navegador, new RegExp(`^${vista}$`), `vista ${vista}`)
+    await esperar(page, ([sel, item]) => [...document.querySelectorAll(`${sel} ul[aria-label] ${item}`)].some((el) => /b\.txt/.test(el.textContent ?? '')), [navegador, papel], `a vista ${vista} não mostrou o arquivo`)
+  }
+  await exigirClique(page, navegador, /^b\.txt/, 'escolher b.txt')
   await exigirClique(page, navegador, /^Abrir b\.txt no canvas$/, 'abrir b.txt no canvas')
   await esperar(page, (n) => Number(/(\d+)\D*bloco/.exec(document.querySelector('.felixo-canvas-statusbar')?.textContent ?? '')?.[1]) === n + 1, blocosAntes2, `abrir o arquivo no canvas não criou o bloco: ${await textoDosProjetos()}`.slice(0, 300))
   // Abrir o arquivo no canvas fecha o navegador de pastas: a lista de projetos volta pelo trilho.

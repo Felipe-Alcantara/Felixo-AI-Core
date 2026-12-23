@@ -68,7 +68,7 @@ const EDITOR_BINARY = /^(?:nano|vim?)$/
  *
  * @param command - Comando do bloco (`nano`, `/usr/bin/vim`, …).
  * @param args - Argumentos do bloco; o arquivo é o último, como montado em
- *   `ProjectsPanel.editFileInTerminal` (`[...editor.args, entry.name]`).
+ *   `FolderBrowser.editInTerminal` (`[...editor.args, entry.name]`).
  * @param cwd - Diretório do bloco, para resolver o nome relativo.
  */
 export function findLaunchedEditorFile(

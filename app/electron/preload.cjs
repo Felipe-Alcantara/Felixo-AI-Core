@@ -263,6 +263,8 @@ contextBridge.exposeInMainWorld('felixo', {
   },
   projects: {
     pickFolder: () => ipcRenderer.invoke('projects:pick-folder'),
+    pickBrowseFolder: () => ipcRenderer.invoke('projects:pick-browse-folder'),
+    thumbnail: (params) => ipcRenderer.invoke('projects:thumbnail', params),
     detectRepos: (folderPath) => ipcRenderer.invoke('projects:detect-repos', folderPath),
     openFolder: (folderPath) => ipcRenderer.invoke('projects:open-folder', folderPath),
     list: () => ipcRenderer.invoke('projects:list'),

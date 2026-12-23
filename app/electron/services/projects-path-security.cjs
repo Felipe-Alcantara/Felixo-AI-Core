@@ -30,6 +30,10 @@ const NOT_AUTHORIZED_ERROR =
  *   authorizeGrantedDirectory: (directoryPath: unknown) => string,
  *   authorizeProjectDirectory: (directoryPath: unknown) => string,
  *   authorizeRegisteredRoot: (directoryPath: unknown) => string,
+ *   grantBrowseDirectory: (directoryPath: unknown) => string,
+ *   authorizeBrowsableRoot: (directoryPath: unknown) => string,
+ *   listBrowsedDirectories: () => string[],
+ *   revokeBrowsedDirectories: () => void,
  *   listProjectRoots: () => string[],
  *   revokeAll: () => void,
  * }}
@@ -45,6 +49,8 @@ function createProjectPathAccess({
   }
 
   const grantedDirectories = new Set()
+  // Pastas abertas pelo seletor só para navegar. Separadas das de cima: abrir não dá direito de registrar.
+  const browsedDirectories = new Set()
 
   function grantDirectory(directoryPath) {
     const resolved = resolveExistingDirectory(directoryPath, { realPath, stat })
@@ -91,6 +97,24 @@ function createProjectPathAccess({
     throw new Error(NOT_AUTHORIZED_ERROR)
   }
 
+  function grantBrowseDirectory(directoryPath) {
+    const resolved = resolveExistingDirectory(directoryPath, { realPath, stat })
+    browsedDirectories.add(resolved)
+    return resolved
+  }
+
+  /**
+   * Raiz que o navegador de arquivos pode listar: a de um projeto registrado ou
+   * uma pasta aberta no seletor nesta execução. Sempre a raiz exata.
+   */
+  function authorizeBrowsableRoot(directoryPath) {
+    const resolved = resolveExistingDirectory(directoryPath, { realPath, stat })
+    if ([...browsedDirectories].some((root) => samePath(root, resolved))) {
+      return resolved
+    }
+    return authorizeRegisteredRoot(resolved)
+  }
+
   function listRegisteredRoots() {
     let roots
     try {
@@ -124,6 +148,7 @@ function createProjectPathAccess({
 
   function revokeAll() {
     grantedDirectories.clear()
+    browsedDirectories.clear()
   }
 
   return {
@@ -131,6 +156,10 @@ function createProjectPathAccess({
     authorizeGrantedDirectory,
     authorizeProjectDirectory,
     authorizeRegisteredRoot,
+    grantBrowseDirectory,
+    authorizeBrowsableRoot,
+    listBrowsedDirectories: () => [...browsedDirectories],
+    revokeBrowsedDirectories: () => browsedDirectories.clear(),
     listProjectRoots: listRegisteredRoots,
     revokeAll,
   }

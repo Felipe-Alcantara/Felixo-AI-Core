@@ -75,6 +75,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **CLIs:** dá para cancelar uma instalação em andamento e para desligar a instalação automática em Configurações → Geral.
 - **Time de agentes:** "Abrir como time" cria um plano compartilhado, ligado aos quatro agentes. Os presets guardam também as pastas liberadas.
 - **Reabrir arquivo do canvas:** textos de blocos removidos voltam por "Novo bloco → Reabrir arquivo do canvas…".
+- **Arquivos no painel Projetos:** "Abrir uma pasta…" navega em qualquer pasta sem cadastrá-la como projeto. O caminho no alto é clicável, há visualização em árvore, lista com detalhes e ícones com miniatura, dá para ordenar, filtrar pelo nome e mostrar os ocultos, e um clique no arquivo mostra os botões Editor, Rodar, No canvas e VS Code (antes o clique já abria ou rodava; agora isso é o duplo clique).
 - **Também:** áudio e vídeo tocam no bloco de arquivo, um gerador monta prompts a partir do objetivo e do contexto, e a mesma mensagem pode ir para vários agentes de uma vez.
 
 ### Correções

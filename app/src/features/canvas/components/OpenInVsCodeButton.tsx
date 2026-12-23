@@ -1,5 +1,5 @@
 import { useI18n } from '../../i18n/useI18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { SquareCode } from 'lucide-react'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
 import { NoticeStackItem } from '../../shared/notices/NoticeStack'
@@ -13,10 +13,12 @@ type OpenInVsCodeButtonProps = {
   getLine?: () => number | undefined
   className: string
   size?: number
+  /** Texto ao lado do ícone, para quem mostra o botão com nome. */
+  children?: ReactNode
 }
 
 /** "Abrir no VS Code". A falha (sem VS Code, pasta fora dos projetos) vira um aviso com o motivo. */
-export function OpenInVsCodeButton({ path, label: rotuloDado, getLine, className, size = 13 }: OpenInVsCodeButtonProps) {
+export function OpenInVsCodeButton({ path, label: rotuloDado, getLine, className, size = 13, children }: OpenInVsCodeButtonProps) {
   const { t } = useI18n()
   const label = rotuloDado ?? t('blocos.vscode.abrir')
   const [falha, setFalha] = useState<{ texto: string; documento: Document } | null>(null)
@@ -48,6 +50,7 @@ export function OpenInVsCodeButton({ path, label: rotuloDado, getLine, className
         aria-label={label}
       >
         <SquareCode size={size} />
+        {children}
       </button>
       {falha && (
         <NoticeStackItem documento={falha.documento}>

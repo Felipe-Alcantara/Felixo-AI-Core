@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 
+import type { DirectoryEntry } from './features/canvas/components/tools/folder-view'
 import type { AgentDailySummaryData } from './features/canvas/services/agent-daily-summary'
 import type { AgentSchedule, AgentScheduleNotice } from './features/canvas/services/agent-schedule'
 import type { N8nActionResult, N8nExecutionsResult, N8nFailure, N8nProgress, N8nStatus } from './features/settings/topicos/n8n-types'
@@ -105,7 +106,6 @@ import type {
 } from './features/shared/types/notion'
 
 type DetectedRepo = { name: string; path: string }
-type DirectoryEntry = { name: string; isDirectory: boolean; path: string }
 
 type PersistedCanvasEdge = {
   id: string
@@ -851,7 +851,15 @@ declare global {
         pickFolder: () => Promise<string | null>
         detectRepos: (folderPath: string) => Promise<DetectedRepo[]>
         openFolder: (folderPath: string) => Promise<CliInvokeResult>
-        list: () => Promise<CliInvokeResult & { projects?: unknown[] }>
+        /** Seletor nativo para navegar numa pasta sem cadastrá-la; `path: null` é cancelar. */
+        pickBrowseFolder: () => Promise<CliInvokeResult & { path?: string | null }>
+        thumbnail: (params: {
+          rootPath: string
+          path: string
+        }) => Promise<CliInvokeResult & { dataUrl?: string }>
+        list: () => Promise<
+          CliInvokeResult & { projects?: unknown[]; openedFolders?: string[] }
+        >
         save: (project: Project) => Promise<CliInvokeResult>
         delete: (projectId: string) => Promise<CliInvokeResult & { deleted?: boolean }>
         loadActiveIds: () => Promise<
