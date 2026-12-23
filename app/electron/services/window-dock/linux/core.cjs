@@ -46,6 +46,7 @@ function createLinuxDock({ driver, emit = () => {}, tickMs = TICK_MS }) {
   let host = null
   let hostWasFocused = false
   let timer = null
+  let ticking = false
   let chain = Promise.resolve()
 
   /** Um pedido de cada vez: duas voltas juntas brigariam pela mesma janela. */
@@ -119,8 +120,14 @@ function createLinuxDock({ driver, emit = () => {}, tickMs = TICK_MS }) {
       clearInterval(timer)
       timer = null
     } else {
-      // Uma volta que falha (compositor ocupado) não derruba nada: vem outra.
-      timer ??= setInterval(() => void queue(check).catch(() => {}), tickMs)
+      timer ??= setInterval(() => {
+        // Compositor lento: uma volta por vez, sem fila crescendo. A que falha não derruba nada.
+        if (ticking) return
+        ticking = true
+        void queue(check)
+          .catch(ignore)
+          .finally(() => (ticking = false))
+      }, tickMs)
     }
   }
 
