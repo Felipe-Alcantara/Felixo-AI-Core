@@ -293,7 +293,7 @@ const { createGpuPreferenceSession } = require('./services/gpu-preference-sessio
 const { registerAppRelaunchIpcHandlers } = require('./services/app-relaunch-ipc-handlers.cjs')
 const { registerN8nIpcHandlers } = require('./services/n8n/n8n-ipc-handlers.cjs')
 const { describeHardwareProfile } = require('./core/hardware-profile.cjs')
-const { getAutoStartStatus, setAutoStartEnabled } = require('./core/autostart.cjs')
+const { getAutoStartStatus, refreshLinuxAutostart, setAutoStartEnabled } = require('./core/autostart.cjs')
 const { detectAllClis, formatDetectionSummary } = require('./core/cli-detector.cjs')
 const { createAgentCliVersions, detectAgentCliVersion } = require('./services/agent-cli-versions.cjs')
 const platform = require('./core/platform/index.cjs')
@@ -1646,6 +1646,11 @@ app.whenReady().then(async () => {
     })
   } catch (error) {
     console.error('[felixo] nao foi possivel instalar o comando do agente:', error)
+  }
+
+  // Depois de uma atualização o AppImage tem outro nome: o "iniciar com o sistema" ligado passa a apontar para ele.
+  if (app.isPackaged && !isReleaseSmoke && refreshLinuxAutostart({ execPath: app.getPath('exe') })) {
+    logQaEvent({ level: 'info', scope: 'autostart:refresh', message: 'exec-updated' })
   }
 
   registerCanvasIpcHandlers({

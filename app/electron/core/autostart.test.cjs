@@ -8,6 +8,7 @@ const {
   buildDesktopFileContent,
   getAutoStartStatus,
   getLinuxAutostartDesktopPath,
+  refreshLinuxAutostart,
   setAutoStartEnabled,
 } = require('./autostart.cjs')
 
@@ -28,8 +29,36 @@ function fakeFileSystem() {
     rmSync: (filePath) => {
       files.delete(filePath)
     },
+    existsSync: (filePath) => files.has(filePath),
+    readFileSync: (filePath) => {
+      if (!files.has(filePath)) throw new Error('ENOENT')
+      return files.get(filePath)
+    },
+    realpathSync: (filePath) => filePath,
+    statSync: (filePath) => ({ isFile: () => files.has(filePath) }),
   }
 }
+
+/** O app rodando de um AppImage montado em /tmp, como o runtime o entrega. */
+function fromAppImage(name = 'Felixo-AI-Core-1.0.0.AppImage') {
+  const fileSystem = fakeFileSystem()
+  const appImage = `/home/pessoa/Apps/${name}`
+  fileSystem.files.set(appImage, 'binário')
+  return {
+    appImage,
+    options: {
+      platformName: 'linux',
+      homeDir: '/home/pessoa',
+      environment: { APPIMAGE: appImage, APPDIR: '/tmp/.mount_Felixo' },
+      execPath: '/tmp/.mount_Felixo/felixo-ai-core',
+      temporaryDirs: ['/tmp'],
+      realpath: (value) => value,
+      fileSystem,
+    },
+  }
+}
+
+const AUTOSTART_FILE = '/home/pessoa/.config/autostart/felixo-ai-core.desktop'
 
 test('getAutoStartStatus: Windows/macOS refletem o que a API do Electron devolve', () => {
   const win32Ligado = getAutoStartStatus({ platformName: 'win32', getLoginItemSettings: () => ({ openAtLogin: true }) })
@@ -172,6 +201,42 @@ test('Linux: erro de I/O (ex.: permissão) não derruba o app, devolve mensagem'
   })
   assert.equal(resultado.ok, false)
   assert.match(resultado.message, /EACCES/)
+})
+
+test('Linux, AppImage: o login abre o arquivo .AppImage, não a montagem que some, e sem aviso de pasta temporária', () => {
+  const { appImage, options } = fromAppImage()
+
+  assert.equal(setAutoStartEnabled({ ...options, enabled: true }).ok, true)
+  assert.equal(options.fileSystem.files.get(AUTOSTART_FILE), buildDesktopFileContent(appImage))
+  assert.deepEqual(getAutoStartStatus(options), { supported: true, enabled: true })
+})
+
+test('Linux: um APPIMAGE herdado de outro programa não vira o Exec do Felixo instalado', () => {
+  const { options } = fromAppImage('Outro-Editor.AppImage')
+  const execPath = '/opt/Felixo AI Core/felixo-ai-core'
+
+  setAutoStartEnabled({ ...options, execPath, enabled: true })
+
+  assert.equal(options.fileSystem.files.get(AUTOSTART_FILE), buildDesktopFileContent(execPath))
+})
+
+test('Linux: depois de o AppImage mudar de nome na atualização, o login é regravado; arquivo alheio fica', () => {
+  const { appImage, options } = fromAppImage('Felixo-AI-Core-1.0.1.AppImage')
+  const { files } = options.fileSystem
+  const old = '/home/pessoa/Apps/Felixo-AI-Core-1.0.0.AppImage'
+
+  assert.equal(refreshLinuxAutostart(options), false, 'sem login ligado, nada é criado')
+  assert.equal(files.has(AUTOSTART_FILE), false)
+
+  files.set(AUTOSTART_FILE, buildDesktopFileContent(old))
+  assert.equal(refreshLinuxAutostart(options), true)
+  assert.equal(files.get(AUTOSTART_FILE), buildDesktopFileContent(appImage))
+  assert.equal(refreshLinuxAutostart(options), false, 'o alvo existe: nada a fazer')
+
+  const handmade = `[Desktop Entry]\nExec="${old}"\nX-Meu=1\n`
+  files.set(AUTOSTART_FILE, handmade)
+  assert.equal(refreshLinuxAutostart(options), false)
+  assert.equal(files.get(AUTOSTART_FILE), handmade)
 })
 
 const { isInsideTemporaryDirectory } = require('./autostart.cjs')

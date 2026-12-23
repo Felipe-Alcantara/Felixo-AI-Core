@@ -3,6 +3,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { resolveRunningAppImage } = require('./app-relaunch.cjs')
 
 /**
  * @module autostart
@@ -68,6 +69,15 @@ function safeRealpath(target) {
   } catch {
     return target
   }
+}
+
+/**
+ * No AppImage o executável mora na montagem (`/tmp/.mount_*`), que some quando
+ * o app fecha e cairia na recusa de pasta temporária: quem o login precisa
+ * abrir é o arquivo `.AppImage`. Fora dele, devolve o próprio `execPath`.
+ */
+function executableThatStays(execPath, { platformName = process.platform, environment = process.env, fileSystem }) {
+  return resolveRunningAppImage({ environment, execPath, platformName, isPackaged: true, fileSystem }) ?? execPath
 }
 
 const TEMPORARY_LOCATION_MESSAGE =
@@ -168,7 +178,8 @@ function getAutoStartStatus({
   realpath,
 } = {}) {
   const status = readAutoStartStatus({ platformName, getLoginItemSettings, homeDir, environment, fileSystem })
-  return execPath && isInsideTemporaryDirectory(execPath, { temporaryDirs, realpath, platformName })
+  const target = executableThatStays(execPath, { platformName, environment, fileSystem })
+  return target && isInsideTemporaryDirectory(target, { temporaryDirs, realpath, platformName })
     ? { ...status, warning: TEMPORARY_LOCATION_MESSAGE, warningCode: 'autostart.temporario' }
     : status
 }
@@ -211,13 +222,14 @@ function setAutoStartEnabled({
   temporaryDirs,
   realpath,
 }) {
+  const target = executableThatStays(execPath, { platformName, environment, fileSystem })
   // Desligar sempre pode: é o jeito de limpar um item de login que já aponta
   // para uma cópia temporária.
-  if (enabled && isInsideTemporaryDirectory(execPath, { temporaryDirs, realpath, platformName })) {
+  if (enabled && isInsideTemporaryDirectory(target, { temporaryDirs, realpath, platformName })) {
     return { ok: false, supported: true, enabled: false, code: 'autostart.temporario', message: TEMPORARY_LOCATION_MESSAGE }
   }
   if (platformName === 'linux') {
-    return setLinuxAutostartEnabled({ enabled, execPath, homeDir, environment, fileSystem })
+    return setLinuxAutostartEnabled({ enabled, execPath: target, homeDir, environment, fileSystem })
   }
   if (platformName !== 'darwin' && platformName !== 'win32') {
     return {
@@ -247,11 +259,34 @@ function setAutoStartEnabled({
   }
 }
 
+/**
+ * O nome do `.AppImage` leva a versão e a atualização troca o arquivo: um login
+ * que aponta para um executável que não existe mais é regravado com o de agora.
+ * Só mexe no arquivo que o próprio app escreveu, sem edição da pessoa.
+ *
+ * @param {Omit<Parameters<typeof setAutoStartEnabled>[0], 'enabled'>} options
+ * @returns {boolean} Se regravou.
+ */
+function refreshLinuxAutostart(options) {
+  const { platformName = process.platform, homeDir, environment, fileSystem = fs } = options
+  if (platformName !== 'linux') return false
+  let content
+  try {
+    content = fileSystem.readFileSync(getLinuxAutostartDesktopPath({ homeDir, environment }), 'utf8')
+  } catch {
+    return false
+  }
+  const current = /^Exec="(.*)"$/m.exec(content)?.[1].replace(/\\"/g, '"')
+  if (!current || content !== buildDesktopFileContent(current) || fileSystem.existsSync(current)) return false
+  return setAutoStartEnabled({ ...options, platformName, enabled: true }).ok
+}
+
 module.exports = {
   LINUX_DESKTOP_FILE_APP_ID,
   buildDesktopFileContent,
   getAutoStartStatus,
   getLinuxAutostartDesktopPath,
   isInsideTemporaryDirectory,
+  refreshLinuxAutostart,
   setAutoStartEnabled,
 }
