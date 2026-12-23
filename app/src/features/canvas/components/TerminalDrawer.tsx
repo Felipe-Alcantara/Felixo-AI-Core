@@ -1019,7 +1019,7 @@ export function TerminalDrawer({
             <div
               key={pane.sessionId}
               data-felixo-mosaic-pane={pane.sessionId}
-              className={`absolute flex ${rect.x > 0 ? 'border-l border-white/10' : ''} ${rect.y > 0 ? 'border-t border-white/10' : ''}`}
+              className={`felixo-anim-pane-in absolute flex ${rect.x > 0 ? 'border-l border-white/10' : ''} ${rect.y > 0 ? 'border-t border-white/10' : ''}`}
               style={{ left: pct(rect.x), top: pct(rect.y), width: pct(rect.width), height: pct(rect.height) }}
               onDragOver={(event) => {
                 const destino = zonaDoArrasto(event, pane.sessionId)
