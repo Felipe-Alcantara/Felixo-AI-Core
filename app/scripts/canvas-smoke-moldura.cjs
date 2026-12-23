@@ -10,6 +10,7 @@
  */
 
 const { prepararCanvas, garantirSidebarAberta, abrirSecaoFerramentas } = require('./canvas-smoke-sobreposicoes.cjs')
+const { medirDialogosRedimensionaveis } = require('./canvas-smoke-redimensionaveis.cjs')
 
 const TIMEOUT_MS = process.platform === 'win32' ? 20_000 : 5_000
 const POLLING_MS = 100
@@ -157,6 +158,155 @@ async function checarPainelDeNotificacoes(page) {
   }, [painel, historicoAntes])
   await exigirClique(page, painel, /^Limpar notificações lidas$/, 'Limpar lidas')
   await esperar(page, () => window.__caiu === true, null, '"Limpar lidas" não reduziu o histórico')
+}
+
+/** Blocos só da borda de notificação: um por categoria e um arquivo (não terminal). Os agentes da fixture geram avisos próprios. */
+const AVISOS = [
+  { id: 'aviso-resposta', nome: 'Aviso resposta', categoria: 'needs-response', snapshot: { activity: 'waiting_approval' } },
+  // Com moldura azul escolhida: o aviso tem de vencer enquanto não for lido, e a moldura voltar depois.
+  { id: 'aviso-terminou', nome: 'Aviso terminou', categoria: 'finished', snapshot: { activity: 'idle' }, moldura: 'sky' },
+  { id: 'aviso-falhou', nome: 'Aviso falhou', categoria: 'failed', snapshot: { activity: 'error' } },
+]
+const COR_DA_MOLDURA_AZUL = 'rgb(90, 169, 230)'
+
+/**
+ * Borda de notificação (task 3e191f95-497e-81fd-b657-d7a63b5d17f0): classe no nó, anel na cor do token nos temas escuro e
+ * claro, a mesma cor no item do painel, pulso só em "precisa de resposta" e sem ele com movimento reduzido ou Modo
+ * Performance, e marcar como lida tira a borda. Bloco que não é terminal não tem notificação.
+ */
+async function checarBordaDeNotificacao(page) {
+  await prepararCenario(page)
+  const blocos = [
+    ...AVISOS.map((aviso, indice) => ({
+      id: aviso.id,
+      type: 'terminal',
+      position: { x: indice * 560, y: 0 },
+      width: 520,
+      height: 360,
+      data: { label: aviso.nome, command: 'mock', args: [], cwd: '', launchMode: 'agent', ...(aviso.moldura && { frameColor: aviso.moldura }) },
+    })),
+    { id: 'aviso-arquivo', type: 'file', position: { x: 1680, y: 0 }, width: 320, height: 260, data: { fileName: 'aviso.md', label: 'Aviso arquivo', mode: 'scratchpad' } },
+  ]
+  const historico = [...AVISOS, { id: 'aviso-arquivo', snapshot: { activity: 'error' } }].map((aviso, indice) => ({
+    id: `${aviso.id}:${indice}`,
+    nodeId: aviso.id,
+    createdAt: Date.now() - 1000,
+    readAt: null,
+    snapshot: { previewLines: [`aviso de ${aviso.id}`], ...aviso.snapshot },
+  }))
+  const antes = await page.evaluate(() => ({ tema: localStorage.getItem('felixo-ai-core.theme'), desempenho: localStorage.getItem('felixo-ai-core.performance-mode.v1') }))
+
+  const recarregar = async (tema, desempenho = 'off') => {
+    await page.evaluate(([t, d]) => {
+      localStorage.setItem('felixo-ai-core.theme', t)
+      localStorage.setItem('felixo-ai-core.performance-mode.v1', d)
+    }, [tema, desempenho])
+    await page.reload()
+    await esperar(page, ([ids, t, d]) => document.documentElement.dataset.theme === t && document.documentElement.dataset.performanceMode === d && ids.every((id) => document.querySelector(`.react-flow__node[data-id="${id}"]`)), [blocos.map((bloco) => bloco.id), tema, desempenho], 'os blocos de aviso não montaram')
+  }
+  const lerCartao = (id) => page.evaluate((alvo) => {
+    const no = document.querySelector(`.react-flow__node[data-id="${alvo}"]`)
+    const cartao = no?.firstElementChild
+    if (!cartao) return null
+    const estilo = getComputedStyle(cartao)
+    return {
+      classes: [...no.classList].filter((classe) => classe.startsWith('felixo-')),
+      ehCartao: cartao.classList.contains('felixo-canvas-card') && cartao.offsetWidth > 0,
+      sombra: estilo.boxShadow,
+      pulsando: cartao.getAnimations().some((animacao) => animacao.animationName === 'felixo-notify-pulse' && animacao.playState === 'running'),
+    }
+  }, id)
+  const corDoToken = (categoria) => page.evaluate((nome) => {
+    const amostra = document.body.appendChild(document.createElement('i'))
+    amostra.style.color = `var(--felixo-notify-${nome})`
+    const cor = getComputedStyle(amostra).color
+    amostra.remove()
+    return cor
+  }, categoria)
+  const exigirAnel = async (id, cor, largura, passo) => {
+    const ok = await page.waitForFunction(([alvo, inicio]) => getComputedStyle(document.querySelector(`.react-flow__node[data-id="${alvo}"]`).firstElementChild).boxShadow.startsWith(inicio), [id, `${cor} 0px 0px 0px ${largura}px`], { timeout: TIMEOUT_MS, polling: POLLING_MS }).then(() => true, () => false)
+    if (!ok) falhar(`${passo}: o anel de ${id} não é ${cor} de ${largura}px`, await lerCartao(id))
+  }
+  const painel = '[data-felixo-canvas-panel="notifications"]'
+  const abrirPainel = async () => {
+    await exigirClique(page, 'nav.felixo-activity-rail', /Notificações/, 'sino do trilho')
+    await page.locator(painel).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  }
+
+  try {
+    await page.evaluate(async (nos) => {
+      const ponte = window.felixo.canvas
+      await ponte.clear()
+      for (const no of nos) await ponte.save(no)
+    }, blocos)
+    await page.evaluate((itens) => localStorage.setItem('felixo:notification-history', JSON.stringify(itens)), historico)
+
+    const cores = {}
+    for (const tema of ['dark', 'light']) {
+      await recarregar(tema)
+      await abrirPainel()
+      for (const aviso of AVISOS) {
+        const passo = `tema ${tema}`
+        const cor = await corDoToken(aviso.categoria)
+        cores[tema] = { ...cores[tema], [aviso.categoria]: cor }
+        await exigirAnel(aviso.id, cor, 3, passo)
+        const cartao = await lerCartao(aviso.id)
+        if (!cartao.ehCartao || !cartao.classes.includes('felixo-notify') || !cartao.classes.includes(`felixo-notify-${aviso.categoria}`)) falhar(`${passo}: ${aviso.id} sem a classe da categoria no nó`, cartao)
+        if (cartao.pulsando !== (aviso.categoria === 'needs-response')) falhar(`${passo}: pulso errado em ${aviso.categoria}`, cartao)
+        const noPainel = await page.evaluate(([sel, nome]) => {
+          const item = [...document.querySelectorAll(`${sel} button`)].find((botao) => botao.textContent.includes(nome) && botao.querySelector('svg'))
+          return item ? getComputedStyle(item.querySelector('svg')).color : null
+        }, [painel, aviso.nome])
+        if (noPainel !== cor) falhar(`${passo}: o item de "${aviso.nome}" no painel não usa a cor do anel`, { noPainel, cor })
+      }
+      // Só terminal notifica: o aviso gravado para o arquivo é descartado na carga (useCanvasNotifications) e não vira borda nem item.
+      const arquivo = await lerCartao('aviso-arquivo')
+      const itemDoArquivo = await page.evaluate((sel) => document.querySelector(sel).textContent.includes('Aviso arquivo'), painel)
+      if (!arquivo || arquivo.classes.some((classe) => classe.startsWith('felixo-notify')) || itemDoArquivo) falhar('um bloco que não é terminal ganhou notificação', { arquivo, itemDoArquivo })
+    }
+    if (Object.keys(cores.dark).some((categoria) => cores.dark[categoria] === cores.light[categoria])) falhar('o tema claro repetiu a cor do escuro', cores)
+
+    // Movimento reduzido e Modo Performance: sem pulso, com o anel.
+    await recarregar('dark')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await esperar(page, () => document.querySelector('[data-id="aviso-resposta"]').firstElementChild.getAnimations().every((animacao) => animacao.animationName !== 'felixo-notify-pulse'), null, 'o pulso não parou com movimento reduzido')
+    await exigirAnel('aviso-resposta', cores.dark['needs-response'], 3, 'movimento reduzido')
+    // Não é `null`: sem emulação vale a preferência do sistema, e o Windows do CI reduz movimento.
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await esperar(page, () => document.querySelector('[data-id="aviso-resposta"]').firstElementChild.getAnimations().some((animacao) => animacao.animationName === 'felixo-notify-pulse'), null, 'o pulso não voltou')
+    await recarregar('dark', 'on')
+    if ((await lerCartao('aviso-resposta')).pulsando) falhar('o pulso continuou no Modo Performance')
+    await exigirAnel('aviso-resposta', cores.dark['needs-response'], 3, 'Modo Performance')
+
+    // Marcar como lida tira a borda; o bloco com moldura volta à cor escolhida.
+    await recarregar('dark')
+    await abrirPainel()
+    for (const aviso of AVISOS) {
+      await exigirClique(page, painel, new RegExp(`^Marcar como lida: ${aviso.nome}$`), `marcar ${aviso.nome} como lida`)
+      await esperar(page, (id) => !document.querySelector(`.react-flow__node[data-id="${id}"]`).className.includes('felixo-notify'), aviso.id, `marcar como lida não tirou a borda de ${aviso.id}`)
+      // A sombra sai numa transição: espera o anel sumir.
+      const semAnel = await page.waitForFunction(([id, aneis]) => {
+        const sombra = getComputedStyle(document.querySelector(`.react-flow__node[data-id="${id}"]`).firstElementChild).boxShadow
+        return aneis.every((anel) => !sombra.includes(anel))
+      }, [aviso.id, Object.values(cores.dark).map((cor) => `${cor} 0px 0px 0px 3px`)], { timeout: TIMEOUT_MS, polling: POLLING_MS }).then(() => true, () => false)
+      if (!semAnel) falhar(`${aviso.id} lido ainda tem o anel`, await lerCartao(aviso.id))
+    }
+    await exigirAnel('aviso-terminou', COR_DA_MOLDURA_AZUL, 2, 'moldura depois de lido')
+  } finally {
+    await page.emulateMedia({ reducedMotion: 'no-preference' }).catch(() => {})
+    await page.evaluate(({ tema, desempenho }) => {
+      const repor = (chave, valor) => (valor === null ? localStorage.removeItem(chave) : localStorage.setItem(chave, valor))
+      repor('felixo-ai-core.theme', tema)
+      repor('felixo-ai-core.performance-mode.v1', desempenho)
+    }, antes).catch(() => {})
+  }
+}
+
+/** Os diálogos com alças (canvas e chat), pela lista de `canvas-smoke-redimensionaveis.cjs`. */
+async function checarDialogosRedimensionaveis(page) {
+  await prepararCenario(page)
+  const achados = await medirDialogosRedimensionaveis(page)
+  if (Object.keys(achados).length) falhar('diálogo redimensionável com problema', achados)
 }
 
 /** Limpar (destrutivo): a confirmação cancelada não apaga; aceita, o overlay de operação aparece enquanto limpa e some ao terminar. */
@@ -645,6 +795,8 @@ async function checarTopoLegivelEmLarguras(page) {
 /** Os checks na ordem do smoke: cada um recomeça da fixture (`prepararCenario`), então a ordem não importa. */
 const CHECKS_DA_MOLDURA = [
   checarPainelDeNotificacoes,
+  checarBordaDeNotificacao,
+  checarDialogosRedimensionaveis,
   checarLimparComOverlay,
   checarCriarBlocos,
   checarOrganizarEEnquadrar,
@@ -672,9 +824,11 @@ module.exports = {
   executarChecksDaMoldura,
   checarAlcaDaSidebar,
   checarAtalhosDoCanvas,
+  checarBordaDeNotificacao,
   checarBotaoDeDitado,
   checarCampoDeComandoDaTopbar,
   checarCriarBlocos,
+  checarDialogosRedimensionaveis,
   checarInspectorElementos,
   checarLimparComOverlay,
   checarMiniMap,

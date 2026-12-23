@@ -22,6 +22,7 @@ import {
   type NodeMouseHandler,
   type NodeTypes,
   type MiniMapNodeProps,
+  type Viewport,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { Bell } from 'lucide-react'
@@ -331,6 +332,9 @@ type CanvasViewProps = {
   onOpenChat: () => void
 }
 
+// A vista que a pessoa ajustou sobrevive à ida ao Chat, que desmonta o canvas. Só na memória: reabrir o app enquadra.
+let vistaDaPessoa: Viewport | undefined
+
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'felixo:canvas-sidebar-collapsed'
 
 /** Lida com storage indisponível (modo privado, testes) como "nunca recolhida". */
@@ -592,14 +596,15 @@ function CanvasInner({
     return 0.3
   }, [nodes.length])
 
-  const [zoomPercent, setZoomPercent] = useState(100)
-  const zoomPercentRef = useRef(100)
+  const [vistaAoMontar] = useState(() => vistaDaPessoa)
+  const [zoomPercent, setZoomPercent] = useState(() => Math.round((vistaAoMontar?.zoom ?? 1) * 100))
+  const zoomPercentRef = useRef(zoomPercent)
   // Estado do enquadramento automático (ver `viewport-auto-fit.ts`): depois que a
   // pessoa mexe na visão, mudança de layout não pode mais reenquadrar.
-  const autoFitStateRef = useRef(initialAutoFitState())
+  const autoFitStateRef = useRef(initialAutoFitState(vistaAoMontar !== undefined))
   const handleCanvasMove = useCallback((
     event: unknown,
-    viewport: { zoom: number },
+    viewport: Viewport,
   ) => {
     syncContinuousFrom(MAIN_VIEW_ID)
     // `event` é null para movimento programático (nosso ajuste, botões de zoom, foco).
@@ -608,6 +613,8 @@ function CanvasInner({
       performance.now(),
       event !== null && event !== undefined,
     )
+    // O enquadramento de um canvas importado ou limpo esquece a vista do anterior.
+    vistaDaPessoa = autoFitStateRef.current.userMoved ? viewport : undefined
     const nextZoomPercent = Math.round(viewport.zoom * 100)
     if (nextZoomPercent === zoomPercentRef.current) return
     zoomPercentRef.current = nextZoomPercent
@@ -3291,6 +3298,7 @@ function CanvasInner({
           // flow container e as superfícies publicaram suas medidas. Assim a
           // restauração não começa com um grupo escondido sob a topbar.
           fitView={false}
+          defaultViewport={vistaAoMontar}
           // React Flow's default minZoom (0.5) blocks "Ver tudo"/fitView from
           // zooming out enough to frame a spread-out canvas on one screen.
           minZoom={0.05}

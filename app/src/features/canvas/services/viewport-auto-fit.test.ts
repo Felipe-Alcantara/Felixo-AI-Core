@@ -95,4 +95,10 @@ describe('enquadramento automático do canvas', () => {
     expect(registerViewportMove(moved, 20_000, DA_PESSOA)).toBe(moved)
     expect(markAutoFitExecuted(moved, 30_000)).toBe(moved)
   })
+
+  it('vista restaurada (volta do Chat): o layout não reenquadra; importar ou limpar (revisão nova) enquadra', () => {
+    const restaurada = initialAutoFitState(true)
+    expect(planAutoFit(restaurada, 0).fit).toBe(false)
+    expect(planAutoFit(restaurada, 1).fit).toBe(true)
+  })
 })

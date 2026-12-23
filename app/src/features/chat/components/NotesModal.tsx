@@ -108,7 +108,7 @@ export function NotesModal({
     >
       <section
         {...dialog.frameProps}
-        className="relative flex h-[82vh] w-full max-w-[900px] flex-col rounded-3xl border border-white/10 bg-(--color-panel) shadow-shell"
+        className="@container relative flex h-[82vh] w-full max-w-[900px] flex-col rounded-3xl border border-white/10 bg-(--color-panel) shadow-shell"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
@@ -130,8 +130,8 @@ export function NotesModal({
           </button>
         </header>
 
-        <div className="grid min-h-0 flex-1 grid-cols-[280px_minmax(0,1fr)] max-md:grid-cols-1">
-          <aside className="flex min-h-0 flex-col border-r border-white/8 p-3 max-md:hidden">
+        <div className="grid min-h-0 flex-1 grid-cols-[280px_minmax(0,1fr)] @max-3xl:flex @max-3xl:flex-col @max-3xl:overflow-y-auto">
+          <aside className="flex min-h-0 flex-col border-r border-white/8 p-3 @max-3xl:shrink-0 @max-3xl:border-r-0 @max-3xl:border-b">
             <div className="mb-3 flex gap-2">
               <button
                 type="button"
@@ -166,7 +166,7 @@ export function NotesModal({
               />
             </label>
 
-            <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 space-y-1 overflow-y-auto @max-3xl:max-h-32">
               {filteredNotes.length === 0 ? (
                 <p className="px-2 py-5 text-center text-xs text-zinc-500">
                   {t('chat.nota.nenhuma')}
@@ -194,7 +194,7 @@ export function NotesModal({
             </div>
           </aside>
 
-          <main className="flex min-h-0 flex-col p-4">
+          <main className="flex min-h-0 flex-col p-4 @max-3xl:shrink-0">
             {selectedNote ? (
               <>
                 <input
@@ -217,7 +217,7 @@ export function NotesModal({
                       updatedAt: new Date().toISOString(),
                     })
                   }
-                  className="min-h-0 flex-1 resize-none rounded-2xl border border-white/8 bg-(--f-chat-field) px-3 py-3 font-mono text-[13px] leading-relaxed text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
+                  className="min-h-0 flex-1 resize-none @max-3xl:min-h-32 rounded-2xl border border-white/8 bg-(--f-chat-field) px-3 py-3 font-mono text-[13px] leading-relaxed text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
                 />
                 <div className="mt-3 flex flex-wrap justify-end gap-2">
                   <button

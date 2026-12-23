@@ -126,7 +126,7 @@ export function SkillsModal({
     >
       <section
         {...dialog.frameProps}
-        className="relative flex max-h-[86vh] w-full max-w-[900px] flex-col rounded-3xl border border-white/10 bg-(--color-panel) shadow-shell"
+        className="@container relative flex max-h-[86vh] w-full max-w-[900px] flex-col rounded-3xl border border-white/10 bg-(--color-panel) shadow-shell"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
@@ -148,7 +148,7 @@ export function SkillsModal({
           </button>
         </header>
 
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] gap-4 overflow-y-auto px-5 py-5 max-md:grid-cols-1">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] gap-4 overflow-y-auto px-5 py-5 @max-3xl:grid-cols-1">
           <div className="space-y-3">
             {skills.length === 0 ? (
               <p className="rounded-2xl border border-white/8 bg-black/10 px-3 py-6 text-center text-sm text-zinc-500">

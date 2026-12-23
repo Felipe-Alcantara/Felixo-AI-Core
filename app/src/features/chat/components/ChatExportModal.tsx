@@ -46,7 +46,7 @@ export function ChatExportModal({
     >
       <section
         {...dialog.frameProps}
-        className="relative flex flex-col w-full max-w-[460px] rounded-3xl border border-white/10 bg-(--color-panel) shadow-shell"
+        className="relative flex max-h-[86vh] flex-col w-full max-w-[460px] rounded-3xl border border-white/10 bg-(--color-panel) shadow-shell"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
@@ -73,7 +73,7 @@ export function ChatExportModal({
           </button>
         </header>
 
-        <div className="space-y-3 px-5 py-5">
+        <div className="min-h-0 space-y-3 overflow-y-auto px-5 py-5">
           <label className="block text-xs font-medium text-zinc-400">
             {t('chat.export.arquivo')}
             <input

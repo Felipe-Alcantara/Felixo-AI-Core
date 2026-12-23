@@ -143,6 +143,7 @@ export const notificationsTool: InventoryElement = {
   tests: [
     { file: 'src/features/canvas/hooks/useN8nFailureNotices.test.tsx' },
     { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarPainelDeNotificacoes' },
+    { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarBordaDeNotificacao' },
     { file: 'src/features/shared/ipc/ipc-failures-2.test.ts' },
     { file: 'scripts/canvas-smoke.cjs', check: 'checarInteracoes' },
     { file: 'scripts/canvas-smoke-contas.cjs', check: 'checarPropostaENotificacao' },
@@ -155,13 +156,7 @@ export const notificationsTool: InventoryElement = {
     { file: 'electron/services/desktop-attention.test.cjs' },
     { file: 'src/features/canvas/components/notification-time.test.ts' },
   ],
-  gaps: [
-    {
-      what: 'O realce do bloco com notificação não lida (notificationClassName em orderedNodes, CanvasView) não é conferido numa janela real nem no smoke.',
-      risk: 'baixo',
-      task: '3e191f95-497e-81fd-b657-d7a63b5d17f0',
-    },
-  ],
+  gaps: [],
   overlap: 'CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = sidebar + 1rem; a lista rola por dentro (max-h 38vh). Fica abaixo da sidebar (26) e acima de topbar e statusbar (18) e do aviso de layout (z-10, no mesmo canto: cobre o aviso). Disputa largura com gaveta e inspector por reportPanelWidth (splitHorizontalSpace). Marcar e remover do item só aparecem no hover ou com foco (opacity-0).',
 }
 
@@ -222,7 +217,7 @@ export const chromeSurfaces: InventoryElement[] = [
       {
         locator: 'label="Chat"',
         kind: 'rail',
-        effect: 'onOpenChat → App troca a tela para o chat (setScreen("chat")); o CanvasView inteiro desmonta.',
+        effect: 'onOpenChat → App troca a tela para o chat (setScreen("chat")); o CanvasView inteiro desmonta. Na volta, a vista que a pessoa tinha ajustado (pan e zoom) é a mesma.',
         failure: 'Ao desmontar, os saves com debounce pendentes são gravados na hora (e no pagehide); o store de terminais ainda fica órfão (ver lacunas).',
         test: { file: 'scripts/canvas-smoke-contas.cjs', check: 'checarCardDoOrquestrador' },
       },
@@ -286,6 +281,7 @@ export const chromeSurfaces: InventoryElement[] = [
     ],
     tests: [
       { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarTrilhoProjetosEConfiguracoes' },
+      { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarDialogosRedimensionaveis' },
       { file: 'scripts/canvas-smoke-onboarding.cjs', check: 'alternarSidebar' },
       { file: 'scripts/canvas-smoke-onboarding.cjs', check: 'conferirTecladoDoMenuAjuda' },
       { file: 'scripts/canvas-smoke.cjs', check: 'checarAuditoriaDeAcessibilidade' },
@@ -1028,7 +1024,7 @@ export const chromeSurfaces: InventoryElement[] = [
     controls: [],
     persistence: [
       'canvas salvo (posição e tamanho ao soltar, canvas:save com debounce de 400 ms; conexões por canvas:save-edge e canvas:delete-edge na hora)',
-      'nenhuma para viewport (pan e zoom), modo seleção/mover e trava',
+      'nenhuma em disco para viewport (pan e zoom), modo seleção/mover e trava; a vista que a pessoa ajustou fica na memória e volta depois da ida ao Chat',
     ],
     ipc: ['canvas:save', 'canvas:delete', 'canvas:list-edges', 'canvas:save-edge', 'canvas:delete-edge', 'canvas:image-generated', 'files:remove-generated-image'],
     dependsOn: [
@@ -1044,6 +1040,7 @@ export const chromeSurfaces: InventoryElement[] = [
     ],
     tests: [
       { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarAtalhosDoCanvas' },
+      { file: 'scripts/canvas-smoke-vista.cjs', check: 'checarVisaoDaPessoa' },
       { file: 'scripts/canvas-smoke.cjs', check: 'checarMontagem' },
       { file: 'scripts/canvas-smoke.cjs', check: 'checarNavegacaoPorTab' },
       { file: 'scripts/canvas-smoke.cjs', check: 'checarOclusaoDoFixture' },
@@ -1076,11 +1073,6 @@ export const chromeSurfaces: InventoryElement[] = [
         what: 'Centralizar um bloco com zoom que caiba na área livre em telas pequenas (focusNode usa zoom fixo 1,2).',
         risk: 'médio',
         task: '3ea91f95-497e-819a-bdd9-fbc178f27b3e',
-      },
-      {
-        what: 'A visão que não reseta mais ao abrir e fechar gaveta ou painel (planAutoFit) ainda não foi conferida no app real.',
-        risk: 'baixo',
-        task: '3e291f95-497e-815a-9863-d4b9f8f15e8f',
       },
     ],
     overlap: 'Região relativa (flex-1, role="region" "Área de trabalho do canvas") que contém sidebar (26), topbar e statusbar (18), dock e painéis (20/30), aviso de layout (10) e overlay isBusy (50). O wrapper do React Flow tem z-index 0: blocos, pílula de zoom e Mini Map ficam abaixo de toda a moldura, e um bloco sob ela recebe o clique da moldura. A área útil (getCanvasSafeArea) desconta topbar, statusbar, sidebar, painel e inspector; a gaveta é irmã flex fora do container. Clique direito num bloco abre o NodeColorMenu (z 50) no ponto do clique; clique no fundo fecha.',

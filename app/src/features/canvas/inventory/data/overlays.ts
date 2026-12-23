@@ -834,7 +834,7 @@ export const overlaySurfaces: InventoryElement[] = [
     layer: 'modal',
     owner: 'src/features/shared/dialog/DialogResizeHandles.tsx',
     states: {
-      normal: 'Sem ajuste salvo: nenhum estilo inline, o modal segue o tamanho da classe. No canvas, só o HandoffDialog (id "handoff") usa as alças.',
+      normal: 'Sem ajuste salvo: nenhum estilo inline, o modal segue o tamanho da classe. No canvas, só o HandoffDialog (id "handoff") usa as alças, e o Tab passa por elas.',
       pending: 'Arrastando (resizing): cursor do body ew/ns/nwse-resize e user-select none; a borda acompanha o ponteiro (dx vira 2·dx).',
       success:
         'Ajustado: tamanho fixo em felixo:dialog-size:<id>, sempre dentro de [320×240, janela − 16 px] e reajustado quando a janela encolhe. Setas mudam 24 px; Home, Enter ou duplo clique voltam ao original.',
@@ -844,7 +844,7 @@ export const overlaySurfaces: InventoryElement[] = [
     persistence: ['localStorage felixo:dialog-size:<id> (no canvas, felixo:dialog-size:handoff)'],
     ipc: [],
     dependsOn: ['useResizableDialog', 'readDialogSize', 'writeDialogSize', 'clearDialogSize', 'clampDialogSize', 'resizeCentered', 'swallowNextClick'],
-    tests: [{ file: 'src/features/canvas/components/block-load-failures.test.ts' }, { file: 'src/features/shared/dialog/dialog-sizing.test.ts' }, { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarAlcasDoDialogoSobBotoes' }, { file: 'src/features/shared/dialog/DialogResizeHandles.test.ts' }, { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarAlcasComMouseESetas' }],
+    tests: [{ file: 'src/features/canvas/components/block-load-failures.test.ts' }, { file: 'src/features/shared/dialog/dialog-sizing.test.ts' }, { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarAlcasDoDialogoSobBotoes' }, { file: 'src/features/shared/dialog/DialogResizeHandles.test.ts' }, { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarAlcasComMouseESetas' }, { file: 'scripts/canvas-smoke-redimensionaveis.cjs', check: 'medirDialogosRedimensionaveis' }],
     gaps: [],
     overlap:
       'absolute z 10 dentro da moldura do modal (z 60): borda direita (w-2, top-6 bottom-6), inferior (h-2, left-6 right-6) e canto (20 px). swallowNextClick engole o clique de soltar fora da moldura, que fecharia o modal.',

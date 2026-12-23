@@ -207,7 +207,7 @@ export function CodePanel({
     >
       <section
         {...dialog.frameProps}
-        className="relative flex max-h-[86vh] w-full max-w-[820px] flex-col rounded-3xl border border-white/10 bg-(--f-chat-dialog) shadow-shell"
+        className="@container relative flex max-h-[86vh] w-full max-w-[820px] flex-col rounded-3xl border border-white/10 bg-(--f-chat-dialog) shadow-shell"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
@@ -257,7 +257,7 @@ export function CodePanel({
             </button>
           </div>
 
-          <div className="mb-4 grid gap-2 rounded-2xl border border-white/8 bg-black/10 p-3 md:grid-cols-[auto_auto_minmax(0,1fr)_auto]">
+          <div className="mb-4 grid gap-2 rounded-2xl border border-white/8 bg-black/10 p-3 @3xl:grid-cols-[auto_auto_minmax(0,1fr)_auto]">
             <button
               type="button"
               onClick={stageAll}
@@ -340,7 +340,7 @@ function GitSummary({
   }
 
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid gap-3 @3xl:grid-cols-2">
       <section className="rounded-2xl border border-white/8 bg-black/10 p-3">
         <div className="mb-2 flex items-center gap-2 text-xs font-medium text-zinc-300">
           <GitBranch size={14} aria-hidden="true" />
@@ -368,7 +368,7 @@ function GitSummary({
         </pre>
       </section>
 
-      <section className="rounded-2xl border border-white/8 bg-black/10 p-3 md:col-span-2">
+      <section className="rounded-2xl border border-white/8 bg-black/10 p-3 @3xl:col-span-2">
         <div className="mb-2 flex items-center gap-2 text-xs font-medium text-zinc-300">
           <GitCommit size={14} aria-hidden="true" />
           {t('git.commitsRecentes')}

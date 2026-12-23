@@ -28,8 +28,12 @@ export type AutoFitState = {
   ignoreMovesUntil: number
 }
 
-export function initialAutoFitState(): AutoFitState {
-  return { revision: null, userMoved: false, ignoreMovesUntil: 0 }
+/**
+ * `vistaRestaurada`: o canvas remontou com a vista que a pessoa tinha deixado (volta do Chat). A primeira revisão
+ * (a 0 de `useCanvasTransfer`) já é dela e não enquadra; importar ou limpar gera revisão nova e enquadra.
+ */
+export function initialAutoFitState(vistaRestaurada = false): AutoFitState {
+  return { revision: vistaRestaurada ? 0 : null, userMoved: vistaRestaurada, ignoreMovesUntil: 0 }
 }
 
 /** Devolve se deve enquadrar e o estado seguinte (ajuste pendente: movimentos programáticos são nossos). */
