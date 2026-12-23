@@ -110,7 +110,7 @@ export function ModuleInstallReview({
           {module.presets.map((preset, index) => (
             <li key={index} className="rounded-sm border border-white/10 p-2 text-[11px]">
               <p>
-                {preset.name} · {preset.role} · {getAgent(preset.agentId as AgentId)?.label ?? preset.agentId}
+                {preset.name} · {t(`modulos.papel.${preset.role}`)} · {getAgent(preset.agentId as AgentId)?.label ?? preset.agentId}
                 {preset.model ? ` · ${preset.model}` : ''}
               </p>
               {preset.contextPrompt && (
