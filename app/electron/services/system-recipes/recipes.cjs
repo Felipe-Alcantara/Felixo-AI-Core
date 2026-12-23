@@ -143,7 +143,10 @@ function criarOsascript(run) {
     } catch (error) {
       if (!/-1743|not authori[sz]ed/i.test(error.stderr || error.message)) throw error
       throw new Error(
-        'O macOS não deixou o app mexer nisso. Libere em Ajustes do Sistema > Privacidade e Segurança > Automação (marque "System Events" para o Felixo AI Core).',
+        appText(
+          'O macOS não deixou o app mexer nisso. Libere em Ajustes do Sistema > Privacidade e Segurança > Automação (marque "System Events" para o Felixo AI Core).',
+          "macOS didn't let the app change this. Allow it in System Settings > Privacy & Security > Automation (check \"System Events\" for Felixo AI Core).",
+        ),
         { cause: error },
       )
     }

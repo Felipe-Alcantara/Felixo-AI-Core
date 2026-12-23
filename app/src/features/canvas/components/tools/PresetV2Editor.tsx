@@ -177,11 +177,11 @@ export function PresetV2Editor({ draft, onChange, prompts }: Props) {
           {draft.execution?.systemRecipesOnly && (
             // Só aparece em cópia do preset que já nasce com a trava, para a pessoa poder tirá-la.
             <Check
-              label="Mexer no computador só pelo app"
+              label={t('preset.editor.soPeloApp')}
               meta={
                 draft.agentId === 'claude'
-                  ? 'Mudanças só por "felixo sistema"; outros comandos e edições são negados. Ler arquivos segue liberado.'
-                  : 'Só o Claude tem essa trava: com outra CLI vale apenas a instrução do preset.'
+                  ? t('preset.editor.soPeloAppAjuda')
+                  : t('preset.editor.soPeloAppOutraCli')
               }
               checked
               onChange={() => onChange({ ...draft, execution: { ...draft.execution, systemRecipesOnly: undefined } })}

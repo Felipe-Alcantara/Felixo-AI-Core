@@ -2862,13 +2862,13 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **ID:** `tool-agent-presets-opening` · **Dono:** `src/features/canvas/components/tools/PresetV2Editor.tsx`
 - **Persistência:** junto do preset, ao Salvar no formulário
 - **IPC:** `agent-tools:list`, `mcp:list`
-- **Depende de:** `agent-preset-v2`, `preset-launch (findMissingPromptIds)`, `claude-ask-risky-rules`, `FelixoSelect`
+- **Depende de:** `agent-preset-v2`, `preset-launch (findMissingPromptIds)`, `claude-ask-risky-rules`, `claude-statusline-service (systemRecipesOnly)`, `FelixoSelect`
 - **Sobreposição:** Dentro do painel Presets de agente; as listas têm max-h-40 e rolam por dentro
 - **Testes:** `src/features/canvas/services/agent-preset-v2.test.ts`, `src/features/canvas/services/agent-preset-editor.test.ts`, `electron/services/pty-process-manager.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Seção recolhível no formulário do preset (aberta quando há campo v2): prompts do catálogo, entradas, ferramentas exigidas, limite de subagentes, padrão de qualidade, skills, permissões mínimas e, em preset do Claude, "Parar nas ações de risco" (desligado por padrão): o Claude pergunta no terminal antes de enviar ou publicar, mandar mensagem, apagar, gastar ou mudar DNS, mesmo com acesso total; vale ao reiniciar, retomar e passar o trabalho |
+| normal | Seção recolhível no formulário do preset (aberta quando há campo v2): prompts do catálogo, entradas, ferramentas exigidas, limite de subagentes, padrão de qualidade, skills, permissões mínimas e, em preset do Claude, "Parar nas ações de risco" (desligado por padrão): o Claude pergunta no terminal antes de enviar ou publicar, mandar mensagem, apagar, gastar ou mudar DNS, mesmo com acesso total; vale ao reiniciar, retomar e passar o trabalho. Em cópia de preset que já limita o agente ao app (Ajustes do PC), aparece marcada "Mexer no computador só pelo app": no Claude, o que muda algo passa só por `felixo sistema`; desmarcar tira a trava |
 | empty | "Carregando o catálogo…" enquanto os prompts não chegam |
 | error | Prompt que falta neste computador ou ferramenta que não existe mais aparece marcado e identificado; entrada pela metade é recusada ao Salvar; com "Parar nas ações de risco", o terminal que não consegue ligar as regras (outra CLI, --settings no comando, arquivo não gravado) não abre e mostra o motivo, e a pergunta rápida recusa o preset |
 

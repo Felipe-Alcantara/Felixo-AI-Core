@@ -1282,7 +1282,7 @@ export class TerminalSessionStore {
             // escrita é a linha de entrada aparecer (`scheduleInitialText`), e
             // as telas de aceite que aparecem antes dela são respondidas pelos
             // observadores do stream de saída mais abaixo.
-            this.scheduleInitialText(session, getInitialTextDelay())
+            this.scheduleInitialText(session, DEFAULT_INITIAL_TEXT_DELAY_MS)
           })
         } else {
           // Sem processo novo, não há retomada cuja resposta vigiar.
@@ -3819,14 +3819,4 @@ function buildRelaunchWithoutResumeWarning(reason: string, handoffWithheld: bool
   ]
     .filter(Boolean)
     .join(' ')
-}
-
-/** Intervalo curto entre o spawn e a primeira checagem de prontidão. */
-function getInitialTextDelay(): number {
-  // A fixed Codex-specific wait made the standing context visibly lag behind
-  // the ready prompt. Readiness is already guarded by the screen recognizer;
-  // trust screens are handled separately, so every CLI can use the same short
-  // scheduling interval and release the first write as soon as its input line
-  // is recognized.
-  return DEFAULT_INITIAL_TEXT_DELAY_MS
 }
