@@ -61,7 +61,9 @@ function resolveNpmCliPath({
  * @returns {Record<string, string>}
  */
 function createNodeEnv(baseEnv = process.env) {
-  const env = { ...baseEnv, ELECTRON_RUN_AS_NODE: '1' }
+  // O node-gyp do npm empacotado roda Python: sem a segunda variável ele grava
+  // `__pycache__` dentro do .app do macOS e quebra o selo da assinatura.
+  const env = { ...baseEnv, ELECTRON_RUN_AS_NODE: '1', PYTHONDONTWRITEBYTECODE: '1' }
 
   delete env.ELECTRON_NO_ATTACH_CONSOLE
   delete env.ELECTRON_FORCE_WINDOW_MENU_BAR

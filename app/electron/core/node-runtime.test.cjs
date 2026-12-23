@@ -55,6 +55,7 @@ describe('node-runtime', () => {
     const env = createNodeEnv({ PATH: '/usr/bin', ELECTRON_NO_ATTACH_CONSOLE: '1' })
 
     assert.equal(env.ELECTRON_RUN_AS_NODE, '1')
+    assert.equal(env.PYTHONDONTWRITEBYTECODE, '1') // Python não pode escrever dentro do pacote assinado
     assert.equal(env.PATH, '/usr/bin')
     assert.ok(!('ELECTRON_NO_ATTACH_CONSOLE' in env))
   })
