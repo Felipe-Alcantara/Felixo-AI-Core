@@ -277,6 +277,7 @@
 
   textarea::-webkit-scrollbar,
   section::-webkit-scrollbar,
+  ul::-webkit-scrollbar,
   div::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -285,12 +286,14 @@
   /* Sem isto, o encontro das duas barras é um quadrado branco. */
   textarea::-webkit-scrollbar-corner,
   section::-webkit-scrollbar-corner,
+  ul::-webkit-scrollbar-corner,
   div::-webkit-scrollbar-corner {
     background: transparent;
   }
 
   textarea::-webkit-scrollbar-thumb,
   section::-webkit-scrollbar-thumb,
+  ul::-webkit-scrollbar-thumb,
   div::-webkit-scrollbar-thumb {
     border-radius: 999px;
     background: rgb(var(--f-ink-rgb) / 0.16);
