@@ -5,7 +5,7 @@ import { mensagemDeFalha, resultadoDeIpc } from '../../../shared/ipc/ipc-result'
 import { GitDiffView } from './GitDiffView'
 import { badgeForCode } from './git-status'
 import { useI18n } from '../../../i18n/useI18n'
-import { translate } from '../../../i18n/i18n-store'
+import { getLocale, translate } from '../../../i18n/i18n-store'
 
 /**
  * O commit escolhido no Histórico: título, descrição, os arquivos dele e o diff
@@ -75,7 +75,7 @@ export function GitCommitView({ projectPath, commit }: { projectPath: string; co
         <p>
           <span>{commit.author}</span>
           <code>{commit.shortHash}</code>
-          <span>{new Date(commit.date).toLocaleString()}</span>
+          <span>{new Date(commit.date).toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' })}</span>
           {files && <span>{t('git.arquivosDoCommit', { total: files.length })}</span>}
         </p>
       </header>

@@ -102,7 +102,7 @@ export function GitRepoBar({
             {explorerOpen ? <PanelLeftClose size={14} /> : <PanelLeftOpen size={14} />}
           </button>
         )}
-        <div className="felixo-scm-head-field">
+        <div className="felixo-scm-head-field is-repo">
           <span className="felixo-scm-head-caption">{t('git.repositorioAtual')}</span>
           <div className="felixo-scm-head-control">
             <FelixoSelect
@@ -154,7 +154,6 @@ export function GitRepoBar({
             </div>
           </div>
         )}
-        <span className="felixo-scm-spacer" />
         {summary && (
           <div className="felixo-scm-head-field is-sync">
             <span

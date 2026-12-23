@@ -4575,12 +4575,21 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   gap: var(--f-space-2);
 }
 
-/* Cada bloco do cabeçalho diz o que é numa linha miúda, como no GitHub Desktop. */
+/* Cada bloco do cabeçalho diz o que é numa linha miúda, como no GitHub Desktop.
+   Repositório e branch dividem a largura que sobra do botão do remoto. */
 .felixo-scm-head-field {
   display: flex;
   min-width: 0;
+  max-width: 22rem;
+  flex: 1 1 9rem;
   flex-direction: column;
   gap: 0.15rem;
+}
+
+.felixo-scm-head-field.is-sync {
+  max-width: none;
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .felixo-scm-head-caption {
@@ -4608,18 +4617,13 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   font-variant-numeric: tabular-nums;
 }
 
-.felixo-scm-head-control .felixo-scm-project {
-  width: 14rem;
-  min-width: 8rem;
-}
-
+.felixo-scm-head-control .felixo-scm-project,
 .felixo-scm-head-control .felixo-scm-branch {
-  width: 12rem;
-  min-width: 8rem;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .felixo-scm-sync-main {
-  min-width: 8rem;
   justify-content: center;
 }
 
@@ -4668,10 +4672,6 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   }
 }
 
-.felixo-scm-spacer {
-  flex: 1 1 auto;
-}
-
 .felixo-scm-empty,
 .felixo-scm-clean {
   display: flex;
@@ -4706,14 +4706,15 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   grid-template-columns: minmax(11rem, 14rem) minmax(15rem, 19rem) minmax(18rem, 1fr);
 }
 
-/* O explorador é a primeira coluna a sair: sem ele ainda dá para preparar um
-   commit, sem o diff não dá para conferir o que entra nele. */
+/* Sem largura para três colunas, o explorador aberto toma o lugar das abas: o
+   botão que o abre tem de mostrar alguma coisa em qualquer tamanho, e o diff
+   continua ao lado. */
 @container scm (max-width: 50rem) {
   .felixo-scm-body.has-explorer {
     grid-template-columns: minmax(14rem, 18rem) minmax(16rem, 1fr);
   }
 
-  .felixo-scm-body.has-explorer .felixo-scm-explorer {
+  .felixo-scm-body.has-explorer .felixo-scm-side {
     display: none;
   }
 
@@ -4730,11 +4731,27 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
     grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
   }
 
-  .felixo-scm-head-field,
-  .felixo-scm-head-control .felixo-scm-project,
-  .felixo-scm-head-control .felixo-scm-branch {
-    width: auto;
-    flex: 1 1 100%;
+  /* No histórico a lista é curta e o commit (arquivos e diff) é o que precisa de altura. */
+  .felixo-scm-body.is-history {
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  /* O cabeçalho empilhado comeria a altura do resto: sem os rótulos miúdos. */
+  .felixo-scm-head-caption {
+    display: none;
+  }
+
+  .felixo-scm-head-field {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .felixo-scm-head-field.is-repo {
+    flex-basis: calc(100% - 2.5rem);
+  }
+
+  .felixo-scm-head-field.is-sync {
+    margin-left: 0;
   }
 }
 
@@ -4852,6 +4869,7 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   min-height: 0;
   flex-direction: column;
   gap: var(--f-space-2);
+  overflow: auto;
   container-type: inline-size;
 }
 
@@ -4917,9 +4935,15 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
 }
 
 @container (max-width: 34rem) {
+  /* Arquivos em cima e diff embaixo; com pouca altura o commit inteiro rola. */
   .felixo-scm-commit-body {
+    flex-shrink: 0;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 6rem) minmax(0, 1fr);
+    grid-template-rows: auto minmax(14rem, 1fr);
+  }
+
+  .felixo-scm-commit-files {
+    max-height: 6rem;
   }
 }
 

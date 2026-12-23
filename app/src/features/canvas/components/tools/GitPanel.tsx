@@ -541,7 +541,7 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
         {!error && notice && <p className="felixo-scm-notice">{notice}</p>}
 
         {summary && (
-          <div className={`felixo-scm-body ${explorerOpen ? 'has-explorer' : ''}`}>
+          <div className={`felixo-scm-body ${explorerOpen ? 'has-explorer' : ''} ${view === 'history' ? 'is-history' : ''}`}>
             {explorerOpen && (
               <GitExplorer
                 root={tree}
