@@ -18,12 +18,20 @@
  * - N4 (roda antes do N3, que regrava o canvas): o lápis troca o filtro da aba
  *   do N2 para um repositório; a lixeira mantém a aba se o `confirm` for
  *   recusado e a tira se for aceito; o seletor "Repositório das tarefas"
- *   filtra a tabela e volta para todos.
+ *   filtra a tabela e volta para todos;
+ * - N5 "Exportar": com a coluna "Repositório" escolhida, o CSV gravado pelo
+ *   "Salvar como" de automação (`FELIXO_DEVTOOLS_SAVE_FILE`) traz o que está na
+ *   tabela, e o Excel grava um zip. Perfil e canvas novos.
  *
  * O `canvas-smoke.cjs` sobe esta sessão num perfil isolado novo. O
  * `window.confirm` é trocado por um gravador dentro da página.
  */
 
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+const { removeTreeSync } = require('./build-output.cjs')
+const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 const {
   CONEXAO_ID,
   DATABASE_ID,
@@ -40,6 +48,14 @@ const SEM_REPO = 'Sem Repositório'
 const BOTAO_POR_REPO = 'Criar uma visualização para cada repositório'
 const ABAS = '[role="tablist"][aria-label="Visualizações de tarefas"]'
 const TABELA = 'table[aria-label="Tarefas do Notion"]'
+
+let exportacao = null
+/** O arquivo que o "Salvar como" desta sessão escolhe, qualquer que seja o formato. */
+function arquivoDaExportacao() {
+  if (!exportacao) exportacao = path.join(apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-notion-'))), 'tabela-do-smoke')
+  return exportacao
+}
+const ambienteDoNotion = () => ({ FELIXO_DEVTOOLS_SAVE_FILE: arquivoDaExportacao() })
 
 function falhar(passo, mensagem, detalhe) {
   const extra = detalhe === undefined ? '' : ` ${JSON.stringify(detalhe)}`
@@ -294,16 +310,49 @@ function criarSessaoDoNotion(deps) {
     exigir((await botaoPorRepo().count()) === 0, passo, 'o botão "Uma por repositório" apareceu agrupando por uma ligação')
   }
 
+  async function exportar() {
+    const passo = 'N5 exportar'
+    await prepararCanvas(passo)
+    const colunas = painel().getByRole('button', { name: 'Escolher colunas da tabela' })
+    await colunas.click()
+    await painel().getByRole('checkbox', { name: 'Repositório', exact: true }).check()
+    await colunas.click()
+    const abertas = TAREFAS.filter((tarefa) => !tarefa.completed)
+    await esperarTabela(passo, 'a tabela antes de exportar', abertas.map((tarefa) => tarefa.title))
+
+    const arquivo = arquivoDaExportacao()
+    const exportarComo = async (formato) => {
+      removeTreeSync(arquivo)
+      await painel().getByRole('button', { name: 'Exportar', exact: true }).click()
+      await painel().getByRole('menuitem', { name: formato }).click()
+      // O clique apaga o aviso anterior; este só aparece depois de o arquivo gravado.
+      await painel().getByText(`${abertas.length} linhas exportadas.`).waitFor({ state: 'visible', timeout })
+        .catch(() => falhar(passo, `${formato}: a mensagem de sucesso não apareceu`))
+      return fs.readFileSync(arquivo)
+    }
+
+    const csv = (await exportarComo('CSV (.csv)')).toString('utf8')
+    const linhas = [
+      ['Concluída', 'Tarefa', 'Estado', 'Prioridade', 'Prazo', 'Repositório'],
+      ...abertas.map((tarefa) => ['Não', tarefa.title, tarefa.status, '', '', tarefa.fields['Repositório']]),
+    ]
+    const esperado = String.fromCharCode(0xfeff) + linhas.map((linha) => `${linha.join(',')}\r\n`).join('')
+    exigir(csv === esperado, passo, 'o CSV gravado não é a tabela da tela', { csv, esperado })
+    const planilha = await exportarComo('Excel (.xlsx)')
+    exigir(planilha.subarray(0, 2).toString() === 'PK', passo, 'o Excel gravado não é um zip', planilha.length)
+  }
+
   async function executar() {
     await prepararCanvas('N0 canvas')
     await umaPorRepositorio()
     await editorComSemRepositorio()
     await editarExcluirESeletor()
     await relacaoEscondeOBotao()
-    log('N1–N4 ok: "Uma por repositório" (confirm, mensagem, repetição), chip "Sem Repositório" e a aba criada, edição, exclusão, seletor de repositório, ligação sem o botão')
+    await exportar()
+    log('N1–N5 ok: "Uma por repositório" (confirm, mensagem, repetição), chip "Sem Repositório" e a aba criada, edição, exclusão, seletor de repositório, ligação sem o botão, exportação em CSV e Excel')
   }
 
   return { executar }
 }
 
-module.exports = { criarSessaoDoNotion }
+module.exports = { ambienteDoNotion, criarSessaoDoNotion }
