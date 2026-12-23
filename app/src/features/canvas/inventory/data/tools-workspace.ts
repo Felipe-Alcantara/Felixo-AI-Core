@@ -165,135 +165,6 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
     overlap: `${PANEL_OVERLAP}. Porte md; lista e navegador dividem a mesma moldura (trocar de vista não reanima nem refaz o foco)`,
   },
 
-  projectFiles: {
-    id: 'tool-project-files',
-    name: 'Navegador de arquivos (árvore, lista e grade)',
-    layer: 'panel',
-    owner: `${TOOLS}/FolderBrowser.tsx`,
-    states: {
-      normal:
-        'caminho clicável, troca de visualização (árvore, lista com tamanho/data/tipo, grade com miniatura), ordem, ocultos, filtro e a barra de ações do item escolhido; só o que está à vista é desenhado',
-      loading: '"Carregando…" com spinner na pasta atual ou, na árvore, dentro da pasta aberta',
-      empty: '"Pasta vazia.", "Nenhum item com esse nome." ou "Esta pasta só tem itens ocultos."',
-      error:
-        'projects:list-directory com ok=false: mensagem no lugar da lista; text-file:open-in-project recusado ou sem editor de terminal: mensagem na barra de ações',
-    },
-    controls: [
-      {
-        locator: 'aria-label="Voltar para a pasta anterior"',
-        kind: 'button',
-        effect: 'sobe um nível; na raiz volta à lista de projetos',
-        failure: 'a falha ao listar aparece no lugar da lista',
-      },
-      {
-        locator: "onClick={() => navigate(segments.slice(0, index).join('/'))}",
-        kind: 'button',
-        effect: 'trecho do caminho: vai direto para aquela pasta',
-        failure: 'a falha ao listar aparece no lugar da lista',
-      },
-      {
-        locator: 'onClick={() => changePrefs({ view })}',
-        kind: 'button',
-        effect: 'escolhe árvore, lista ou grade de ícones; a escolha fica lembrada',
-        failure: 'sem armazenamento, vale só até fechar o painel',
-      },
-      {
-        locator: 'onClick={() => changePrefs({ descending: !prefs.descending })}',
-        kind: 'button',
-        effect: 'inverte a ordem (o campo "Ordenar por" escolhe nome, data, tamanho ou tipo; pastas sempre primeiro)',
-        failure: 'sem falha própria (estado local)',
-      },
-      {
-        locator: 'onClick={() => changePrefs({ showHidden: !prefs.showHidden })}',
-        kind: 'button',
-        effect: 'mostra ou esconde os ocultos (nome com ponto no início, node_modules, thumbs.db, desktop.ini)',
-        failure: 'sem falha própria (estado local)',
-      },
-      {
-        locator: 'changePrefs(prefs.sortKey === key ?',
-        kind: 'button',
-        effect: 'cabeçalho de coluna da lista: ordena por ela; tocar de novo inverte',
-        failure: 'sem falha própria (estado local)',
-        disabledWhen: 'só existe na lista; colunas somem em painel estreito',
-      },
-      {
-        locator: "role={tree ? 'treeitem' : undefined}",
-        kind: 'button',
-        effect:
-          'linha da árvore ou da lista: um clique entra na pasta (na árvore, abre ou fecha) ou escolhe o arquivo; duplo clique roda o binário ou abre o texto no editor de terminal',
-        failure: 'sem editor: mensagem na barra de ações',
-      },
-      {
-        locator: '<Thumbnail rootPath={root.path} entry={entry} />',
-        kind: 'button',
-        effect: 'item da grade: mesmo clique e duplo clique da linha; imagem pede miniatura (projects:thumbnail)',
-        failure: 'sem miniatura fica o ícone',
-      },
-      {
-        locator: 'onClick={() => navigate(selected.relativePath)}',
-        kind: 'button',
-        effect: '"Entrar": abre a pasta escolhida na árvore',
-        failure: 'a falha ao listar aparece no lugar da lista',
-        disabledWhen: 'só com uma pasta escolhida (árvore)',
-      },
-      {
-        locator: 'onClick={() => void editInTerminal(selected)}',
-        kind: 'button',
-        effect: 'pede o editor (text-file:resolve-editor) e abre um terminal com ele e o arquivo, fechando o painel',
-        failure: 'sem editor: "Nenhum editor de terminal disponível." (ou a mensagem do processo principal)',
-        disabledWhen: 'só com arquivo de texto escolhido',
-      },
-      {
-        locator: 'onClick={() => run(selected)}',
-        kind: 'button',
-        effect:
-          'cria um bloco de terminal cujo processo é o arquivo (buildRunCommand), rótulo "<arquivo> · <pasta>", cwd = pasta do arquivo, e fecha o painel',
-        failure: 'sem falha própria no painel: erro ao iniciar aparece no bloco de terminal criado',
-        disabledWhen: 'só com arquivo que canRunProjectFile aceita',
-      },
-      {
-        locator: 'onClick={() => void openInCanvas(selected.entry)}',
-        kind: 'button',
-        effect:
-          'text-file:open-in-project autoriza o arquivo (projeto ou pasta aberta); com ok, cria um bloco de arquivo no canvas e fecha o painel',
-        failure: 'recusa: mensagem do processo principal ou "Não foi possível abrir o arquivo."',
-        disabledWhen: 'só com arquivo escolhido',
-      },
-    ],
-    persistence: [
-      'localStorage felixo:file-browser (vista, ordem, ocultos)',
-      'canvas salvo: blocos de terminal ou de arquivo criados pelo navegador',
-      'localStorage felixo:canvas-panel-width:project-browser e felixo:canvas-panel-height:project-browser',
-      'nenhuma para a pasta navegada (reabrir o painel volta à lista)',
-    ],
-    ipc: [
-      'projects:list-directory',
-      'projects:thumbnail',
-      'text-file:open-in-project',
-      'text-file:resolve-editor',
-    ],
-    dependsOn: [
-      'folder-view (buildRows, visibleRange)',
-      'buildRunCommand',
-      'canRunProjectFile',
-      'resolveProjectFileClick',
-      'runFileInTerminal / openTextFileNode (CanvasView)',
-      'OpenInVsCodeButton',
-    ],
-    tests: [
-      { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarProjetos' },
-      { file: `${TOOLS}/FolderBrowser.test.tsx` },
-      { file: `${TOOLS}/folder-view.test.ts` },
-      { file: 'src/features/canvas/services/project-file-action.test.ts' },
-      { file: 'src/features/canvas/services/run-file-command.test.ts' },
-      { file: 'src/features/canvas/components/terminal-open-file.test.ts' },
-      { file: 'electron/services/projects-ipc-handlers.test.cjs' },
-    ],
-    gaps: [
-    ],
-    overlap: `${PANEL_OVERLAP}. Porte lg; o caminho e a barra de ações ficam presos no alto e embaixo da moldura`,
-  },
-
   notes: {
     id: 'tool-notes',
     name: 'Notas (blocos do canvas e notas salvas)',
@@ -864,6 +735,134 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
 }
 
 export const workspaceToolSurfaces: InventoryElement[] = [
+  {
+    id: 'tool-project-files',
+    name: 'Navegador de arquivos (árvore, lista e grade)',
+    layer: 'panel',
+    owner: `${TOOLS}/FolderBrowser.tsx`,
+    states: {
+      normal:
+        'caminho clicável, troca de visualização (árvore, lista com tamanho/data/tipo, grade com miniatura), ordem, ocultos, filtro e a barra de ações do item escolhido; só o que está à vista é desenhado',
+      loading: '"Carregando…" com spinner na pasta atual ou, na árvore, dentro da pasta aberta',
+      empty: '"Pasta vazia.", "Nenhum item com esse nome." ou "Esta pasta só tem itens ocultos."',
+      error:
+        'projects:list-directory com ok=false: mensagem no lugar da lista; text-file:open-in-project recusado ou sem editor de terminal: mensagem na barra de ações',
+    },
+    controls: [
+      {
+        locator: 'aria-label="Voltar para a pasta anterior"',
+        kind: 'button',
+        effect: 'sobe um nível; na raiz volta à lista de projetos',
+        failure: 'a falha ao listar aparece no lugar da lista',
+      },
+      {
+        locator: "onClick={() => navigate(segments.slice(0, index).join('/'))}",
+        kind: 'button',
+        effect: 'trecho do caminho: vai direto para aquela pasta',
+        failure: 'a falha ao listar aparece no lugar da lista',
+      },
+      {
+        locator: 'onClick={() => changePrefs({ view })}',
+        kind: 'button',
+        effect: 'escolhe árvore, lista ou grade de ícones; a escolha fica lembrada',
+        failure: 'sem armazenamento, vale só até fechar o painel',
+      },
+      {
+        locator: 'onClick={() => changePrefs({ descending: !prefs.descending })}',
+        kind: 'button',
+        effect: 'inverte a ordem (o campo "Ordenar por" escolhe nome, data, tamanho ou tipo; pastas sempre primeiro)',
+        failure: 'sem falha própria (estado local)',
+      },
+      {
+        locator: 'onClick={() => changePrefs({ showHidden: !prefs.showHidden })}',
+        kind: 'button',
+        effect: 'mostra ou esconde os ocultos (nome com ponto no início, node_modules, thumbs.db, desktop.ini)',
+        failure: 'sem falha própria (estado local)',
+      },
+      {
+        locator: 'changePrefs(prefs.sortKey === key ?',
+        kind: 'button',
+        effect: 'cabeçalho de coluna da lista: ordena por ela; tocar de novo inverte',
+        failure: 'sem falha própria (estado local)',
+        disabledWhen: 'só existe na lista; colunas somem em painel estreito',
+      },
+      {
+        locator: "role={tree ? 'treeitem' : undefined}",
+        kind: 'button',
+        effect:
+          'linha da árvore ou da lista: um clique entra na pasta (na árvore, abre ou fecha) ou escolhe o arquivo; duplo clique roda o binário ou abre o texto no editor de terminal',
+        failure: 'sem editor: mensagem na barra de ações',
+      },
+      {
+        locator: '<Thumbnail rootPath={root.path} entry={entry} />',
+        kind: 'button',
+        effect: 'item da grade: mesmo clique e duplo clique da linha; imagem pede miniatura (projects:thumbnail)',
+        failure: 'sem miniatura fica o ícone',
+      },
+      {
+        locator: 'onClick={() => navigate(selected.relativePath)}',
+        kind: 'button',
+        effect: '"Entrar": abre a pasta escolhida na árvore',
+        failure: 'a falha ao listar aparece no lugar da lista',
+        disabledWhen: 'só com uma pasta escolhida (árvore)',
+      },
+      {
+        locator: 'onClick={() => void editInTerminal(selected)}',
+        kind: 'button',
+        effect: 'pede o editor (text-file:resolve-editor) e abre um terminal com ele e o arquivo, fechando o painel',
+        failure: 'sem editor: "Nenhum editor de terminal disponível." (ou a mensagem do processo principal)',
+        disabledWhen: 'só com arquivo de texto escolhido',
+      },
+      {
+        locator: 'onClick={() => run(selected)}',
+        kind: 'button',
+        effect:
+          'cria um bloco de terminal cujo processo é o arquivo (buildRunCommand), rótulo "<arquivo> · <pasta>", cwd = pasta do arquivo, e fecha o painel',
+        failure: 'sem falha própria no painel: erro ao iniciar aparece no bloco de terminal criado',
+        disabledWhen: 'só com arquivo que canRunProjectFile aceita',
+      },
+      {
+        locator: 'onClick={() => void openInCanvas(selected.entry)}',
+        kind: 'button',
+        effect:
+          'text-file:open-in-project autoriza o arquivo (projeto ou pasta aberta); com ok, cria um bloco de arquivo no canvas e fecha o painel',
+        failure: 'recusa: mensagem do processo principal ou "Não foi possível abrir o arquivo."',
+        disabledWhen: 'só com arquivo escolhido',
+      },
+    ],
+    persistence: [
+      'localStorage felixo:file-browser (vista, ordem, ocultos)',
+      'canvas salvo: blocos de terminal ou de arquivo criados pelo navegador',
+      'localStorage felixo:canvas-panel-width:project-browser e felixo:canvas-panel-height:project-browser',
+      'nenhuma para a pasta navegada (reabrir o painel volta à lista)',
+    ],
+    ipc: [
+      'projects:list-directory',
+      'projects:thumbnail',
+      'text-file:open-in-project',
+      'text-file:resolve-editor',
+    ],
+    dependsOn: [
+      'folder-view (buildRows, visibleRange)',
+      'buildRunCommand',
+      'canRunProjectFile',
+      'resolveProjectFileClick',
+      'runFileInTerminal / openTextFileNode (CanvasView)',
+      'OpenInVsCodeButton',
+    ],
+    tests: [
+      { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarProjetos' },
+      { file: `${TOOLS}/FolderBrowser.test.tsx` },
+      { file: `${TOOLS}/folder-view.test.ts` },
+      { file: 'src/features/canvas/services/project-file-action.test.ts' },
+      { file: 'src/features/canvas/services/run-file-command.test.ts' },
+      { file: 'src/features/canvas/components/terminal-open-file.test.ts' },
+      { file: 'electron/services/projects-ipc-handlers.test.cjs' },
+    ],
+    gaps: [
+    ],
+    overlap: `${PANEL_OVERLAP}. Porte lg; o caminho e a barra de ações ficam presos no alto e embaixo da moldura`,
+  },
   {
     id: 'tool-prompts-import',
     name: 'Prompts — prévia da importação de .md',

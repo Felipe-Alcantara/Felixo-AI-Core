@@ -29,7 +29,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 186 (12 blocos, 20 ferramentas, 154 outras superfícies)
+- **Elementos:** 186 (12 blocos, 19 ferramentas, 155 outras superfícies)
 - **Controles:** 745, dos quais 174 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 90 (alto 2, médio 52, baixo 36), em 63 tasks
@@ -1944,37 +1944,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => setPendingRemovalId(project.id)}` (button) | clique | pede confirmação na própria linha (pendingRemovalId = id), sem window.confirm (desabilitado: transparente até hover/foco (invisível em toque)) | sem falha própria (estado local) | — |
 | `onClick={() => browse(folder)}` (button) | clique | reabre no navegador de arquivos uma pasta já escolhida no seletor nesta execução | pasta que sumiu do disco: a falha ao listar aparece dentro do navegador | — |
 
-### Navegador de arquivos (árvore, lista e grade)
-
-- **ID:** `tool-project-files` · **Dono:** `src/features/canvas/components/tools/FolderBrowser.tsx`
-- **Persistência:** localStorage felixo:file-browser (vista, ordem, ocultos); canvas salvo: blocos de terminal ou de arquivo criados pelo navegador; localStorage felixo:canvas-panel-width:project-browser e felixo:canvas-panel-height:project-browser; nenhuma para a pasta navegada (reabrir o painel volta à lista)
-- **IPC:** `projects:list-directory`, `projects:thumbnail`, `text-file:open-in-project`, `text-file:resolve-editor`
-- **Depende de:** `folder-view (buildRows, visibleRange)`, `buildRunCommand`, `canRunProjectFile`, `resolveProjectFileClick`, `runFileInTerminal / openTextFileNode (CanvasView)`, `OpenInVsCodeButton`
-- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26, salvo quando a gaveta aperta e o painel avança sobre ela, até o trilho, em z-30), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte lg; o caminho e a barra de ações ficam presos no alto e embaixo da moldura
-- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarProjetos`, `src/features/canvas/components/tools/FolderBrowser.test.tsx`, `src/features/canvas/components/tools/folder-view.test.ts`, `src/features/canvas/services/project-file-action.test.ts`, `src/features/canvas/services/run-file-command.test.ts`, `src/features/canvas/components/terminal-open-file.test.ts`, `electron/services/projects-ipc-handlers.test.cjs`
-
-| Estado | Quando |
-| --- | --- |
-| normal | caminho clicável, troca de visualização (árvore, lista com tamanho/data/tipo, grade com miniatura), ordem, ocultos, filtro e a barra de ações do item escolhido; só o que está à vista é desenhado |
-| loading | "Carregando…" com spinner na pasta atual ou, na árvore, dentro da pasta aberta |
-| empty | "Pasta vazia.", "Nenhum item com esse nome." ou "Esta pasta só tem itens ocultos." |
-| error | projects:list-directory com ok=false: mensagem no lugar da lista; text-file:open-in-project recusado ou sem editor de terminal: mensagem na barra de ações |
-
-| Controle | Gatilho | Efeito | Falha conhecida | Teste |
-| --- | --- | --- | --- | --- |
-| `aria-label="Voltar para a pasta anterior"` (button) | clique | sobe um nível; na raiz volta à lista de projetos | a falha ao listar aparece no lugar da lista | — |
-| `onClick={() => navigate(segments.slice(0, index).join('/'))}` (button) | clique | trecho do caminho: vai direto para aquela pasta | a falha ao listar aparece no lugar da lista | — |
-| `onClick={() => changePrefs({ view })}` (button) | clique | escolhe árvore, lista ou grade de ícones; a escolha fica lembrada | sem armazenamento, vale só até fechar o painel | — |
-| `onClick={() => changePrefs({ descending: !prefs.descending })}` (button) | clique | inverte a ordem (o campo "Ordenar por" escolhe nome, data, tamanho ou tipo; pastas sempre primeiro) | sem falha própria (estado local) | — |
-| `onClick={() => changePrefs({ showHidden: !prefs.showHidden })}` (button) | clique | mostra ou esconde os ocultos (nome com ponto no início, node_modules, thumbs.db, desktop.ini) | sem falha própria (estado local) | — |
-| `changePrefs(prefs.sortKey === key ?` (button) | clique | cabeçalho de coluna da lista: ordena por ela; tocar de novo inverte (desabilitado: só existe na lista; colunas somem em painel estreito) | sem falha própria (estado local) | — |
-| `role={tree ? 'treeitem' : undefined}` (button) | clique | linha da árvore ou da lista: um clique entra na pasta (na árvore, abre ou fecha) ou escolhe o arquivo; duplo clique roda o binário ou abre o texto no editor de terminal | sem editor: mensagem na barra de ações | — |
-| `<Thumbnail rootPath={root.path} entry={entry} />` (button) | clique | item da grade: mesmo clique e duplo clique da linha; imagem pede miniatura (projects:thumbnail) | sem miniatura fica o ícone | — |
-| `onClick={() => navigate(selected.relativePath)}` (button) | clique | "Entrar": abre a pasta escolhida na árvore (desabilitado: só com uma pasta escolhida (árvore)) | a falha ao listar aparece no lugar da lista | — |
-| `onClick={() => void editInTerminal(selected)}` (button) | clique | pede o editor (text-file:resolve-editor) e abre um terminal com ele e o arquivo, fechando o painel (desabilitado: só com arquivo de texto escolhido) | sem editor: "Nenhum editor de terminal disponível." (ou a mensagem do processo principal) | — |
-| `onClick={() => run(selected)}` (button) | clique | cria um bloco de terminal cujo processo é o arquivo (buildRunCommand), rótulo "<arquivo> · <pasta>", cwd = pasta do arquivo, e fecha o painel (desabilitado: só com arquivo que canRunProjectFile aceita) | sem falha própria no painel: erro ao iniciar aparece no bloco de terminal criado | — |
-| `onClick={() => void openInCanvas(selected.entry)}` (button) | clique | text-file:open-in-project autoriza o arquivo (projeto ou pasta aberta); com ok, cria um bloco de arquivo no canvas e fecha o painel (desabilitado: só com arquivo escolhido) | recusa: mensagem do processo principal ou "Não foi possível abrir o arquivo." | — |
-
 ### Notas (blocos do canvas e notas salvas)
 
 - **ID:** `tool-notes` · **Dono:** `src/features/canvas/components/tools/NotesPanel.tsx`
@@ -2578,6 +2547,37 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `aria-label={`Abrir ${agent}: ${snippet}`}` (button) | clique | Abre o agente na gaveta, com a barra de busca preenchida e a ocorrência clicada selecionada. | Saída nova depois da busca pode mudar a linha: abre na ocorrência mais perto. Terminal em outra janela: abre o painel, sem a barra. | `src/features/canvas/components/tools/SearchPanel.test.tsx` |
+
+### Navegador de arquivos (árvore, lista e grade)
+
+- **ID:** `tool-project-files` · **Dono:** `src/features/canvas/components/tools/FolderBrowser.tsx`
+- **Persistência:** localStorage felixo:file-browser (vista, ordem, ocultos); canvas salvo: blocos de terminal ou de arquivo criados pelo navegador; localStorage felixo:canvas-panel-width:project-browser e felixo:canvas-panel-height:project-browser; nenhuma para a pasta navegada (reabrir o painel volta à lista)
+- **IPC:** `projects:list-directory`, `projects:thumbnail`, `text-file:open-in-project`, `text-file:resolve-editor`
+- **Depende de:** `folder-view (buildRows, visibleRange)`, `buildRunCommand`, `canRunProjectFile`, `resolveProjectFileClick`, `runFileInTerminal / openTextFileNode (CanvasView)`, `OpenInVsCodeButton`
+- **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = 1rem + largura viva da sidebar; abaixo da sidebar (26, salvo quando a gaveta aperta e o painel avança sobre ela, até o trilho, em z-30), dos toasts/overlay isBusy (50), dos diálogos (60) e do FelixoSelect (1000); mesmo z da lista Elementos (z-20, direita). Porte lg; o caminho e a barra de ações ficam presos no alto e embaixo da moldura
+- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarProjetos`, `src/features/canvas/components/tools/FolderBrowser.test.tsx`, `src/features/canvas/components/tools/folder-view.test.ts`, `src/features/canvas/services/project-file-action.test.ts`, `src/features/canvas/services/run-file-command.test.ts`, `src/features/canvas/components/terminal-open-file.test.ts`, `electron/services/projects-ipc-handlers.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | caminho clicável, troca de visualização (árvore, lista com tamanho/data/tipo, grade com miniatura), ordem, ocultos, filtro e a barra de ações do item escolhido; só o que está à vista é desenhado |
+| loading | "Carregando…" com spinner na pasta atual ou, na árvore, dentro da pasta aberta |
+| empty | "Pasta vazia.", "Nenhum item com esse nome." ou "Esta pasta só tem itens ocultos." |
+| error | projects:list-directory com ok=false: mensagem no lugar da lista; text-file:open-in-project recusado ou sem editor de terminal: mensagem na barra de ações |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label="Voltar para a pasta anterior"` (button) | clique | sobe um nível; na raiz volta à lista de projetos | a falha ao listar aparece no lugar da lista | — |
+| `onClick={() => navigate(segments.slice(0, index).join('/'))}` (button) | clique | trecho do caminho: vai direto para aquela pasta | a falha ao listar aparece no lugar da lista | — |
+| `onClick={() => changePrefs({ view })}` (button) | clique | escolhe árvore, lista ou grade de ícones; a escolha fica lembrada | sem armazenamento, vale só até fechar o painel | — |
+| `onClick={() => changePrefs({ descending: !prefs.descending })}` (button) | clique | inverte a ordem (o campo "Ordenar por" escolhe nome, data, tamanho ou tipo; pastas sempre primeiro) | sem falha própria (estado local) | — |
+| `onClick={() => changePrefs({ showHidden: !prefs.showHidden })}` (button) | clique | mostra ou esconde os ocultos (nome com ponto no início, node_modules, thumbs.db, desktop.ini) | sem falha própria (estado local) | — |
+| `changePrefs(prefs.sortKey === key ?` (button) | clique | cabeçalho de coluna da lista: ordena por ela; tocar de novo inverte (desabilitado: só existe na lista; colunas somem em painel estreito) | sem falha própria (estado local) | — |
+| `role={tree ? 'treeitem' : undefined}` (button) | clique | linha da árvore ou da lista: um clique entra na pasta (na árvore, abre ou fecha) ou escolhe o arquivo; duplo clique roda o binário ou abre o texto no editor de terminal | sem editor: mensagem na barra de ações | — |
+| `<Thumbnail rootPath={root.path} entry={entry} />` (button) | clique | item da grade: mesmo clique e duplo clique da linha; imagem pede miniatura (projects:thumbnail) | sem miniatura fica o ícone | — |
+| `onClick={() => navigate(selected.relativePath)}` (button) | clique | "Entrar": abre a pasta escolhida na árvore (desabilitado: só com uma pasta escolhida (árvore)) | a falha ao listar aparece no lugar da lista | — |
+| `onClick={() => void editInTerminal(selected)}` (button) | clique | pede o editor (text-file:resolve-editor) e abre um terminal com ele e o arquivo, fechando o painel (desabilitado: só com arquivo de texto escolhido) | sem editor: "Nenhum editor de terminal disponível." (ou a mensagem do processo principal) | — |
+| `onClick={() => run(selected)}` (button) | clique | cria um bloco de terminal cujo processo é o arquivo (buildRunCommand), rótulo "<arquivo> · <pasta>", cwd = pasta do arquivo, e fecha o painel (desabilitado: só com arquivo que canRunProjectFile aceita) | sem falha própria no painel: erro ao iniciar aparece no bloco de terminal criado | — |
+| `onClick={() => void openInCanvas(selected.entry)}` (button) | clique | text-file:open-in-project autoriza o arquivo (projeto ou pasta aberta); com ok, cria um bloco de arquivo no canvas e fecha o painel (desabilitado: só com arquivo escolhido) | recusa: mensagem do processo principal ou "Não foi possível abrir o arquivo." | — |
 
 ### Prompts — prévia da importação de .md
 
