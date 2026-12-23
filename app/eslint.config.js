@@ -30,6 +30,13 @@ export default defineConfig([
     rules: { 'felixo/sem-texto-fixo': 'error' },
   },
   {
+    // `main.tsx` fica de fora: o que ele escreve é a espera da bancada, montada uma vez só.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/main.tsx'],
+    plugins: { felixo: textoFixo },
+    rules: { 'felixo/sem-texto-congelado': 'error' },
+  },
+  {
     // O TypeScript não confere estes arquivos: sem a regra, uma função apagada por engano só aparece ao rodar.
     // `browser` porque os smokes passam funções que rodam na página.
     files: ['**/*.{cjs,mjs}'],

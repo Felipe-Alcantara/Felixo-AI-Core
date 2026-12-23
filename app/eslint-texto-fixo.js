@@ -44,5 +44,14 @@ export default {
         }
       },
     },
+    'sem-texto-congelado': {
+      meta: { type: 'problem', schema: [], messages: { congelado: 'translate() no carregamento do arquivo congela o idioma da abertura: guarde a chave e traduza na hora de mostrar.' } },
+      create: (contexto) => ({
+        "CallExpression[callee.name='translate']"(no) {
+          for (let pai = no.parent; pai; pai = pai.parent) if (/Function/.test(pai.type)) return
+          contexto.report({ node: no, messageId: 'congelado' })
+        },
+      }),
+    },
   },
 }

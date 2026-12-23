@@ -27,21 +27,20 @@ export type TranscriptPreparation =
   | ({ ok: true } & RedactedTranscript)
   | { ok: false; message: string }
 
-const REDACTION_FAILED =
-  translate('conta.continuacao.semMascara')
+const REDACTION_FAILED = 'conta.continuacao.semMascara'
 
 /** Redige o histórico no main (`redactSecrets`). Sem a ponte, não envia nada. */
 export async function prepareRedactedTranscript(
   bridge: AccountChainBridge | null,
   rawText: string,
 ): Promise<TranscriptPreparation> {
-  if (!bridge) return { ok: false, message: REDACTION_FAILED }
+  if (!bridge) return { ok: false, message: translate(REDACTION_FAILED) }
   try {
     const result = await bridge.redactTranscript({ text: rawText })
-    if (!result.ok) return { ok: false, message: result.message ?? REDACTION_FAILED }
+    if (!result.ok) return { ok: false, message: result.message ?? translate(REDACTION_FAILED) }
     return { ok: true, text: result.text, chars: result.chars, lines: countLines(result.text) }
   } catch {
-    return { ok: false, message: REDACTION_FAILED }
+    return { ok: false, message: translate(REDACTION_FAILED) }
   }
 }
 
