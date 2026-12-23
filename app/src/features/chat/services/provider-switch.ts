@@ -1,7 +1,7 @@
 // Modelo de visão das perguntas de troca de provedor do orquestrador. Funções
 // puras: quem decide e executa é o runner no processo principal; aqui só se
 // mantém a lista do que está pendente e se monta o texto do card.
-import { translate } from '../../i18n/i18n-store'
+import { decimalText, getLocale, translate } from '../../i18n/i18n-store'
 import type { MessageKey } from '../../i18n/messages.pt-BR'
 import type {
   OrchestrationCliType,
@@ -32,7 +32,7 @@ const RULE_LABELS: Record<string, MessageKey> = {
 
 function formatUsd(value: number) {
   const digits = value > 0 && value < 0.01 ? 4 : 2
-  return `US$ ${value.toFixed(digits).replace('.', ',')}`
+  return `US$ ${decimalText(value.toFixed(digits))}`
 }
 
 /** `agentId` da pergunta quando quem parou foi o próprio orquestrador (o main usa o mesmo valor). */
@@ -175,7 +175,7 @@ export function formatProviderSwitchDeadline(expiresAt: string, now: number = Da
     return null
   }
 
-  const time = new Date(expiresAtMs).toLocaleTimeString('pt-BR', {
+  const time = new Date(expiresAtMs).toLocaleTimeString(getLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   })

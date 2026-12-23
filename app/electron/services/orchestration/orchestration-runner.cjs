@@ -263,7 +263,7 @@ class OrchestrationRunner {
         toCliType: spawn.resolvedCliType,
         toModel: spawn.resolvedModel,
         rule: 'cost-cap',
-        reason: appText(`O gasto informado desta execução chegou a ${formatUsd(cost.spentUsd)}, e o teto é ${formatUsd(cap)}.`, `The reported spend of this run reached ${formatUsd(cost.spentUsd)}, and the limit is ${formatUsd(cap)}.`),
+        reason: appText(`O gasto informado desta execução chegou a ${formatUsd(cost.spentUsd)}, e o teto é ${formatUsd(cap)}.`, `The reported spend of this run reached ${formatUsd(cost.spentUsd, '.')}, and the limit is ${formatUsd(cap, '.')}.`),
         payload: { spawns: [spawn] },
         costInfo: { spentUsd: cost.spentUsd, capUsd: cap, unknownCostCount: cost.unknownCount },
       })
@@ -2017,9 +2017,9 @@ function roundUsd(value) {
   return Math.round(value * 1e6) / 1e6
 }
 
-function formatUsd(value) {
+function formatUsd(value, decimal = ',') {
   const digits = value > 0 && value < 0.01 ? 4 : 2
-  return `US$ ${value.toFixed(digits).replace('.', ',')}`
+  return `US$ ${value.toFixed(digits).replace('.', decimal)}`
 }
 
 function describeCostStop(cost, cap, outcome) {

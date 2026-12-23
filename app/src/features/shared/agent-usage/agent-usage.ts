@@ -1,4 +1,4 @@
-import { translate } from '../../i18n/i18n-store'
+import { getLocale, translate } from '../../i18n/i18n-store'
 import type { MessageKey } from '../../i18n/messages.pt-BR'
 export type AgentUsageMetric = {
   key: string
@@ -260,7 +260,7 @@ export function formatAgentUsageNumber(
     return '—'
   }
 
-  const formatted = new Intl.NumberFormat('pt-BR', {
+  const formatted = new Intl.NumberFormat(getLocale(), {
     maximumFractionDigits: 2,
   }).format(value)
 
@@ -280,7 +280,7 @@ export function formatAgentUsageDate(
     return fallback
   }
 
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat(getLocale(), {
     dateStyle: 'short',
     timeStyle: 'short',
   }).format(date)

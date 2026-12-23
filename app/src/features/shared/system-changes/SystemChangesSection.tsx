@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { SettingsHeader } from '../../settings/SettingsSection'
 
 const formatWhen = (value: string) =>
-  new Date(value).toLocaleString(getLocale() === 'en' ? 'en-US' : 'pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+  new Date(value).toLocaleString(getLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 function describeState(change: CanvasSystemChange): string {
   if (change.desfeito) return translate('ajustes.desfeitaEm', { quando: formatWhen(change.desfeito) })

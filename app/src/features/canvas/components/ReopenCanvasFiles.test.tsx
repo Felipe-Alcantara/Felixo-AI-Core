@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setLocale } from '../../i18n/i18n-store'
 import { ReopenCanvasFiles } from './ReopenCanvasFiles'
 
 const list = vi.fn()
@@ -15,6 +16,7 @@ function abrir(namesInUse: unknown[] = []) {
 
 afterEach(() => {
   cleanup()
+  setLocale('pt-BR', null)
   vi.resetAllMocks()
 })
 
@@ -38,6 +40,16 @@ describe('reabrir arquivo de bloco removido', () => {
     // Bloco criado sem nome tem o próprio arquivo como rótulo: volta igual.
     fireEvent.click(screen.getByRole('button', { name: /^nota/ }))
     expect(onReopen).toHaveBeenLastCalledWith('nota-1790000000000.md', 'nota-1790000000000.md')
+  })
+
+  it('a data segue o idioma, também na troca com a lista aberta', async () => {
+    const criado = new Date(2026, 11, 22, 21, 5).getTime()
+    list.mockResolvedValue({ ok: true, files: [`nota-${criado}.md`] })
+    abrir()
+    expect((await screen.findByRole('listitem')).textContent).toMatch(/22\/12.*21:05/)
+
+    act(() => void setLocale('en', null))
+    expect(screen.getByRole('listitem').textContent).toMatch(/12\/22.*0?9:05\sPM/)
   })
 
   it('diz quando todo arquivo já tem bloco', async () => {

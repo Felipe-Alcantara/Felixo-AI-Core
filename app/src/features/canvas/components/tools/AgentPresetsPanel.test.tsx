@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLocale } from '../../../i18n/i18n-store'
 import { AgentPresetsPanel } from './AgentPresetsPanel'
 import { CATALOG_KEYS, signModuleFile } from '../../services/agent-module-signature'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  setLocale('pt-BR', null)
+})
 
 describe('importar preset (tela)', () => {
   it('um arquivo que pede Yolo é salvo com ele desligado, e a tela avisa', async () => {
@@ -93,6 +97,15 @@ describe('importar módulo (tela)', () => {
     expect(spies.saveTextFile).toHaveBeenCalledWith(expect.objectContaining({ defaultPath: 'meu-modulo.fxmodule' }))
     const [{ content }] = spies.saveTextFile.mock.calls[0] as unknown as [{ content: string }]
     expect(JSON.parse(content)).toMatchObject({ id: 'meu-modulo', presets: [{ name: 'Um' }, { name: 'Dois' }] })
+  })
+
+  it('a conferência do módulo diz o papel de cada preset no idioma do app', async () => {
+    ponte(async (saved) => ({ ok: true, preset: saved }))
+    await importar(arquivoDe())
+    expect(screen.getByText(/^Um · agente · /)).toBeTruthy()
+
+    act(() => void setLocale('en', null))
+    expect(screen.getByText(/^Um · agent · /)).toBeTruthy()
   })
 
   it('módulo com time ganha "Abrir time", e a recusa aparece na faixa', async () => {

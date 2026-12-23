@@ -28,7 +28,7 @@ export function ReopenCanvasFiles({
   namesInUse: () => readonly unknown[]
   onReopen: (fileName: string, label: string) => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [open, setOpen] = useState(false)
   const [listed, setListed] = useState<Listed | null>(null)
 
@@ -86,7 +86,7 @@ export function ReopenCanvasFiles({
                 <span className="min-w-0 truncate">{file.name}</span>
                 {file.createdAt > 0 && (
                   <span className="shrink-0 text-xs text-zinc-400">
-                    {new Date(file.createdAt).toLocaleString('pt-BR', {
+                    {new Date(file.createdAt).toLocaleString(locale, {
                       day: '2-digit',
                       month: '2-digit',
                       hour: '2-digit',

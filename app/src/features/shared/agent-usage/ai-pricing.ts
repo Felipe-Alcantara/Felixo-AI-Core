@@ -130,7 +130,7 @@ export function groupByProvider<T extends { provider: string }>(items: readonly 
 
 // Casas extras só para centavos fracionados (US$ 0,125); valor de 1 para cima fica com duas.
 const number = (value: number, digits: number) =>
-  value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(value) < 1 ? digits : 2 })
+  value.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(value) < 1 ? digits : 2 })
 
 /** "US$ 4,00"; "sem preço" quando não há valor. */
 export function formatUsd(usd: number | null, digits = 2): string {
