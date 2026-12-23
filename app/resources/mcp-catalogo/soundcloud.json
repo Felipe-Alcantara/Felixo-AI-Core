@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.felixo/soundcloud",
+  "title": "SoundCloud (SoundScraper e outros)",
+  "description": "Buscar, listar ou baixar faixas do SoundCloud pelo agente.",
+  "version": "1",
+  "websiteUrl": "https://developers.soundcloud.com/docs/api/terms-of-use",
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "soundcloud",
+    "nome": "SoundCloud (SoundScraper e outros)",
+    "categoria": "criativo/audio",
+    "tipo": "recusado",
+    "motivo": "Os termos da API do SoundCloud proíbem salvar faixas em arquivo (mesmo as que o artista liberou para baixar), raspar o site e usar o conteúdo em IA. Títulos e outros dados das faixas também contam como conteúdo, então nem a busca entra. Oferecer com um clique seria recomendar esse uso a você.",
+    "nomeNoRegistro": "soundcloud",
+    "origem": { "oficial": false, "licenca": "MIT", "mantenedor": "Felipe Alcantara (SoundScraper)" },
+    "verificadoEm": "2026-12-23",
+    "fontes": [
+      "https://developers.soundcloud.com/docs/api/terms-of-use",
+      "https://github.com/Felipe-Alcantara/SoundScraper-soundcloud_track_scraper_downloader"
+    ],
+    "en": {
+      "description": "Search, list or download SoundCloud tracks through the agent.",
+      "nome": "SoundCloud (SoundScraper and others)",
+      "motivo": "SoundCloud's API terms forbid saving tracks to a file (even ones the artist made downloadable), scraping the site and using the content in AI. Titles and other track data also count as content, so not even search is included. Offering it in one click would mean recommending that use to you."
+    }
+  }
+}

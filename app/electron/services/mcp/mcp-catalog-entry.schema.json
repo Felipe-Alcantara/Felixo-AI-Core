@@ -860,6 +860,11 @@
         "motivo": {
           "$ref": "#/definitions/texto"
         },
+        "nomeNoRegistro": {
+          "description": "Em `recusado`: trecho do nome, em minúsculas. Na busca do registro oficial, todo servidor com ele no nome mostra o `motivo` no lugar do botão de instalar.",
+          "type": "string",
+          "pattern": "^[a-z0-9-]{3,}$"
+        },
         "conteudo": {
           "type": "array",
           "minItems": 1,
@@ -1029,6 +1034,11 @@
               {
                 "required": [
                   "motivo"
+                ]
+              },
+              {
+                "required": [
+                  "nomeNoRegistro"
                 ]
               },
               {

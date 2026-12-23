@@ -108,6 +108,8 @@ export type McpSearchResult = {
   obsoleto: boolean
   /** Id da entrada curada do mesmo servidor, quando há. */
   curadoComo: string | null
+  /** Por que o catálogo não oferece este serviço; com ele a busca não mostra o botão de instalar. */
+  recusa: string | null
 }
 
 /** Há versão mais nova que a instalada; atualizar continua sendo ato da pessoa. */

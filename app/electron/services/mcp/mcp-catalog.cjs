@@ -331,11 +331,14 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
     }
   }
 
-  /** Busca no registro oficial; os resultados dizem quando há versão curada no catálogo. */
+  /** Busca no registro oficial; os resultados dizem quando há versão curada no catálogo e quando o catálogo recusa o serviço. */
   async function buscar(query, cursor) {
     const { resultados, proximo } = await officialRegistry.buscar(query, cursor)
-    const curados = new Map(entries().map((item) => [item.felixo.origem.registroOficial, item.felixo.id]))
-    return { resultados: resultados.map((item) => ({ ...item, curadoComo: curados.get(item.name) ?? null })), proximo }
+    const entradas = entries()
+    const curados = new Map(entradas.map((item) => [item.felixo.origem.registroOficial, item.felixo.id]))
+    const recusados = entradas.filter((item) => item.felixo.nomeNoRegistro).map(emIdioma)
+    const recusa = (name) => recusados.find((item) => name.toLowerCase().includes(item.felixo.nomeNoRegistro))?.felixo.motivo ?? null
+    return { resultados: resultados.map((item) => ({ ...item, curadoComo: curados.get(item.name) ?? null, recusa: recusa(item.name) })), proximo }
   }
 
   /** Prepara o terreno para instalar um resultado da busca: não curado, confirmado à parte. */

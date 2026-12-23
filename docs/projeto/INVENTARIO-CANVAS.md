@@ -3602,7 +3602,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Campo de busca com o aviso de que ninguém confere o registro; resultados com nome, versão e data; quem tem versão curada abre a curada. |
+| normal | Campo de busca com o aviso de que ninguém confere o registro; resultados com nome, versão e data; quem tem versão curada abre a curada, e serviço que o catálogo não oferece mostra o motivo no lugar do botão. |
 | empty | "Nada com esse nome. O registro só compara o nome do servidor." |
 | error | role="alert" com a falta de rede, a resposta do registro ou o motivo de o servidor não poder ser instalado. |
 | pending | "Consultando o registro…" |

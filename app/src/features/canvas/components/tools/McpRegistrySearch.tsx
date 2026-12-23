@@ -110,15 +110,19 @@ export function McpRegistrySearch({ onOpen, onOpenCurated }: Props) {
                 {result.obsoleto ? t('mcp.registro.obsoleto') : ''}
               </p>
               <p className="text-xs text-zinc-500">{result.description}</p>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => (result.curadoComo ? onOpenCurated(result.curadoComo) : open(result))}
-                aria-label={result.curadoComo ? t('mcp.registro.abrirCuradaDe', { nome: result.title }) : t('mcp.registro.verNome', { nome: result.name })}
-                className={`${BOTAO} mt-1`}
-              >
-                {result.curadoComo ? t('mcp.registro.abrirCurada') : t('mcp.registro.ver')}
-              </button>
+              {result.recusa ? (
+                <p className="text-xs text-(--color-warning)">{t('mcp.porQueNao')} {result.recusa}</p>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => (result.curadoComo ? onOpenCurated(result.curadoComo) : open(result))}
+                  aria-label={result.curadoComo ? t('mcp.registro.abrirCuradaDe', { nome: result.title }) : t('mcp.registro.verNome', { nome: result.name })}
+                  className={`${BOTAO} mt-1`}
+                >
+                  {result.curadoComo ? t('mcp.registro.abrirCurada') : t('mcp.registro.ver')}
+                </button>
+              )}
             </li>
           ))}
         </ul>
