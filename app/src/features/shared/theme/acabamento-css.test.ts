@@ -36,6 +36,15 @@ describe('estilos do app (CSS)', () => {
     expect(pares.filter(([texto, fundo]) => contraste(v(texto), v(fundo)) < 4.5).map((par) => par.join(' sobre '))).toEqual([])
   })
 
+  it.each(ESTILOS_VISUAIS)('%s: o texto terciário e a dica de campo se leem no escuro', (estilo) => {
+    const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+    const cor = /--color-zinc-600: (#[0-9a-f]{6});/.exec(regra(css, ":root:not([data-theme='light']) :is(.text-zinc-600, .placeholder\\:text-zinc-600)"))?.[1] ?? ''
+    const v = variaveisDoEstilo(estilo, 'dark')
+    for (const fundo of ['--f-surface-sidebar', '--f-surface-panel', '--f-core-graphite', '--popover-bg']) {
+      expect(contraste(cor, v(fundo)), fundo).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it.each(TEMAS)('Colorido e Preto e branco no tema %s: botão principal e cor do tipo se leem', (tema) => {
     for (const estilo of ['colorido', 'preto-e-branco'] as const) {
       const v = variaveisDoEstilo(estilo, tema)
