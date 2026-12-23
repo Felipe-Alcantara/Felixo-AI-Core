@@ -1,26 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { mensagemDeFalha, resultadoDeIpc } from '../../../shared/ipc/ipc-result'
-import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  Check,
-  FileDiff,
-  GitBranch,
-  GitCommit as GitCommitIcon,
-  Minus,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Plus,
-  RefreshCw,
-} from 'lucide-react'
+import { Check, FileDiff, GitBranch, GitCommit as GitCommitIcon } from 'lucide-react'
 import type { GitCommit, GitProjectSummary, GitRepoFile } from '../../../chat/types'
-import { FelixoSelect } from '../../../shared/components/FelixoSelect'
 import { CanvasPanel } from './CanvasPanel'
 import { GitChangesList, type SelectedFile } from './GitChangesList'
+import { GitCommitView } from './GitCommitView'
 import { GitDiffView } from './GitDiffView'
 import { GitExplorer } from './GitExplorer'
 import { GitHistory } from './GitHistory'
-import { parseStatusEntries, type GitStatusEntry } from './git-status'
+import { GitRepoBar, type GitSync } from './GitRepoBar'
+import { isConflict, parseStatusEntries, type GitStatusEntry } from './git-status'
 import { ancestorPaths, buildRepoTree, dirsWithChanges } from './repo-tree'
 import { useI18n } from '../../../i18n/useI18n'
 import { translate } from '../../../i18n/i18n-store'
@@ -35,33 +24,67 @@ type GitPanelProps = {
 
 type ActionResult = { ok?: boolean; message?: string; output?: string } | undefined
 
+/** O último repositório aberto e as pastas abertas pelo seletor, para o painel voltar de onde parou. */
+const REPOS_KEY = 'felixo:git:repos'
+
+function readRememberedRepos(): { last: string; opened: string[] } {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(REPOS_KEY) ?? '') as { last?: unknown; opened?: unknown }
+    return {
+      last: typeof stored.last === 'string' ? stored.last : '',
+      opened: Array.isArray(stored.opened) ? stored.opened.filter((item) => typeof item === 'string') : [],
+    }
+  } catch {
+    return { last: '', opened: [] }
+  }
+}
+
+function rememberRepo(path: string) {
+  const opened = [path, ...readRememberedRepos().opened.filter((item) => item !== path)].slice(0, 8)
+  try {
+    window.localStorage.setItem(REPOS_KEY, JSON.stringify({ last: path, opened }))
+  } catch {
+    // Armazenamento cheio ou bloqueado: o painel só não lembra da próxima vez.
+  }
+}
+
+/** O mesmo lugar escrito com barra normal ou invertida (o Windows aceita as duas). */
+function samePath(left: string, right: string) {
+  const normalize = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '')
+  return normalize(left) === normalize(right)
+}
+
 /**
- * Source Control do canvas.
+ * Source Control do canvas, no desenho do GitHub Desktop.
  *
- * Três colunas lado a lado: o repositório inteiro, as alterações pendentes e o
- * leitor. O editor que serviu de referência obriga a trocar de visão entre a
- * árvore e as mudanças — aqui as duas ficam abertas, porque são a mesma
- * pergunta vista de dois lados ("o que existe" e "o que mudou"), e ir de uma à
- * outra é o trabalho inteiro de preparar um commit.
+ * No alto, o repositório, a branch e o que falta trocar com o remoto. À
+ * esquerda, duas abas: "Alterações" (os arquivos com a caixa que diz o que entra
+ * no commit, o título, a descrição e o botão) e "Histórico" (os commits). À
+ * direita, o diff do que estiver escolhido. O explorador do repositório é uma
+ * coluna opcional, fechada de início.
  *
- * O cabeçalho carrega o que se faz antes e depois do commit: trocar de branch,
- * puxar e enviar. Só as formas seguras — `pull --ff-only`, `push` sem force —
- * porque tudo que reescreve histórico é trabalho para o terminal, com a
- * pessoa olhando.
+ * Do remoto, só as formas seguras — `fetch`, `pull --ff-only`, `push` sem force —
+ * porque tudo que reescreve histórico ou abre conflito é trabalho para o
+ * terminal, com a pessoa olhando.
  */
 export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
   const { t } = useI18n()
   const [projects, setProjects] = useState<CanvasProject[]>([])
-  const [projectPath, setProjectPath] = useState('')
+  const [remembered, setRemembered] = useState<string[]>(() => readRememberedRepos().opened)
+  const [repoPath, setRepoPath] = useState('')
+  /** Pasta escolhida que ainda não é repositório: o painel oferece o `git init`. */
+  const [noGitPath, setNoGitPath] = useState('')
   const [summary, setSummary] = useState<GitProjectSummary | null>(null)
-  const [message, setMessage] = useState('')
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [excluded, setExcluded] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  /** Resultado de push/pull/troca de branch — informação, não erro. */
+  /** Saída de fetch/pull/push/commit/troca de branch — informação, não erro. */
   const [notice, setNotice] = useState<string | null>(null)
 
   const [selected, setSelected] = useState<SelectedFile | null>(null)
-  const [diff, setDiff] = useState<string | null>(null)
+  const [diff, setDiff] = useState<{ diff: string; tooLarge?: boolean } | null>(null)
   const [fileContent, setFileContent] = useState<GitRepoFile | null>(null)
   const [readerLoading, setReaderLoading] = useState(false)
 
@@ -72,14 +95,177 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [query, setQuery] = useState('')
   const [changedOnly, setChangedOnly] = useState(false)
-  const [explorerOpen, setExplorerOpen] = useState(true)
+  const [explorerOpen, setExplorerOpen] = useState(false)
 
   const [branches, setBranches] = useState<string[]>([])
   const [commits, setCommits] = useState<GitCommit[]>([])
+  const [commitHash, setCommitHash] = useState<string | null>(null)
   const [historyReadAt, setHistoryReadAt] = useState(0)
   const [historyLoading, setHistoryLoading] = useState(false)
-  /** A coluna do meio mostra o que está por vir (alterações) ou o que já foi (histórico). */
+  /** A coluna da esquerda mostra o que está por vir (alterações) ou o que já foi (histórico). */
   const [view, setView] = useState<'changes' | 'history'>('changes')
+
+  /** O repositório na tela agora: resposta atrasada de outro é descartada. */
+  const repoRef = useRef('')
+  const readerSeq = useRef(0)
+  const openSeq = useRef(0)
+  const refreshSeq = useRef(0)
+  const shownFile = useRef('')
+
+  const refresh = useCallback(async (path: string) => {
+    const seq = ++refreshSeq.current
+    const outcome = await resultadoDeIpc(() => window.felixo?.git?.getSummary({ projectPath: path }), translate('git.falhaConsultar'))
+    // Só a releitura mais nova vale: uma iniciada antes de um descarte não pode repor o arquivo na tela.
+    if (repoRef.current !== path || seq !== refreshSeq.current) return null
+    const next = outcome.ok ? outcome.value.summary : undefined
+    setSummary(next ?? null)
+    if (!next) setError(outcome.ok ? translate('git.falhaConsultar') : outcome.message)
+    return next ?? null
+  }, [])
+
+  const loadTree = useCallback(async (path: string) => {
+    setTreeLoading(true)
+    try {
+      const outcome = await resultadoDeIpc(() => window.felixo?.git?.listFiles({ projectPath: path }), translate('git.falhaArquivos'))
+      if (repoRef.current !== path) return [] as string[]
+      // Falha de listar NÃO é "nenhum arquivo corresponde ao filtro": o painel diz que não leu o repositório.
+      if (!outcome.ok) setError(outcome.message)
+      const tree = outcome.ok ? outcome.value.tree : undefined
+      const next = tree?.files ?? []
+      setFiles(next)
+      setTreeTotal(tree?.total ?? next.length)
+      setTreeTruncated(Boolean(tree?.truncated))
+      return next
+    } finally {
+      setTreeLoading(false)
+    }
+  }, [])
+
+  const loadBranches = useCallback(async (path: string) => {
+    const outcome = await resultadoDeIpc(() => window.felixo?.git?.listBranches({ projectPath: path }), translate('git.falhaBranches'))
+    if (repoRef.current !== path) return
+    if (!outcome.ok) setError(outcome.message)
+    setBranches(outcome.ok ? (outcome.value.branches ?? []) : [])
+  }, [])
+
+  const loadLog = useCallback(async (path: string) => {
+    setHistoryLoading(true)
+    try {
+      const outcome = await resultadoDeIpc(() => window.felixo?.git?.getLog({ projectPath: path }), translate('git.falhaHistorico'))
+      if (repoRef.current !== path) return
+      // O histórico que falhou NÃO é "Nenhum commit ainda": o erro aparece no painel.
+      if (!outcome.ok) setError(outcome.message)
+      setCommits(outcome.ok ? (outcome.value.commits ?? []) : [])
+      setHistoryReadAt(Date.now())
+    } finally {
+      setHistoryLoading(false)
+    }
+  }, [])
+
+  /**
+   * Alimenta o leitor: diff para quem tem alteração, conteúdo para quem não.
+   * Um arquivo limpo não tem diff a pedir — mandar o git comparar o arquivo
+   * com ele mesmo devolveria vazio, que a tela leria como "binário".
+   */
+  const loadReader = useCallback(async (file: SelectedFile | null, path: string) => {
+    const seq = ++readerSeq.current
+    // Reler o arquivo que já está aberto não pisca "Lendo…": o diff antigo fica até o novo chegar.
+    const key = file ? `${path}:${file.path}:${Boolean(file.clean)}` : ''
+    const reread = shownFile.current === key
+    shownFile.current = key
+    setSelected(file)
+    if (!file) {
+      setDiff(null)
+      setFileContent(null)
+      setReaderLoading(false)
+      return
+    }
+    if (!reread) setReaderLoading(true)
+    const fallback = translate(file.clean ? 'diff.falhaLer' : 'diff.falhaDiff')
+    const outcome = file.clean
+      ? await resultadoDeIpc(() => window.felixo?.git?.readFile({ projectPath: path, filePath: file.path }), fallback)
+      : await resultadoDeIpc(
+          () =>
+            window.felixo?.git?.getFileDiff({
+              projectPath: path,
+              filePath: file.path,
+              originalPath: file.originalPath ?? undefined,
+              untracked: file.untracked,
+            }),
+          fallback,
+        )
+    if (seq !== readerSeq.current) return
+    if (!outcome.ok) setError(outcome.message)
+    const value = outcome.ok ? outcome.value : undefined
+    setFileContent(value && 'file' in value ? (value.file ?? null) : null)
+    setDiff(value && 'diff' in value ? (value.diff ?? null) : null)
+    setReaderLoading(false)
+  }, [])
+
+  const entries = useMemo(() => parseStatusEntries(summary?.statusLines ?? []), [summary])
+  const tree = useMemo(() => buildRepoTree(files, entries), [entries, files])
+
+  const openEntry = useCallback(
+    (entry: GitStatusEntry, path: string) => {
+      void loadReader({ path: entry.path, untracked: entry.untracked, originalPath: entry.originalPath }, path)
+    },
+    [loadReader],
+  )
+
+  /** Troca o repositório da tela; `''` esvazia o painel. */
+  const selectRepo = useCallback(
+    async (path: string) => {
+      repoRef.current = path
+      setRepoPath(path)
+      setNoGitPath('')
+      setSummary(null)
+      setError(null)
+      setNotice(null)
+      setQuery('')
+      setExcluded(new Set())
+      setCommitHash(null)
+      setCommits([])
+      setBranches([])
+      setFiles([])
+      void loadReader(null, path)
+      if (!path) return
+      rememberRepo(path)
+      setRemembered(readRememberedRepos().opened)
+      try {
+        const [next, repoFiles] = await Promise.all([refresh(path), loadTree(path), loadBranches(path), loadLog(path)])
+        if (repoRef.current !== path) return
+        const changes = parseStatusEntries(next?.statusLines ?? [])
+        // O repositório abre já aberto onde há mudança: fechado na raiz, uma
+        // árvore grande esconde exatamente o que trouxe a pessoa até aqui.
+        setExpanded(new Set(dirsWithChanges(buildRepoTree(repoFiles, changes))))
+        // Como no GitHub Desktop, o primeiro arquivo alterado já vem aberto.
+        if (changes[0]) openEntry(changes[0], path)
+      } catch (error) {
+        setError(mensagemDeFalha(error, translate('git.falhaAbrir')))
+      }
+    },
+    [loadBranches, loadLog, loadReader, loadTree, openEntry, refresh],
+  )
+
+  /** Abre uma pasta qualquer: o repositório que a contém, ou a oferta de criar um. */
+  const openFolder = useCallback(
+    async (folder: string) => {
+      const seq = ++openSeq.current
+      const outcome = await resultadoDeIpc(() => window.felixo?.git?.resolveFolder({ folderPath: folder }), translate('git.falhaAbrir'))
+      if (seq !== openSeq.current) return
+      const root = outcome.ok ? outcome.value.root : undefined
+      if (!root) {
+        await selectRepo('')
+        if (outcome.ok) setNoGitPath(folder)
+        else setError(outcome.message)
+        return
+      }
+      const inside = !samePath(root, folder)
+      await selectRepo(inside ? root : folder)
+      if (inside && seq === openSeq.current) setNotice(translate('git.raizAcima', { path: root }))
+    },
+    [selectRepo],
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -93,193 +279,107 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
     }
   }, [])
 
-  const refresh = useCallback(async (path: string) => {
-    if (!path) {
-      setSummary(null)
-      setError(null)
-      return null
-    }
-    const result = await window.felixo?.git?.getSummary({ projectPath: path })
-    if (result?.ok && result.summary) {
-      setSummary(result.summary)
-      setError(result.summary.error ?? null)
-      return result.summary
-    }
-    setSummary(null)
-    setError(result?.message ?? translate('git.falhaConsultar'))
-    return null
-  }, [])
+  // Volta de onde parou (uma vez: `openFolder` não muda). No `then` para não mexer no estado dentro do efeito.
+  useEffect(() => {
+    void Promise.resolve(readRememberedRepos().last).then((last) => (last ? openFolder(last) : undefined))
+  }, [openFolder])
 
-  const loadTree = useCallback(async (path: string) => {
-    if (!path) {
-      setFiles([])
-      setTreeTotal(0)
-      setTreeTruncated(false)
-      return [] as string[]
-    }
-    setTreeLoading(true)
-    try {
-      const outcome = await resultadoDeIpc(() => window.felixo?.git?.listFiles({ projectPath: path }), translate('git.falhaArquivos'))
-      const result = outcome.ok ? outcome.value : undefined
-      // Falha de listar NÃO é "nenhum arquivo corresponde ao filtro": o painel diz que não leu o repositório.
-      if (!outcome.ok) setError(outcome.message)
-      const next = result?.ok && result.tree ? result.tree.files : []
-      setFiles(next)
-      setTreeTotal(result?.tree?.total ?? next.length)
-      setTreeTruncated(Boolean(result?.tree?.truncated))
-      return next
-    } finally {
-      setTreeLoading(false)
-    }
-  }, [])
+  const pickFolder = useCallback(async () => {
+    const folder = await window.felixo?.projects?.pickFolder()
+    if (folder) await openFolder(folder)
+  }, [openFolder])
 
-  const loadBranches = useCallback(async (path: string) => {
-    if (!path) {
-      setBranches([])
-      return
-    }
-    const outcome = await resultadoDeIpc(() => window.felixo?.git?.listBranches({ projectPath: path }), translate('git.falhaBranches'))
-    if (!outcome.ok) setError(outcome.message)
-    const result = outcome.ok ? outcome.value : undefined
-    setBranches(result?.ok && result.branches ? result.branches : [])
-  }, [])
+  const initRepo = useCallback(async () => {
+    const folder = noGitPath
+    if (!folder || !window.confirm(translate('git.confirmarInit', { path: folder }))) return
+    setBusy(true)
+    const outcome = await resultadoDeIpc(() => window.felixo?.git?.init({ projectPath: folder }), translate('git.falhaInit'))
+    setBusy(false)
+    if (outcome.ok) await selectRepo(folder)
+    else setError(outcome.message)
+  }, [noGitPath, selectRepo])
 
-  const loadLog = useCallback(async (path: string) => {
-    if (!path) {
-      setCommits([])
-      return
-    }
-    setHistoryLoading(true)
-    try {
-      const outcome = await resultadoDeIpc(() => window.felixo?.git?.getLog({ projectPath: path }), translate('git.falhaHistorico'))
-      // O histórico que falhou NÃO é "Nenhum commit ainda": o erro aparece no painel.
-      if (!outcome.ok) setError(outcome.message)
-      const result = outcome.ok ? outcome.value : undefined
-      setCommits(result?.ok && result.commits ? result.commits : [])
-      setHistoryReadAt(Date.now())
-    } finally {
-      setHistoryLoading(false)
-    }
-  }, [])
+  /** Relê o que a tela mostra, incluindo o arquivo aberto (ou o primeiro, se o aberto deixou de ter alteração). */
+  const reload = useCallback(
+    async (path: string, options: { reloadTree?: boolean; reloadLog?: boolean }) => {
+      const tasks: Promise<unknown>[] = []
+      if (options.reloadTree) tasks.push(loadTree(path))
+      if (options.reloadLog) tasks.push(loadLog(path), loadBranches(path))
+      const [next] = await Promise.all([refresh(path), ...tasks])
+      if (!next || repoRef.current !== path) return
+      const changes = parseStatusEntries(next.statusLines)
+      const current = selected && !selected.clean ? changes.find((entry) => entry.path === selected.path) : undefined
+      if (selected?.clean) await loadReader(selected, path)
+      else if (current ?? changes[0]) openEntry((current ?? changes[0]) as GitStatusEntry, path)
+      else await loadReader(null, path)
+    },
+    [loadBranches, loadLog, loadReader, loadTree, openEntry, refresh, selected],
+  )
 
   /**
-   * Alimenta o leitor: diff para quem tem alteração, conteúdo para quem não.
-   * Um arquivo limpo não tem diff a pedir — mandar o git comparar o arquivo
-   * com ele mesmo devolveria vazio, que a tela leria como "binário".
+   * Envolve uma ação de git: trava a interface e relê a tela. Relê também quando
+   * o git recusa — a recusa costuma ser porque a tela estava atrasada. Devolve
+   * se a ação deu certo.
    */
-  const loadReader = useCallback(async (file: SelectedFile | null, path: string) => {
-    if (!file || !path) {
-      setDiff(null)
-      setFileContent(null)
-      return
-    }
-    setReaderLoading(true)
-    try {
-      if (file.clean) {
-        const result = await window.felixo?.git?.readFile({
-          projectPath: path,
-          filePath: file.path,
-        })
-        setDiff(null)
-        setFileContent(result?.ok ? (result.file ?? null) : null)
-        if (result && !result.ok && result.message) setError(result.message)
-        return
-      }
-      const result = await window.felixo?.git?.getFileDiff({
-        projectPath: path,
-        filePath: file.path,
-        staged: file.staged,
-        untracked: file.untracked,
-      })
-      setFileContent(null)
-      setDiff(result?.ok ? (result.diff?.diff ?? '') : null)
-      if (result && !result.ok && result.message) setError(result.message)
-    } finally {
-      setReaderLoading(false)
-    }
-  }, [])
-
-  const selectProject = useCallback(
-    async (path: string) => {
-      setProjectPath(path)
-      setSelected(null)
-      setDiff(null)
-      setFileContent(null)
+  const runAction = useCallback(
+    async (
+      action: () => Promise<ActionResult> | undefined,
+      fallback: string,
+      options: { reloadTree?: boolean; reloadLog?: boolean } = {},
+    ): Promise<boolean> => {
+      if (!repoPath) return false
+      setBusy(true)
       setNotice(null)
-      setQuery('')
+      setError(null)
       try {
-        const [next, repoFiles] = await Promise.all([
-          refresh(path),
-          loadTree(path),
-          loadBranches(path),
-          loadLog(path),
-        ])
-        // O repositório abre já aberto onde há mudança: fechado na raiz, uma
-        // árvore grande esconde exatamente o que trouxe a pessoa até aqui.
-        const tree = buildRepoTree(repoFiles, parseStatusEntries(next?.statusLines ?? []))
-        setExpanded(new Set(dirsWithChanges(tree)))
+        const outcome = await resultadoDeIpc(action, fallback)
+        if (!outcome.ok) setError(outcome.message)
+        else if (outcome.value?.output) setNotice(outcome.value.output)
+        await reload(repoPath, options)
+        return outcome.ok
       } catch (error) {
-        setError(mensagemDeFalha(error, translate('git.falhaAbrir')))
+        // Sem isto a rejeição de uma releitura escapava sem mensagem e a ação parecia não ter acontecido.
+        setError(mensagemDeFalha(error, fallback))
+        return false
+      } finally {
+        setBusy(false)
       }
     },
-    [loadBranches, loadLog, loadTree, refresh],
+    [reload, repoPath],
   )
 
-  const entries = useMemo(() => parseStatusEntries(summary?.statusLines ?? []), [summary])
-  const staged = useMemo(() => entries.filter((item) => item.staged), [entries])
-  const unstaged = useMemo(
-    () => entries.filter((item) => item.unstaged || item.untracked),
-    [entries],
-  )
-  const tree = useMemo(() => buildRepoTree(files, entries), [entries, files])
+  const refreshAll = useCallback(() => {
+    if (!repoPath) return
+    setError(null)
+    void reload(repoPath, { reloadTree: true, reloadLog: true })
+  }, [reload, repoPath])
 
-  /** Abre as pastas até o arquivo, para ele aparecer selecionado na árvore. */
-  const reveal = useCallback((path: string) => {
-    const ancestors = ancestorPaths(path)
-    if (ancestors.length === 0) return
-    setExpanded((current) => {
-      const next = new Set(current)
-      for (const ancestor of ancestors) next.add(ancestor)
-      return next
-    })
-  }, [])
+  // Quem volta do editor para o app vê o estado de agora, sem apertar "Atualizar".
+  useEffect(() => {
+    if (!repoPath || busy) return undefined
+    const onFocus = () => void reload(repoPath, { reloadTree: true, reloadLog: true })
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [busy, reload, repoPath])
 
-  const openFile = useCallback(
-    (entry: GitStatusEntry, stagedSide: boolean) => {
-      const file: SelectedFile = {
-        path: entry.path,
-        staged: stagedSide,
-        untracked: entry.untracked,
-      }
-      setSelected(file)
-      reveal(entry.path)
-      void loadReader(file, projectPath)
-    },
-    [loadReader, projectPath, reveal],
-  )
-
-  /**
-   * Abre um arquivo pela árvore. Com alteração pendente, mostra o lado que a
-   * pessoa ainda pode mexer — o não preparado, quando existe, senão o do
-   * stage. Sem alteração, mostra o arquivo como está no disco.
-   */
+  /** Abre um arquivo pela árvore: o diff de quem tem alteração, o conteúdo de quem não. */
   const openPath = useCallback(
     (path: string) => {
+      setView('changes')
       const entry = entries.find((item) => item.path === path)
-      if (!entry) {
-        const file: SelectedFile = {
-          path,
-          staged: false,
-          untracked: false,
-          clean: true,
-        }
-        setSelected(file)
-        void loadReader(file, projectPath)
-        return
-      }
-      openFile(entry, !(entry.unstaged || entry.untracked))
+      if (entry) openEntry(entry, repoPath)
+      else void loadReader({ path, untracked: false, clean: true }, repoPath)
     },
-    [entries, loadReader, openFile, projectPath],
+    [entries, loadReader, openEntry, repoPath],
+  )
+
+  const openFromList = useCallback(
+    (entry: GitStatusEntry) => {
+      const ancestors = ancestorPaths(entry.path)
+      if (ancestors.length > 0) setExpanded((current) => new Set([...current, ...ancestors]))
+      openEntry(entry, repoPath)
+    },
+    [openEntry, repoPath],
   )
 
   const toggleDir = useCallback((path: string) => {
@@ -290,123 +390,113 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
     })
   }, [])
 
-  /**
-   * Envolve uma ação de git: trava a interface, recarrega o status e, se havia
-   * um arquivo aberto, relê o leitor — senão ele continuaria mostrando o
-   * estado anterior ao que a pessoa acabou de fazer. Devolve se a ação deu certo.
-   */
-  const runAction = useCallback(
-    async (
-      action: () => Promise<ActionResult> | undefined,
-      fallback: string,
-      options: {
-        reloadTree?: boolean
-        reloadLog?: boolean
-        keepSelection?: boolean
-      } = {},
-    ): Promise<boolean> => {
-      if (!projectPath) return false
-      setBusy(true)
-      setNotice(null)
-      try {
-        const result = await action()
-        if (!result?.ok) {
-          setError(result?.message ?? fallback)
-          return false
-        }
-        setError(null)
-        if (result.output) setNotice(result.output)
-        const tasks: Promise<unknown>[] = [refresh(projectPath)]
-        if (options.reloadTree) tasks.push(loadTree(projectPath))
-        if (options.reloadLog) tasks.push(loadLog(projectPath), loadBranches(projectPath))
-        await Promise.all(tasks)
-        if (options.keepSelection === false) {
-          setSelected(null)
-          setDiff(null)
-          setFileContent(null)
-        } else {
-          await loadReader(selected, projectPath)
-        }
-        return true
-      } catch (error) {
-        // IPC rejeitado: sem isto a rejeição escapava sem mensagem e a ação parecia não ter acontecido.
-        setError(mensagemDeFalha(error, fallback))
-        return false
-      } finally {
-        setBusy(false)
-      }
-    },
-    [loadBranches, loadLog, loadReader, loadTree, projectPath, refresh, selected],
-  )
+  const toggleFile = useCallback((path: string) => {
+    setExcluded((current) => {
+      const next = new Set(current)
+      if (!next.delete(path)) next.add(path)
+      return next
+    })
+  }, [])
+
+  const merging = summary?.merging ?? false
+  const hasConflict = entries.some(isConflict)
+  const marked = entries.filter((entry) => !isConflict(entry) && (merging || !excluded.has(entry.path)))
+  const blocked = hasConflict
+    ? t('git.conflitos')
+    : marked.length === 0
+      ? t('git.nadaMarcado')
+      : !title.trim()
+        ? t('git.faltaTitulo')
+        : ''
+  const commitLabel = summary?.branch ? t('git.commitEm', { branch: summary.branch }) : t('git.commitSemBranch')
 
   const commit = useCallback(async () => {
-    if (!message.trim()) return
-    const text = message.trim()
     const committed = await runAction(
-      () => window.felixo?.git?.commit({ projectPath, message: text }),
+      () =>
+        window.felixo?.git?.commit({
+          projectPath: repoPath,
+          message: title.trim(),
+          description,
+          files: marked.map((entry) => entry.path),
+        }),
       translate('git.falhaCommit'),
       // Um commit muda o que existe no repositório, não só o que está sujo:
       // arquivo novo deixa de ser novo e arquivo apagado some da árvore.
-      { reloadTree: true, reloadLog: true, keepSelection: false },
+      { reloadTree: true, reloadLog: true },
     )
     // Commit que falhou mantém o texto digitado: só o erro aparece.
-    if (committed) setMessage('')
-  }, [message, projectPath, runAction])
+    if (committed) {
+      setTitle('')
+      setDescription('')
+    }
+  }, [description, marked, repoPath, runAction, title])
 
   const discard = useCallback(
     (entry: GitStatusEntry) => {
-      const question = entry.untracked
-        ? translate('git.apagarNovo', { path: entry.path })
-        : translate('git.descartar', { path: entry.path })
+      const question = translate(entry.untracked ? 'git.apagarNovo' : 'git.descartar', { path: entry.path })
       if (!window.confirm(question)) return
       void runAction(
         () =>
           window.felixo?.git?.discardFile({
-            projectPath,
+            projectPath: repoPath,
             filePath: entry.path,
+            originalPath: entry.originalPath ?? undefined,
             untracked: entry.untracked,
           }),
         translate('git.falhaDescartar'),
-        { reloadTree: true, keepSelection: selected?.path !== entry.path },
+        { reloadTree: true },
       )
     },
-    [projectPath, runAction, selected],
+    [repoPath, runAction],
   )
 
   const switchBranch = useCallback(
     (branch: string) => {
       if (!branch || branch === summary?.branch) return
+      setCommitHash(null)
       void runAction(
-        () => window.felixo?.git?.switchBranch({ projectPath, branch }),
+        () => window.felixo?.git?.switchBranch({ projectPath: repoPath, branch }),
         translate('git.falhaTrocarBranch'),
-        { reloadTree: true, reloadLog: true, keepSelection: false },
+        { reloadTree: true, reloadLog: true },
       )
     },
-    [projectPath, runAction, summary],
+    [repoPath, runAction, summary],
   )
 
-  const refreshAll = useCallback(async () => {
-    if (!projectPath) return
-    await Promise.all([
-      refresh(projectPath),
-      loadTree(projectPath),
-      loadBranches(projectPath),
-      loadLog(projectPath),
-    ])
-  }, [loadBranches, loadLog, loadTree, projectPath, refresh])
-
-  const projectOptions = useMemo(
-    () => projects.map((project) => ({ value: project.path, label: project.name })),
-    [projects],
+  const createBranch = useCallback(
+    (branch: string) =>
+      runAction(
+        () => window.felixo?.git?.createBranch({ projectPath: repoPath, branch }),
+        translate('git.falhaCriarBranch'),
+        { reloadLog: true },
+      ),
+    [repoPath, runAction],
   )
-  const branchOptions = useMemo(() => {
-    const known = new Set(branches)
-    if (summary?.branch && !known.has(summary.branch)) known.add(summary.branch)
-    return [...known].sort().map((name) => ({ value: name, label: name }))
-  }, [branches, summary])
+
+  const sync = useCallback(
+    (kind: GitSync) => {
+      const failures = { fetch: 'git.falhaBuscar', pull: 'git.falhaPull', push: 'git.falhaPush' } as const
+      void runAction(
+        () => window.felixo?.git?.[kind]({ projectPath: repoPath }),
+        translate(failures[kind]),
+        { reloadTree: kind === 'pull', reloadLog: true },
+      )
+    },
+    [repoPath, runAction],
+  )
+
+  /** Projetos cadastrados e, depois deles, as pastas abertas pelo seletor. */
+  const repoOptions = useMemo(() => {
+    const options = projects.map((project) => ({ value: project.path, label: project.name }))
+    for (const path of [repoPath, noGitPath, ...remembered]) {
+      if (!path || options.some((option) => samePath(option.value, path))) continue
+      options.push({ value: path, label: path.replace(/[\\/]+$/, '').split(/[\\/]/).at(-1) || path })
+    }
+    return options
+  }, [noGitPath, projects, remembered, repoPath])
 
   const ahead = summary?.ahead ?? 0
-  const behind = summary?.behind ?? 0
+  const shownCommit = commits.find((item) => item.hash === commitHash) ?? commits[0] ?? null
 
   return (
     <CanvasPanel
@@ -418,130 +508,34 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
       toolsMenuOpen={toolsMenuOpen}
     >
       <div className="felixo-scm">
-        <header className="felixo-scm-head">
-          {summary && (
-            <button
-              type="button"
-              onClick={() => setExplorerOpen((current) => !current)}
-              className="felixo-btn-icon felixo-scm-head-icon"
-              title={explorerOpen ? t('git.esconderExplorador') : t('git.mostrarExplorador')}
-              aria-pressed={explorerOpen}
-            >
-              {explorerOpen ? <PanelLeftClose size={14} /> : <PanelLeftOpen size={14} />}
-            </button>
-          )}
-          <FelixoSelect
-            value={projectPath}
-            options={projectOptions}
-            onChange={(path) => void selectProject(path)}
-            placeholder={t('git.escolhaRepo')}
-            aria-label={t('git.repositorio')}
-            className="felixo-scm-project"
-          />
-          {summary && (
-            <div
-              className="felixo-scm-branch-field"
-              title={t('git.branchAtual')}
-            >
-              <GitBranch size={13} aria-hidden />
-              <FelixoSelect
-                value={summary.branch ?? ''}
-                options={branchOptions}
-                onChange={switchBranch}
-                disabled={busy}
-                searchable={branchOptions.length > 8}
-                placeholder={t('git.semBranch')}
-                aria-label="Branch"
-                className="felixo-scm-branch"
-              />
-              {summary.upstream ? (
-                <span
-                  className="felixo-scm-sync"
-                  title={t('git.aheadBehind', { upstream: summary.upstream, ahead, behind })}
-                >
-                  <ArrowUpFromLine size={11} aria-hidden />
-                  {ahead}
-                  <ArrowDownToLine size={11} aria-hidden />
-                  {behind}
-                </span>
-              ) : (
-                <span
-                  className="felixo-scm-sync is-muted"
-                  title={t('git.semUpstream')}
-                >
-                  {t('git.semRemoto')}
-                </span>
-              )}
-            </div>
-          )}
-          <span className="felixo-scm-spacer" />
-          {summary && (
-            <div className="felixo-scm-head-actions">
-              <button
-                type="button"
-                onClick={() =>
-                  void runAction(
-                    () => window.felixo?.git?.pull({ projectPath }),
-                    t('git.falhaPull'),
-                    { reloadTree: true, reloadLog: true },
-                  )
-                }
-                disabled={busy || !summary.upstream}
-                className="felixo-btn felixo-scm-head-action"
-                title={
-                  summary.upstream
-                    ? t('git.puxarDica')
-                    : t('git.semUpstreamPull')
-                }
-                aria-label={`Pull${behind > 0 ? ` (${behind})` : ''}`}
-              >
-                <ArrowDownToLine size={13} aria-hidden />
-                <span className="felixo-scm-head-label">Pull</span>
-                {behind > 0 && <span className="felixo-scm-head-count">{behind}</span>}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void runAction(
-                    () => window.felixo?.git?.push({ projectPath }),
-                    t('git.falhaPush'),
-                    { reloadLog: true },
-                  )
-                }
-                disabled={busy || !summary.branch}
-                className="felixo-btn felixo-scm-head-action"
-                title={
-                  summary.upstream
-                    ? t('git.enviarDica')
-                    : t('git.enviarUpstream')
-                }
-                aria-label={`Push${ahead > 0 ? ` (${ahead})` : ''}`}
-              >
-                <ArrowUpFromLine size={13} aria-hidden />
-                <span className="felixo-scm-head-label">Push</span>
-                {ahead > 0 && <span className="felixo-scm-head-count">{ahead}</span>}
-              </button>
-              <button
-                type="button"
-                onClick={() => void refreshAll()}
-                disabled={busy}
-                className="felixo-btn-icon felixo-scm-head-icon"
-                title={t('git.atualizar')}
-                aria-label={t('git.atualizar')}
-              >
-                <RefreshCw size={14} className={busy ? 'felixo-spin' : undefined} />
-              </button>
-            </div>
-          )}
-        </header>
+        <GitRepoBar
+          repos={repoOptions}
+          repoPath={repoPath || noGitPath}
+          summary={summary}
+          branches={branches}
+          busy={busy}
+          explorerOpen={explorerOpen}
+          onSelectRepo={(path) => void openFolder(path)}
+          onOpenFolder={() => void pickFolder()}
+          onSwitchBranch={switchBranch}
+          onCreateBranch={createBranch}
+          onSync={sync}
+          onRefresh={refreshAll}
+          onToggleExplorer={() => setExplorerOpen((current) => !current)}
+        />
 
-        {projects.length === 0 && (
-          <p className="felixo-scm-empty">
-            {t('git.nenhumProjeto')}
-          </p>
+        {!repoPath && !noGitPath && !error && <p className="felixo-scm-empty">{t('git.boasVindas')}</p>}
+
+        {noGitPath && (
+          <div className="felixo-scm-no-git">
+            <p>{t('git.semGit', { path: noGitPath })}</p>
+            <button type="button" onClick={() => void initRepo()} disabled={busy} className="felixo-btn felixo-scm-commit">
+              {t('git.criarRepo')}
+            </button>
+          </div>
         )}
 
-        {error && <p className="felixo-scm-error">{error}</p>}
+        {error && <p className="felixo-scm-error" role="alert">{error}</p>}
         {!error && notice && <p className="felixo-scm-notice">{notice}</p>}
 
         {summary && (
@@ -584,124 +578,98 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
                 >
                   {t('git.historico')}
                   {ahead > 0 && (
-                    <span
-                      className="felixo-scm-count is-warning"
-                      title={t('git.naoEnviados', { ahead })}
-                    >
+                    <span className="felixo-scm-count is-warning" title={t('git.naoEnviados', { ahead })}>
                       {ahead}
                     </span>
                   )}
                 </button>
               </div>
 
-              {view === 'history' && (
-                <GitHistory
-                  commits={commits}
-                  loading={historyLoading}
-                  ahead={ahead}
-                  now={historyReadAt}
-                />
-              )}
-
-              {view === 'changes' && (
-                <>
-                  <textarea
-                    value={message}
-                    onChange={(event) => setMessage(event.target.value)}
-                    placeholder={t('git.mensagemCommitDica')}
-                    rows={2}
-                    className="felixo-scm-message"
-                    aria-label={t('git.mensagemCommit')}
+              <div className="felixo-scm-side-scroll">
+                {view === 'history' ? (
+                  <GitHistory
+                    commits={commits}
+                    loading={historyLoading}
+                    ahead={ahead}
+                    now={historyReadAt}
+                    selectedHash={shownCommit?.hash ?? null}
+                    onSelect={(item) => setCommitHash(item.hash)}
                   />
-                  <button
-                    type="button"
-                    onClick={() => void commit()}
-                    disabled={busy || !message.trim() || staged.length === 0}
-                    className="felixo-btn felixo-scm-commit"
-                    title={
-                      staged.length === 0
-                        ? t('git.nadaNoStage')
-                        : t('git.criarCommitDica')
-                    }
-                  >
-                    <GitCommitIcon size={14} aria-hidden />
-                    Commit{staged.length > 0 ? ` (${staged.length})` : ''}
-                  </button>
-
+                ) : entries.length > 0 ? (
                   <GitChangesList
-                    title="Stage"
-                    entries={staged}
-                    selected={selected}
-                    stagedSide
-                    actionLabel={t('git.tirarStage')}
-                    actionIcon={<Minus size={13} aria-hidden />}
-                    bulkLabel={t('git.tirarTudoStage')}
+                    entries={entries}
+                    excluded={excluded}
+                    selectedPath={selected && !selected.clean ? selected.path : null}
                     disabled={busy}
-                    onOpen={(entry) => openFile(entry, true)}
-                    onFileAction={(entry) =>
-                      void runAction(
-                        () =>
-                          window.felixo?.git?.unstageFile({
-                            projectPath,
-                            filePath: entry.path,
-                          }),
-                        t('git.falhaTirarStage'),
-                      )
-                    }
-                    onBulk={() =>
-                      void runAction(
-                        () => window.felixo?.git?.unstageAll({ projectPath }),
-                        t('git.falhaTirarStage'),
-                      )
-                    }
-                  />
-
-                  <GitChangesList
-                    title={t('git.alteracoes')}
-                    entries={unstaged}
-                    selected={selected}
-                    stagedSide={false}
-                    actionLabel={t('git.adicionarStage')}
-                    actionIcon={<Plus size={13} aria-hidden />}
-                    bulkLabel={t('git.adicionarTudoStage')}
-                    disabled={busy}
-                    onOpen={(entry) => openFile(entry, false)}
-                    onFileAction={(entry) =>
-                      void runAction(
-                        () =>
-                          window.felixo?.git?.stageFile({
-                            projectPath,
-                            filePath: entry.path,
-                          }),
-                        t('git.falhaAdicionarStage'),
-                      )
-                    }
-                    onBulk={() =>
-                      void runAction(
-                        () => window.felixo?.git?.stageAll({ projectPath }),
-                        t('git.falhaAdicionarStage'),
-                      )
-                    }
+                    locked={merging}
+                    onToggle={toggleFile}
+                    onToggleAll={() => setExcluded(new Set(marked.length === entries.length ? entries.map((entry) => entry.path) : []))}
+                    onOpen={openFromList}
                     onDiscard={discard}
                   />
+                ) : (
+                  <p className="felixo-scm-clean">
+                    <Check size={13} aria-hidden />
+                    {t('git.semPendencias')}
+                  </p>
+                )}
+              </div>
 
-                  {entries.length === 0 && (
-                    <p className="felixo-scm-clean">
-                      <Check size={13} aria-hidden />
-                      {t('git.semPendencias')}
-                    </p>
+              {view === 'changes' && (
+                <form
+                  className="felixo-scm-commit-box"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    if (!busy && !blocked) void commit()
+                  }}
+                >
+                  {(hasConflict || merging) && (
+                    <p className="felixo-scm-warning">{t(hasConflict ? 'git.conflitos' : 'git.merge')}</p>
                   )}
-                </>
+                  <input
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    placeholder={t('git.tituloDica')}
+                    maxLength={200}
+                    className="felixo-scm-message"
+                    aria-label={t('git.titulo')}
+                  />
+                  <textarea
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder={t('git.descricaoDica')}
+                    maxLength={10000}
+                    rows={3}
+                    className="felixo-scm-message"
+                    aria-label={t('git.descricao')}
+                  />
+                  <button type="submit" disabled={busy || Boolean(blocked)} className="felixo-btn felixo-scm-commit" title={blocked || commitLabel}>
+                    <GitCommitIcon size={14} aria-hidden />
+                    <span>{commitLabel}</span>
+                  </button>
+                </form>
               )}
             </div>
 
-            <GitDiffView
-              file={selected}
-              diff={diff}
-              content={fileContent}
-              loading={readerLoading}
-              icone={<FileDiff size={22} aria-hidden />}
-            />
+            {view === 'history' ? (
+              shownCommit ? (
+                <GitCommitView key={shownCommit.hash} projectPath={repoPath} commit={shownCommit} />
+              ) : (
+                <div className="felixo-scm-diff is-empty">
+                  <FileDiff size={22} aria-hidden />
+                  <p>{t('historico.nenhum')}</p>
+                </div>
+              )
+            ) : (
+              <GitDiffView
+                file={selected}
+                diff={diff?.diff ?? null}
+                tooLarge={diff?.tooLarge}
+                content={fileContent}
+                loading={readerLoading}
+                icone={<FileDiff size={22} aria-hidden />}
+              />
+            )}
           </div>
         )}
       </div>

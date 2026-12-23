@@ -10,16 +10,19 @@ type GitHistoryProps = {
   ahead: number
   /** Instante em que a lista foi lida; o "há X" é relativo a ele. */
   now: number
+  selectedHash: string | null
+  onSelect: (commit: GitCommit) => void
 }
 
 /**
  * Histórico recente da branch.
  *
- * Uma linha por commit: assunto, autor e há quanto tempo. Os que ainda não
+ * Uma linha por commit: assunto, autor e há quanto tempo; clicar mostra os
+ * arquivos e o diff dele ao lado. Os que ainda não
  * subiram para o remoto vêm marcados — é a pergunta que se faz antes de dar
  * push ("o que vai junto?"), e a lista responde sem abrir terminal.
  */
-export function GitHistory({ commits, loading, ahead, now }: GitHistoryProps) {
+export function GitHistory({ commits, loading, ahead, now, selectedHash, onSelect }: GitHistoryProps) {
   const { t } = useI18n()
   if (loading && commits.length === 0) {
     return <p className="felixo-scm-note">{t('historico.lendo')}</p>
@@ -41,15 +44,22 @@ export function GitHistory({ commits, loading, ahead, now }: GitHistoryProps) {
         const when = Date.parse(commit.date)
         return (
           <li key={commit.hash} className={`felixo-scm-log-item ${local ? 'is-local' : ''}`}>
-            <span className="felixo-scm-log-subject" title={commit.subject}>
-              {commit.subject}
-            </span>
-            <span className="felixo-scm-log-meta">
-              <code>{commit.shortHash}</code>
-              <span>{commit.author}</span>
-              {Number.isFinite(when) && <span>{formatRelativeTime(when, now)}</span>}
-              {local && <span className="felixo-scm-log-local">{t('historico.naoEnviado')}</span>}
-            </span>
+            <button
+              type="button"
+              onClick={() => onSelect(commit)}
+              className={`felixo-scm-log-button ${selectedHash === commit.hash ? 'is-active' : ''}`}
+              aria-pressed={selectedHash === commit.hash}
+            >
+              <span className="felixo-scm-log-subject" title={commit.subject}>
+                {commit.subject}
+              </span>
+              <span className="felixo-scm-log-meta">
+                <code>{commit.shortHash}</code>
+                <span>{commit.author}</span>
+                {Number.isFinite(when) && <span>{formatRelativeTime(when, now)}</span>}
+                {local && <span className="felixo-scm-log-local">{t('historico.naoEnviado')}</span>}
+              </span>
+            </button>
           </li>
         )
       })}

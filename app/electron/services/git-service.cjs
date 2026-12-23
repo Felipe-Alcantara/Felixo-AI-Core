@@ -11,22 +11,22 @@ const GIT_COMMAND_MAX_BUFFER = 1024 * 1024
 // 20 mil caminhos de 40 bytes ja encostam em 800 KB.
 const GIT_TREE_MAX_BUFFER = 8 * 1024 * 1024
 const REPO_FILE_LIMIT = 20000
+const PATHSPEC_FROM_STDIN = ['--pathspec-from-file=-', '--pathspec-file-nul']
 
 async function getGitProjectSummary(projectPath) {
   const cwd = normalizeGitProjectPath(projectPath)
-  const [statusOutput, diffStatOutput, commitsOutput, branchOutput] =
+  const [statusOutput, diffStatOutput, commitsOutput, branchOutput, remoteOutput, merging] =
     await Promise.all([
-      // `--untracked-files=all` porque o padrao colapsa uma pasta nova numa
-      // linha unica ("sub/"), e assim nao da pra abrir nem adicionar um
-      // arquivo de dentro dela pela interface.
-      runGit(cwd, ['status', '--short', '--branch', '--untracked-files=all']),
+      readStatus(cwd),
       runGit(cwd, ['diff', '--stat']),
-      runGit(cwd, ['log', '-5', '--oneline', '--decorate=short']),
+      // Repositorio recem-criado nao tem commit, e ai o `log` sai com erro.
+      runGit(cwd, ['log', '-5', '--oneline', '--decorate=short']).catch(() => ''),
       runGit(cwd, ['branch', '--show-current']),
+      runGit(cwd, ['remote']),
+      isMerging(cwd),
     ])
   const statusLines = parseGitStatusLines(statusOutput)
-  const branch = parseGitBranch(statusLines, branchOutput)
-  const tracking = parseBranchTracking(statusLines)
+  const fileLines = statusLines.filter((line) => !line.startsWith('## '))
   const recentCommits = commitsOutput
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -34,13 +34,32 @@ async function getGitProjectSummary(projectPath) {
 
   return {
     projectPath: cwd,
-    branch,
-    ...tracking,
-    statusLines: statusLines.filter((line) => !line.startsWith('## ')),
+    // `--show-current` sai vazio com o HEAD solto, e nomeia a branch mesmo sem commit nenhum.
+    branch: branchOutput.trim() || null,
+    ...parseBranchTracking(statusLines),
+    // So os nomes dos remotos: a URL pode carregar token.
+    hasOrigin: remoteOutput.split(/\r?\n/).includes('origin'),
+    merging,
+    statusLines: fileLines,
     diffStat: diffStatOutput.trim(),
     recentCommits,
-    isClean: statusLines.filter((line) => !line.startsWith('## ')).length === 0,
+    isClean: fileLines.length === 0,
   }
+}
+
+// `--untracked-files=all` porque o padrao colapsa uma pasta nova numa linha unica ("sub/"), e assim nao da pra
+// abrir nem marcar um arquivo de dentro dela pela interface.
+function readStatus(cwd) {
+  return runGit(cwd, ['status', '--short', '--branch', '--untracked-files=all'], { maxBuffer: GIT_TREE_MAX_BUFFER })
+}
+
+function refExists(cwd, ref) {
+  return runGit(cwd, ['rev-parse', '-q', '--verify', ref]).then(() => true, () => false)
+}
+
+/** Merge ou cherry-pick pela metade: o git so aceita commit do indice inteiro. */
+async function isMerging(cwd) {
+  return (await Promise.all([refExists(cwd, 'MERGE_HEAD'), refExists(cwd, 'CHERRY_PICK_HEAD')])).includes(true)
 }
 
 /**
@@ -51,7 +70,8 @@ async function getGitProjectSummary(projectPath) {
  */
 function parseBranchTracking(statusLines) {
   const branchLine = statusLines.find((line) => line.startsWith('## ')) ?? ''
-  const upstream = branchLine.match(/\.\.\.(\S+)/)?.[1] ?? null
+  // "[gone]": a branch remota foi apagada, entao enviar volta a ser publicar.
+  const upstream = branchLine.includes('[gone]') ? null : (branchLine.match(/\.\.\.(\S+)/)?.[1] ?? null)
   const ahead = Number(branchLine.match(/ahead (\d+)/)?.[1] ?? 0)
   const behind = Number(branchLine.match(/behind (\d+)/)?.[1] ?? 0)
   return { upstream, ahead, behind }
@@ -81,19 +101,167 @@ async function commitStagedChanges(projectPath, message, options = {}) {
   }
 }
 
+const UNMERGED_CODES = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'])
+const COMMIT_BODY_MAX = 10000
+
+/**
+ * Commit so dos arquivos marcados no painel, como no GitHub Desktop: entra o arquivo como esta no disco, e o
+ * que ficou desmarcado continua como estava (inclusive o que ja estava no stage). Os caminhos vao pelo stdin,
+ * porque a linha de comando do Windows nao cabe centenas deles.
+ */
+async function commitSelectedFiles(projectPath, { title, description, files } = {}, options = {}) {
+  const cwd = normalizeGitProjectPath(projectPath)
+  const commitTitle = normalizeCommitMessage(title)
+  const body = normalizeCommitBody(description)
+  const entries = parseGitStatusEntries(parseGitStatusLines(await readStatus(cwd)))
+
+  // `git add` num arquivo em conflito o daria por resolvido, com os marcadores dentro.
+  if (entries.some((entry) => UNMERGED_CODES.has(entry.index + entry.worktree))) {
+    throw new Error(appText('Ha arquivos em conflito. Resolva no editor ou no terminal antes do commit.', 'Some files are in conflict. Resolve them in an editor or terminal before committing.'))
+  }
+
+  const wanted = new Set(Array.isArray(files) ? files : [])
+  const chosen = entries.filter((entry) => wanted.has(entry.path))
+  // Um marcado que sumiu do status (outro commit, outro agente) nunca vira um commit pela metade sem aviso.
+  if (chosen.length === 0 || chosen.length !== wanted.size) {
+    throw new Error(appText('A lista de alteracoes mudou. Confira os arquivos marcados e tente de novo.', 'The list of changes has changed. Check the selected files and try again.'))
+  }
+
+  const merging = await isMerging(cwd)
+  // Apagado depois de entrar no stage (AD, RD): o `add` o tira do indice e nao ha mais o que citar no commit.
+  const committed = chosen.flatMap((entry) => [
+    ...(entry.worktree === 'D' && 'ARC'.includes(entry.index) ? [] : [entry.path]),
+    ...(entry.index === 'R' || entry.worktree === 'R' ? [entry.originalPath] : []),
+  ])
+  // Lista vazia de caminhos faria o git commitar o stage inteiro.
+  if (!merging && committed.length === 0) {
+    throw new Error(appText('Os arquivos marcados nao tem o que commitar.', 'The selected files have nothing to commit.'))
+  }
+
+  const toAdd = chosen.filter((entry) => entry.unstaged || entry.untracked).map((entry) => entry.path)
+  if (toAdd.length > 0) {
+    await runGit(cwd, ['add', ...PATHSPEC_FROM_STDIN], { input: toPathspecInput(toAdd) })
+  }
+
+  const args = ['commit', '-m', commitTitle, ...(body ? ['-m', body] : [])]
+  const output = await runGit(
+    cwd,
+    merging ? args : [...args, ...PATHSPEC_FROM_STDIN],
+    { env: options.env, input: merging ? undefined : toPathspecInput(committed), timeout: NETWORK_TIMEOUT_MS },
+  )
+
+  return { output: output.trim(), summary: await getGitProjectSummary(cwd) }
+}
+
+function toPathspecInput(paths) {
+  return paths.map((value) => `${assertSafeRepoRelativePath(value)}\0`).join('')
+}
+
+function normalizeCommitBody(description) {
+  if (description === undefined || description === null) return ''
+  if (typeof description !== 'string' || description.includes('\0') || description.length > COMMIT_BODY_MAX) {
+    throw new Error(appText('Descricao do commit invalida (ate 10000 caracteres).', 'Invalid commit description (up to 10000 characters).'))
+  }
+  return description.replace(/\r\n/g, '\n').trim()
+}
+
+/** Raiz do repositorio que contem a pasta (ela mesma ou uma acima), ou null. Sem chamar o git: nao depende do idioma do erro dele. */
+function findRepositoryRoot(folderPath) {
+  for (let dir = resolveDirectory(folderPath); ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, '.git'))) return dir
+    if (path.dirname(dir) === dir) return null
+  }
+}
+
+async function initRepository(folderPath) {
+  const cwd = resolveDirectory(folderPath)
+  // Um `init` dentro de outro repositorio criaria um repositorio aninhado.
+  if (findRepositoryRoot(cwd)) {
+    throw new Error(appText('Essa pasta ja esta num repositorio Git.', 'This folder is already inside a Git repository.'))
+  }
+  await runGit(cwd, ['init'])
+  return getGitProjectSummary(cwd)
+}
+
+async function createBranch(projectPath, branchName) {
+  const cwd = normalizeGitProjectPath(projectPath)
+  const output = await runGitWithStderr(cwd, ['switch', '-c', assertSafeBranchName(branchName)])
+  return { output, summary: await getGitProjectSummary(cwd) }
+}
+
+async function fetchRemote(projectPath, options = {}) {
+  const cwd = normalizeGitProjectPath(projectPath)
+  const output = await runGitWithStderr(cwd, ['fetch', '--prune'], { timeout: NETWORK_TIMEOUT_MS, env: options.env })
+  return { output, summary: await getGitProjectSummary(cwd) }
+}
+
+const SHOW_ARGS = ['show', '--diff-merges=first-parent', '--format=']
+const DIFF_ARGS = ['--no-color', '--no-ext-diff', '--unified=3']
+
+function assertCommitHash(value) {
+  if (typeof value !== 'string' || !/^[0-9a-f]{4,64}$/i.test(value)) {
+    throw new Error(appText('Commit invalido.', 'Invalid commit.'))
+  }
+  return value
+}
+
+/** Arquivos de um commit; o de merge compara com o primeiro pai, como o GitHub Desktop. */
+async function getCommitFiles(projectPath, hash) {
+  const cwd = normalizeGitProjectPath(projectPath)
+  const output = await runGit(
+    cwd,
+    [...SHOW_ARGS, '--name-status', '-z', '-M', assertCommitHash(hash), '--'],
+    { maxBuffer: GIT_TREE_MAX_BUFFER },
+  )
+  const tokens = output.split('\0')
+  const files = []
+  for (let i = 0; i + 1 < tokens.length; ) {
+    const status = tokens[i++][0]
+    const originalPath = status === 'R' || status === 'C' ? tokens[i++] : null
+    files.push({ status, originalPath, path: tokens[i++] })
+  }
+  return { files }
+}
+
+async function getCommitFileDiff(projectPath, hash, filePath, originalPath) {
+  const cwd = normalizeGitProjectPath(projectPath)
+  const paths = [originalPath, filePath].filter(Boolean).map(assertSafeRepoRelativePath)
+  const args = [...SHOW_ARGS, ...DIFF_ARGS, '-M', assertCommitHash(hash), '--', ...paths]
+  return { diff: { path: paths.at(-1), untracked: false, ...(await readDiff(cwd, args)) } }
+}
+
+/** Diff acima do buffer nao e erro: a tela diz que e grande demais (o leitor nao virtualiza). */
+async function readDiff(cwd, args, options) {
+  try {
+    return { diff: await runGit(cwd, args, options) }
+  } catch (error) {
+    if (error?.code !== 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw error
+    return { diff: '', tooLarge: true }
+  }
+}
+
+/** `GIT_LITERAL_PATHSPECS`: um arquivo "[id].tsx" nao pode virar padrao e pegar "i.tsx" junto no descarte. */
+function gitEnv(env) {
+  // env completo: a sessao ja tirou GH_TOKEN, nao reponha. Sem prompt de senha: sem terminal ele penduraria ate o timeout.
+  return { ...(env ?? process.env), GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1' }
+}
+
+function execGit(cwd, args, options) {
+  const running = execFileAsync('git', args, {
+    cwd,
+    timeout: options.timeout ?? GIT_COMMAND_TIMEOUT_MS,
+    maxBuffer: options.maxBuffer ?? GIT_COMMAND_MAX_BUFFER,
+    env: gitEnv(options.env),
+  })
+  if (options.input !== undefined) running.child.stdin.end(options.input)
+  return running
+}
+
 async function runGit(cwd, args, options = {}) {
   assertAllowedGitArgs(args)
 
   try {
-    const { stdout } = await execFileAsync('git', args, {
-      cwd,
-      timeout: options.timeout ?? GIT_COMMAND_TIMEOUT_MS,
-      maxBuffer: options.maxBuffer ?? GIT_COMMAND_MAX_BUFFER,
-      // Nunca deixar o git parar num prompt de senha: sem terminal, ele
-      // ficaria pendurado ate o timeout e a interface veria so "demorou".
-      // `GIT_LITERAL_PATHSPECS`: um arquivo "[id].tsx" nao pode virar padrao e pegar "i.tsx" junto no descarte.
-      env: { ...(options.env ?? process.env), GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1' }, // env completo: a sessão já tirou GH_TOKEN, não reponha
-    })
+    const { stdout } = await execGit(cwd, args, options)
 
     return stdout
   } catch (error) {
@@ -115,6 +283,16 @@ async function runGit(cwd, args, options = {}) {
 }
 
 function normalizeGitProjectPath(projectPath) {
+  const resolvedPath = resolveDirectory(projectPath)
+
+  if (!fs.existsSync(path.join(resolvedPath, '.git'))) {
+    throw new Error(appText('A pasta selecionada nao contem um repositorio Git.', 'The selected folder doesn\'t contain a Git repository.'))
+  }
+
+  return resolvedPath
+}
+
+function resolveDirectory(projectPath) {
   if (!projectPath || typeof projectPath !== 'string') {
     throw new Error(appText('Caminho do projeto Git invalido.', 'Invalid Git project path.'))
   }
@@ -124,12 +302,6 @@ function normalizeGitProjectPath(projectPath) {
 
   if (!stat.isDirectory()) {
     throw new Error(appText('O caminho selecionado nao e uma pasta.', 'The selected path isn\'t a folder.'))
-  }
-
-  const gitPath = path.join(resolvedPath, '.git')
-
-  if (!fs.existsSync(gitPath)) {
-    throw new Error(appText('A pasta selecionada nao contem um repositorio Git.', 'The selected folder doesn\'t contain a Git repository.'))
   }
 
   return resolvedPath
@@ -157,6 +329,11 @@ function assertAllowedGitArgs(args) {
     // pessoa olhando, nao para um botao.
     ['push'].join('\0'),
     ['pull', '--ff-only'].join('\0'),
+    ['fetch', '--prune'].join('\0'),
+    ['init'].join('\0'),
+    ['remote'].join('\0'),
+    ...['HEAD', 'MERGE_HEAD', 'CHERRY_PICK_HEAD'].map((ref) => ['rev-parse', '-q', '--verify', ref].join('\0')),
+    ['add', ...PATHSPEC_FROM_STDIN].join('\0'),
   ])
 
   if (allowed.has(key)) {
@@ -167,7 +344,7 @@ function assertAllowedGitArgs(args) {
     return
   }
 
-  if (isAllowedPathArgs(args)) {
+  if (isAllowedPathArgs(args) || isAllowedShowArgs(args)) {
     return
   }
 
@@ -261,7 +438,7 @@ const LOG_ARGS = [
   'log',
   '--max-count=60',
   '--date=iso-strict',
-  '--pretty=format:%H%x1f%h%x1f%an%x1f%ad%x1f%s%x1e',
+  '--pretty=format:%H%x1f%h%x1f%an%x1f%ad%x1f%s%x1f%b%x1e',
 ]
 
 /**
@@ -272,6 +449,10 @@ const LOG_ARGS = [
 function isAllowedBranchArgs(args) {
   if (args.length === 2 && args[0] === 'switch') {
     assertSafeBranchName(args[1])
+    return true
+  }
+  if (args.length === 3 && args[0] === 'switch' && args[1] === '-c') {
+    assertSafeBranchName(args[2])
     return true
   }
   if (
@@ -317,15 +498,18 @@ function assertSafeBranchName(valor) {
  */
 function isAllowedPathArgs(args) {
   const prefixos = [
-    ['add', '--'],
     ['restore', '--staged', '--'],
-    ['diff', '--unified=3', '--'],
-    ['diff', '--staged', '--unified=3', '--'],
+    ['diff', ...DIFF_ARGS, '--'],
     // Descartar: volta o arquivo ao HEAD nos dois lados, ou apaga o que ainda
     // nao e rastreado. As duas sao destrutivas de proposito e a interface
     // confirma antes; aqui so se garante que agem num caminho, nunca em ".".
     ['restore', '--staged', '--worktree', '--'],
     ['clean', '-f', '--'],
+    // Repositorio sem commit nao tem HEAD para o `restore`.
+    ['rm', '--cached', '-f', '--'],
+    // Arquivo novo nao tem lado anterior: o git compara com o lado vazio,
+    // escrito como /dev/null tambem no Windows (ver getFileDiff).
+    ['diff', '--no-index', ...DIFF_ARGS, '--', '/dev/null'],
   ]
 
   for (const prefixo of prefixos) {
@@ -336,31 +520,38 @@ function isAllowedPathArgs(args) {
     }
   }
 
-  // Arquivo novo nao tem lado anterior: o git compara com o lado vazio,
-  // escrito como /dev/null tambem no Windows (ver getFileDiff).
-  if (
-    args.length === 6 &&
-    args[0] === 'diff' &&
-    args[1] === '--no-index' &&
-    args[2] === '--unified=3' &&
-    args[3] === '--' &&
-    args[4] === '/dev/null'
-  ) {
-    assertSafeRepoRelativePath(args[5])
-    return true
-  }
+  // Contra o ultimo commit; a renomeacao precisa dos dois caminhos para o git reconhece-la.
+  return matchesPathList(args, ['diff', ...DIFF_ARGS, 'HEAD', '--'])
+}
 
-  return false
+/** `prefixo` seguido de um ou dois caminhos do repositorio (dois = renomeacao). */
+function matchesPathList(args, prefixo) {
+  const caminhos = args.slice(prefixo.length)
+  if (caminhos.length < 1 || caminhos.length > 2) return false
+  if (!prefixo.every((valor, indice) => args[indice] === valor)) return false
+  caminhos.forEach(assertSafeRepoRelativePath)
+  return true
+}
+
+/** Arquivos e diff de um commit: o unico argumento livre alem dos caminhos e o hash. */
+function isAllowedShowArgs(args) {
+  if (args[0] !== 'show') return false
+  const lista = [...SHOW_ARGS, '--name-status', '-z', '-M']
+  if (args.length === lista.length + 2 && lista.every((valor, indice) => args[indice] === valor) && args.at(-1) === '--') {
+    return Boolean(assertCommitHash(args.at(-2)))
+  }
+  const diff = [...SHOW_ARGS, ...DIFF_ARGS, '-M']
+  if (!diff.every((valor, indice) => args[indice] === valor)) return false
+  assertCommitHash(args[diff.length])
+  return matchesPathList(args.slice(diff.length + 1), ['--'])
 }
 
 function isAllowedCommitArgs(args) {
-  return (
-    args.length === 3 &&
-    args[0] === 'commit' &&
-    args[1] === '-m' &&
-    typeof args[2] === 'string' &&
-    normalizeCommitMessage(args[2]) === args[2]
-  )
+  if (args[0] !== 'commit' || args[1] !== '-m' || typeof args[2] !== 'string') return false
+  if (normalizeCommitMessage(args[2]) !== args[2]) return false
+  let resto = args.slice(3)
+  if (resto[0] === '-m' && resto[1] && normalizeCommitBody(resto[1]) === resto[1]) resto = resto.slice(2)
+  return resto.length === 0 || resto.join('\0') === PATHSPEC_FROM_STDIN.join('\0')
 }
 
 function normalizeCommitMessage(message) {
@@ -390,20 +581,6 @@ function parseGitStatusLines(output) {
     .split(/\r?\n/)
     .map((line) => line.trimEnd())
     .filter(Boolean)
-}
-
-function parseGitBranch(statusLines, fallbackOutput = '') {
-  const branchLine = statusLines.find((line) => line.startsWith('## '))
-  const fallback = String(fallbackOutput ?? '').trim()
-
-  if (!branchLine) {
-    return fallback || null
-  }
-
-  const normalizedLine = branchLine.replace(/^##\s+/, '')
-  const branch = normalizedLine.split('...')[0]?.trim()
-
-  return branch || fallback || null
 }
 
 /**
@@ -528,39 +705,20 @@ ul e o git responde
 async function getFileDiff(projectPath, filePath, options = {}) {
   const cwd = normalizeGitProjectPath(projectPath)
   const relativo = assertSafeRepoRelativePath(filePath)
-  const staged = Boolean(options.staged)
-  const untracked = Boolean(options.untracked)
+  // Sem commit nenhum tambem nao ha com o que comparar.
+  const untracked = Boolean(options.untracked) || !(await refExists(cwd, 'HEAD'))
 
   if (untracked) {
-    const saida = await runGit(
+    const result = await readDiff(
       cwd,
-      ['diff', '--no-index', '--unified=3', '--', '/dev/null', relativo],
+      ['diff', '--no-index', ...DIFF_ARGS, '--', '/dev/null', relativo],
       { tolerarDiferenca: true },
     )
-    return { path: relativo, staged: false, untracked: true, diff: saida }
+    return { path: relativo, untracked: true, ...result }
   }
 
-  const args = staged
-    ? ['diff', '--staged', '--unified=3', '--', relativo]
-    : ['diff', '--unified=3', '--', relativo]
-
-  return { path: relativo, staged, untracked: false, diff: await runGit(cwd, args) }
-}
-
-/** Coloca um arquivo no stage, sem arrastar o resto da árvore junto. */
-async function stageFile(projectPath, filePath) {
-  const cwd = normalizeGitProjectPath(projectPath)
-  const relativo = assertSafeRepoRelativePath(filePath)
-  await runGit(cwd, ['add', '--', relativo])
-  return getGitProjectSummary(cwd)
-}
-
-/** Tira um arquivo do stage preservando a edição na árvore de trabalho. */
-async function unstageFile(projectPath, filePath) {
-  const cwd = normalizeGitProjectPath(projectPath)
-  const relativo = assertSafeRepoRelativePath(filePath)
-  await runGit(cwd, ['restore', '--staged', '--', relativo])
-  return getGitProjectSummary(cwd)
+  const paths = [options.originalPath, relativo].filter(Boolean).map(assertSafeRepoRelativePath)
+  return { path: relativo, untracked: false, ...(await readDiff(cwd, ['diff', ...DIFF_ARGS, 'HEAD', '--', ...paths])) }
 }
 
 /**
@@ -658,12 +816,7 @@ async function pullCurrentBranch(projectPath, options = {}) {
 async function runGitWithStderr(cwd, args, options = {}) {
   assertAllowedGitArgs(args)
   try {
-    const { stdout, stderr } = await execFileAsync('git', args, {
-      cwd,
-      timeout: options.timeout ?? GIT_COMMAND_TIMEOUT_MS,
-      maxBuffer: GIT_COMMAND_MAX_BUFFER,
-      env: { ...(options.env ?? process.env), GIT_TERMINAL_PROMPT: '0' }, // env completo: a sessão já tirou GH_TOKEN, não reponha
-    })
+    const { stdout, stderr } = await execGit(cwd, args, options)
     return `${stdout}${stderr}`.trim()
   } catch (error) {
     const detalhe = typeof error?.stderr === 'string' ? error.stderr.trim() : ''
@@ -686,6 +839,17 @@ async function discardFileChanges(projectPath, filePath, options = {}) {
     return getGitProjectSummary(cwd)
   }
 
+  if (!(await refExists(cwd, 'HEAD'))) {
+    await runGit(cwd, ['rm', '--cached', '-f', '--', relativo])
+    await runGit(cwd, ['clean', '-f', '--', relativo])
+    return getGitProjectSummary(cwd)
+  }
+
+  // Renomeacao: o nome antigo volta, e o novo (que nao existe no HEAD) sai logo abaixo.
+  if (options.originalPath) {
+    await runGit(cwd, ['restore', '--staged', '--worktree', '--', assertSafeRepoRelativePath(options.originalPath)])
+  }
+
   try {
     await runGit(cwd, ['restore', '--staged', '--worktree', '--', relativo])
   } catch (error) {
@@ -699,14 +863,15 @@ async function discardFileChanges(projectPath, filePath, options = {}) {
 
 async function getCommitLog(projectPath) {
   const cwd = normalizeGitProjectPath(projectPath)
-  const output = await runGit(cwd, LOG_ARGS)
+  if (!(await refExists(cwd, 'HEAD'))) return { projectPath: cwd, commits: [] }
+  const output = await runGit(cwd, LOG_ARGS, { maxBuffer: GIT_TREE_MAX_BUFFER })
   const commits = output
     .split('\x1e')
     .map((registro) => registro.replace(/^\r?\n/, ''))
     .filter((registro) => registro.trim())
     .map((registro) => {
-      const [hash, shortHash, author, date, subject] = registro.split('\x1f')
-      return { hash, shortHash, author, date, subject: (subject ?? '').trim() }
+      const [hash, shortHash, author, date, subject, body] = registro.split('\x1f')
+      return { hash, shortHash, author, date, subject: (subject ?? '').trim(), body: (body ?? '').trim() }
     })
   return { projectPath: cwd, commits }
 }
@@ -752,11 +917,18 @@ module.exports = {
   assertAllowedGitArgs,
   assertSafeBranchName,
   assertSafeRepoRelativePath,
+  commitSelectedFiles,
   commitStagedChanges,
+  createBranch,
   discardFileChanges,
+  fetchRemote,
+  findRepositoryRoot,
+  getCommitFileDiff,
+  getCommitFiles,
   getCommitLog,
   getFileDiff,
   getGitProjectSummary,
+  initRepository,
   listBranches,
   listRepoFiles,
   parseBranchTracking,
@@ -767,11 +939,8 @@ module.exports = {
   switchBranch,
   normalizeGitProjectPath,
   normalizeCommitMessage,
-  parseGitBranch,
   parseGitStatusEntries,
   parseGitStatusLines,
   stageAllChanges,
-  stageFile,
   unstageAllChanges,
-  unstageFile,
 }

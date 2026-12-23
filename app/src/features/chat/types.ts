@@ -333,6 +333,10 @@ export type GitProjectSummary = {
   upstream: string | null
   ahead: number
   behind: number
+  /** Há um remoto `origin`, para onde "Publicar branch" envia. */
+  hasOrigin: boolean
+  /** Merge ou cherry-pick pela metade: o commit leva o stage inteiro. */
+  merging: boolean
   statusLines: string[]
   diffStat: string
   recentCommits: string[]
@@ -348,6 +352,17 @@ export type GitCommit = {
   /** ISO 8601 estrito, como o git emite com `--date=iso-strict`. */
   date: string
   subject: string
+  /** Descrição (corpo) do commit; vazia quando só há o título. */
+  body: string
+}
+
+/** Um arquivo de um commit — see getCommitFiles() in git-service.cjs. */
+export type GitCommitFile = {
+  /** Letra do `--name-status`: A, M, D, R ou C. */
+  status: string
+  path: string
+  /** Nome anterior, em renomeação ou cópia. */
+  originalPath: string | null
 }
 
 /** Result of `git:read-file` — see readRepoFile() in git-service.cjs. */
@@ -364,7 +379,8 @@ export type GitRepoFile = {
 /** Result of `git:get-file-diff` — see getFileDiff() in git-service.cjs. */
 export type GitFileDiff = {
   path: string
-  staged: boolean
   untracked: boolean
   diff: string
+  /** Passou do limite de leitura; o diff não veio. */
+  tooLarge?: boolean
 }

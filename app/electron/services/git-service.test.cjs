@@ -8,12 +8,20 @@ const { execFileSync } = require('node:child_process')
 const {
   assertAllowedGitArgs,
   assertSafeBranchName,
+  commitSelectedFiles,
+  createBranch,
   discardFileChanges,
+  fetchRemote,
+  findRepositoryRoot,
+  getCommitFileDiff,
+  getCommitFiles,
   getCommitLog,
+  getFileDiff,
+  getGitProjectSummary,
+  initRepository,
   listRepoFiles,
   normalizeCommitMessage,
   parseBranchTracking,
-  parseGitBranch,
   assertSafeRepoRelativePath,
   parseGitStatusEntries,
   parseGitStatusLines,
@@ -44,7 +52,9 @@ test('a allowlist de rede e branch aceita so as formas fixas', () => {
   assert.doesNotThrow(() => assertAllowedGitArgs(['push', '--set-upstream', 'origin', 'main']))
   assert.throws(() => assertAllowedGitArgs(['push', '--force']), /nao permitido/)
   assert.throws(() => assertAllowedGitArgs(['pull']), /nao permitido/)
-  assert.throws(() => assertAllowedGitArgs(['switch', '-c', 'nova']), /nao permitido|invalido/)
+  assert.doesNotThrow(() => assertAllowedGitArgs(['switch', '-c', 'nova']))
+  assert.throws(() => assertAllowedGitArgs(['switch', '-C', 'main']), /nao permitido/)
+  assert.throws(() => assertAllowedGitArgs(['switch', '-c', '--force']), /invalido/)
   assert.throws(() => assertAllowedGitArgs(['switch', '--detach']), /invalido/)
 })
 
@@ -63,15 +73,8 @@ test('parses git status lines without empty output', () => {
   )
 })
 
-test('parses branch from porcelain branch header', () => {
-  assert.equal(
-    parseGitBranch(['## feature/task...origin/feature/task', ' M file.js']),
-    'feature/task',
-  )
-})
-
-test('falls back to branch command output when status has no branch header', () => {
-  assert.equal(parseGitBranch([' M file.js'], 'main\n'), 'main')
+test('upstream apagado no remoto volta a ser branch por publicar', () => {
+  assert.equal(parseBranchTracking(['## feature...origin/feature [gone]']).upstream, null)
 })
 
 test('allows only safe git command shapes used by Code panel', () => {
@@ -178,14 +181,12 @@ test('assertSafeRepoRelativePath recusa tudo que sai do repositorio ou vira opca
 })
 
 test('a allowlist aceita as formas por arquivo e continua recusando o resto', () => {
-  assert.doesNotThrow(() => assertAllowedGitArgs(['add', '--', 'src/app.ts']))
+  const diff = ['diff', '--no-color', '--no-ext-diff', '--unified=3']
   assert.doesNotThrow(() => assertAllowedGitArgs(['restore', '--staged', '--', 'src/app.ts']))
-  assert.doesNotThrow(() => assertAllowedGitArgs(['diff', '--unified=3', '--', 'src/app.ts']))
+  assert.doesNotThrow(() => assertAllowedGitArgs([...diff, 'HEAD', '--', 'src/app.ts']))
+  assert.doesNotThrow(() => assertAllowedGitArgs([...diff, 'HEAD', '--', 'src/velho.ts', 'src/app.ts']))
   assert.doesNotThrow(() =>
-    assertAllowedGitArgs(['diff', '--staged', '--unified=3', '--', 'src/app.ts']),
-  )
-  assert.doesNotThrow(() =>
-    assertAllowedGitArgs(['diff', '--no-index', '--unified=3', '--', '/dev/null', 'src/novo.ts']),
+    assertAllowedGitArgs(['diff', '--no-index', '--no-color', '--no-ext-diff', '--unified=3', '--', '/dev/null', 'src/novo.ts']),
   )
   assert.doesNotThrow(() =>
     assertAllowedGitArgs(['status', '--short', '--branch', '--untracked-files=all']),
@@ -193,11 +194,242 @@ test('a allowlist aceita as formas por arquivo e continua recusando o resto', ()
 
   // O caminho variavel nao pode ser porta de entrada para outro comando nem
   // para um arquivo fora do repositorio.
-  assert.throws(() => assertAllowedGitArgs(['add', '--', '../../fora.txt']), /fora do reposit/)
-  assert.throws(() => assertAllowedGitArgs(['add', '--', '--force']), /invalido/)
+  assert.throws(() => assertAllowedGitArgs(['clean', '-f', '--', '../../fora.txt']), /fora do reposit/)
+  assert.throws(() => assertAllowedGitArgs(['clean', '-f', '--', '--force']), /invalido/)
+  assert.throws(() => assertAllowedGitArgs([...diff, 'HEAD', '--', 'a', '../b']), /fora do reposit/)
   assert.throws(() => assertAllowedGitArgs(['push', '--force']), /nao permitido/)
   assert.throws(() => assertAllowedGitArgs(['checkout', '--', 'src/app.ts']), /nao permitido/)
   assert.throws(() => assertAllowedGitArgs(['clean', '-fd']), /nao permitido/)
+  // Commit nao leva flag nenhuma alem da mensagem e dos caminhos pelo stdin.
+  assert.throws(() => assertAllowedGitArgs(['commit', '-m', 'x', '--amend']), /nao permitido/)
+  assert.throws(() => assertAllowedGitArgs(['commit', '-m', 'x', '--no-verify']), /nao permitido/)
+  // No `show` so o hash e os caminhos variam.
+  const show = ['show', '--diff-merges=first-parent', '--format=', '--name-status', '-z', '-M']
+  assert.doesNotThrow(() => assertAllowedGitArgs([...show, 'abc1234', '--']))
+  assert.throws(() => assertAllowedGitArgs([...show, '--output=x', '--']), /invalido/i)
+  assert.throws(() => assertAllowedGitArgs(['show', 'HEAD:.env']), /nao permitido/)
+})
+
+/** Repositorio de teste com identidade propria e um commit inicial (a nao ser que peçam sem). */
+function repositorio({ commit = true } = {}) {
+  const repo = fsp.realpathSync.native(fsp.mkdtempSync(path.join(os.tmpdir(), 'felixo-git-sc-')))
+  const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  const escrever = (nome, texto) => {
+    fsp.mkdirSync(path.dirname(path.join(repo, nome)), { recursive: true })
+    fsp.writeFileSync(path.join(repo, nome), texto)
+  }
+  git('init', '-q', '-b', 'main')
+  git('config', 'user.email', 't@t.dev')
+  git('config', 'user.name', 'Teste')
+  git('config', 'core.autocrlf', 'false')
+  if (commit) {
+    for (const [nome, texto] of [['a.txt', 'um\n'], ['b.txt', 'dois\n'], ['velho.txt', 'igual\nigual\nigual\n']]) escrever(nome, texto)
+    git('add', '.')
+    git('commit', '-qm', 'inicial')
+  }
+  return { repo, git, escrever, status: () => git('status', '--short', '--untracked-files=all').split('\n').filter(Boolean).sort() }
+}
+
+test('commit so dos marcados: o resto continua como estava, inclusive o que ja estava no stage', async () => {
+  const { repo, git, escrever, status } = repositorio()
+  escrever('a.txt', 'um\nmudou\n')
+  escrever('b.txt', 'dois\nfora do commit\n')
+  git('add', 'b.txt')
+  git('mv', 'velho.txt', 'renomeado.txt')
+  escrever('pasta/novo com espaço.txt', 'novo\n')
+
+  const { summary } = await commitSelectedFiles(repo, {
+    title: 'feat: marcados',
+    description: 'linha um\r\nlinha dois',
+    files: ['a.txt', 'renomeado.txt', 'pasta/novo com espaço.txt'],
+  })
+
+  assert.equal(git('log', '-1', '--format=%s|%b').trim(), 'feat: marcados|linha um\nlinha dois')
+  assert.deepEqual(git('-c', 'core.quotePath=false', 'show', '--name-status', '--format=', '-M', 'HEAD').split('\n').filter(Boolean).sort(), [
+    'A\tpasta/novo com espaço.txt',
+    'M\ta.txt',
+    'R100\tvelho.txt\trenomeado.txt',
+  ])
+  assert.deepEqual(status(), ['M  b.txt'])
+  assert.equal(summary.statusLines.length, 1)
+})
+
+test('commit seletivo: nome com colchete nao arrasta outro arquivo', async () => {
+  const { repo, escrever, status } = repositorio()
+  escrever('[id].txt', 'rota\n')
+  escrever('i.txt', 'outro\n')
+
+  await commitSelectedFiles(repo, { title: 'so a rota', files: ['[id].txt'] })
+
+  assert.deepEqual(status(), ['?? i.txt'])
+})
+
+test('commit seletivo recusa lista que mudou, lista vazia e arquivo em conflito', async () => {
+  const { repo, git, escrever, status } = repositorio()
+  escrever('a.txt', 'um\nmeu\n')
+  git('add', 'a.txt')
+  await assert.rejects(() => commitSelectedFiles(repo, { title: 't', files: [] }), /mudou/)
+  // Um dos marcados ja nao tem alteracao: nada de commit pela metade sem aviso.
+  await assert.rejects(() => commitSelectedFiles(repo, { title: 't', files: ['a.txt', 'b.txt'] }), /mudou/)
+  assert.deepEqual(status(), ['M  a.txt'])
+
+  git('commit', '-qm', 'meu')
+  git('switch', '-q', '-c', 'outra', 'HEAD~1')
+  escrever('a.txt', 'um\ndeles\n')
+  git('commit', '-qam', 'deles')
+  assert.throws(() => git('merge', '-q', 'main'))
+  await assert.rejects(() => commitSelectedFiles(repo, { title: 't', files: ['a.txt'] }), /conflito/)
+  assert.deepEqual(status(), ['UU a.txt'])
+})
+
+test('commit seletivo: adicionado e apagado nao vira commit do stage inteiro', async () => {
+  const { repo, git, escrever, status } = repositorio()
+  escrever('b.txt', 'preparado, mas desmarcado\n')
+  git('add', 'b.txt')
+  escrever('some.txt', 'x\n')
+  git('add', 'some.txt')
+  fsp.unlinkSync(path.join(repo, 'some.txt'))
+
+  await assert.rejects(() => commitSelectedFiles(repo, { title: 't', files: ['some.txt'] }), /nao tem o que commitar/)
+
+  assert.equal(git('log', '--format=%s').trim(), 'inicial')
+  assert.ok(status().includes('M  b.txt'))
+})
+
+test('merge em andamento e resolvido: o commit fecha o merge', async () => {
+  const { repo, git, escrever } = repositorio()
+  git('switch', '-q', '-c', 'outra')
+  escrever('b.txt', 'da outra\n')
+  git('commit', '-qam', 'outra')
+  git('switch', '-q', 'main')
+  git('merge', '-q', '--no-commit', '--no-ff', 'outra')
+  assert.equal((await getGitProjectSummary(repo)).merging, true)
+
+  await commitSelectedFiles(repo, { title: 'junta a outra', files: ['b.txt'] })
+
+  assert.equal(git('log', '-1', '--format=%P').trim().split(' ').length, 2)
+})
+
+test('pasta sem git: acha a raiz de cima, e o init so roda fora de repositorio', async () => {
+  const solta = fsp.realpathSync.native(fsp.mkdtempSync(path.join(os.tmpdir(), 'felixo-git-solta-')))
+  assert.equal(findRepositoryRoot(solta), null)
+  fsp.writeFileSync(path.join(solta, 'leia.txt'), 'oi\n')
+
+  const summary = await initRepository(solta)
+
+  assert.equal(findRepositoryRoot(solta), solta)
+  // Sem commit nenhum o painel tem de abrir: branch com nome, historico vazio e diff do arquivo novo.
+  assert.ok(summary.branch && !summary.branch.includes(' '), summary.branch)
+  assert.deepEqual(summary.statusLines, ['?? leia.txt'])
+  assert.deepEqual((await getCommitLog(solta)).commits, [])
+  assert.match((await getFileDiff(solta, 'leia.txt', { untracked: true })).diff, /\+oi/)
+
+  const dentro = path.join(solta, 'sub')
+  fsp.mkdirSync(dentro)
+  assert.equal(findRepositoryRoot(dentro), solta)
+  await assert.rejects(() => initRepository(dentro), /ja esta num repositorio/)
+  assert.equal(fsp.existsSync(path.join(dentro, '.git')), false)
+})
+
+test('primeiro commit e descarte em repositorio sem commit', async () => {
+  const { repo, git, escrever } = repositorio({ commit: false })
+  escrever('fica.txt', 'fica\n')
+  escrever('sai.txt', 'sai\n')
+  git('add', '.')
+
+  await discardFileChanges(repo, 'sai.txt')
+  assert.equal(fsp.existsSync(path.join(repo, 'sai.txt')), false)
+
+  await commitSelectedFiles(repo, { title: 'primeiro', files: ['fica.txt'] })
+  assert.equal(git('log', '--format=%s').trim(), 'primeiro')
+})
+
+test('cria a branch a partir da atual, levando o que nao foi commitado', async () => {
+  const { repo, escrever, status } = repositorio()
+  escrever('a.txt', 'um\nvai junto\n')
+
+  const { summary } = await createBranch(repo, 'feat/nova')
+
+  assert.equal(summary.branch, 'feat/nova')
+  assert.deepEqual(status(), [' M a.txt'])
+  await assert.rejects(() => createBranch(repo, 'main'), /already exists/)
+})
+
+test('historico: corpo do commit, arquivos dele e o diff de um arquivo, tambem no commit de merge', async () => {
+  const { repo, git, escrever } = repositorio()
+  escrever('a.txt', 'um\nsegunda linha\n')
+  git('mv', 'velho.txt', 'renomeado.txt')
+  git('add', 'a.txt')
+  git('commit', '-qm', 'feat: muda', '-m', 'porque sim')
+
+  const [commit] = (await getCommitLog(repo)).commits
+  assert.equal(commit.body, 'porque sim')
+  assert.deepEqual((await getCommitFiles(repo, commit.hash)).files, [
+    { status: 'M', originalPath: null, path: 'a.txt' },
+    { status: 'R', originalPath: 'velho.txt', path: 'renomeado.txt' },
+  ])
+  assert.match((await getCommitFileDiff(repo, commit.hash, 'a.txt')).diff.diff, /\+segunda linha/)
+  assert.match((await getCommitFileDiff(repo, commit.hash, 'renomeado.txt', 'velho.txt')).diff.diff, /rename from velho\.txt/)
+
+  git('switch', '-q', '-c', 'lado', 'HEAD~1')
+  escrever('c.txt', 'do lado\n')
+  git('add', '.')
+  git('commit', '-qm', 'lado')
+  git('switch', '-q', 'main')
+  git('merge', '-q', '--no-ff', '-m', 'junta', 'lado')
+  const merge = git('rev-parse', 'HEAD').trim()
+
+  assert.deepEqual((await getCommitFiles(repo, merge)).files, [{ status: 'A', originalPath: null, path: 'c.txt' }])
+  await assert.rejects(() => getCommitFiles(repo, '--output=x'), /invalido/)
+})
+
+test('diff das alteracoes junta stage e arvore; acima do limite avisa em vez de falhar', async () => {
+  const { repo, git, escrever } = repositorio()
+  escrever('a.txt', 'um\nno stage\n')
+  git('add', 'a.txt')
+  escrever('a.txt', 'um\nno stage\nsolta\n')
+  const { diff } = await getFileDiff(repo, 'a.txt')
+  assert.match(diff, /\+no stage\n\+solta/)
+
+  escrever('b.txt', 'linha grande demais\n'.repeat(80_000))
+  assert.deepEqual(await getFileDiff(repo, 'b.txt'), { path: 'b.txt', untracked: false, diff: '', tooLarge: true })
+})
+
+test('descartar renomeacao devolve o nome antigo e tira o novo', async () => {
+  const { repo, git, status } = repositorio()
+  git('mv', 'velho.txt', 'renomeado.txt')
+
+  await discardFileChanges(repo, 'renomeado.txt', { originalPath: 'velho.txt' })
+
+  assert.deepEqual(status(), [])
+  assert.ok(fsp.existsSync(path.join(repo, 'velho.txt')))
+  assert.equal(fsp.existsSync(path.join(repo, 'renomeado.txt')), false)
+})
+
+test('descartar um arquivo com colchete no nome nao apaga o vizinho', async () => {
+  const { repo, escrever } = repositorio()
+  escrever('[id].txt', 'rota\n')
+  escrever('i.txt', 'outro\n')
+
+  await discardFileChanges(repo, '[id].txt', { untracked: true })
+
+  assert.equal(fsp.existsSync(path.join(repo, '[id].txt')), false)
+  assert.ok(fsp.existsSync(path.join(repo, 'i.txt')))
+})
+
+test('fetch atualiza o que ha para puxar, sem mexer nos arquivos', async () => {
+  const origem = repositorio()
+  const copia = fsp.mkdtempSync(path.join(os.tmpdir(), 'felixo-git-copia-'))
+  execFileSync('git', ['clone', '-q', origem.repo, copia])
+  origem.escrever('a.txt', 'um\nna origem\n')
+  origem.git('commit', '-qam', 'na origem')
+  assert.equal((await getGitProjectSummary(copia)).behind, 0)
+
+  const { summary } = await fetchRemote(copia)
+
+  assert.equal(summary.behind, 1)
+  assert.equal(summary.hasOrigin, true)
+  assert.equal(fsp.readFileSync(path.join(copia, 'a.txt'), 'utf8').replace(/\r/g, ''), 'um\n')
 })
 
 test('listRepoFiles lista o repositorio sem o que o .gitignore exclui', async () => {
@@ -294,16 +526,4 @@ test('push repassa o env recebido ao git (conta global do GitHub)', async () => 
   await pushCurrentBranch(local, { env: { FELIXO_TESTE_ENV: 'conta-global', MARCA_TESTE: marca.split(path.sep).join('/') } })
 
   assert.equal(fsp.readFileSync(marca, 'utf8'), 'conta-global')
-})
-
-test('descartar um arquivo com colchete no nome nao apaga o vizinho', async () => {
-  const repo = fsp.mkdtempSync(path.join(os.tmpdir(), 'felixo-git-colchete-'))
-  execFileSync('git', ['init', '--quiet'], { cwd: repo })
-  fsp.writeFileSync(path.join(repo, '[id].txt'), 'rota')
-  fsp.writeFileSync(path.join(repo, 'i.txt'), 'outro')
-
-  await discardFileChanges(repo, '[id].txt', { untracked: true })
-
-  assert.equal(fsp.existsSync(path.join(repo, '[id].txt')), false)
-  assert.ok(fsp.existsSync(path.join(repo, 'i.txt')))
 })
