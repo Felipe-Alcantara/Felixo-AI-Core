@@ -49,6 +49,9 @@ const { createPtyCliHealthGate } = require('./services/pty-cli-health-gate.cjs')
 const { PtyProcessManager, isClaudeCommandName } = require('./services/pty-process-manager.cjs')
 const { createMcpRegistry } = require('./services/mcp/mcp-registry.cjs')
 const { createMcpInjection } = require('./services/mcp/mcp-injection.cjs')
+const { createPtyHostKeeper, registerPtyHostIpc } = require('./services/pty-host-keeper.cjs')
+const { getManagedCliLayout } = require('./core/managed-cli-paths.cjs')
+const { createCanvasRepository } = require('./services/storage/canvas-repository.cjs')
 const { registerAgentToolsIpcHandlers } = require('./core/agent-tools-catalog.cjs')
 const { cliSyncTarget, createCliSync } = require('./services/mcp/cli-sync.cjs')
 const { createMcpImport, listPlaces } = require('./services/mcp/mcp-import.cjs')
@@ -345,6 +348,7 @@ guardIpcSender(ipcMain, mainWindowLifecycle.current, logQaEvent)
 let auxWindows = null
 let trayController = null
 let ptyHandlers = null
+let agentKeeper = null
 let agentSessionLog = null
 let openiaImageService = null
 let mcpCatalog = null
@@ -933,7 +937,9 @@ app.whenReady().then(async () => {
 
   // Função, não número: `ptyHandlers` só é criado algumas linhas abaixo. Lido
   // agora daria sempre zero, e a guarda nunca perguntaria nada.
-  const contarSessoesVivas = () => ptyHandlers?.manager?.contarSessoesVivas?.() ?? 0
+  // Saindo para atualizar, os do serviço de terminais não morrem e não entram na pergunta.
+  const contarSessoesVivas = () =>
+    ptyHandlers?.manager?.contarSessoesVivas?.({ foraDoServico: Boolean(agentKeeper?.keepsSessions()) }) ?? 0
 
   // Uma vez: o localStorage da origem file:// vai para app://felixo antes de o
   // app subir (a cópia antiga fica). Em dev o renderer é o servidor do Vite.
@@ -961,6 +967,26 @@ app.whenReady().then(async () => {
     applyGuards: (child) => applyWindowGuards(child, { electronShell: automationShell ?? undefined, onWebviewPopup: linkWebviewPopup }),
   })
   auxWindows.registerIpc(ipcMain, { platformName: process.platform, env: process.env })
+  // Agentes que seguem vivos quando o app atualiza ou trava (desligado por padrão): pty-host-keeper.cjs.
+  let mcpInjection = null
+  agentKeeper = createPtyHostKeeper({
+    userData: appPaths.userData,
+    settings: settingsRepository,
+    runtimeBin: getManagedCliLayout({ userData: appPaths.userData }).runtimeBin,
+    listScreens: () => {
+      try {
+        return new Set(createCanvasRepository(storageDatabase).list().map((node) => `canvas:${node.id}`))
+      } catch {
+        return null
+      }
+    },
+    ask: (pergunta) => criarPerguntaNativa(mainWindowLifecycle.current())(pergunta),
+    onAdopted: (sessionIds) => {
+      mcpInjection?.limparSobras(sessionIds)
+      for (const sessionId of sessionIds) agentSessionLog?.reopen(sessionId)
+    },
+  })
+  registerPtyHostIpc({ ipcMain, keeper: agentKeeper })
   // O X esconde o app na bandeja e os agentes seguem; o Sair confirma antes de encerrar (Windows e Linux empacotados).
   trayController = createTrayController({
     enabled: trayEnabled({
@@ -992,6 +1018,8 @@ app.whenReady().then(async () => {
       onWebviewPopup: linkWebviewPopup,
       auxWindows,
       trayController,
+      // Só então o preload expõe quem continuou vivo, e o canvas espera por isso.
+      preloadArguments: agentKeeper.mayHaveSessions() ? ['--felixo-agentes-vivos'] : [],
     })
     watchBoot(mainWindow, { log: logQaEvent })
     agentUsageWatching?.watchWindow(mainWindow)
@@ -1327,7 +1355,14 @@ app.whenReady().then(async () => {
     notify: (artifact) => getMainWindow()?.webContents?.send('canvas:image-generated', artifact),
   })
   generatedMedia.start()
+  mcpInjection = createMcpInjection({
+    registry: mcpRegistry,
+    owned: (cli, env) => mcpCliSync?.owned(cli, env) ?? new Set(),
+    userData: appPaths.userData,
+    deferCleanup: agentKeeper.mayHaveSessions(),
+  })
   ptyHandlers = registerPtyIpcHandlers(getMainWindow, {
+    service: agentKeeper,
     sessionLog: agentSessionLog,
     // A status line diz qual conversa cada terminal Claude está usando agora.
     statuslineSessionsDir: claudeStatusline.sessionsDir,
@@ -1393,13 +1428,12 @@ app.whenReady().then(async () => {
       // Sessão do GitHub escolhida: GH_CONFIG_DIR, autor e helper do git só no ambiente deste terminal.
       buildGithubEnv: (choice, env) => githubSessions.buildEnvForChoice(choice, env),
       buildMediaDir: generatedMedia.folderFor,
-      buildMcpInjection: createMcpInjection({
-        registry: mcpRegistry,
-        owned: (cli, env) => mcpCliSync?.owned(cli, env) ?? new Set(),
-        userData: appPaths.userData,
-      }),
+      buildMcpInjection: mcpInjection,
+      resolveServiceSpawn: () => agentKeeper.spawn(),
+      releaseSessionMcp: (sessionId) => mcpInjection.liberarSessao(sessionId),
     }),
   })
+  agentKeeper.start(ptyHandlers.manager)
   mcpCatalog = createBundledMcpCatalog({ userData: appPaths.userData, registry: mcpRegistry, isPackaged: app.isPackaged, fetchImpl: (...args) => net.fetch(...args) })
   const mcpImporter = createMcpImport({
     registry: mcpRegistry,
@@ -1577,6 +1611,8 @@ app.whenReady().then(async () => {
   })
   canvasFilesHandlers = registerCanvasFilesIpcHandlers(getMainWindow, appPaths)
   contextFilesHandlers = registerContextFilesIpcHandlers(appPaths, {
+    ...(agentKeeper.mayHaveSessions() ? { survivors: agentKeeper.whenAdopted() } : {}),
+    onSessionFiles: (sessionId, files) => ptyHandlers?.manager?.noteContextFiles(sessionId, files),
     logDelivery: (entry) => logQaEvent(entry),
     notify: (channel, payload) => {
       const target = getMainWindow()
@@ -1613,6 +1649,7 @@ app.whenReady().then(async () => {
   }
 
   registerCanvasIpcHandlers({
+    onNodesRemoved: () => agentKeeper?.dropRemoved(),
     database: storageDatabase,
     skillsDir: appPaths.skills,
     claudeAccounts: () => {
@@ -1740,12 +1777,14 @@ app.whenReady().then(async () => {
   registerAutoUpdateHandlers(getMainWindow, {
     settingsRepository,
     confirmInstall: async () => {
+      // Os agentes do serviço de terminais seguem: só pergunta pelos que morrem com o app.
+      const mantem = agentKeeper.enabled()
       const podeInstalar = await confirmarAtualizacao({
-        sessoesVivas: contarSessoesVivas(),
+        sessoesVivas: ptyHandlers?.manager?.contarSessoesVivas?.({ foraDoServico: mantem }) ?? 0,
         perguntar: criarPerguntaNativa(getMainWindow()),
       })
       // Já confirmado: sem isto a guarda da janela perguntaria de novo, com o instalador rodando.
-      if (podeInstalar) ptyHandlers?.manager?.killAll?.({ force: true })
+      if (podeInstalar) ptyHandlers?.manager?.killAll?.({ force: true, keepService: mantem })
       return podeInstalar
     },
   })
@@ -1890,9 +1929,10 @@ app.whenReady().then(async () => {
   registerAppRelaunchIpcHandlers({
     ipcMain,
     app,
-    countLiveSessions: contarSessoesVivas,
+    countLiveSessions: () => ptyHandlers?.manager?.contarSessoesVivas?.({ foraDoServico: agentKeeper.enabled() }) ?? 0,
     quit: () => {
-      ptyHandlers?.manager?.killAll?.({ force: true })
+      agentKeeper.markRestarting()
+      ptyHandlers?.manager?.killAll?.({ force: true, keepService: agentKeeper.keepsSessions() })
       // No AppImage o processo novo já nasceu: sem isto ele acharia este marcador.
       performanceRecovery?.close()
       app.quit()
@@ -1953,6 +1993,8 @@ app.on('will-quit', (event) => {
   // este handler roda de novo. Os timers param antes, para nada nascer durante a espera.
   cliAutoInstall?.stop()
   if (holdQuitForInstalls(event, app)) return
+  // No "Sair" o serviço de terminais encerra antes de o app terminar; atualização e reinício só o soltam.
+  if (agentKeeper?.holdQuit(event, app)) return
   // Nenhum instalador de MCP continua rodando depois do app.
   mcpCatalog?.encerrar()
   remotionProjeto?.encerrar()
@@ -2085,6 +2127,9 @@ app.on('will-quit', (event) => {
     cliAutoInstall = null
   }
 
+  // Antes de soltá-los: os arquivos de contexto de quem segue vivo não expiram.
+  const aindaVivas = new Set(agentKeeper?.keepsSessions() ? ptyHandlers?.manager?.sessoesNoServico() : [])
+
   if (ptyHandlers) {
     try {
       ptyHandlers.dispose()
@@ -2093,6 +2138,7 @@ app.on('will-quit', (event) => {
     }
     ptyHandlers = null
   }
+  agentKeeper?.disconnect()
 
   if (canvasFilesHandlers) {
     try {
@@ -2104,7 +2150,7 @@ app.on('will-quit', (event) => {
   }
 
   if (contextFilesHandlers) {
-    void contextFilesHandlers.dispose().catch(() => {})
+    void contextFilesHandlers.dispose({ keep: aindaVivas }).catch(() => {})
     contextFilesHandlers = null
   }
 
@@ -2139,9 +2185,13 @@ app.on('will-quit', (event) => {
 
 // No Windows e no Linux o instalador da atualização já está rodando quando o app
 // recebe o pedido de sair: perguntar ali deixaria um à espera do outro.
-if (process.platform !== 'darwin') {
-  autoUpdater.on('before-quit-for-update', () => ptyHandlers?.manager?.killAll?.({ force: true }))
-}
+autoUpdater.on('before-quit-for-update', () => {
+  // O app sai para voltar: o que vive no serviço de terminais fica.
+  agentKeeper?.markRestarting()
+  if (process.platform !== 'darwin') {
+    ptyHandlers?.manager?.killAll?.({ force: true, keepService: Boolean(agentKeeper?.keepsSessions()) })
+  }
+})
 
 app.on('window-all-closed', () => {
   // Vale também no macOS: fechar a janela encerra o app e os agentes (a guarda perguntou antes).

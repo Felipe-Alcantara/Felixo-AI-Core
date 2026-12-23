@@ -144,8 +144,8 @@ async function expireFileIfOwned(filePath, baseDir, now = Date.now()) {
   return true
 }
 
-/** Expires the live leftovers of a previous run that are older than a day. */
-async function cleanupStaleContextFiles(baseDir, now = Date.now()) {
+/** Expires the live leftovers of a previous run that are older than a day, except `keep` (agents still running). */
+async function cleanupStaleContextFiles(baseDir, now = Date.now(), keep = new Set()) {
   let entries
   try {
     entries = await fsp.readdir(baseDir, { withFileTypes: true })
@@ -158,6 +158,7 @@ async function cleanupStaleContextFiles(baseDir, now = Date.now()) {
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.startsWith(CONTEXT_FILE_PREFIX)) continue
     const filePath = path.join(baseDir, entry.name)
+    if (keep.has(filePath)) continue
     const stat = await fsp.stat(filePath)
     if (now - stat.mtimeMs >= STALE_CONTEXT_MAX_AGE_MS && (await expireFileIfOwned(filePath, baseDir, now))) {
       expired += 1
@@ -278,8 +279,19 @@ function registerContextFilesIpcHandlers(appPaths, dependencies = {}) {
   const commandPath =
     typeof appPaths.bin === 'string' && appPaths.bin ? caminhoDoComando(appPaths.bin) : undefined
 
-  void cleanupStaleContextFiles(baseDir)
+  // O arquivo de contexto vive o tempo da sessão: os de um agente que continuou
+  // vivo no serviço de terminais voltam a ter dono aqui.
+  const adopt = (survivors) => {
+    for (const { sessionId, contextFiles } of survivors) {
+      const owned = contextFiles.filter((filePath) => isOwnedContextFile(filePath, baseDir))
+      if (owned.length === 0) continue
+      filesBySession.set(sessionId, new Set(owned))
+    }
+    return new Set([...filesBySession.values()].flatMap((files) => [...files]))
+  }
+  const cleanup = (keep) => cleanupStaleContextFiles(baseDir, Date.now(), keep)
     .then(() => purgeExpiredContextFiles(baseDir))
+  void (dependencies.survivors ? dependencies.survivors.then(adopt).then(cleanup) : cleanup())
     .catch(() => {})
 
   // O comando do agente é outro processo: o resultado da leitura chega por arquivo.
@@ -300,6 +312,7 @@ function registerContextFilesIpcHandlers(appPaths, dependencies = {}) {
         filesBySession.set(result.sessionId, files)
       }
       files.add(result.path)
+      dependencies.onSessionFiles?.(result.sessionId, files)
       const metadata = {
         sessionId: result.sessionId,
         terminal: params.terminal ?? params.terminalId ?? result.sessionId,
@@ -388,9 +401,11 @@ function registerContextFilesIpcHandlers(appPaths, dependencies = {}) {
       }
       filesBySession.delete(sessionId)
     },
-    dispose: async () => {
+    dispose: async ({ keep = new Set() } = {}) => {
       signalWatcher?.close()
       for (const sessionId of filesBySession.keys()) {
+        // Sessão que segue viva no serviço de terminais ainda lê os arquivos dela.
+        if (keep.has(sessionId)) continue
         const files = filesBySession.get(sessionId) ?? new Set()
         for (const filePath of files) {
           await expireFileIfOwned(filePath, baseDir)

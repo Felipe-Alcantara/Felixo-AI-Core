@@ -253,6 +253,14 @@ const ENTRADAS = [
     dono: `${TOOLS}/AgentsFullAccessSection.tsx`,
   },
   {
+    id: 'agentes-sempre-vivos',
+    topico: 'agentes',
+    quandoVale: 'terminais-novos',
+    avancada: true,
+    componente: 'KeepAgentsAliveField',
+    dono: 'src/features/settings/KeepAgentsAliveField.tsx',
+  },
+  {
     id: 'rolagem-do-claude',
     topico: 'terminal-claude',
     quandoVale: 'terminais-novos',

@@ -55,11 +55,12 @@ function criarPerguntaNativa(browserWindow) {
  *   (`devtools-shell-open-guard.cjs`).
  * @param {ReturnType<typeof import('./tray-controller.cjs').createTrayController>} [options.trayController] - Bandeja: o X
  *   esconde a janela em vez de fechar (Windows e Linux empacotados).
+ * @param {string[]} [options.preloadArguments] - Sinais que o preload lê de `process.argv` (só quando há algum).
  * @param {ReturnType<typeof import('./aux-windows.cjs').createAuxWindowManager>} [options.auxWindows] - Gerenciador
  *   das janelas auxiliares: sem ele, `window.open` de `about:blank` continua negado.
  * @returns {import('electron').BrowserWindow}
  */
-function createMainWindow({ contarSessoesVivas, settingsRepository, screenApi = screen, electronShell, onWebviewPopup, auxWindows, trayController } = {}) {
+function createMainWindow({ contarSessoesVivas, settingsRepository, screenApi = screen, electronShell, onWebviewPopup, auxWindows, trayController, preloadArguments = [] } = {}) {
   let savedState = null
   try {
     savedState = settingsRepository?.get('window.main.state') ?? null
@@ -77,6 +78,7 @@ function createMainWindow({ contarSessoesVivas, settingsRepository, screenApi = 
     ...mainWindowOptions,
     ...fitMinimumSize(mainWindowOptions, displays),
     ...state.bounds,
+    ...(preloadArguments.length > 0 ? { webPreferences: { ...mainWindowOptions.webPreferences, additionalArguments: preloadArguments } } : {}),
     show: false,
     backgroundColor: readWindowBackground(settingsRepository),
   })

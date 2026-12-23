@@ -74,7 +74,8 @@ function refuseChainTicket(reason) {
  * @param {(request: { command: string, accountId: string | null }) => boolean} [dependencies.fastModeRequested] - O padrão do app pede o modo fast neste terminal?
  * @param {(request: { accountId?: string }) => Promise<boolean>} [dependencies.confirmFastMode] - Pergunta ao usuário (aviso de crédito pago).
  * @param {{ check: Function } | null} [dependencies.cliHealthGate] - `pty-cli-health-gate.cjs`.
- * @returns {{ manager: PtyProcessManager, dispose: () => void }}
+ * @param {{ pending: () => Promise<unknown> | null, survivors: () => string[], keepsSessions: () => boolean } | null} [dependencies.service] - `pty-host-keeper.cjs`.
+ * @returns {{ manager: PtyProcessManager, dispose: (options?: { keepService?: boolean }) => void }}
  */
 function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
   const manager = dependencies.manager ?? new PtyProcessManager()
@@ -104,7 +105,16 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
     }
   }
 
-  ipcMain.handle('pty:spawn', (_event, received = {}) => {
+  // Na abertura, o que continuou vivo no serviço de terminais é adotado antes de
+  // abrir ou fechar qualquer terminal: senão o bloco ganharia um segundo agente.
+  const afterAdoption = (handler) => (event, params) => {
+    const pending = dependencies.service?.pending()
+    return pending ? pending.then(() => handler(event, params)) : handler(event, params)
+  }
+
+  ipcMain.handle('pty:survivors', afterAdoption(() => ({ ok: true, sessionIds: dependencies.service?.survivors() ?? [] })))
+
+  ipcMain.handle('pty:spawn', afterAdoption((_event, received = {}) => {
     // "Modo fast" marcado no bloco do Claude chega como marcador nos argumentos: sai aqui e vira um pedido.
     const askedByAgent = Array.isArray(received.args) && received.args.includes(CLAUDE_FAST_FLAG)
     const params = askedByAgent ? { ...received, args: received.args.filter((arg) => arg !== CLAUDE_FAST_FLAG) } : received
@@ -121,7 +131,7 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
       .then(() => dependencies.confirmFastMode?.({ accountId: params.accountId }))
       .then((confirmed) => confirmed === true, () => false)
       .then((confirmed) => spawnTerminal(params, confirmed, askedByAgent))
-  })
+  }))
 
   function spawnTerminal(params, fastModeConfirmed, fastModeByAgent) {
     try {
@@ -400,7 +410,7 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
     }
   })
 
-  ipcMain.handle('pty:kill', (_event, params = {}) => {
+  ipcMain.handle('pty:kill', afterAdoption((_event, params = {}) => {
     try {
       const sessionId = requireSessionId(params.sessionId)
       // Fechado enquanto esperava a vez do Codex: não abre depois.
@@ -417,7 +427,7 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
     } catch (error) {
       return toErrorResult(error, 'Nao foi possivel encerrar o terminal.')
     }
-  })
+  }))
 
   // Conversas da pasta e da conta do bloco para "Escolher outra conversa":
   // ID, pasta, data e nome curto. O ID vai ao renderer porque é o que a
@@ -510,7 +520,7 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
     }
   })
 
-  const dispose = () => {
+  const dispose = ({ keepService = Boolean(dependencies.service?.keepsSessions?.()) } = {}) => {
     // Antes de matar: o processo sai sem esperar promessa, e o último lote
     // (até 250 ms de saída) só chega ao disco se for gravado agora, síncrono.
     try {
@@ -522,6 +532,8 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
     // O app fecha: nada que esperava a vez do Codex abre depois.
     for (const waiting of waitingSpawns.values()) waiting.cancelled = true
     waitingSpawns.clear()
+    // Atualização e reinício: o que vive no serviço segue, o resto encerra.
+    if (keepService) manager.releaseService()
     manager.killAll({ force: true })
   }
 

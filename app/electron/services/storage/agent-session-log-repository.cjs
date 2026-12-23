@@ -269,6 +269,19 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), git
         )
         .run(model, effort, newModel || newEffort ? 0 : 1, id)
     },
+    /** O processo continuou vivo no serviço de terminais: o registro dele volta a ser o aberto. */
+    reopen(sessionId) {
+      const row = connection
+        .prepare(
+          `SELECT id FROM agent_sessions WHERE pty_session_id = ? AND (ended_at IS NULL OR ended_reason = 'app_closed')
+           ORDER BY started_at DESC LIMIT 1`,
+        )
+        .get(sessionId)
+      if (!row) return false
+      connection.prepare('UPDATE agent_sessions SET ended_at = NULL, ended_reason = NULL WHERE id = ?').run(row.id)
+      open.set(sessionId, row.id)
+      return true
+    },
     end(sessionId, reason = 'exit') {
       const id = open.get(sessionId)
       if (!id) return

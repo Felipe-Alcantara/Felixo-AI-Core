@@ -24,6 +24,8 @@
  */
 
 const os = require('node:os')
+// Perguntas ao terminal (atributos, posição do cursor, modo, cor): o xterm responde a cada uma que lê.
+const TERMINAL_QUERIES = /\x1b\[(?:[>=?]?\d*c|\??[56]n|>\d*q|\??\d+\$p)|\x1b\]1[0-2];\?(?:\x07|\x1b\\)/g
 const { criarFilaDeEscrita } = require('./pty-write-queue.cjs')
 const { createReplayBuffer } = require('./pty-replay-buffer.cjs')
 const path = require('node:path')
@@ -123,8 +125,10 @@ class PtyProcessManager {
    * @param {((detection: object) => void) | null} [dependencies.onOutputFailure] - Recebe cada detecção da vigia, com a sessão, a conta e o modo.
    * @param {(provider: string) => string | null} [dependencies.getCliVersion] - Última versão lida da CLI (`agent-cli-versions.cjs`), gravada junto de cada conversa.
    * @param {((entry: object) => void) | null} [dependencies.logDiagnostic] - Log de diagnóstico do app (`logQaEvent`).
+   * @param {(() => PtyFactory | null) | null} [dependencies.resolveServiceSpawn] - Fábrica do serviço de terminais, quando ligado e conectado (`pty-host-keeper.cjs`).
+   * @param {((sessionId: string) => void) | null} [dependencies.releaseSessionMcp] - Apaga os temporários de MCP de um terminal adotado.
    */
-  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null } = {}) {
+  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, isDebugSession, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null , resolveServiceSpawn = null, releaseSessionMcp = null } = {}) {
     this.sessions = new Map()
     // MCPs do registro central entram so no spawn (args, env, arquivo de sessao); nunca na config da CLI.
     this.buildMcpInjection = buildMcpInjection
@@ -133,6 +137,8 @@ class PtyProcessManager {
     this.buildGithubEnv = buildGithubEnv
     this.buildMediaDir = buildMediaDir
     this.injectedSpawnPty = spawnPty ?? null
+    this.resolveServiceSpawn = resolveServiceSpawn
+    this.releaseSessionMcp = releaseSessionMcp
     this.now = now ?? (() => Date.now())
     this.platform = platformAdapter ?? platform
     this.logger = logger ?? console
@@ -695,12 +701,11 @@ class PtyProcessManager {
     } else {
       this.scheduleAgentSessionDiscovery(sessionId, options)
     }
+    this.publishSession(sessionId, entry)
 
     ptyProcess.onData((data) => {
       const text = String(data)
-      entry.outputBuffer.append(text)
-      entry.outputChars += text.length
-      entry.lastOutputAt = this.now()
+      this.recordOutput(entry, text)
       try {
         // ConPTY can start a default shell successfully and only then report
         // an invalid path. Only handle the platform's own startup text here:
@@ -735,20 +740,7 @@ class PtyProcessManager {
       } catch {
         // A renderer callback must not bring down the PTY process.
       }
-      // Também depois do renderer: por pedaço o arquivo só empilha (O(1)); o
-      // disco é um lote assíncrono que nunca lança aqui.
-      // Morto à força não grava mais: o resto que o SO ainda entrega recriaria o
-      // histórico que o "Limpar o canvas" acabou de apagar.
-      if (!entry.killed) this.outputArchive?.append(sessionId, text)
-      // Depois do renderer, nunca antes: a vigia não atrasa o pedaço que a
-      // pessoa vê. Por pedaço ela só marca "há texto novo" (O(1)).
-      if (entry.watcher !== null) {
-        try {
-          entry.watcher.push(entry.lastOutputAt)
-        } catch {
-          // A vigia é segurança de custo, não pode derrubar o terminal.
-        }
-      }
+      this.keepOutput(sessionId, entry, text)
     })
 
     ptyProcess.onExit((event) => {
@@ -771,6 +763,8 @@ class PtyProcessManager {
         isCurrentAttempt &&
         this.platform.name === 'win32' &&
         event.exitCode !== 0 &&
+        // O serviço não lança como o node-pty: a falha chega aqui, já com o motivo na tela.
+        !event.spawnError &&
         this.now() - entry.spawnedAt < EARLY_EXIT_THRESHOLD_MS &&
         !isOpeniaKeyRefusal(requestedCommand, args, event.exitCode)
 
@@ -859,27 +853,195 @@ class PtyProcessManager {
         }
       }
 
-      // Keep a completed entry until the renderer explicitly kills/removes the
-      // node. A renderer reload can then restore the final output and status
-      // instead of spawning a fresh agent for a task that already ended.
-      //
-      // The entry stays, but the pending SIGKILL timer must not: the process
-      // is already gone, so the escalation has nothing left to do and would
-      // just sit armed until it fires.
-      if (entry.killTimer) {
-        clearTimeout(entry.killTimer)
-        entry.killTimer = null
-      }
-      entry.exitEvent = event
-      // O arquivo de sessao dos MCPs leva segredo: nao fica ate o bloco ser fechado.
-      entry.disposeMcp?.()
-      // O que ainda estava na fila não tem mais para onde ir; escrever num
-      // processo encerrado só produziria erro dentro do node-pty.
-      entry.filaDeEscrita?.descartar()
-      entry.onExit?.(event)
+      this.finishExit(entry, event)
     })
 
     return ptyProcess
+  }
+
+  /** O que todo pedaço de saída alimenta antes de chegar à tela. */
+  recordOutput(entry, text) {
+    entry.outputBuffer.append(text)
+    entry.outputChars += text.length
+    entry.lastOutputAt = this.now()
+  }
+
+  /** Arquivo em disco e vigia, sempre depois do renderer: não atrasam o pedaço que a pessoa vê. */
+  keepOutput(sessionId, entry, text) {
+    // Por pedaço o arquivo só empilha (O(1)); o disco é um lote assíncrono que nunca lança aqui.
+    // Morto à força não grava mais: o resto que o SO ainda entrega recriaria o
+    // histórico que o "Limpar o canvas" acabou de apagar.
+    if (!entry.killed) this.outputArchive?.append(sessionId, text)
+    // Por pedaço a vigia só marca "há texto novo" (O(1)).
+    if (entry.watcher !== null) {
+      try {
+        entry.watcher.push(entry.lastOutputAt)
+      } catch {
+        // A vigia é segurança de custo, não pode derrubar o terminal.
+      }
+    }
+  }
+
+  /**
+   * Keep a completed entry until the renderer explicitly kills/removes the
+   * node. A renderer reload can then restore the final output and status
+   * instead of spawning a fresh agent for a task that already ended.
+   *
+   * The entry stays, but the pending SIGKILL timer must not: the process
+   * is already gone, so the escalation has nothing left to do and would
+   * just sit armed until it fires.
+   */
+  finishExit(entry, event) {
+    if (entry.killTimer) {
+      clearTimeout(entry.killTimer)
+      entry.killTimer = null
+    }
+    entry.exitEvent = event
+    // O arquivo de sessao dos MCPs leva segredo: nao fica ate o bloco ser fechado.
+    entry.disposeMcp?.()
+    // O que ainda estava na fila não tem mais para onde ir; escrever num
+    // processo encerrado só produziria erro dentro do node-pty.
+    entry.filaDeEscrita?.descartar()
+    entry.onExit?.(event)
+  }
+
+  /**
+   * Grava no serviço o que o app seguinte precisa para reconhecer o terminal;
+   * só o PTY do serviço tem `setMeta`. Nunca o ambiente nem segredo: só pastas,
+   * o pedido do bloco e a referência da conversa.
+   */
+  publishSession(sessionId, entry) {
+    entry.ptyProcess.setMeta?.({
+      sessionId,
+      requestedCommand: entry.requestedCommand,
+      args: entry.args,
+      cwd: entry.cwd,
+      spawnedAt: entry.spawnedAt,
+      accountId: entry.accountId,
+      providerId: entry.providerId,
+      accountMode: entry.accountMode,
+      lineageId: entry.lineageId,
+      agentSession: entry.agentSession,
+      agentSessionContext: entry.agentSessionContext,
+      temStatusline: entry.temStatusline,
+      discoveryCommand: entry.discoveryCommand,
+      contextFiles: entry.contextFiles ?? [],
+    })
+  }
+
+  /** Os arquivos de contexto entregues a este terminal, para o app seguinte não os expirar. */
+  noteContextFiles(sessionId, files) {
+    const entry = this.sessions.get(sessionId)
+    if (!entry) return
+    entry.contextFiles = [...files]
+    this.publishSession(sessionId, entry)
+  }
+
+  /**
+   * Retoma um processo que continuou vivo no serviço de terminais enquanto o app
+   * esteve fora. O reanexo do canvas (`attach`) segue o caminho de sempre.
+   *
+   * @param {string} sessionId
+   * @param {object} ptyProcess O do `attach` do cliente do serviço, com o `meta` de `publishSession`.
+   * @returns {boolean} `false` quando o bloco já tem processo aqui.
+   */
+  adopt(sessionId, ptyProcess) {
+    if (this.sessions.has(sessionId)) return false
+    const { meta, tail = '', chars = tail.length, missed = 0 } = ptyProcess
+    // O que o app anterior já mostrou já teve resposta: relido no reanexo, o xterm responderia de novo e a
+    // resposta entraria como digitação no agente. O que saiu com o app fora segue inteiro, à espera dela.
+    const seen = tail.length - Math.min(missed, tail.length)
+    const replay = tail.slice(0, seen).replace(TERMINAL_QUERIES, '') + tail.slice(seen)
+    const emitted = chars - (tail.length - replay.length)
+    const entry = {
+      ptyProcess,
+      cols: ptyProcess.cols,
+      rows: ptyProcess.rows,
+      killTimer: null,
+      spawnedAt: meta.spawnedAt,
+      requestedCommand: meta.requestedCommand,
+      args: [...(meta.args ?? [])],
+      disposeMcp: this.releaseSessionMcp ? () => this.releaseSessionMcp(sessionId) : undefined,
+      cwd: meta.cwd,
+      outputBuffer: createReplayBuffer(MAX_REPLAY_BUFFER_CHARS),
+      outputChars: emitted,
+      // Só o que saiu com o app fora (e depois) é novo para a vigia: a falha já vista não volta.
+      watchFrom: emitted - missed,
+      exitEvent: null,
+      discoveryTimer: null,
+      discoveryCommand: meta.discoveryCommand ?? null,
+      discoverySpawnWindowEnd: 0,
+      discoveryDeadline: 0,
+      discoverySubmitAt: null,
+      discoveryRearms: 0,
+      discoveryInPaste: false,
+      agentSession: meta.agentSession ?? null,
+      contextFiles: meta.contextFiles ?? [],
+      accountId: meta.accountId ?? null,
+      providerId: meta.providerId ?? null,
+      accountMode: meta.accountMode ?? DEFAULT_PTY_ACCOUNT_MODE,
+      lineageId: meta.lineageId ?? null,
+      agentSessionContext: meta.agentSessionContext,
+      temStatusline: Boolean(meta.temStatusline),
+      lastOutputAt: missed > 0 ? this.now() : null,
+      watcher: null,
+      watcherInPaste: false,
+    }
+    entry.outputBuffer.append(replay)
+    entry.watcher = this.createSessionOutputWatcher(sessionId, entry, { command: entry.requestedCommand })
+    entry.filaDeEscrita = criarFilaDeEscrita({
+      escrever: (dados) => ptyProcess.write(dados),
+      ativa: () => this.sessions.get(sessionId) === entry && !entry.exitEvent,
+    })
+    this.sessions.set(sessionId, entry)
+    if (missed > 0) {
+      this.outputArchive?.append(sessionId, tail.slice(-missed))
+      entry.watcher?.push(entry.lastOutputAt)
+    }
+    ptyProcess.onData((data) => {
+      const text = String(data)
+      this.recordOutput(entry, text)
+      try {
+        entry.onData?.(data)
+      } catch {
+        // A renderer callback must not bring down the PTY process.
+      }
+      this.keepOutput(sessionId, entry, text)
+    })
+    ptyProcess.onExit((event) => {
+      if (this.sessions.get(sessionId) !== entry) return
+      this.finishSessionOutputWatcher(entry, { flush: true })
+      this.finishExit(entry, event)
+    })
+    return true
+  }
+
+  /** Os terminais que vivem no serviço e sobrevivem ao app. */
+  sessoesNoServico() {
+    return [...this.sessions].filter(([, entry]) => entry.ptyProcess.setMeta).map(([sessionId]) => sessionId)
+  }
+
+  /** Adotados que o canvas ainda não reanexou: se o bloco sumir, o renderer não tem o que encerrar. */
+  sessoesSemTela() {
+    return this.sessoesNoServico().filter((sessionId) => !this.sessions.get(sessionId).onData)
+  }
+
+  /**
+   * O app vai sair e os terminais do serviço seguem: solta-os sem encerrar o
+   * processo nem apagar o que ele ainda usa.
+   */
+  releaseService() {
+    for (const sessionId of this.sessoesNoServico()) {
+      const entry = this.sessions.get(sessionId)
+      entry.killed = true
+      entry.onData = undefined
+      clearTimeout(entry.killTimer)
+      clearTimeout(entry.discoveryTimer)
+      entry.filaDeEscrita?.descartar()
+      this.finishSessionOutputWatcher(entry, { flush: false })
+      void this.outputArchive?.close(sessionId)
+      this.sessions.delete(sessionId)
+    }
   }
 
   /**
@@ -907,13 +1069,15 @@ class PtyProcessManager {
    * é quem consome este número, passaria a perguntar sem motivo. Guarda que
    * pergunta à toa é guarda que a pessoa aprende a ignorar.
    *
+   * @param {object} [options]
+   * @param {boolean} [options.foraDoServico] - Só os que morrem com o app (o serviço de terminais mantém os dele).
    * @returns {number}
    */
-  contarSessoesVivas() {
+  contarSessoesVivas({ foraDoServico = false } = {}) {
     let vivas = 0
 
     for (const entry of this.sessions.values()) {
-      if (!entry.exitEvent) {
+      if (!entry.exitEvent && !(foraDoServico && entry.ptyProcess.setMeta)) {
         vivas += 1
       }
     }
@@ -1026,6 +1190,7 @@ class PtyProcessManager {
       return false
     }
     entry.accountMode = mode
+    this.publishSession(sessionId, entry)
     return true
   }
 
@@ -1202,8 +1367,10 @@ class PtyProcessManager {
     return true
   }
 
-  killAll(options = {}) {
-    for (const sessionId of [...this.sessions.keys()]) {
+  /** `keepService`: não encerra o que vive no serviço de terminais (atualização e reinício). */
+  killAll({ keepService = false, ...options } = {}) {
+    for (const [sessionId, entry] of [...this.sessions]) {
+      if (keepService && entry.ptyProcess.setMeta) continue
       this.kill(sessionId, options)
     }
   }
@@ -1342,7 +1509,7 @@ class PtyProcessManager {
     try {
       return this.createOutputWatcher({
         providerId: entry.providerId,
-        readTail: (count) => entry.outputBuffer.tail(count),
+        readTail: (count) => entry.outputBuffer.tail(Math.min(count, entry.outputChars - (entry.watchFrom ?? 0))),
         readOutputChars: () => entry.outputChars,
         now: this.now,
         logger: this.logger,
@@ -1495,6 +1662,7 @@ class PtyProcessManager {
         // outra conta abriria o histórico de uma pessoa na cobrança de outra.
         const stamped = this.withCliVersion(reference)
         entry.agentSession = entry.accountId ? { ...stamped, accountId: entry.accountId } : stamped
+        this.publishSession(sessionId, entry)
         try {
           entry.onSession?.(entry.agentSession)
         } catch {
@@ -1564,6 +1732,10 @@ class PtyProcessManager {
     if (this.injectedSpawnPty) {
       return this.injectedSpawnPty
     }
+
+    // Serviço de terminais ligado: o processo nasce nele e sobrevive ao app.
+    const service = this.resolveServiceSpawn?.()
+    if (service) return service
 
     // The npm package ships the macOS helper without execute permission. The
     // afterPack hook fixes release artifacts; this idempotent check also keeps

@@ -224,6 +224,8 @@ contextBridge.exposeInMainWorld('felixo', {
     write: (params) => ipcRenderer.invoke('pty:write', params),
     resize: (params) => ipcRenderer.invoke('pty:resize', params),
     kill: (params) => ipcRenderer.invoke('pty:kill', params),
+    // Só existe com o serviço de terminais em jogo: sem ele o canvas segue síncrono, como sempre.
+    ...(process.argv.includes('--felixo-agentes-vivos') ? { survivors: () => ipcRenderer.invoke('pty:survivors') } : {}),
     onData: (callback) => {
       // O main manda em lote ([{ sessionId, data }, ...]); quem assina recebe um evento por sessão.
       const handler = (_event, payload) => {
@@ -953,6 +955,11 @@ contextBridge.exposeInMainWorld('felixo', {
   closeBehavior: {
     get: () => ipcRenderer.invoke('app:get-close-behavior'),
     set: (behavior) => ipcRenderer.invoke('app:set-close-behavior', behavior),
+  },
+  // "Manter os agentes vivos quando o app atualiza ou trava" (services/pty-host-keeper.cjs).
+  ptyHost: {
+    status: () => ipcRenderer.invoke('pty-host:status'),
+    setEnabled: (enabled) => ipcRenderer.invoke('pty-host:set-enabled', enabled),
   },
   updates: {
     getStatus: () => ipcRenderer.invoke('updates:get-status'),

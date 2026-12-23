@@ -10,13 +10,14 @@ import {
 import { SystemDesignSettingsSection } from '../../shared/system-design/SystemDesignSettingsSection'
 import { useI18n } from '../../i18n/useI18n'
 import { PromptField, QualityStandardField } from '../InstrucoesAgentes'
+import { KeepAgentsAliveField } from '../KeepAgentsAliveField'
 import { announceSettingsPromptSaved, useSettingsProjectDirectories } from '../settings-events'
 import { AdvancedOptions, TopicSection } from './comum'
 
 /**
  * Tópico Agentes: como os agentes nascem (acesso total), a pergunta rápida, o que o canvas entrega a eles
- * (padrão de qualidade com o Workflow como subopção, guias do System Design) e, nas opções avançadas, o
- * modelo e o esforço da pergunta rápida e as duas instruções de arquivo ligado a terminal. O Orquestrador
+ * (padrão de qualidade com o Workflow como subopção, guias do System Design) e, nas opções avançadas, manter
+ * os agentes vivos, o modelo e o esforço da pergunta rápida e as duas instruções de arquivo ligado a terminal. O Orquestrador
  * do Chat entra na Fase 3.
  */
 export function Agentes() {
@@ -42,6 +43,10 @@ export function Agentes() {
       </TopicSection>
 
       <AdvancedOptions>
+        <TopicSection id="agentes-sempre-vivos">
+          <KeepAgentsAliveField />
+        </TopicSection>
+
         <TopicSection id="pergunta-rapida-modelo">
           <QuickQuestionModelFields />
         </TopicSection>

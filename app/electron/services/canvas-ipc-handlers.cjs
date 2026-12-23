@@ -99,7 +99,9 @@ function registerCanvasIpcHandlers(options = {}) {
 
   ipcMain.handle('canvas:delete', (_event, nodeId) => {
     try {
-      return { ok: true, deleted: repository.delete(nodeId) }
+      const deleted = repository.delete(nodeId)
+      options.onNodesRemoved?.()
+      return { ok: true, deleted }
     } catch (error) {
       return toErrorResult(error, 'Não foi possível excluir o nó do canvas.')
     }
@@ -113,6 +115,7 @@ function registerCanvasIpcHandlers(options = {}) {
         options.revokeTextFiles()
       }
       const result = repository.clear()
+      options.onNodesRemoved?.()
       return { ok: true, ...result, filesDeleted }
     } catch (error) {
       return toErrorResult(error, 'Não foi possível limpar o canvas.')
@@ -189,6 +192,7 @@ function registerCanvasIpcHandlers(options = {}) {
         }
       }
 
+      options.onNodesRemoved?.()
       return {
         ok: true,
         nodes: repository.list(),

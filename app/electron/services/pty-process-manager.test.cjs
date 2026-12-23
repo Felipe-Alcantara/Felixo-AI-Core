@@ -1821,6 +1821,26 @@ test('Windows: openia run que sai cedo com outro código continua com a recupera
   assert.deepEqual(spawnCalls[1].args, ['/d', '/s', '/c', 'openia'])
 })
 
+test('Windows: a falha ao abrir no serviço de terminais já vem com o motivo e não vira outra tentativa', () => {
+  const { fakePty, spawnPty } = createFakePty()
+  let calls = 0
+  const manager = new PtyProcessManager({
+    spawnPty: (...args) => {
+      calls += 1
+      return spawnPty(...args)
+    },
+    platform: fakeWin32Platform,
+    resolveCodexPath: () => null,
+  })
+  const exits = []
+
+  manager.spawn('term-servico', { command: 'codex', args: ['--x'], onExit: (event) => exits.push(event) })
+  fakePty.emitExit({ exitCode: 1, spawnError: true })
+
+  assert.equal(calls, 1)
+  assert.equal(exits.length, 1)
+})
+
 test('Windows: command with args that runs for a while does not trigger a fallback retry', () => {
   const { fakePty, spawnPty } = createFakePty()
   let now = 0

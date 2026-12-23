@@ -91,6 +91,33 @@ test(
 )
 
 test(
+  'registro de sessoes: o terminal que continuou vivo no serviço volta a ser o registro aberto',
+  { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
+  () => {
+    const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-session-log-'))
+    const database = createStorageDatabase({ databaseDir })
+    const before = createAgentSessionLogRepository(database)
+
+    try {
+      before.start({ sessionId: 'canvas:a', command: 'claude' })
+      before.closeOpen('app_closed')
+      // O app seguinte: fecha o que sobrou e reabre só o que o serviço manteve.
+      const repo = createAgentSessionLogRepository(database)
+      repo.closeOpen('app_closed')
+      assert.equal(repo.reopen('canvas:a'), true)
+      assert.equal(repo.reopen('canvas:sem-registro'), false)
+      repo.interaction('canvas:a', 3)
+
+      const [row, ...others] = repo.listSessions()
+      assert.deepEqual([others.length, row.ended_at, row.interactions], [0, null, 1])
+    } finally {
+      database.close?.()
+      fs.rmSync(databaseDir, { recursive: true, force: true })
+    }
+  },
+)
+
+test(
   'registro de sessoes: exportacao separa digitado, catalogo e contexto, sem o texto de nenhum',
   { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
   () => {

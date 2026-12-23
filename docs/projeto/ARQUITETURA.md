@@ -1214,6 +1214,81 @@ quando ela não aparece.
   arquivo em disco do bloco, nunca ao terminal.
 - A URL de um bloco Página Web sai redigida por `url-secret-redaction.cjs` (`redactUrlSecrets`), a mesma usada no rótulo que `canvas-agent-read.cjs` dá aos agentes. Saem usuário/senha, os parâmetros com nome sensível (os do `secret-redaction.cjs`, mais `code`, `key`, `otp`, `session`…), os prefixos `X-Amz-*`/`X-Goog-*` e os valores que o mesmo módulo reconhece como token. A query inofensiva e as âncoras ficam. O SQLite local guarda a URL completa (decisão de 16/11/2026).
 
+### Serviço de terminais (pty-host)
+
+Com "Manter os agentes vivos quando o app atualiza ou trava" (Configurações →
+Agentes → opções avançadas, `app.keepAgentsAlive`, **desligada por padrão**), os
+PTYs deixam de ser do processo principal. Desligada e nunca usada, nada disto
+roda: o `PtyProcessManager` abre o `node-pty` como sempre, o preload não expõe
+`pty.survivors` e não nasce pasta nem processo.
+
+| Arquivo | Papel |
+| --- | --- |
+| `pty-host-server.cjs` | o serviço: processo, tamanho, `meta` e cauda de 200.000 caracteres |
+| `pty-host-client.cjs` | `spawnPty` com a forma do `IPty`, `list`, `attach`, `close`, `shutdown` |
+| `pty-host-wire.cjs` | endereço, token, prova nos dois sentidos e versões |
+| `pty-host-runtime.cjs` | a cópia do runtime fora da instalação |
+| `pty-host-keeper.cjs` | o lado do app: ligar, adotar, sair, avisar |
+
+- **Cópia.** `userData/pty-host/runtime/<carimbo do conteúdo>`: o executável do
+  app (que roda como Node com `ELECTRON_RUN_AS_NODE`, renomeado para
+  `felixo-pty-host`), o que ele carrega ao lado, o `node-pty` desta plataforma e
+  os arquivos do serviço (`SERVER_FILES`; um teste confere os `require`). É
+  feita ao ligar, e de novo quando o conteúdo muda e um serviço precisa subir; as
+  antigas sem uso saem na abertura, e desligar apaga a pasta `pty-host`. Sem ela o
+  instalador do Windows fecha o serviço e, no AppImage, ele para de responder
+  quando a montagem some.
+- **O que o agente herda.** No ambiente do terminal, o `node` do app
+  (`clis/runtime-bin`, que o instalador fecharia) troca pelo da cópia, e no
+  AppImage saem os caminhos da montagem (`terminalEnv`).
+- **Abertura.** O keeper conecta (ou sobe) o serviço e o `PtyProcessManager.adopt`
+  recria cada sessão a partir do `meta` gravado por `publishSession` (pastas,
+  pedido do bloco, conta, conversa; nunca o ambiente). `pty:spawn` e `pty:kill`
+  esperam a adoção, e o canvas marca quem continuou vivo como já iniciado
+  (`surviving-terminals.ts`): reanexa sem faixa de retomada. Do replay saem as
+  perguntas ao terminal (atributos, cursor, cor) que o app anterior já tinha
+  respondido: o xterm novo responderia de novo, e a resposta entraria como
+  digitação no agente. Sessão cujo bloco
+  não existe mais no canvas é encerrada: agente nunca fica vivo sem tela.
+- **Sair e atualizar.** "Sair" (bandeja, menu, X) segura o `will-quit` até o
+  serviço encerrar tudo. `before-quit-for-update` e "Reiniciar agora" só
+  desconectam, e a confirmação de encerrar não aparece para o que sobrevive.
+  Desligar a opção com agente aberto vale para os terminais novos; os abertos
+  encerram no "Sair".
+- **Prazo de órfão.** Com agente vivo e nenhum app conectado por **30 minutos**,
+  o serviço encerra tudo e sai: cobre atualizar, reinstalar e reabrir depois de
+  travar, e limita a cota gasta sem ninguém ver. Sem agente vivo e sem app, sai
+  em 10 s. `FELIXO_PTY_HOST_ORPHAN_MS` encurta o prazo nos testes.
+- **Acompanham a sessão, não o app:** arquivos de contexto (não expiram na
+  abertura nem na saída para atualizar), temporários de MCP (`limparSobras`
+  poupa os vivos) e a linha do registro de sessões (`reopen`).
+- **Versões.** O serviço anuncia `v` e a versão mínima de app que aceita. O
+  aperto de mão e o `shutdown` não mudam nunca. App e serviço que não se
+  entendem: a pessoa escolhe entre deixar rodando (até o prazo, sem aparecer) ou
+  encerrar. Uma atualização compatível não reinicia um serviço com agentes: eles
+  seguem no código antigo até o serviço sair.
+- **Descritores herdados.** No Linux e no macOS o intermediário troca por
+  `/dev/null` tudo que o Electron deixou aberto; sem isso, renderer, GPU e rede
+  do app morto seguiam vivos e as portas, presas. No Windows o Node sempre
+  herda os handles herdáveis: o serviço fica com o soquete da porta de depuração
+  (só existe na automação); o app reaberto funciona normalmente.
+- **Segurança.** Named pipe ou socket Unix, nunca TCP. Os dois lados provam que
+  conhecem o token (`userData/pty-host/token`, 0600) sem mandá-lo; o ambiente do
+  terminal só sai depois de o serviço provar quem é. No Unix o app e o serviço
+  recusam pasta de socket que não seja só do usuário. No Windows a segurança
+  padrão do pipe dá a outros usuários só leitura, sem abrir conversa. Quem roda
+  **como o mesmo usuário** (inclusive um agente) consegue ler o token e digitar
+  nos outros terminais: é o mesmo limite de confiança do resto da pasta de dados.
+- **Limites conhecidos.** Servidor MCP que roda no executável do app é fechado
+  pelo instalador no Windows (a CLI o reabre pelo `/mcp`). O começo da saída
+  produzida sem o app, além dos 200.000 caracteres, não vai para o histórico
+  arquivado. Reiniciar o computador encerra tudo e cai na Retomada de sempre.
+  Atualização no macOS e no `.deb` não foi medida.
+- **Prova:** `scripts/agentes-vivos-smoke.cjs` no app empacotado (22/12/2026):
+  matar à força e reabrir, prazo de órfão, "Sair" sem sobra e o retrato da opção
+  desligada antes e depois, em Windows, macOS e Linux; atualização pelo botão,
+  0.1.9001 → 0.1.9002, no NSIS e no AppImage.
+
 ### Retomada de conversa: plano com motivo
 
 Um bloco de agente restaurado (o app reabriu com ele) ou reiniciado com uma

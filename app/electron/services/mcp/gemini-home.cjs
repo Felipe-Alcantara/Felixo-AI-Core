@@ -260,15 +260,15 @@ function disposeGeminiHome(sombra, fileSystem = fs) {
   }
 }
 
-/** Sobra de app que caiu ou foi morto. */
-function cleanupGeminiHomes(root, fileSystem = fs) {
+/** Sobra de app que caiu ou foi morto; `keep(nome)` poupa a pasta de um terminal que continuou vivo. */
+function cleanupGeminiHomes(root, fileSystem = fs, keep = () => false) {
   let nomes = []
   try {
     nomes = fileSystem.readdirSync(root)
   } catch {
     return
   }
-  for (const nome of nomes) disposeGeminiHome(path.join(root, nome), fileSystem)
+  for (const nome of nomes) if (!keep(nome)) disposeGeminiHome(path.join(root, nome), fileSystem)
 }
 
 module.exports = { acpMcpServers, buildGeminiHome, comandoParaOGemini, cleanupGeminiHomes, geminiServers }
