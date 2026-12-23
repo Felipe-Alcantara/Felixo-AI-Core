@@ -12,6 +12,7 @@ import {
   Columns3,
   Copy,
   Database,
+  Download,
   ExternalLink,
   KeyRound,
   Layers,
@@ -29,6 +30,8 @@ import {
 } from 'lucide-react'
 import { getLocale, translate } from '../../../i18n/i18n-store'
 import { formatShortDate } from '../../services/notion-date'
+import { proximoItemDoMenu } from '../../services/menu-keyboard'
+import { buildExportTable, exportFileName, statusText, toCsv, toMarkdown } from '../../services/notion-table-export'
 import { changedTaskFields } from '../../services/notion-task-changes'
 import { useI18n } from '../../../i18n/useI18n'
 import { DeferredMarkdownContent } from '../../../shared/components/DeferredMarkdownContent'
@@ -188,6 +191,85 @@ function SortableHeader({ column, label, sort, onSort }: SortableHeaderProps) {
       <span className="truncate">{label}</span>
       <Icon size={11} className="shrink-0" aria-hidden="true" />
     </button>
+  )
+}
+
+const EXPORT_FORMATS = [
+  { value: 'csv', label: 'CSV (.csv)' },
+  { value: 'md', label: 'Markdown (.md)' },
+  { value: 'xlsx', label: 'Excel (.xlsx)' },
+] as const
+type ExportFormat = (typeof EXPORT_FORMATS)[number]['value']
+// Por espalhamento, como nos outros menus: com o atributo escrito no JSX o inventário contaria o item duas vezes.
+const MENU_ITEM = { role: 'menuitem' } as const
+
+/** Botão "Exportar" da barra da tabela: mesmo popover do seletor de colunas, com o teclado de menu. */
+function ExportMenu({ disabled, onExport }: { disabled: boolean; onExport: (format: ExportFormat) => void }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  useDismissOnOutside(open, containerRef, () => {
+    // Esc com o foco no menu devolve o foco ao botão, senão ele cai no corpo da página.
+    if (containerRef.current?.contains(containerRef.current.ownerDocument.activeElement)) buttonRef.current?.focus()
+    setOpen(false)
+  })
+  useEffect(() => {
+    if (open) containerRef.current?.querySelector<HTMLElement>('[role^=menuitem]')?.focus()
+  }, [open])
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        className={iconButtonClass}
+        onClick={() => setOpen((value) => !value)}
+        disabled={disabled}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={t('notion.exportar.botao')}
+        title={t('notion.exportar.dica')}
+      >
+        <Download size={14} />
+      </button>
+      {open && !disabled && (
+        <div
+          role="menu"
+          aria-label={t('notion.exportar.botao')}
+          className="absolute right-0 top-[calc(100%+0.375rem)] z-20 w-44 rounded-lg border border-white/10 bg-zinc-900 p-1 shadow-xl"
+          onKeyDown={(event) => {
+            // Delete, setas e letras são teclas do canvas: não saem do menu.
+            event.stopPropagation()
+            if (event.key === 'Tab') {
+              setOpen(false)
+              return
+            }
+            const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role^=menuitem]')]
+            const next = proximoItemDoMenu(event.key, items.indexOf(event.currentTarget.ownerDocument.activeElement as HTMLElement), items.length)
+            if (next === null) return
+            event.preventDefault()
+            items[next]?.focus()
+          }}
+        >
+          {EXPORT_FORMATS.map((format) => (
+            <button
+              key={format.value}
+              type="button"
+              {...MENU_ITEM}
+              className="felixo-btn block w-full rounded-sm px-2 py-1.5 text-left text-[11px] text-zinc-300 hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
+              onClick={() => {
+                setOpen(false)
+                buttonRef.current?.focus()
+                onExport(format.value)
+              }}
+            >
+              {format.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -770,6 +852,42 @@ export function NotionTasksPanel({
     if (!window.confirm(translate('notion.porRepo.confirmar', { criadas: created, escopo: scope, mantidas: kept }))) return
     persistCustomViews([...customViews, ...plan.create])
     setMessage(`${translate(count === 1 ? 'notion.porRepo.criada.um' : 'notion.porRepo.criada.varios', { total: count })}, ${scope}.${kept}`)
+  }
+
+  /** Exporta a visão ativa inteira (todas as linhas filtradas, não só as montadas), com as colunas da tela. */
+  async function exportTable(format: ExportFormat) {
+    const files = window.felixo?.files
+    const table = buildExportTable(visibleTasks, schema, visibleColumns, taskMode)
+    // Database acima do teto, ou snapshot cortado que a carga completa ainda não substituiu.
+    const truncated = hasMoreTasks || completeKey !== dataScopeKey
+    const name = activeCustomView?.name || selectedDatabase?.name || ''
+    const target = { defaultPath: exportFileName(name, format) }
+    setError(null)
+    setMessage(null)
+    if (!files) return setError(translate('notion.exportar.erro'))
+    try {
+      const saved = format === 'xlsx'
+        ? await files.saveXlsxFile({ ...target, sheetName: name, ...table })
+        : await files.saveTextFile({
+            ...target,
+            content: format === 'csv' ? toCsv(table) : toMarkdown(table),
+            filters: [format === 'csv' ? { name: 'CSV', extensions: ['csv'] } : { name: 'Markdown', extensions: ['md'] }],
+          })
+      if (saved.canceled) return
+      if (!saved.ok) {
+        setError(saved.message || translate('notion.exportar.erro'))
+        return
+      }
+      const total = table.rows.length
+      const cut = 'truncatedCells' in saved ? Number(saved.truncatedCells) || 0 : 0
+      setMessage(
+        translate(total === 1 ? 'notion.exportar.feito.um' : 'notion.exportar.feito.varios', { total: total.toLocaleString(locale) }) +
+          (truncated ? translate('notion.exportar.cortada') : '') +
+          (cut ? translate(cut === 1 ? 'notion.exportar.celulas.um' : 'notion.exportar.celulas.varios', { total: cut }) : ''),
+      )
+    } catch {
+      setError(translate('notion.exportar.erro'))
+    }
   }
 
   function clearFilters() {
@@ -1548,6 +1666,7 @@ export function NotionTasksPanel({
                   </div>
                 )}
               </div>
+              {!isBoard && <ExportMenu disabled={visibleTasks.length === 0} onExport={(format) => void exportTable(format)} />}
             </div>
 
             {showViewBuilder && (
@@ -1701,7 +1820,7 @@ export function NotionTasksPanel({
                                 {task.url && <a className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-600 hover:bg-white/10 hover:text-(--f-core-white-soft)" href={task.url} target="_blank" rel="noreferrer" aria-label={t('notion.acao.abrirTarefa', { titulo: task.title })} title={t('notion.acao.abrirNotion')}><ExternalLink size={13} /></a>}
                               </div>
                             </td>
-                            {taskMode && <td className="px-3 py-2.5"><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-zinc-300"><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STAGE_DOT[stageColor(schema, task.status)] ?? STAGE_DOT.default}`} aria-hidden="true" /><span className="truncate">{task.status || (task.completed ? t('notion.concluida') : t('notion.semEstado'))}</span></span></td>}
+                            {taskMode && <td className="px-3 py-2.5"><span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-zinc-300"><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STAGE_DOT[stageColor(schema, task.status)] ?? STAGE_DOT.default}`} aria-hidden="true" /><span className="truncate">{statusText(task)}</span></span></td>}
                             {taskMode && <td className="px-3 py-2.5"><span className="truncate text-[11px] text-zinc-400">{task.priority || '—'}</span></td>}
                             {taskMode && <td className="px-3 py-2.5"><span className="flex items-center gap-1 text-[11px] text-zinc-400">{task.dueDate ? <><CalendarDays size={12} className="text-zinc-600" /> {formatShortDate(task.dueDate)}</> : '—'}</span></td>}
                             {visibleColumns.map((name) => {
