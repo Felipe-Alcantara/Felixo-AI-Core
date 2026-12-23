@@ -37,6 +37,7 @@ const { listCredentialsToUnset } = require('./cli-account-profiles.cjs')
 const { discoverAgentSession, isSafeSessionId, listAgentSessions, selectDiscoveryContext } = require('./agent-session-discovery.cjs')
 const { statuslineFileId } = require('./agent-usage-session-capture.cjs')
 const { currentSessionId } = require('./claude-conversation-transcript.cjs')
+const { podeSeguir } = require('./agent-session-follow.cjs')
 const { normalizeCliVersion } = require('./agent-cli-versions.cjs')
 const { applyGithubSessionEnv } = require('./github-session-env.cjs')
 const { validatePtyAccountSelection, resolveProviderIdForCommand } = require('./pty-account-validation.cjs')
@@ -1542,6 +1543,27 @@ class PtyProcessManager {
     entry.discoverySubmitAt = now
     entry.discoveryDeadline = Math.max(entry.discoveryDeadline, now + AGENT_SESSION_DISCOVERY_WINDOW_MS)
     this.queueAgentSessionDiscoveryAttempt(sessionId, entry)
+  }
+
+  /**
+   * A status line mostrou outra conversa neste terminal (`/resume` ou `/clear`
+   * feitos dentro do Claude): é ela que a próxima abertura tem de retomar.
+   *
+   * @param {string} sessionId
+   * @param {string | null | undefined} agentSessionId
+   * @returns {boolean} A referência mudou.
+   */
+  followAgentSession(sessionId, agentSessionId) {
+    const entry = this.sessions.get(sessionId)
+    const de = entry?.agentSession
+    if (!entry?.temStatusline || entry.exitEvent || de?.provider !== 'claude') return false
+    const contexto = entry.agentSessionContext
+    if (!podeSeguir({ de: de.sessionId, para: agentSessionId, configDir: contexto?.env?.CLAUDE_CONFIG_DIR, homeDir: contexto?.homeDir })) return false
+
+    entry.agentSession = { ...de, sessionId: agentSessionId, capturedAt: this.now() }
+    this.publishSession(sessionId, entry)
+    this.emitKnownAgentSession(sessionId, entry)
+    return true
   }
 
   /**

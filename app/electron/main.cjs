@@ -52,6 +52,7 @@ const { createMcpInjection } = require('./services/mcp/mcp-injection.cjs')
 const { createPtyHostKeeper, registerPtyHostIpc } = require('./services/pty-host-keeper.cjs')
 const { getManagedCliLayout } = require('./core/managed-cli-paths.cjs')
 const { createCanvasRepository } = require('./services/storage/canvas-repository.cjs')
+const { acertarConversasNaAbertura } = require('./services/agent-session-follow.cjs')
 const { registerAgentToolsIpcHandlers } = require('./core/agent-tools-catalog.cjs')
 const { cliSyncTarget, createCliSync } = require('./services/mcp/cli-sync.cjs')
 const { createMcpImport, listPlaces } = require('./services/mcp/mcp-import.cjs')
@@ -1852,6 +1853,18 @@ app.whenReady().then(async () => {
     return [...roots].map(([dir, accountId]) => ({ dir, accountId }))
   }
   const claudeRoots = () => providerRoots('claude', '.claude', 'CLAUDE_CONFIG_DIR')
+  // Antes do registro abaixo, que apaga as capturas da execução anterior.
+  try {
+    const canvasRepository = createCanvasRepository(storageDatabase)
+    acertarConversasNaAbertura({
+      sessionsDir: claudeStatusline.sessionsDir,
+      nodes: canvasRepository.list(),
+      saveNode: (node) => canvasRepository.save(node),
+      configDirOf: (accountId) => (accountId ? cliAccounts.buildEnv(accountId, 'claude').CLAUDE_CONFIG_DIR : process.env.CLAUDE_CONFIG_DIR),
+    })
+  } catch (error) {
+    console.error('[felixo] conversas dos blocos não conferidas:', error instanceof Error ? error.message : error)
+  }
   agentUsageWatching = registerAgentUsageIpcHandlers({
     service: agentUsageService,
     statuslineDir: claudeStatuslineDir,
@@ -1861,7 +1874,10 @@ app.whenReady().then(async () => {
     getCodexRoots: () => providerRoots('codex', '.codex', 'CODEX_HOME').map((root) => root.dir),
     listExternalSessions: () => listExternalClaudeSessions({ roots: claudeRoots() }),
     getActiveSessions: () => ptyHandlers?.manager?.listarSessoesParaUso?.() ?? [],
-    onSessionReading: (reading) => agentSessionLog.observeReading(reading),
+    onSessionReading: (reading) => {
+      agentSessionLog.observeReading(reading)
+      ptyHandlers?.manager?.followAgentSession(reading.ptySessionId, reading.agentSessionId)
+    },
     onSessionReadings: (leituras) => agentLaunchWatching?.registrarCustos(leituras),
     powerMonitor,
     onSchedulerMetrics: (event) => logQaEvent(event),
