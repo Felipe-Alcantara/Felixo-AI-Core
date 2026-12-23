@@ -18,6 +18,8 @@ const { createLinuxDockAdapter } = require('./window-dock-linux.cjs')
 const { registerWindowDockIpcHandlers } = require('./window-dock-ipc-handlers.cjs')
 /** `swaymsg -t get_tree` gravado no sway 1.11: a mesma janela em mosaico, flutuante e no scratchpad. */
 const SWAY = require('../../__fixtures__/window-dock-sway-tree.json')
+/** `hyprctl -j clients` gravado no Hyprland 0.57 com uma janela encaixada. */
+const HYPRLAND = require('../../__fixtures__/window-dock-hypr-clients.json')
 
 const RECT = { x: 10, y: 40, width: 600, height: 400 }
 
@@ -170,6 +172,43 @@ test('sway: lê da árvore o retângulo do programa, sem a barra de título, e s
   )
   await driver.restore(tiled, floating)
   assert.equal(commands.at(-1), '[con_id=5] move container to workspace "1", floating disable, border normal 2')
+})
+
+test('Hyprland: lê os clientes e manda na sintaxe que a versão entende', async () => {
+  const [felixo, alvo] = windowsFromClients(HYPRLAND)
+  assert.deepEqual([felixo.title, felixo.floating, felixo.focused], ['Felixo AI Core', false, false])
+  assert.deepEqual([alvo.x, alvo.y, alvo.width, alvo.height, alvo.floating, alvo.minimized, alvo.workspace], [22, 641, 1877, 417, true, false, '1'])
+
+  for (const lua of [true, false]) {
+    const sent = []
+    const exec = async (file, args) => {
+      if (args[1] === 'hl.dsp.no_op()') return lua ? 'ok' : 'Invalid dispatcher'
+      sent.push(args.slice(1))
+      return 'ok'
+    }
+    const driver = createHyprlandDriver({ exec })
+    await driver.move({ ...alvo, floating: false }, RECT, { workspace: '2' })
+    await driver.hide(alvo)
+    const address = alvo.id
+    if (lua) {
+      const window = `window = "address:${address}" })`
+      assert.deepEqual(sent.flat(), [
+        `hl.dsp.window.move({ workspace = "2", follow = false, ${window}`,
+        `hl.dsp.window.float({ action = "enable", ${window}`,
+        `hl.dsp.window.resize({ x = 600, y = 400, ${window}`,
+        `hl.dsp.window.move({ x = 10, y = 40, ${window}`,
+        `hl.dsp.window.move({ workspace = "special:felixo", follow = false, ${window}`,
+      ])
+    } else {
+      assert.deepEqual(sent, [
+        ['movetoworkspacesilent', `2,address:${address}`],
+        ['setfloating', `address:${address}`],
+        ['resizewindowpixel', `exact 600 400,address:${address}`],
+        ['movewindowpixel', `exact 10 40,address:${address}`],
+        ['movetoworkspacesilent', `special:felixo,address:${address}`],
+      ])
+    }
+  }
 })
 
 test('GNOME: sem a extensão, sem ligar e recusada são três recados diferentes', async () => {
