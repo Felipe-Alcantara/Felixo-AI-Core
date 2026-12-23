@@ -2935,7 +2935,7 @@ Nenhum link abre direto. Ao abrir um link, aparece um menu curto com o destino e
 
 O jeito de chamar o menu depende de onde o link está:
 
-- **Terminal**: `Ctrl`+clique (`Cmd`+clique no macOS), um toque na tela ou o clique direito sobre o link. No macOS, o `Ctrl`+clique é o clique direito do sistema e também abre o menu. Um clique simples continua sendo do terminal (foco, seleção de texto). Pelo teclado, a tecla de menu abre o menu do link sob o ponteiro. `Shift+F10` não serve no terminal, porque o `F10` é do programa que roda nele.
+- **Terminal**: `Ctrl`+clique (`Cmd`+clique no macOS), um toque na tela ou o clique direito sobre o link. No macOS, o `Ctrl`+clique é o clique direito do sistema e também abre o menu. Um clique simples continua sendo do terminal (foco, seleção de texto). Sobre um link da web, o clique não é repassado ao programa que roda no terminal: o Claude Code e o Codex abririam o navegador sozinhos, sem o menu. Pelo teclado, a tecla de menu abre o menu do link sob o ponteiro. `Shift+F10` não serve no terminal, porque o `F10` é do programa que roda nele.
 - **Notas, arquivos `.md`, respostas do chat e painel do Notion**: clique no link, `Enter` com o link em foco, ou o clique direito. O clique do meio não abre nada.
 - **Dentro de uma Página Web**: clique direito sobre um link da página, inclusive de e-mail. O clique simples continua navegando dentro do bloco, e um link de script da própria página (`javascript:`) não abre o menu. Para levar a página atual ao navegador do sistema, use o botão **Abrir esta página no navegador**, ao lado da barra de endereço.
 

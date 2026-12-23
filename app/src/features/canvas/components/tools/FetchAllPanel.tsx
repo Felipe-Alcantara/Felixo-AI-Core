@@ -45,9 +45,8 @@ type FetchAllPanelProps = {
   toolsMenuOpen?: boolean
 }
 
-/** Por que os botões de varrer estão desabilitados, e as duas saídas. */
-const SCAN_BLOCKED_HINT =
-  translate('fetch.adicionePastas')
+/** Por que os botões de varrer estão desabilitados, e as duas saídas. Só a chave: o texto acompanha a troca de idioma. */
+const SCAN_BLOCKED_HINT = 'fetch.adicionePastas'
 
 const TONE_CLASSES = {
   action: 'text-(--f-core-white-soft)',
@@ -64,7 +63,7 @@ const TONE_CLASSES = {
  * depois de a pessoa revisar o plano e confirmar.
  */
 export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [plan, setPlan] = useState<FetchAllPlan | null>(null)
   const [settings, setSettings] = useState<FetchAllSettings | null>(null)
   const [scope, setScope] = useState<FetchAllScanScope | null>(null)
@@ -130,14 +129,18 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
       const [state] = await Promise.all([
         window.felixo?.fetchAll?.getState(),
         loadSettings(),
-        loadScope(),
       ])
       if (!mountedRef.current || !state?.ok) return
       setPlan(state.plan ?? null)
       setScanMode(state.scanMode ?? '')
       setBusy(Boolean(state.busy))
     })()
-  }, [loadScope, loadSettings])
+  }, [loadSettings])
+
+  // O aviso do escopo vem escrito do processo principal: trocar o idioma pede outro.
+  useEffect(() => {
+    void (async () => loadScope())()
+  }, [loadScope, locale])
 
   useEffect(
     () =>
@@ -388,7 +391,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
                 title={
                   scanAllowed
                     ? t('fetch.varrerDica')
-                    : SCAN_BLOCKED_HINT
+                    : t(SCAN_BLOCKED_HINT)
                 }
               >
                 {busy ? t('fetch.varrendo') : t('fetch.varrerRevisar')}
@@ -512,7 +515,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
           title={
             scanAllowed
               ? t('fetch.completaDica')
-              : SCAN_BLOCKED_HINT
+              : t(SCAN_BLOCKED_HINT)
           }
         >
           <Search size={14} />
@@ -526,7 +529,7 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
           title={
             scanAllowed
               ? t('fetch.rapidaDica')
-              : SCAN_BLOCKED_HINT
+              : t(SCAN_BLOCKED_HINT)
           }
         >
           <RotateCcw size={14} />

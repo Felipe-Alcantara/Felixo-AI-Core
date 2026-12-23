@@ -2777,6 +2777,91 @@ describe('TerminalSessionStore: links do terminal', () => {
     }
   })
 
+  /*
+   * Visto no app publicado com o Claude Code e o Codex reais: com o mouse ligado,
+   * o clique que chegava à CLI abria o navegador direto, sem o menu (no Codex,
+   * até o clique simples).
+   */
+  it.each([
+    ['Win32', { ctrlKey: true }],
+    ['MacIntel', { metaKey: true }],
+  ])('com o mouse tracking ligado, o clique num link da web não chega à CLI (%s)', (platform, modifier) => {
+    harness = linkHarness()
+    const globals = globalThis as { document?: unknown; MouseEvent?: unknown }
+    const previousDocument = globals.document
+    const previousMouseEvent = globals.MouseEvent
+    const documentListeners = new Map<string, (event: unknown) => void>()
+    const elementListeners = new Map<string, (event: unknown) => void>()
+    const toCli: string[] = []
+
+    Object.assign((globalThis as { window: object }).window, {
+      navigator: { platform },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })
+    globals.document = {
+      addEventListener: (type: string, listener: (event: unknown) => void) => documentListeners.set(type, listener),
+      removeEventListener: (type: string) => documentListeners.delete(type),
+    }
+    globals.MouseEvent = class {
+      readonly type: string
+      constructor(type: string, init: object) {
+        Object.assign(this, init)
+        this.type = type
+      }
+    }
+    try {
+      const focus = vi.fn()
+      const session = {
+        mouseSelectionBound: false,
+        hoveredLink: 'https://example.com/na-tui' as string | undefined,
+        terminal: {
+          element: {
+            addEventListener: (type: string, listener: (event: unknown) => void) => elementListeners.set(type, listener),
+          },
+          modes: { mouseTrackingMode: 'vt200' },
+          focus,
+        },
+      }
+      ;(harness.store as unknown as { bindMouseSelection: (session: unknown) => void }).bindMouseSelection(session)
+      const target = { dispatchEvent: (event: Event) => toCli.push(event.type) > 0 }
+      /** Aperta e solta no mesmo lugar; devolve se o xterm (e a CLI) viram o mousedown real. */
+      const click = (modifiers: object) => {
+        let stopped = false
+        const event = (type: string) => ({
+          type, target, isTrusted: true, button: 0, ctrlKey: false, metaKey: false, clientX: 30, clientY: 40,
+          ...modifiers,
+          preventDefault: () => {},
+          stopImmediatePropagation: () => { stopped = true },
+        })
+        elementListeners.get('mousedown')?.(event('mousedown'))
+        const reached = !stopped
+        documentListeners.get('mouseup')?.(event('mouseup'))
+        return reached
+      }
+
+      expect(click({})).toBe(false)
+      expect(chooserUrl()).toBeNull()
+      expect(focus).toHaveBeenCalled()
+
+      expect(click(modifier)).toBe(false)
+      expect(chooserUrl()).toBe('https://example.com/na-tui')
+      // No macOS o Ctrl+clique é o secundário: o menu vem do `contextmenu`, e a CLI também não o vê.
+      if (platform === 'MacIntel') expect(click({ ctrlKey: true })).toBe(false)
+      expect(toCli).toEqual([])
+
+      // Fora de um link, ou num endereço que o app não abre, o clique segue sendo da CLI.
+      for (const hoveredLink of [undefined, 'file:///tmp/nota.txt']) {
+        session.hoveredLink = hoveredLink
+        click({})
+      }
+      expect(toCli).toEqual(['mousedown', 'mouseup', 'mousedown', 'mouseup'])
+    } finally {
+      globals.document = previousDocument
+      globals.MouseEvent = previousMouseEvent
+    }
+  })
+
   it('no macOS, com o mouse tracking ligado, Ctrl+clique segue direto para o xterm, como o clique direito', () => {
     // O `contextmenu` do Ctrl+clique sai já no mousedown e, sobre um link,
     // abre o menu de destino. Retido, o mousedown só chegaria ao xterm no

@@ -449,6 +449,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # O Electron não baixa mais o binário no `npm ci`: o primeiro `require` baixa, e dois
+      # arquivos de teste ao mesmo tempo colidiam ("The file exists").
+      - name: Install Electron binary
+        run: npx --no install-electron
+
       # Cofre em Rust (R1, plano de Configurações, seção 4.2): o addon napi-rs
       # (`app/native/felixo-vault`) compila e carrega nos quatro runners da matriz
       # (Linux x64 e arm64, Windows x64, macOS arm64). O Release repete estes

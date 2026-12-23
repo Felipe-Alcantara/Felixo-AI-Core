@@ -3,6 +3,10 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const { getRateLimitDetails } = require('./agent-usage-backoff.cjs')
+const { classifyFailureReason } = require('./agent-usage-model.cjs')
 const {
   CLAUDE_USAGE_ARGS,
   createClaudeUsageQuery,
@@ -141,6 +145,41 @@ test('a mensagem separa busca sem resposta, formato novo e conta sem limites', a
   }
 })
 
+// Linhas do log de depuração da 2.1.356 sem rede (proxy recusando, nome que não resolve, conexão cortada) e
+// com o servidor recusando. Com a conta já medida antes, a CLI imprime as janelas do cache dela junto.
+test('busca que falhou não vira medição: o motivo vem do log de depuração, apagado em seguida', async () => {
+  const casos = [
+    ['connect ECONNREFUSED 127.0.0.1:9', 'network-disabled', SEM_BUSCA],
+    ['getaddrinfo ENOTFOUND api.anthropic.com', 'network-disabled', SESSAO_ZERADA],
+    ['read ECONNRESET', 'network-disabled', SESSAO_ZERADA],
+    // O servidor respondeu: não é rede.
+    ['Request failed with status code 429', 'query-failed', SESSAO_ZERADA],
+    ['Request failed with status code 401', 'query-failed', SEM_BUSCA],
+    [null, 'query-failed', SEM_BUSCA],
+  ]
+
+  for (const [motivo, razao, saida] of casos) {
+    let log
+    const result = await createClaudeUsageQuery({
+      now: () => NOW,
+      runCommand: async ({ args }) => {
+        assert.ok(args.includes('--debug-file'))
+        log = args[args.indexOf('--debug-file') + 1]
+        if (motivo) fs.writeFileSync(log, `2026-12-22T23:35:42.492Z [DEBUG] fetchUtilization\n2026-12-22T23:35:42.711Z [ERROR] Failed to load usage data: ${motivo}\n`)
+        return resposta(saida)
+      },
+    })()
+
+    assert.equal(result.ok, false)
+    assert.deepEqual(result.metrics, [])
+    assert.equal(classifyFailureReason({ authStatus: 'logged_in', text: result.message }), razao, result.message)
+    assert.match(result.message, motivo === null ? /sem os limites desta vez/ : razao === 'network-disabled' ? /Sem rede/ : /não conseguiu buscar/)
+    // O 429 precisa chegar ao agendador, que espaça a próxima consulta.
+    assert.equal(getRateLimitDetails(result.message).rateLimited, motivo?.includes('429') === true)
+    assert.equal(fs.existsSync(path.dirname(log)), false)
+  }
+})
+
 test('aviso antes do JSON não atrapalha e segredo não sai nos detalhes', async () => {
   const retorno = resposta(`${SESSAO_ZERADA}\nAPI key: sk-ant-abcdefgh12345678`)
   retorno.stdout = `Aviso da CLI\n${retorno.stdout}`
@@ -175,7 +214,7 @@ test('chama a CLI com o perfil da conta, sem histórico, e repassa o cancelament
   })({ env: { CLAUDE_CONFIG_DIR: '/tmp/claude-profile' }, timeoutMs: 1234, signal })
 
   assert.equal(chamadas[0].command, 'claude')
-  assert.deepEqual(chamadas[0].args, [...CLAUDE_USAGE_ARGS])
+  assert.deepEqual(chamadas[0].args.slice(0, -1), [...CLAUDE_USAGE_ARGS, '--debug-file'])
   assert.equal(chamadas[0].env.CLAUDE_CONFIG_DIR, '/tmp/claude-profile')
   assert.equal(chamadas[0].env.CLAUDE_CODE_SKIP_PROMPT_HISTORY, '1')
   assert.equal(chamadas[0].timeoutMs, 1234)

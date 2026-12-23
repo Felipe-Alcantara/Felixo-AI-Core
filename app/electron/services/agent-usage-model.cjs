@@ -62,7 +62,7 @@ const AVAILABILITY_MESSAGES = {
 // HTTP da CLI. Heurística de texto, sem quantificador aninhado: o que não casar
 // fica `query-failed`, nunca `network-disabled` por chute.
 const NETWORK_FAILURE_PATTERN =
-  /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETUNREACH|EHOSTUNREACH|ETIMEDOUT|getaddrinfo|dns error|error sending request|fetch failed|unable to connect|could not resolve|network is unreachable|connection (?:refused|reset|timed out)|sem conex[ãa]o|sem rede|offline/i
+  /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETUNREACH|EHOSTUNREACH|ETIMEDOUT|connect EACCES|getaddrinfo|dns error|error sending request|fetch failed|unable to connect|could not resolve|network is unreachable|connection (?:refused|reset|timed out)|sem conex[ãa]o|sem rede|offline/i
 const TIMEOUT_TEXT_PATTERN = /tempo limite|timed out|timeout/i
 
 function normalizeAccountInput(account, { requireId = true } = {}) {
