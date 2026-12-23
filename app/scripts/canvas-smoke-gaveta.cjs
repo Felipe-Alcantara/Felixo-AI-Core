@@ -398,6 +398,8 @@ function criarSessaoDaGaveta(deps) {
   async function arrastarDaLista() {
     const passo = 'N arrasto da lista'
     await prepararCanvas(passo)
+    // Tela larga como a de uso real: em 1280 a gaveta é estreita demais para duas colunas e empilha.
+    await definirViewport(page, { width: 1920, height: 1000 }, { timeoutMs })
     const nome = (id) => page.locator(`[data-element-row] > div > button[title="Agente ${id}"]`)
     const painelDe = (id) => page.locator(`${DRAWER} [data-felixo-mosaic-pane="${id}"]`)
     const soltarEm = async (id, alvo, ponto) => {
@@ -431,6 +433,7 @@ function criarSessaoDaGaveta(deps) {
       await page.screenshot({ path: path.join(process.env.FELIXO_SMOKE_CAPTURAS, 'gaveta-arrasto-da-lista.png') })
     }
     await fechar()
+    await definirViewport(page, VIEWPORT, { timeoutMs })
     log('arrasto da lista: abriu pelo canvas, dividiu pela borda e ocupou o lugar pelo meio')
   }
 

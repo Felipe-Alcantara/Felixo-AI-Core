@@ -686,7 +686,16 @@ export function TerminalDrawer({
       if (!onDropNode) return null
       // Sem lugar para dividir (no teto, empilhados ou com zoom), o bloco ocupa o painel.
       if (zoomed || stacked || panes.length >= MAX_DRAWER_PANES) return { id: alvo, zone: 'center', daLista: true }
-      return { ...zonaNoMosaico(event, alvo, origem), daLista: true }
+      const destino = zonaNoMosaico(event, alvo, origem)
+      if (destino.zone === 'left' || destino.zone === 'right') {
+        // Gaveta estreita empilha: a prévia tem de dizer onde o bloco vai aparecer de fato.
+        const resultado = moveMosaicPane(insertMosaicPane(shownTree, origem, { target: alvo }), origem, destino.deFora ? null : alvo, destino.zone, destino.area)
+        const colunaMaisEstreita = Math.min(...layoutMosaic(resultado, MOSAIC_UNIT, 0).panes.map((rect) => rect.width))
+        if ((colunaMaisEstreita / MOSAIC_SIZE) * mosaicWidth < MOSAIC_MIN_PANE.width - 1) {
+          return { ...destino, zone: destino.zone === 'left' ? 'top' : 'bottom', daLista: true }
+        }
+      }
+      return { ...destino, daLista: true }
     }
     if (solo || zoomed) return null
     // Empilhados (gaveta estreita), o desenho não é a árvore guardada: só a troca faz sentido.

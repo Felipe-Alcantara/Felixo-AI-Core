@@ -651,6 +651,21 @@ describe('TerminalDrawer (controles)', () => {
         expect(onDropNode).toHaveBeenCalledWith('c', 'a', 'right', false, expect.anything())
       })
 
+      it('em gaveta estreita, onde duas colunas não cabem, a borda direita avisa que vai para baixo', () => {
+        const largura = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400)
+        try {
+          const onDropNode = vi.fn()
+          montarMosaico(['a'], 'colunas', { draggedNode: 'c', onDropNode })
+          medir()
+          arrastar('dragOver', caixaDe('a'), transferencia(), 390, 150)
+          expect(caixaDe('a').querySelector('[data-felixo-pane-drop]')?.textContent).toBe('Dividir: embaixo')
+          arrastar('drop', caixaDe('a'), transferencia(), 390, 150)
+          expect(onDropNode).toHaveBeenCalledWith('c', 'a', 'bottom', false, expect.anything())
+        } finally {
+          largura.mockRestore()
+        }
+      })
+
       it('solto no meio, o agente da lista ocupa o painel; o que já está na gaveta só muda de lugar', () => {
         const onDropNode = vi.fn()
         const props = montarMosaico(['a', 'b'], 'colunas', { draggedNode: 'c', onDropNode })
