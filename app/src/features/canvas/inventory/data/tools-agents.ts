@@ -983,6 +983,14 @@ export const agentToolSurfaces: InventoryElement[] = [
         failure: 'Sem versão encontrada o processo principal recusa; com erro de rede o status vira "error" e a mensagem aparece em role=alert',
       },
       {
+        locator: "label={t('config.atualizacoes.continuar')}",
+        kind: 'toggle',
+        effect: 'agentsAfterUpdate.set grava app.continueAgentsAfterUpdate (SQLite); ligada, a primeira abertura de uma versão nova retoma os agentes, sobe o Claude com o Remote Control e manda quem trabalhava continuar; desligada, o aviso Workflow interrompido espera o clique',
+        failure: 'Não booleano é recusado; com falha de IPC ou do banco a mensagem aparece em role=alert e a chave não muda',
+        disabledWhen: 'Antes de ler a opção ou sem a ponte',
+        test: { file: 'src/features/settings/topicos/topicos.test.tsx' },
+      },
+      {
         locator: "label={t('config.atualizacoes.automatico')}",
         kind: 'toggle',
         effect: 'updates.setAutoDownload grava app.autoDownloadUpdates (SQLite) e muda autoUpdater.autoDownload na hora; desligado, a versão encontrada espera o Baixar agora e o aviso manda para Configurações → Geral',
@@ -997,7 +1005,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       },
     ],
     persistence: [
-      'processo principal: settings do SQLite app.closeBehavior, app.onboardingAutoOpen, app.autoDownloadUpdates e app.cliAutoInstall',
+      'processo principal: settings do SQLite app.closeBehavior, app.onboardingAutoOpen, app.autoDownloadUpdates, app.continueAgentsAfterUpdate e app.cliAutoInstall',
       'seções embutidas (Iniciar com o sistema, Idioma) persistem por conta própria (item de login do sistema; localStorage felixo-ai-core.locale)',
     ],
     ipc: [
@@ -1009,6 +1017,8 @@ export const agentToolSurfaces: InventoryElement[] = [
       'updates:check',
       'updates:download',
       'updates:set-auto-download',
+      'agents-after-update:get',
+      'agents-after-update:set',
       'clis:get-auto-install',
       'clis:set-auto-install',
       'app:get-version',

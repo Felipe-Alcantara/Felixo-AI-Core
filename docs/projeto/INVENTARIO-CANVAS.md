@@ -30,7 +30,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 185 (12 blocos, 19 ferramentas, 154 outras superfícies)
-- **Controles:** 733, dos quais 172 com teste específico
+- **Controles:** 734, dos quais 173 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 90 (alto 2, médio 52, baixo 36), em 63 tasks
 
@@ -3925,8 +3925,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Geral (Configurações)
 
 - **ID:** `settings-geral` · **Dono:** `src/features/settings/topicos/Geral.tsx`
-- **Persistência:** processo principal: settings do SQLite app.closeBehavior, app.onboardingAutoOpen, app.autoDownloadUpdates e app.cliAutoInstall; seções embutidas (Iniciar com o sistema, Idioma) persistem por conta própria (item de login do sistema; localStorage felixo-ai-core.locale)
-- **IPC:** `app:get-close-behavior`, `app:set-close-behavior`, `onboarding:get-auto-open`, `onboarding:set-auto-open`, `updates:get-status`, `updates:check`, `updates:download`, `updates:set-auto-download`, `clis:get-auto-install`, `clis:set-auto-install`, `app:get-version`, `app:relaunch`
+- **Persistência:** processo principal: settings do SQLite app.closeBehavior, app.onboardingAutoOpen, app.autoDownloadUpdates, app.continueAgentsAfterUpdate e app.cliAutoInstall; seções embutidas (Iniciar com o sistema, Idioma) persistem por conta própria (item de login do sistema; localStorage felixo-ai-core.locale)
+- **IPC:** `app:get-close-behavior`, `app:set-close-behavior`, `onboarding:get-auto-open`, `onboarding:set-auto-open`, `updates:get-status`, `updates:check`, `updates:download`, `updates:set-auto-download`, `agents-after-update:get`, `agents-after-update:set`, `clis:get-auto-install`, `clis:set-auto-install`, `app:get-version`, `app:relaunch`
 - **Depende de:** `window.felixo.closeBehavior`, `window.felixo.onboarding`, `window.felixo.updates`, `window.felixo.cliSetup`, `useUpdateStatus`, `useAppVersion`, `onboardingStore`, `closeSettings`, `resultadoDeIpc`, `FelixoSelect`, `FelixoToggle`, `RelaunchButton`, `AutoStartSection`, `LanguageField`
 - **Sobreposição:** Tópico dentro do diálogo Configurações (z-60), sem camada própria; os seletores abrem popover próprio do FelixoSelect; o tutorial abre por cima do canvas só depois de o diálogo fechar
 - **Testes:** `src/features/settings/topicos/topicos.test.tsx`, `electron/core/close-behavior.test.cjs`, `electron/windows/tray-controller.test.cjs`, `electron/services/auto-updater.test.cjs`, `electron/services/onboarding-ipc-handlers.test.cjs`, `src/features/updates/update-presentation.test.ts`
@@ -3949,6 +3949,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={cancel}` (button) | clique | Cancelar: fecha a confirmação sem redefinir nada | sem falha própria | — |
 | `onClick={check}` (button) | clique | Verificar agora: updates.check → updates:check → autoUpdater.checkForUpdates; o status volta por updates:status (a linha "Última verificação" só muda quando a checagem chega ao servidor) (desabilitado: Verificando, baixando, updater desligado (app de desenvolvimento) ou sem a ponte) | Falha vira o toast de ação com a mensagem e o status "error" do updater | — |
 | `onClick={() => void download()}` (button) | clique | Baixar agora: updates.download → updates:download → autoUpdater.downloadUpdate; só aparece com uma versão encontrada e "baixar automaticamente" desligado | Sem versão encontrada o processo principal recusa; com erro de rede o status vira "error" e a mensagem aparece em role=alert | — |
+| `label={t('config.atualizacoes.continuar')}` (toggle) | clique | agentsAfterUpdate.set grava app.continueAgentsAfterUpdate (SQLite); ligada, a primeira abertura de uma versão nova retoma os agentes, sobe o Claude com o Remote Control e manda quem trabalhava continuar; desligada, o aviso Workflow interrompido espera o clique (desabilitado: Antes de ler a opção ou sem a ponte) | Não booleano é recusado; com falha de IPC ou do banco a mensagem aparece em role=alert e a chave não muda | `src/features/settings/topicos/topicos.test.tsx` |
 | `label={t('config.atualizacoes.automatico')}` (toggle) | clique | updates.setAutoDownload grava app.autoDownloadUpdates (SQLite) e muda autoUpdater.autoDownload na hora; desligado, a versão encontrada espera o Baixar agora e o aviso manda para Configurações → Geral (desabilitado: Antes do primeiro status do updater ou sem a ponte) | Não booleano é recusado; com falha a mensagem aparece em role=alert e a chave segue o status do updater | — |
 | `label={t('config.clis.titulo')}` (toggle) | clique | cliSetup.setAutoInstall grava app.cliAutoInstall (SQLite); desligada, a rodada de abertura, a nova tentativa e o reparo antes de abrir um terminal não acontecem (o que já está rodando termina; Tentar de novo e Instalar continuam); ligada, uma rodada começa na hora | Não booleano é recusado; com falha de IPC ou do banco a mensagem aparece em role=alert e a chave não muda; sem conseguir ler (ou sem a ponte) a chave não é desenhada | — |
 
@@ -4452,8 +4453,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Aviso de workflow interrompido (retomar agentes depois de uma queda)
 
 - **ID:** `workflow-interrompido-aviso` · **Dono:** `src/features/canvas/components/WorkflowRecoveryNotice.tsx`
-- **Persistência:** data.workMark do bloco de terminal (SQLite do canvas); não viaja no pacote exportado
-- **IPC:** nenhum
+- **Persistência:** data.workMark do bloco de terminal (SQLite do canvas); não viaja no pacote exportado; app.continueAgentsAfterUpdate e app.lastVersion (SQLite, settings)
+- **IPC:** `agents-after-update:get`
 - **Depende de:** `useWorkflowRecovery`, `workflow-recovery`, `terminalRunRegistry`, `NoticeToast`
 - **Sobreposição:** NoticeToast na pilha única de avisos, embaixo à direita, junto da sugestão do Modo Performance e sem cobri-la.
 - **Testes:** `src/features/canvas/services/workflow-recovery.test.ts`, `src/features/canvas/components/WorkflowRecoveryNotice.test.tsx`, `scripts/canvas-smoke-retomada.cjs` → `checarRetomadaDepoisDaQueda`
@@ -4461,10 +4462,10 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Estado | Quando |
 | --- | --- |
 | normal | Nenhum agente tinha ponto de salvamento (workMark) quando o app fechou, ou voltou do chat com os processos vivos: sem aviso. |
-| loading | Retomando: mostra quantos já receberam o pedido; Ocultar só esconde o andamento. |
+| loading | Retomando: mostra quantos já receberam o pedido; Ocultar só esconde o andamento. Na primeira abertura depois de uma atualização (agents-after-update:get), quem trabalhava nas últimas 24 h entra direto aqui, sem clique, com o título "App atualizado: continuando os agentes". |
 | error | Agente que não ficou pronto em 90 s ou cuja entrega falhou fica de fora e o aviso volta só com ele, mantendo o ponto de salvamento. |
 | pending | Agentes restaurados do disco com workMark e conversa associada: "Workflow interrompido" lista os nomes; Retomar workflow manda cada um continuar, 4 por vez, na ordem das ligações; Agora não apaga os pontos. Os sem conversa associada entram numa linha à parte, fora do Retomar, com "Ir até" o bloco; se só houver eles, o aviso não tem Retomar e o botão é Dispensar. |
-| disabled | Canvas ou ligações ainda não hidratados, ou retomada dos restaurados ainda não capturada: sem aviso. |
+| disabled | Canvas ou ligações ainda não hidratados, retomada dos restaurados ainda não capturada, ou processo principal ainda sem dizer se o app atualizou: sem aviso. |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
