@@ -55,6 +55,8 @@ sudo dpkg -i Felixo-AI-Core-*.deb
 
 Observação: o `.deb` é útil para instalação tradicional, mas o fluxo de atualização dentro do app deve priorizar AppImage.
 
+Com o AppImage, **Iniciar com o sistema** (Configurações → Geral) abre o arquivo `.AppImage` de onde ele está. Depois de uma atualização, ou se você mover o arquivo, abra o Felixo uma vez: o item de login passa a apontar para o novo caminho.
+
 ### Windows
 
 Artefato configurado:
