@@ -57,8 +57,8 @@ const AGENT_USAGE_SOURCES = Object.freeze([
       command: 'claude',
       args: ['auth', 'status', '--json'],
     },
-    // O serviço roda `claude -p /usage` com o ambiente de cada perfil; o probe
-    // continua como fallback para quem já optou pela status line.
+    // O serviço pergunta os limites à CLI (`get_usage`; na antiga, `claude -p /usage`) com o
+    // ambiente de cada perfil; o probe continua como fallback para quem já optou pela status line.
     liveQuery: 'claude-status',
     // Antes de responder, o /usage resume o histórico local de conversas: medido de 14 a
     // 59 s numa conta logada com 3,8 GB de histórico (22/12/2026), e 1 s sem histórico.

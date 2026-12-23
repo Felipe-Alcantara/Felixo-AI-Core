@@ -86,6 +86,11 @@ function runSupervisedProcess({
       detached: platformName !== 'win32',
       ...(shell ? { shell } : {}),
     })
+    if (input !== undefined) {
+      // Quem sai sem ler o pedido não pode derrubar o app com um EPIPE sem dono.
+      child.stdin?.on('error', () => {})
+      child.stdin?.end(input)
+    }
     let settled = false
     let closed = false
     let killing = false

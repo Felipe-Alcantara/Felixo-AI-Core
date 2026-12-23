@@ -51,7 +51,7 @@ const LOGIN_TIMEOUT_MS = 15_000
 /**
  * Quantas contas o Atualizar consulta ao mesmo tempo. A consulta ao vivo de uma
  * conta logada sobe uma CLI inteira: medido em 22/12/2026, de 186 a 232 MB
- * (`claude -p /usage`) e ~145 MB (app-server do Codex). Com todas as contas em
+ * (`claude -p`) e ~145 MB (app-server do Codex). Com todas as contas em
  * paralelo, 50 pediam perto de 10 GB de uma vez. Quatro deixam o pior caso em
  * ~0,9 GB e mantêm o caso comum (o login de cada CLI mais algumas contas com
  * perfil) correndo junto, como antes. Uma rodada de 4 contas a mais ocupa um

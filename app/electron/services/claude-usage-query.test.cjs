@@ -108,6 +108,90 @@ test('reset só com horário é lido na janela de 5 horas', () => {
   assert.equal(metrics[0].resetAt, '2026-11-27T21:50:00.000Z')
 })
 
+// "day 6 of 7" saiu assim na 2.1.356 com a semana quase no fim; os números aqui são inventados.
+test('o aviso de ritmo entre o número e o reset não esconde a janela semanal', () => {
+  const { metrics } = parseClaudeUsageText(
+    'Current week (all models): 93% used · day 6 of 7 · resets Dec 2, 2am (America/Sao_Paulo)',
+    { now: () => NOW },
+  )
+
+  assert.deepEqual(
+    metrics.map(({ key, used, resetAt }) => ({ key, used, resetAt })),
+    [{ key: 'rate_limits.seven_day', used: 93, resetAt: '2026-12-02T05:00:00.000Z' }],
+  )
+})
+
+// O que o pedido `get_usage` responde (forma medida na 2.1.356; os números são inventados).
+const LIMITES = {
+  rate_limits_available: true,
+  rate_limits: {
+    five_hour: null,
+    seven_day: { utilization: 46, resets_at: '2026-12-02T05:00:00+00:00' },
+    model_scoped: [{ display_name: 'Fable', utilization: 18, resets_at: '2026-12-02T05:00:00+00:00' }],
+  },
+}
+const atendido = (response = LIMITES, subtype = 'success') => ({
+  ok: true,
+  stdout: `${JSON.stringify({ type: 'system', subtype: 'ui_invalidate' })}\n${JSON.stringify({ type: 'control_response', response: { subtype, request_id: 'felixo-limites', response } })}\n`,
+  stderr: '',
+})
+
+test('pede os limites sem a análise do histórico local e não roda o /usage', async () => {
+  const chamadas = []
+  const runCommand = async (chamada) => (chamadas.push(chamada), atendido())
+  const result = await createClaudeUsageQuery({ now: () => NOW, runCommand })()
+
+  assert.equal(chamadas.length, 1)
+  assert.equal(chamadas[0].args.includes('/usage'), false)
+  assert.equal(JSON.parse(chamadas[0].input).request.skip_behaviors, true)
+  assert.deepEqual(result.metrics, [{
+    key: 'rate_limits.seven_day',
+    label: 'Janela de 7 dias',
+    used: 46,
+    limit: 100,
+    remaining: 54,
+    unit: '%',
+    precision: 'percentage',
+    resetAt: '2026-12-02T05:00:00.000Z',
+  }])
+  assert.deepEqual(result.details.usage.usageByModel, ['Fable: 18% da janela de 7 dias'])
+})
+
+test('CLI sem o pedido de limites cai no texto do /usage', async () => {
+  const chamadas = []
+  const runCommand = async (chamada) => {
+    chamadas.push(chamada)
+    return chamada.input ? atendido(undefined, 'error') : resposta(SEM_JANELA_DE_5H)
+  }
+  const result = await createClaudeUsageQuery({ now: () => NOW, runCommand })()
+
+  assert.equal(result.ok, true)
+  assert.deepEqual(chamadas.map((chamada) => chamada.args.includes('/usage')), [false, true])
+})
+
+test('pedido de limites sem número diz o motivo, sem rodar o /usage por cima', async () => {
+  const semNumero = { rate_limits_available: true, rate_limits: null }
+  for (const [response, motivo, mensagem] of [
+    [semNumero, 'connect ECONNREFUSED 127.0.0.1:9', /Sem rede/],
+    [LIMITES, 'Request failed with status code 429', /não conseguiu buscar/],
+    [semNumero, null, /sem os limites desta vez/],
+    [{ rate_limits_available: false, rate_limits: null }, null, /não informou os limites/],
+  ]) {
+    let chamadas = 0
+    const runCommand = async ({ args }) => {
+      chamadas += 1
+      if (motivo) fs.writeFileSync(args[args.indexOf('--debug-file') + 1], `[ERROR] Failed to load usage data: ${motivo}\n`)
+      return atendido(response)
+    }
+    const result = await createClaudeUsageQuery({ now: () => NOW, runCommand })()
+
+    assert.equal(chamadas, 1)
+    assert.equal(result.ok, false)
+    assert.deepEqual(result.metrics, [])
+    assert.match(result.message, mensagem)
+  }
+})
+
 test('conta sem limites, erro da CLI, resposta do modelo e saída ilegível são falha', async () => {
   const casos = [
     [resposta(SEM_LOGIN), /não informou os limites/],
@@ -214,7 +298,7 @@ test('chama a CLI com o perfil da conta, sem histórico, e repassa o cancelament
   })({ env: { CLAUDE_CONFIG_DIR: '/tmp/claude-profile' }, timeoutMs: 1234, signal })
 
   assert.equal(chamadas[0].command, 'claude')
-  assert.deepEqual(chamadas[0].args.slice(0, -1), [...CLAUDE_USAGE_ARGS, '--debug-file'])
+  assert.deepEqual(chamadas.at(-1).args.slice(0, -1), [...CLAUDE_USAGE_ARGS, '--debug-file'])
   assert.equal(chamadas[0].env.CLAUDE_CONFIG_DIR, '/tmp/claude-profile')
   assert.equal(chamadas[0].env.CLAUDE_CODE_SKIP_PROMPT_HISTORY, '1')
   assert.equal(chamadas[0].timeoutMs, 1234)
