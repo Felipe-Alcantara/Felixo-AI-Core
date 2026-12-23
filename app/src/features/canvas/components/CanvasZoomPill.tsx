@@ -30,7 +30,7 @@ export function CanvasZoomPill({ zoomPercent, locked, onLockedChange, onFit, red
 
   return (
     <Panel position="bottom-left" className="felixo-zoom-pill-panel">
-      <div className="felixo-zoom-pill">
+      <div className="felixo-zoom-pill" role="group" aria-label="Zoom" data-felixo-tour-anchor="canvas-zoom">
         <button
           type="button"
           className="felixo-btn-icon felixo-zoom-pill-button"

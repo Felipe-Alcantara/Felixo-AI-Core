@@ -247,7 +247,7 @@ export function CanvasToolbar({
         >
           <LayoutGrid size={18} />
         </ActivityRailButton>
-        <ActivityRailButton label="Chat" onClick={onOpenChat}>
+        <ActivityRailButton label="Chat" onClick={onOpenChat} tourAnchor="rail-chat">
           <MessageSquare size={18} />
         </ActivityRailButton>
         <ActivityRailButton
@@ -272,6 +272,7 @@ export function CanvasToolbar({
           onClick={() => onSelectTool('notifications')}
           highlight={notificationCount > 0}
           notificationsTrigger
+          tourAnchor="rail-notificacoes"
         >
           <Bell size={18} />
           {notificationCount > 0 && (
@@ -319,6 +320,7 @@ export function CanvasToolbar({
             active={activeTool === 'shortcuts'}
             onClick={() => onSelectTool('shortcuts')}
             dataCanvasToolTrigger="shortcuts"
+            tourAnchor="rail-atalhos"
           >
             <Keyboard size={18} />
           </ActivityRailButton>
@@ -394,6 +396,7 @@ export function CanvasToolbar({
               data-tipo="drawing"
               className={TOOLBAR_BUTTON_CLASS}
               title={t('blocos.toolbar.abrirImagemDica')}
+              data-felixo-tour-anchor="criar-abrir-imagem"
             >
               <ImageIcon size={16} />
               {t('blocos.toolbar.abrirImagem')}
@@ -406,6 +409,7 @@ export function CanvasToolbar({
             <NamedCreateButton
               icon={<Group size={16} />}
               tipo="group"
+              tourAnchor="criar-grupo"
               buttonLabel={t('blocos.toolbar.grupo')}
               title={t('blocos.toolbar.grupoDica')}
               placeholder={t('blocos.toolbar.nomeGrupo')}

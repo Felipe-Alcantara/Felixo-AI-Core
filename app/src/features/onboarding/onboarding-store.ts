@@ -5,6 +5,7 @@ import {
   type AnchorId,
   type OnboardingCatalog,
   type StepDef,
+  type TourKind,
 } from './onboarding-catalog'
 import type { MessageKey } from './onboarding-messages'
 import { readDevtoolsFault, type OnboardingFault } from './onboarding-devtools'
@@ -107,6 +108,8 @@ export type TourSession = {
   tourId: string
   /** Título do tour ("Tutorial do canvas"), rótulo do card para o leitor de tela. */
   titulo: MessageKey
+  /** Decide o rótulo de saída do card: o tour por assunto se "sai", o tutorial se "pula". */
+  tipo: TourKind
   /** `lang` do documento no instante da abertura; a camada resolve o catálogo de textos sem ler o DOM no render. */
   lang: string
   stepIndex: number
@@ -407,6 +410,7 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
     const next: TourSession = {
       tourId,
       titulo: tour.title,
+      tipo: tour.kind,
       lang: deps.getLocale(),
       stepIndex: Math.min(Math.max(0, stepIndex), passos.length - 1),
       passos,

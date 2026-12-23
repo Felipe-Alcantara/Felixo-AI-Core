@@ -26,6 +26,8 @@ export type TourCardModel = {
   stepTitle: string
   counter: string
   body: string
+  /** O que abrir para ver o controle, quando o card aponta a seção ou o botão que o esconde. */
+  hint: string | null
   skipLabel: string
   backLabel: string
   nextLabel: string
@@ -48,7 +50,7 @@ export type NoticeModel = {
 
 export type Announcement = { texto: string; lang: string }
 
-type TourView = Pick<TourSession, 'titulo' | 'lang' | 'stepIndex' | 'passos' | 'ancora' | 'instancia'>
+type TourView = Pick<TourSession, 'titulo' | 'tipo' | 'lang' | 'stepIndex' | 'passos' | 'ancora' | 'instancia'>
 
 /** O alvo cujo texto o card mostra: o resolvido pela camada, ou o primário antes da primeira medição. */
 export function stepTargetFor(step: StepDef, ancora: AnchorId | null): StepTarget {
@@ -67,12 +69,14 @@ export function describeTourCard(tour: TourView): TourCardModel | null {
   const isFirst = tour.stepIndex === 0
   const isLast = tour.stepIndex === tour.passos.length - 1
   const nextKey: MessageKey = isLast ? 'card.concluir' : 'card.proximo'
+  const skipKey: MessageKey = tour.tipo === 'assunto' ? 'card.sair' : 'card.pular'
   const { lang, format } = formatter(tour.lang, [
     tour.titulo,
     step.title,
     target.body,
+    ...(target.hint ? [target.hint] : []),
     'card.contador',
-    'card.pular',
+    skipKey,
     'card.voltar',
     nextKey,
   ])
@@ -82,7 +86,8 @@ export function describeTourCard(tour: TourView): TourCardModel | null {
     stepTitle: format(step.title),
     counter: format('card.contador', { n: tour.stepIndex + 1, m: tour.passos.length }),
     body: format(target.body),
-    skipLabel: format('card.pular'),
+    hint: target.hint ? format(target.hint) : null,
+    skipLabel: format(skipKey),
     backLabel: format('card.voltar'),
     nextLabel: format(nextKey),
     nextAction: isLast ? 'concluir' : 'proximo',
@@ -126,11 +131,12 @@ export function describeTourAnnouncement(kind: TourAnnouncementKind, tour: TourV
   const step = tour.passos[tour.stepIndex]
   const key = ANNOUNCEMENT_KEYS[kind]
   // Na troca de passo o foco fica no botão: sem o corpo aqui, o leitor de tela não ouve o que fazer.
-  const body = kind === 'passo' && step ? stepTargetFor(step, tour.ancora).body : null
-  const { lang, format } = formatter(tour.lang, [key, ...(step ? [step.title] : []), ...(body ? [body] : [])])
+  const target = kind === 'passo' && step ? stepTargetFor(step, tour.ancora) : null
+  const corpo = target ? [target.body, ...(target.hint ? [target.hint] : [])] : []
+  const { lang, format } = formatter(tour.lang, [key, ...(step ? [step.title] : []), ...corpo])
   const params = { n: tour.stepIndex + 1, m: tour.passos.length, titulo: step ? format(step.title) : '' }
   const texto = format(key, params)
-  return { texto: body ? `${texto}. ${format(body)}` : texto, lang }
+  return { texto: corpo.length ? `${texto}. ${corpo.map((item) => format(item)).join(' ')}` : texto, lang }
 }
 
 /** Frase da região live quando o aviso de novidade aparece. */
@@ -165,6 +171,7 @@ export type HelpMenuModel = {
   lang: string
   rotulo: string
   tutorial: { titulo: string; itens: HelpItemModel[] }
+  assuntos: { titulo: string; itens: HelpItemModel[] }
   novidades: { titulo: string; itens: HelpItemModel[]; vazio: string | null; historico: string }
   atalhos: string
   redefinir: { label: string; pergunta: string; confirmar: string; cancelar: string }
@@ -194,6 +201,7 @@ const ACTION_KEYS: Record<HelpActionId, MessageKey> = {
 const MENU_KEYS: readonly MessageKey[] = [
   'ajuda.menu.rotulo',
   'ajuda.secao.tutorial',
+  'ajuda.secao.assuntos',
   'ajuda.secao.novidades',
   'ajuda.novidades.vazio',
   'ajuda.novidades.historico',
@@ -235,8 +243,12 @@ function actionsFor(entry: HelpEntry): Array<{ id: HelpActionId; stepId: string 
     case 'atualizado':
       return [{ id: 'rever', stepId: null }]
     case 'em-andamento':
-    case 'pulado':
       return [{ id: 'recomecar', stepId: null }]
+    case 'pulado':
+      // Quem saiu no meio retoma de onde parou.
+      return entry.passoId && (entry.passo ?? 1) > 1
+        ? [{ id: 'continuar', stepId: entry.passoId }, { id: 'recomecar', stepId: null }]
+        : [{ id: 'recomecar', stepId: null }]
   }
 }
 
@@ -274,6 +286,7 @@ export function describeHelpMenu(input: {
     lang,
     rotulo: format('ajuda.menu.rotulo'),
     tutorial: { titulo: format('ajuda.secao.tutorial'), itens: input.ajuda.filter((entry) => entry.tipo === 'tutorial').map(item) },
+    assuntos: { titulo: format('ajuda.secao.assuntos'), itens: input.ajuda.filter((entry) => entry.tipo === 'assunto').map(item) },
     novidades: {
       titulo: format('ajuda.secao.novidades'),
       itens: novidades,

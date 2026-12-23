@@ -1,6 +1,7 @@
 import type { CanvasTool } from '../canvas/components/tools/CanvasToolsMenu'
 import type { CanvasTriggerNodeType } from './onboarding-canvas-triggers'
 import type { MessageKey } from './onboarding-messages'
+import { TOPIC_TOURS, type TopicTourId } from './onboarding-topic-tours'
 
 /**
  * Catálogo versionado do tutorial e das novidades.
@@ -22,6 +23,10 @@ import type { MessageKey } from './onboarding-messages'
  * o tipo do bloco em `CANVAS_TRIGGER_NODE_TYPES` (`onboarding-canvas-triggers.ts`);
  * sem isso o build reprova. Ids nunca são removidos nem renomeados: uma entrada
  * aposentada ganha `retired: true`.
+ *
+ * O tour inicial é curto (só o essencial para começar). Para que serve cada
+ * função fica nos tours por assunto (`onboarding-topic-tours.ts`), que a Ajuda
+ * lista sempre; um tour novo ali entra em `CATALOG_HISTORY` como os outros.
  */
 
 /** Onde um passo pode apontar; cada id vira um seletor estável no DOM. */
@@ -35,11 +40,42 @@ export type AnchorId =
   | 'criar-bloco'
   | 'criar-pagina-web'
   | 'criar-imagem'
+  | 'criar-abrir-imagem'
+  | 'criar-grupo'
   | 'secao-organizar'
   | 'secao-ferramentas'
   | 'inspector-elementos'
   | 'inspector-puck'
+  | 'rail-chat'
+  | 'rail-notificacoes'
+  | 'rail-atalhos'
+  | 'topo-buscar'
+  | 'topo-telas'
+  | 'topo-perguntar'
+  | 'topo-ditado'
+  | ToolAnchorId
+  | 'canvas-zoom'
+  | 'canvas-minimapa'
   | 'canvas'
+
+/** Botões da seção Ferramentas (`CanvasToolsMenu`). */
+export type ToolAnchorId =
+  | 'tool-notes'
+  | 'tool-models'
+  | 'tool-prompts'
+  | 'tool-skills'
+  | 'tool-git'
+  | 'tool-fetch-all'
+  | 'tool-notion-tasks'
+  | 'tool-n8n-executions'
+  | 'tool-agent-usage'
+  | 'tool-orchestrator'
+  | 'tool-qa-logger'
+  | 'tool-agent-canvas-write'
+  | 'tool-agent-presets'
+  | 'tool-cli-plugins'
+  | 'tool-android-device'
+  | 'tool-export'
 
 export type CardSide = 'direita' | 'esquerda' | 'baixo' | 'cima'
 
@@ -51,6 +87,8 @@ export type CardSide = 'direita' | 'esquerda' | 'baixo' | 'cima'
 export type StepTarget = {
   anchor: AnchorId
   body: MessageKey
+  /** Linha a mais no card quando este alvo é o que abre o controle do texto ("abra a seção X"). */
+  hint?: MessageKey
   label: string
   side?: CardSide
 }
@@ -61,11 +99,9 @@ export type StepDef = {
   targets: readonly StepTarget[]
   /** Passo omitido quando a capability não está disponível neste ambiente. */
   requires?: string
-  /** Ferramentas citadas pelo nome no texto, conferidas contra `TOOL_LABELS`. */
-  citaFerramentas?: readonly CanvasTool[]
 }
 
-export type TourKind = 'primeiro-uso' | 'novidade'
+export type TourKind = 'primeiro-uso' | 'novidade' | 'assunto'
 
 export type TourDef = {
   id: string
@@ -111,10 +147,38 @@ export const ONBOARDING_ANCHORS: Readonly<Record<AnchorId, string>> = Object.fre
   'criar-bloco': anchor('criar-bloco'),
   'criar-pagina-web': anchor('criar-pagina-web'),
   'criar-imagem': anchor('criar-imagem'),
+  'criar-abrir-imagem': anchor('criar-abrir-imagem'),
+  'criar-grupo': anchor('criar-grupo'),
   'secao-organizar': anchor('secao-organizar'),
   'secao-ferramentas': anchor('secao-ferramentas'),
   'inspector-elementos': anchor('inspector-elementos'),
   'inspector-puck': anchor('inspector-puck'),
+  'rail-chat': anchor('rail-chat'),
+  'rail-notificacoes': anchor('rail-notificacoes'),
+  'rail-atalhos': anchor('rail-atalhos'),
+  'topo-buscar': anchor('topo-buscar'),
+  'topo-telas': anchor('topo-telas'),
+  'topo-perguntar': anchor('topo-perguntar'),
+  'topo-ditado': anchor('topo-ditado'),
+  'tool-notes': anchor('tool-notes'),
+  'tool-models': anchor('tool-models'),
+  'tool-prompts': anchor('tool-prompts'),
+  'tool-skills': anchor('tool-skills'),
+  'tool-git': anchor('tool-git'),
+  'tool-fetch-all': anchor('tool-fetch-all'),
+  'tool-notion-tasks': anchor('tool-notion-tasks'),
+  'tool-n8n-executions': anchor('tool-n8n-executions'),
+  'tool-agent-usage': anchor('tool-agent-usage'),
+  'tool-orchestrator': anchor('tool-orchestrator'),
+  'tool-qa-logger': anchor('tool-qa-logger'),
+  'tool-agent-canvas-write': anchor('tool-agent-canvas-write'),
+  'tool-agent-presets': anchor('tool-agent-presets'),
+  'tool-cli-plugins': anchor('tool-cli-plugins'),
+  'tool-android-device': anchor('tool-android-device'),
+  'tool-export': anchor('tool-export'),
+  'canvas-zoom': anchor('canvas-zoom'),
+  // O Mini Map é do React Flow, que não repassa atributo: a classe que o canvas põe nele serve de âncora.
+  'canvas-minimapa': '.react-flow__minimap.felixo-canvas-minimap',
   canvas: '[data-felixo-region="canvas"]',
 })
 
@@ -127,15 +191,22 @@ export const ALWAYS_VISIBLE_ANCHORS: readonly AnchorId[] = Object.freeze([
   'rail-projetos',
   'rail-ajuda',
   'rail-configuracoes',
+  'rail-chat',
+  'rail-notificacoes',
+  'rail-atalhos',
+  'topo-buscar',
+  'topo-telas',
+  'topo-perguntar',
+  'topo-ditado',
   'canvas',
 ])
 
-export type TourId = 'inicial' | 'novidade-ajuda' | 'novidade-cadeia-contas'
-export type FeatureId = 'feature.ajuda' | 'feature.cadeia-contas'
+export type TourId = 'inicial' | 'novidade-ajuda' | 'novidade-cadeia-contas' | 'novidade-tours' | TopicTourId
+export type FeatureId = 'feature.ajuda' | 'feature.cadeia-contas' | 'feature.tours-por-assunto'
 /** Nenhuma capability condicional no catálogo v1; o tipo existe para os passos e features futuros. */
 export type CapabilityId = string
 
-export const ONBOARDING_CATALOG_REVISION = 2
+export const ONBOARDING_CATALOG_REVISION = 3
 
 /**
  * Livro de versões do catálogo: cada revisão lista TODOS os ids vigentes nela.
@@ -150,6 +221,26 @@ export const CATALOG_HISTORY = [
     tours: ['inicial', 'novidade-ajuda', 'novidade-cadeia-contas'],
     features: ['feature.ajuda', 'feature.cadeia-contas'],
   },
+  {
+    revision: 3,
+    tours: [
+      'inicial',
+      'novidade-ajuda',
+      'novidade-cadeia-contas',
+      'novidade-tours',
+      'assunto-agentes',
+      'assunto-receitas',
+      'assunto-notas',
+      'assunto-organizar',
+      'assunto-git',
+      'assunto-projetos',
+      'assunto-operacao',
+      'assunto-contas',
+      'assunto-voz',
+      'assunto-config',
+    ],
+    features: ['feature.ajuda', 'feature.cadeia-contas', 'feature.tours-por-assunto'],
+  },
 ] as const
 
 const PASSO_MENU_AGENTE = {
@@ -162,7 +253,7 @@ const PASSO_MENU_AGENTE = {
 export const ONBOARDING_TOURS = {
   inicial: {
     id: 'inicial',
-    version: 2,
+    version: 3,
     kind: 'primeiro-uso',
     title: 'tour.inicial.titulo',
     steps: [
@@ -191,24 +282,6 @@ export const ONBOARDING_TOURS = {
         ],
       },
       {
-        id: 'pagina-web',
-        title: 'passo.pagina-web.titulo',
-        targets: [
-          { anchor: 'criar-pagina-web', body: 'passo.pagina-web.corpo', label: 'Página Web', side: 'direita' },
-          { anchor: 'secao-criar', body: 'passo.pagina-web.corpo-secao', label: 'Criar', side: 'direita' },
-          { anchor: 'rail-menu', body: 'passo.pagina-web.corpo-menu', label: 'menu do canvas', side: 'direita' },
-        ],
-      },
-      {
-        id: 'gerar-imagem',
-        title: 'passo.gerar-imagem.titulo',
-        targets: [
-          { anchor: 'criar-imagem', body: 'passo.gerar-imagem.corpo', label: 'Gerar imagem', side: 'direita' },
-          { anchor: 'secao-criar', body: 'passo.gerar-imagem.corpo-secao', label: 'Criar', side: 'direita' },
-          { anchor: 'rail-menu', body: 'passo.gerar-imagem.corpo-menu', label: 'menu do canvas', side: 'direita' },
-        ],
-      },
-      {
         id: 'organizar',
         title: 'passo.organizar.titulo',
         // O cabeçalho da seção (sempre à vista com a sidebar aberta); o tour não clica em Organizar.
@@ -225,25 +298,6 @@ export const ONBOARDING_TOURS = {
           { anchor: 'inspector-puck', body: 'passo.terminal.corpo-puck', label: 'elementos', side: 'esquerda' },
           { anchor: 'canvas', body: 'passo.terminal.corpo-canvas', label: 'canvas' },
         ],
-      },
-      {
-        id: 'ferramentas',
-        title: 'passo.ferramentas.titulo',
-        // O cabeçalho da seção; a seção continua fechada (o tour nunca expande nada).
-        targets: [
-          { anchor: 'secao-ferramentas', body: 'passo.ferramentas.corpo', label: 'Ferramentas', side: 'direita' },
-          { anchor: 'rail-menu', body: 'passo.ferramentas.corpo-menu', label: 'menu do canvas', side: 'direita' },
-        ],
-        citaFerramentas: ['notes', 'prompts'],
-      },
-      {
-        id: 'tarefas-notion',
-        title: 'passo.tarefas-notion.titulo',
-        targets: [
-          { anchor: 'secao-ferramentas', body: 'passo.tarefas-notion.corpo', label: 'Ferramentas', side: 'direita' },
-          { anchor: 'rail-menu', body: 'passo.tarefas-notion.corpo-menu', label: 'menu do canvas', side: 'direita' },
-        ],
-        citaFerramentas: ['notionTasks'],
       },
       {
         id: 'ajuda',
@@ -280,6 +334,20 @@ export const ONBOARDING_TOURS = {
       },
     ],
   },
+  'novidade-tours': {
+    id: 'novidade-tours',
+    version: 1,
+    kind: 'novidade',
+    title: 'tour.novidade-tours.titulo',
+    steps: [
+      {
+        id: 'tours-novidade',
+        title: 'passo.tours-novidade.titulo',
+        targets: [{ anchor: 'rail-ajuda', body: 'passo.tours-novidade.corpo', label: 'Ajuda', side: 'direita' }],
+      },
+    ],
+  },
+  ...TOPIC_TOURS,
 } as const satisfies Record<TourId, TourDef & { id: TourId }>
 
 /**
@@ -306,6 +374,14 @@ export const ONBOARDING_FEATURES = [
     title: 'novidade.cadeia-contas.titulo',
     trigger: { tipo: 'capability' },
     // A cadeia vem desligada: sem o aviso, quem já usava o app não a descobre.
+    anunciarParaQuemJaUsa: true,
+  },
+  {
+    id: 'feature.tours-por-assunto',
+    tourId: 'novidade-tours',
+    title: 'novidade.tours.titulo',
+    trigger: { tipo: 'capability' },
+    // Os tours só aparecem na Ajuda: sem o aviso, quem já usava não os procura.
     anunciarParaQuemJaUsa: true,
   },
 ] as const satisfies ReadonlyArray<FeatureDef & { id: FeatureId; tourId: TourId; trigger: BuildFeatureTrigger }>

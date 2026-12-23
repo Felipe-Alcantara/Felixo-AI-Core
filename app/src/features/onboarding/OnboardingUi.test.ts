@@ -30,6 +30,7 @@ function tourAt(stepIndex: number, lang = 'pt-BR', overrides: Partial<TourSessio
   return {
     tourId: 'inicial',
     titulo: ONBOARDING_TOURS.inicial.title,
+    tipo: 'primeiro-uso',
     lang,
     stepIndex,
     passos: INITIAL_STEPS,
@@ -93,21 +94,21 @@ describe('card do tutorial (por passo × locale)', () => {
 
   it('passo 1 de 6: contador, Voltar com aria-disabled e nunca fora do DOM', () => {
     const html = renderCard(tourAt(0))
-    expect(html).toContain('Passo 1 de 10')
+    expect(html).toContain('Passo 1 de 6')
     expect(html).toMatch(/aria-disabled="true"[^>]*data-felixo-onboarding-action="voltar"|data-felixo-onboarding-action="voltar"[^>]*aria-disabled="true"/)
     expect(html).toContain('Voltar')
   })
 
   it('passos do meio: Voltar habilitado e Próximo', () => {
     const html = renderCard(tourAt(2))
-    expect(html).toContain('Passo 3 de 10')
+    expect(html).toContain('Passo 3 de 6')
     expect(html).not.toContain('aria-disabled')
     expect(html).toContain('Próximo')
   })
 
   it('último passo: Concluir no mesmo botão', () => {
     const html = renderCard(tourAt(INITIAL_STEPS.length - 1))
-    expect(html).toContain('Passo 10 de 10')
+    expect(html).toContain('Passo 6 de 6')
     expect(html).toContain('Concluir')
     expect(html).not.toContain('Próximo')
   })
@@ -119,7 +120,7 @@ describe('card do tutorial (por passo × locale)', () => {
     // O `inert` fica na raiz do card: vale para ele e para os três botões.
     expect(cedido).toMatch(/^<div[^>]*\sinert=""/)
     expect(attribute(cedido, 'data-passo')).toBe(INITIAL_STEPS[2].id)
-    expect(cedido).toContain('Passo 3 de 10')
+    expect(cedido).toContain('Passo 3 de 6')
     const livre = renderToStaticMarkup(createElement(OnboardingTourCard, { model, inert: false }))
     expect(livre).not.toMatch(/\sinert/)
     expect(renderCard(tourAt(2))).not.toMatch(/\sinert/)
@@ -145,7 +146,7 @@ describe('card do tutorial (por passo × locale)', () => {
   it('idioma sem catálogo cai inteiro em pt-BR, e o lang não mente', () => {
     const html = renderCard(tourAt(0, 'fr'))
     expect(attribute(html, 'lang')).toBe('pt-BR')
-    expect(html).toContain('Passo 1 de 10')
+    expect(html).toContain('Passo 1 de 6')
   })
 
   it('en-XA expande o texto e mantém o card inteiro no mesmo idioma', () => {
@@ -167,6 +168,26 @@ describe('card do tutorial (por passo × locale)', () => {
     expect(html).toContain('Novidade: Ajuda')
     expect(html).toContain('Passo 1 de 1')
     expect(html).toContain('Concluir')
+  })
+
+  it('tour por assunto: sai em vez de pular, e a seção fechada diz o que abrir', () => {
+    const notas = ONBOARDING_TOURS['assunto-notas']
+    const tour = tourAt(2, 'pt-BR', {
+      tourId: notas.id,
+      titulo: notas.title,
+      tipo: 'assunto',
+      passos: notas.steps,
+      ancora: 'secao-ferramentas',
+    })
+    const html = renderCard(tour)
+    expect(html).toContain('Sair do tour')
+    expect(html).not.toContain('Pular tutorial')
+    expect(html).toContain('Notas junta os lembretes')
+    expect(html).toContain('Para ver o botão, abra a seção Ferramentas.')
+    // O leitor de tela ouve a mesma coisa que o card mostra.
+    expect(describeTourAnnouncement('passo', tour).texto).toContain('abra a seção Ferramentas')
+    // No próprio botão não há o que abrir.
+    expect(describeTourCard({ ...tour, ancora: 'tool-notes' })?.hint).toBeNull()
   })
 })
 
@@ -226,17 +247,17 @@ describe('anúncios da região live', () => {
     // Na troca de passo o foco fica no botão: título e texto do passo vão juntos.
     expect(describeTourAnnouncement('passo', tourAt(1))).toEqual({
       texto:
-        'Passo 2 de 10: Agente. Em Criar, o botão Agente abre um terminal com a CLI escolhida. A seta ao lado configura CLI, modelo e projeto antes de abrir. O tutorial não abre nenhum agente.',
+        'Passo 2 de 6: Agente. Em Criar, o botão Agente abre um terminal com a CLI escolhida. A seta ao lado configura CLI, modelo e projeto antes de abrir. O tutorial não abre nenhum agente.',
       lang: 'pt-BR',
     })
     // O texto é o do alvo que o card mostra (aqui, a barra lateral recolhida).
     expect(describeTourAnnouncement('passo', tourAt(1, 'pt-BR', { ancora: 'rail-menu' })).texto).toBe(
-      'Passo 2 de 10: Agente. Abra o menu do canvas para ver Criar e o botão Agente.',
+      'Passo 2 de 6: Agente. Abra o menu do canvas para ver Criar e o botão Agente.',
     )
     expect(describeTourAnnouncement('aberto-sem-foco', tourAt(0)).texto).toBe(
-      'Tutorial do canvas aberto ao lado da barra lateral. Passo 1 de 10: Projeto.',
+      'Tutorial do canvas aberto ao lado da barra lateral. Passo 1 de 6: Projeto.',
     )
-    expect(describeTourAnnouncement('retomado', tourAt(2)).texto).toBe('Tutorial retomado no passo 3 de 10: Contexto.')
+    expect(describeTourAnnouncement('retomado', tourAt(2)).texto).toBe('Tutorial retomado no passo 3 de 6: Contexto.')
     expect(describeTourAnnouncement('concluido', tourAt(5)).texto).toBe('Tutorial concluído. Reabra em Ajuda.')
     expect(describeTourAnnouncement('fechado', tourAt(3)).texto).toBe('Tutorial fechado. Reabra em Ajuda.')
   })
@@ -321,7 +342,8 @@ describe('menu Ajuda (todos os estados)', () => {
       'Interrompido no passo 4',
       ['continuar', 'recomecar'],
     ],
-    ['pulado', { status: 'pulado', passo: 2, passoId: 'agente' }, 'Pulado', ['recomecar']],
+    ['pulado no meio', { status: 'pulado', passo: 2, passoId: 'agente' }, 'Pulado', ['continuar', 'recomecar']],
+    ['pulado no primeiro passo', { status: 'pulado', passo: 1, passoId: 'projeto' }, 'Pulado', ['recomecar']],
     ['concluído', { status: 'concluido', concluidoEm: '2026-09-26T12:00:00.000Z' }, 'Concluído em ', ['rever']],
     ['atualizado', { status: 'atualizado', concluidoEm: '2026-09-26T12:00:00.000Z' }, 'Atualizado', ['rever']],
     ['indisponível', { status: 'indisponivel' }, 'Indisponível nesta versão', []],
@@ -367,6 +389,22 @@ describe('menu Ajuda (todos os estados)', () => {
     expect(unavailable).toContain('Indisponível nesta versão')
     expect(actionsOf(unavailable)).toEqual(['iniciar', 'atalhos', 'redefinir'])
     expect(html).toMatch(/<a [^>]*href="[^"]*CHANGELOG\.md"[^>]*target="_blank"[^>]*rel="noreferrer"[^>]*>Ver todas as novidades<\/a>/)
+  })
+
+  it('tours por assunto: lista própria, com o estado e a ação de cada um', () => {
+    const assunto = (overrides: Partial<HelpEntry>) =>
+      entry({ tipo: 'assunto', tourId: 'assunto-notas', titulo: 'tour.notas.titulo', ...overrides })
+    const html = renderMenu([
+      entry(),
+      assunto({ status: 'concluido', concluidoEm: '2026-09-26T12:00:00.000Z' }),
+      assunto({ tourId: 'assunto-git', titulo: 'tour.git.titulo', status: 'interrompido', passo: 2, passoId: 'versoes' }),
+    ])
+    expect(html).toContain('Tours por assunto')
+    expect(html).toContain('Notas e arquivos')
+    expect(html).toContain('data-felixo-onboarding-status="concluido"')
+    expect(html).toContain('data-felixo-onboarding-tour="assunto-git"')
+    // O tutorial vem primeiro (é onde o foco entra), depois os assuntos.
+    expect(actionsOf(html)).toEqual(['iniciar', 'rever', 'continuar', 'recomecar', 'atalhos', 'redefinir'])
   })
 
   it('redefinir pede confirmação na própria tela, em dois cliques', () => {

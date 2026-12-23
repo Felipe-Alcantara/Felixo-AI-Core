@@ -59,6 +59,8 @@ const LAZY_ONLY = [
   './onboarding-catalog',
   './onboarding-devtools',
   './onboarding-messages',
+  './onboarding-topic-tours',
+  './onboarding-topic-messages',
   './onboarding-layout',
   './onboarding-ui-model',
   './onboarding-ui-entry',

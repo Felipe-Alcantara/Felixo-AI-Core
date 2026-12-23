@@ -210,6 +210,8 @@ export function CanvasPanel({
         height: isWorkspace ? maxHeight : collapsed ? undefined : (heightResize.height ?? undefined),
       }}
       data-felixo-canvas-panel={panelId}
+      // O card do tutorial desvia do painel aberto; o de página inteira não deixa para onde desviar.
+      data-felixo-tour-avoid={isWorkspace ? undefined : true}
       className={
         destacado
           ? 'nokey flex min-h-0 flex-1 flex-col overflow-hidden bg-zinc-900 text-zinc-100'
