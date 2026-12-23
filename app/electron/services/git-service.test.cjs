@@ -8,6 +8,7 @@ const { execFileSync } = require('node:child_process')
 const {
   assertAllowedGitArgs,
   assertSafeBranchName,
+  discardFileChanges,
   getCommitLog,
   listRepoFiles,
   normalizeCommitMessage,
@@ -293,4 +294,16 @@ test('push repassa o env recebido ao git (conta global do GitHub)', async () => 
   await pushCurrentBranch(local, { env: { FELIXO_TESTE_ENV: 'conta-global', MARCA_TESTE: marca.split(path.sep).join('/') } })
 
   assert.equal(fsp.readFileSync(marca, 'utf8'), 'conta-global')
+})
+
+test('descartar um arquivo com colchete no nome nao apaga o vizinho', async () => {
+  const repo = fsp.mkdtempSync(path.join(os.tmpdir(), 'felixo-git-colchete-'))
+  execFileSync('git', ['init', '--quiet'], { cwd: repo })
+  fsp.writeFileSync(path.join(repo, '[id].txt'), 'rota')
+  fsp.writeFileSync(path.join(repo, 'i.txt'), 'outro')
+
+  await discardFileChanges(repo, '[id].txt', { untracked: true })
+
+  assert.equal(fsp.existsSync(path.join(repo, '[id].txt')), false)
+  assert.ok(fsp.existsSync(path.join(repo, 'i.txt')))
 })

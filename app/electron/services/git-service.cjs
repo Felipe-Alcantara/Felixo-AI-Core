@@ -91,7 +91,8 @@ async function runGit(cwd, args, options = {}) {
       maxBuffer: options.maxBuffer ?? GIT_COMMAND_MAX_BUFFER,
       // Nunca deixar o git parar num prompt de senha: sem terminal, ele
       // ficaria pendurado ate o timeout e a interface veria so "demorou".
-      env: { ...(options.env ?? process.env), GIT_TERMINAL_PROMPT: '0' }, // env completo: a sessão já tirou GH_TOKEN, não reponha
+      // `GIT_LITERAL_PATHSPECS`: um arquivo "[id].tsx" nao pode virar padrao e pegar "i.tsx" junto no descarte.
+      env: { ...(options.env ?? process.env), GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1' }, // env completo: a sessão já tirou GH_TOKEN, não reponha
     })
 
     return stdout
