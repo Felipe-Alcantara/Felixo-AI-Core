@@ -29,6 +29,19 @@ describe('generatedMediaNode', () => {
     expect(position).toEqual({ x: 1532, y: 400 })
   })
 
+  it('imagem que um agente gerou: ao lado dele, com modelo e custo', () => {
+    const image = { kind: 'generated-image' as const, path: '/dados/a.png', name: 'a.png', mimeType: 'image/png', size: 9, model: 'acme/pincel', cost: 0.0385, temporary: true, agentNodeId: 'terminal-1' }
+    const { data, position } = generatedMediaNode([block('terminal-1', 1000, 400)], image, size)
+    expect(data).toEqual({
+      filePath: '/dados/a.png',
+      fileLabel: 'a.png',
+      label: 'a.png',
+      fileKind: 'image',
+      image: { kind: 'generated-image', mimeType: 'image/png', model: 'acme/pincel', cost: 0.0385, temporary: true },
+    })
+    expect(position).toEqual({ x: 1532, y: 400 })
+  })
+
   it('agente dentro de um grupo: o bloco fica ao lado do grupo', () => {
     const group = block('g', 100, 100, { type: 'group', width: 800, height: 600 })
     const agent = block('terminal-1', 20, 40, { parentId: 'g' })

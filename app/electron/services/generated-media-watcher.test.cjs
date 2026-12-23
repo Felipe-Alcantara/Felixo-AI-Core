@@ -6,7 +6,8 @@ const os = require('node:os')
 const path = require('node:path')
 
 const { createGeneratedMediaWatcher } = require('./generated-media-watcher.cjs')
-const { removeGeneratedImage } = require('./file-attachments-ipc-handlers.cjs')
+const { registerFileAttachmentIpcHandlers, removeGeneratedImage } = require('./file-attachments-ipc-handlers.cjs')
+const { readImageReceipt } = require('./openia-image-service.cjs')
 const { registerTextFileIpcHandlers } = require('./text-file-ipc-handlers.cjs')
 
 const SETTLE_MS = 60
@@ -58,6 +59,63 @@ test('mídia nova na pasta do bloco é avisada uma vez, com o bloco que a gerou'
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS * 4))
   fs.writeFileSync(path.join(folder, 'narração.mp3'), 'ID3 outra')
   await until(() => notified.length > 1, 'aviso do arquivo refeito')
+})
+
+test('imagem do openia mcp: o recibo vira um bloco com modelo e custo, e só o que confere entra', async (t) => {
+  const userData = tempDir()
+  const root = path.join(userData, 'generated-media')
+  const notified = []
+  const media = createGeneratedMediaWatcher({ root, settleMs: SETTLE_MS, readReceipt: readImageReceipt, notify: (artifact) => notified.push(artifact) })
+  t.after(() => media.dispose())
+  media.start()
+  const folder = media.folderFor('canvas:terminal-1')
+
+  const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(16)])
+  const image = path.join(folder, 'openia-image-a1-1.png')
+  const outside = path.join(userData, 'fora.png')
+  const fake = path.join(folder, 'openia-image-c3-1.png')
+  fs.writeFileSync(outside, PNG)
+  fs.writeFileSync(fake, '<html>não é imagem</html>')
+  const receipt = (id, filePath, extra = {}) =>
+    fs.writeFileSync(
+      path.join(folder, `openia-image-${id}.json`),
+      JSON.stringify({ version: 1, ok: true, requestId: id, model: 'acme/pincel', prompt: 'um gato', completedAt: '2026-12-23T04:00:00.000Z', outputs: [{ path: filePath }], ...extra }),
+    )
+  receipt('b2', outside)
+  receipt('c3', fake)
+  fs.writeFileSync(path.join(folder, 'openia-image-d4.json'), 'isto não é JSON')
+  fs.writeFileSync(image, PNG)
+  receipt('a1', image, { custoUsd: 0.0385 })
+
+  const receipts = () => fs.readdirSync(folder).filter((name) => name.endsWith('.json'))
+  await until(() => notified.length > 0 && receipts().length === 0, 'aviso da imagem e recibos lidos')
+  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS * 4))
+  assert.deepEqual(notified, [
+    {
+      kind: 'generated-image',
+      path: fs.realpathSync.native(image),
+      name: 'openia-image-a1-1.png',
+      type: 'image/png',
+      mimeType: 'image/png',
+      size: PNG.length,
+      prompt: 'um gato',
+      model: 'acme/pincel',
+      requestId: 'a1',
+      createdAt: '2026-12-23T04:00:00.000Z',
+      cost: 0.0385,
+      temporary: true,
+      agentNodeId: 'terminal-1',
+    },
+  ])
+
+  // O bloco lê o arquivo onde ele está; remover o bloco temporário o apaga.
+  const handlers = new Map()
+  registerFileAttachmentIpcHandlers({ userData }, { ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) } })
+  const read = (target) => handlers.get('files:read-image-attachment')(null, { path: target, type: 'image/png' })
+  assert.equal((await read(notified[0].path)).ok, true)
+  assert.equal((await read(outside)).ok, false)
+  assert.equal((await handlers.get('files:remove-generated-image')(null, { path: notified[0].path })).ok, true)
+  assert.equal(fs.existsSync(image), false)
 })
 
 // No macOS o `fs.watch` volta antes de o FSEvents começar a avisar: aqui o evento nunca chega.

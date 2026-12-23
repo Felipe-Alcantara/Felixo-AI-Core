@@ -186,7 +186,7 @@ import {
 import { createCanvasConnectionIndex } from '../services/canvas-connection-index'
 import { releaseRemovedCanvasNodes } from '../services/canvas-node-removal'
 import { isTemporaryFile } from '../services/canvas-removal-guard'
-import { generatedMediaNode } from '../services/generated-media-node'
+import { generatedMediaNode, imageNodeData } from '../services/generated-media-node'
 import { CanvasProfilerBoundary } from '../services/canvas-performance-profiler.tsx'
 import { announceAgentCollaboration } from '../services/agent-collaboration-links'
 import { openAgentTeam } from '../services/agent-team-open'
@@ -2252,28 +2252,7 @@ function CanvasInner({
       }
 
       const imageSize = getDefaultNodeSize('file', window.innerWidth)
-      const id = addNode(
-        'file',
-        {
-          filePath: artifact.path,
-          fileLabel: artifact.name,
-          label: artifact.name,
-          fileKind: 'image',
-          image: {
-            kind: artifact.kind,
-            mimeType: artifact.mimeType,
-            ...(artifact.prompt ? { prompt: artifact.prompt } : {}),
-            ...(artifact.model ? { model: artifact.model } : {}),
-            ...(artifact.createdAt ? { createdAt: artifact.createdAt } : {}),
-            ...(typeof artifact.cost === 'number' ? { cost: artifact.cost } : {}),
-            ...(artifact.requestId ? { requestId: artifact.requestId } : {}),
-            ...(typeof artifact.temporary === 'boolean'
-              ? { temporary: artifact.temporary }
-              : {}),
-          },
-        },
-        position,
-      )
+      const id = addNode('file', imageNodeData(artifact), position)
       setNodes((current) =>
         current.map((node) => ({ ...node, selected: node.id === id })),
       )
@@ -2292,11 +2271,11 @@ function CanvasInner({
     if (!hydrated) return
     const unsubscribe = window.felixo?.canvas?.onImageGenerated?.((artifact) => {
       if (!artifact?.path) return
-      if (artifact.kind !== 'generated-media') {
+      if (artifact.kind !== 'generated-media' && !artifact.agentNodeId) {
         addImageNodeFromArtifact(artifact)
         return
       }
-      // Chega enquanto a pessoa faz outra coisa: não muda a seleção nem a câmera.
+      // Quem gerou foi um agente, enquanto a pessoa faz outra coisa: não muda a seleção nem a câmera.
       const media = generatedMediaNode(nodesRef.current, artifact, getDefaultNodeSize('file', window.innerWidth))
       const id = addNode('file', media.data, media.position)
       // Vários guardados chegam juntos: o próximo não pode cair em cima deste.

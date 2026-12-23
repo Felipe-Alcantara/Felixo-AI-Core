@@ -33,7 +33,7 @@ const { randomUUID } = require('node:crypto')
 const { ipcMain } = require('electron')
 const { resolveOpeniaSpawn, runOpeniaCommand } = require('./openia-service.cjs')
 const { runSupervisedProcess } = require('../core/supervised-process.cjs')
-const { MAX_ATTACHMENT_BYTES, isPathInside } = require('./file-attachments-ipc-handlers.cjs')
+const { MAX_ATTACHMENT_BYTES, isPathInside, sanitizeGeneratedImageMetadata } = require('./file-attachments-ipc-handlers.cjs')
 
 const IMAGE_MODELS_URL = 'https://openrouter.ai/api/v1/images/models'
 const CATALOG_TIMEOUT_MS = 10_000
@@ -519,9 +519,44 @@ async function collectFiles(runDir, names, fileSystem = fs) {
     const buffer = await fileSystem.readFile(real)
     const mimeType = sniffRasterMimeType(buffer)
     if (!mimeType) return { ok: false }
-    files.push({ buffer, mimeType })
+    files.push({ path: real, buffer, mimeType })
   }
   return { ok: true, files }
+}
+
+/**
+ * Imagem que um agente gerou pelo `openia mcp`: o servidor grava a imagem e, por
+ * último, o recibo com o envelope de sempre, a descrição e o custo cobrado. As
+ * checagens são as da geração pela tela. O arquivo fica onde está, que é o
+ * caminho que o agente conhece, e sai do disco com o bloco temporário.
+ *
+ * @returns {Promise<object[]>} artefatos para `canvas:image-generated`; vazio quando algo não confere.
+ */
+async function readImageReceipt(folder, receiptName, fileSystem = fs) {
+  const receiptPath = path.join(folder, receiptName)
+  const info = await fileSystem.lstat(receiptPath)
+  if (!info.isFile() || info.size > STDOUT_LIMIT) return []
+  const envelope = parseEnvelope(await fileSystem.readFile(receiptPath, 'utf8'))
+  if (envelope?.ok !== true || !Array.isArray(envelope.outputs)) return []
+  const named = await resolveOutputNames(folder, envelope.outputs.slice(0, MAX_FILES), fileSystem)
+  if (!named.ok) return []
+  const collected = await collectFiles(folder, named.names, fileSystem)
+  if (!collected.ok) return []
+  return collected.files.map((file) => ({
+    kind: 'generated-image',
+    path: file.path,
+    name: path.basename(file.path),
+    type: file.mimeType,
+    mimeType: file.mimeType,
+    size: file.buffer.length,
+    ...sanitizeGeneratedImageMetadata({
+      prompt: envelope.prompt,
+      model: envelope.model,
+      requestId: envelope.requestId,
+      createdAt: envelope.completedAt,
+      cost: envelope.custoUsd,
+    }),
+  }))
 }
 
 /** Tipo pelos BYTES (a extensão e o que o filho declara não valem). SVG e HTML ficam de fora de propósito. */
@@ -735,6 +770,7 @@ module.exports = {
   mapFailure,
   parseEnvelope,
   parseRequest,
+  readImageReceipt,
   registerOpeniaImageIpcHandlers,
   resolveOutputNames,
   runOpeniaImageProcess,

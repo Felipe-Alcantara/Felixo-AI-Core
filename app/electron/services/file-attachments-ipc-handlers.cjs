@@ -26,8 +26,9 @@ function registerFileAttachmentIpcHandlers(appPaths, options = {}) {
   const generatedImageDir =
     options.generatedImageDir ||
     path.join(appPaths.userData, 'generated-images')
-  // Pasta vigiada dos áudios e vídeos gerados (generated-media-watcher.cjs).
+  // Pasta vigiada do que os agentes geram (generated-media-watcher.cjs).
   const generatedMediaDir = path.join(appPaths.userData, 'generated-media')
+  const authorizedImageDirs = [generatedImageDir, generatedMediaDir]
   const authorizedImagePaths = options.authorizedImagePaths || new Set()
 
   ipcMain.handle('files:pick-context', async (_event, params) =>
@@ -45,7 +46,7 @@ function registerFileAttachmentIpcHandlers(appPaths, options = {}) {
     readImageAttachment(params, {
       attachmentDir,
       authorizedImagePaths,
-      authorizedImageDirs: [generatedImageDir],
+      authorizedImageDirs,
     }),
   )
   ipcMain.handle('files:pick-image', async () =>
@@ -59,7 +60,7 @@ function registerFileAttachmentIpcHandlers(appPaths, options = {}) {
     openImageArtifact(params, {
       attachmentDir,
       authorizedImagePaths,
-      authorizedImageDirs: [generatedImageDir],
+      authorizedImageDirs,
       openPath: options.openPath,
     }),
   )
@@ -67,7 +68,7 @@ function registerFileAttachmentIpcHandlers(appPaths, options = {}) {
     saveImageCopy(params, {
       attachmentDir,
       authorizedImagePaths,
-      authorizedImageDirs: [generatedImageDir],
+      authorizedImageDirs,
       getMainWindow: options.getMainWindow,
       showSaveDialog: options.showSaveDialog,
     }),
@@ -77,7 +78,7 @@ function registerFileAttachmentIpcHandlers(appPaths, options = {}) {
       generatedImageDir,
       attachmentDir,
       authorizedImagePaths,
-      authorizedImageDirs: [generatedImageDir],
+      authorizedImageDirs,
     }),
   )
   ipcMain.handle('files:remove-generated-image', async (_event, params) =>
@@ -697,6 +698,7 @@ module.exports = {
   removeGeneratedImage,
   registerFileAttachmentIpcHandlers,
   resolveAuthorizedImagePath,
+  sanitizeGeneratedImageMetadata,
   saveAttachment,
   saveClipboardImage,
   saveGeneratedImage,

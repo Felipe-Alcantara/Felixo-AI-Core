@@ -111,6 +111,8 @@ export type CanvasImageArtifact = CanvasImageMetadata & {
   path: string
   name: string
   size: number
+  /** Id do bloco do terminal, quando quem pediu a imagem foi um agente. */
+  agentNodeId?: string
 }
 
 export type FileNodeData = {
