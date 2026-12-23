@@ -1795,6 +1795,13 @@ declare global {
           content: string
           filters?: Array<{ name: string; extensions: string[] }>
         }) => Promise<CliInvokeResult & { canceled?: boolean; filePath?: string }>
+        /** Monta um .xlsx de uma planilha no processo principal e grava onde o "Salvar como" indicar. */
+        saveXlsxFile: (params: {
+          defaultPath: string
+          sheetName: string
+          headers: string[]
+          rows: Array<Array<string | number>>
+        }) => Promise<CliInvokeResult & { canceled?: boolean; filePath?: string; truncatedCells?: number }>
         /** Grava vários arquivos de texto numa pasta escolhida; nunca sobrescreve (nome ocupado vira `nome-2.ext`). */
         saveTextFolder: (params: {
           files: Array<{ name: string; content: string }>
