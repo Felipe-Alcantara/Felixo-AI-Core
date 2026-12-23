@@ -92,10 +92,12 @@ Baixe o arquivo adequado à arquitetura publicada na release, abra o `.dmg` e ar
 
 O Felixo AI Core não tem o certificado pago da Apple (o pacote leva só uma assinatura *ad-hoc*), então o macOS não consegue conferir quem o publicou e barra a primeira abertura de cada download. Para liberar:
 
-1. Abra o app. Aparece o aviso **“Felixo AI Core” Não Aberto** (“A Apple não pôde verificar se o app “Felixo AI Core” está livre de malware…”), com os botões **Mover para o Lixo** e **OK**. Clique em **OK**, não no Lixo.
-2. Abra **Ajustes do Sistema > Privacidade e Segurança** e role até **Segurança**. Está escrito **O app “Felixo AI Core” foi bloqueado para proteger o Mac.**, com o botão **Abrir Mesmo Assim**.
-3. Clique nele. O macOS pergunta **Abrir “Felixo AI Core”?**; clique em **Abrir Mesmo Assim**.
-4. Digite o nome e a senha de um administrador do Mac (ou use o Touch ID). O app abre.
+Arraste o app para **Aplicativos** antes de abrir: fora dessa pasta ele pode não conseguir se atualizar.
+
+1. Abra o app. Aparece o aviso **O Item Felixo AI Core Não Foi Aberto** (“A Apple não pôde verificar se o item Felixo AI Core está livre de algum malware…”), com os botões **Mover para o Lixo** e **OK**. Clique em **OK**, não no Lixo.
+2. Abra **Ajustes do Sistema > Privacidade e Segurança** e role até **Segurança**. Está escrito **O app Felixo AI Core foi bloqueado para proteger o Mac.**, com o botão **Abrir Mesmo Assim**.
+3. Clique nele. O macOS pergunta **Abrir o Item Felixo AI Core?**; clique em **Abrir Mesmo Assim** (não em **OK**).
+4. Digite o nome de usuário e a senha de um administrador do Mac. O app abre.
 
 Com o sistema em inglês: **Done** no aviso, depois **System Settings > Privacy & Security > Open Anyway**, **Open Anyway** de novo e a senha.
 
@@ -109,7 +111,9 @@ xattr -dr com.apple.quarantine "/Applications/Felixo AI Core.app"
 
 > **Só faça isso com arquivos baixados da [página oficial de Releases](https://github.com/Felipe-Alcantara/Felixo-AI-Core/releases).** Esses passos desativam uma proteção real do sistema — a verificação existe justamente para barrar software de origem desconhecida. Confira o `sha256` publicado na release se quiser validar o download.
 
-**Se você já usava o app no Mac (até a versão 0.1.702).** Essas versões saíam sem o pacote selado: o macOS dizia que o app estava “danificado” e a atualização pelo app falhava (**Falha ao atualizar**). Baixe o `.dmg` mais novo uma vez e arraste por cima, em **Aplicativos**; daí em diante o app volta a se atualizar sozinho. Se você tinha alguma chave salva no app, o macOS pergunta **uma vez**, nessa troca, se o Felixo AI Core pode usar "felixo-ai-core Safe Storage": digite a senha do seu usuário do Mac e escolha permitir sempre (*Always Allow*).
+**Senha do chaveiro depois de cada atualização.** Na primeira abertura de uma versão nova, aparece **Felixo AI Core deseja acessar a chave “felixo-ai-core Safe Storage” de suas chaves**, mesmo que você não tenha salvado nenhuma chave no app. Digite a senha do seu usuário do Mac e clique em **Permitir Sempre** (em inglês, *Always Allow*). O pedido volta na atualização seguinte: sem o certificado da Apple, o chaveiro trata cada versão como um programa novo.
+
+**Se você já usava o app no Mac (até a versão 0.1.702).** Essas versões saíam sem o pacote selado: o macOS dizia que o app estava “danificado” e a atualização pelo app falhava (**Falha ao atualizar**). Baixe o `.dmg` mais novo uma vez e arraste por cima, em **Aplicativos**; daí em diante o app volta a se atualizar sozinho.
 
 ## 3. CLIs externas e contas de IA
 

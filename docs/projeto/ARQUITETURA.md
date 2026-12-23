@@ -997,9 +997,14 @@ Sem certificado da Apple, o pacote inteiro e assinado ad-hoc
 (`mac.identity: "-"`, `app/scripts/sign-mac.cjs`): sem esse selo o macOS diz que
 o app baixado esta danificado. No app, o requisito designado e so o
 identificador, e nao o hash da versao: e o que deixa o Squirrel aceitar a versao
-seguinte e o Keychain abrir as chaves sem pedir senha a cada atualizacao. Em
-troca, outro programa assinado ad-hoc com o mesmo identificador tambem atende ao
-requisito; so um certificado (Developer ID) fecha isso. O smoke da release
+seguinte. Em troca, outro programa assinado ad-hoc com o mesmo identificador
+tambem atende ao requisito.
+
+O Keychain nao segue o requisito: sem Team ID, ele guarda o hash de quem criou o
+item e pede a senha na primeira abertura de cada versao nova, mesmo sem chave
+salva (o app cria o item "felixo-ai-core Safe Storage" sozinho). Certificado
+proprio tambem pede; a expectativa, nao medida, e que so o Developer ID acabe
+com o pedido. O smoke da release
 (`scripts/release-smoke.cjs`) reprova `.app` do `.dmg` ou do `.zip` sem selo
 integro ou com requisito preso ao hash.
 

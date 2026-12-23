@@ -423,11 +423,12 @@ jobs:
             printf '\n%s\n' "$NOTICE_MARKER"
             printf '\n---\n\n'
             printf '### ⚠️ macOS: a primeira abertura é bloqueada\n\n'
-            printf 'Este app não tem o certificado pago da Apple, então o macOS bloqueia a primeira abertura com o aviso **“Felixo AI Core” Não Aberto**. Para liberar, depois de arrastar o app para **Aplicativos**:\n\n'
+            printf 'Este app não tem o certificado pago da Apple, então o macOS bloqueia a primeira abertura com o aviso **O Item Felixo AI Core Não Foi Aberto**. Para liberar, depois de arrastar o app para **Aplicativos**:\n\n'
             printf '1. abra o app e clique em **OK** (não em **Mover para o Lixo**);\n'
             printf '2. em **Ajustes do Sistema > Privacidade e Segurança**, role até **Segurança** e clique em **Abrir Mesmo Assim**;\n'
             printf '3. clique em **Abrir Mesmo Assim** de novo e digite a senha de administrador.\n\n'
             printf 'Em inglês: **Done**, **System Settings > Privacy & Security > Open Anyway**.\n\n'
+            printf 'Depois de cada atualização o macOS pede a senha do chaveiro para **felixo-ai-core Safe Storage**: digite a senha do seu usuário e clique em **Permitir Sempre**.\n\n'
             printf '**Já usava o app no Mac, em versão até a 0.1.702?** Baixe o `.dmg` uma vez e arraste por cima: a atualização pelo app não funcionava nessas versões.\n\n'
             printf 'Passo a passo completo no [Guia do Usuário](https://github.com/Felipe-Alcantara/Felixo-AI-Core/blob/main/docs/guias/GUIA-USUARIO.md#macos).\n\n'
             printf 'Faça isso apenas com arquivos baixados desta página oficial de Releases.\n'

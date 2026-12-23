@@ -43,6 +43,10 @@ abertos nos terminais podem pedir ao macOS. A assinatura ad-hoc o desliga em `ap
 Sem remover `identity: "-"`, o build continua ad-hoc mesmo com o certificado (e a notarização falha). O
 `scripts/sign-mac.cjs` pode ficar: ele não mexe em assinatura com certificado.
 
+Quem estiver numa versão ad-hoc consegue passar para a assinada pela atualização do app, porque o
+requisito exigido dela é só o identificador (medido com um certificado de teste, não com Developer ID).
+Um certificado próprio não acaba com o pedido de senha do Keychain a cada atualização (medido).
+
 O arquivo `app/installer/entitlements.mac.plist` (com o microfone) vem de outro commit: reaproveite-o,
 não crie um segundo. Para o Electron e o `node-pty` rodarem sob hardened runtime ele precisa ter
 `com.apple.security.cs.allow-jit`, `com.apple.security.cs.allow-unsigned-executable-memory`,
