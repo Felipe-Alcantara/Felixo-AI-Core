@@ -219,9 +219,17 @@ Cada bloco (e a gaveta) mostra, lado a lado e **sem somar**:
 - **o consumo daquela sessão**: contexto usado, custo equivalente (Claude; é estimativa da CLI a
   preço de tabela e zera no `/clear`) ou tokens (Codex e Gemini);
 - **≈N% est.**: uma **estimativa** da fatia da janela daquele agente. Cada alta do percentual da
-  conta, desde que o app abriu, é dividida pelos tokens que cada agente do app gastou desde a alta
-  anterior. Uso fora do app (outro terminal, editor, site) entra na mesma alta e é atribuído aos
-  agentes do app: trate como ordem de grandeza.
+  conta, desde que o app abriu, é dividida pelo que cada agente do app gastou desde a alta
+  anterior (custo no Claude, tokens nos outros). Uso fora do app (outro terminal, editor, site)
+  entra na mesma alta: basta um agente do app ter gasto um pouco para levar também o que veio de
+  fora. Trate como ordem de grandeza.
+
+**Conferido com as CLIs publicadas (22/12/2026).** No Claude Code 2.1.356 com login real
+(Windows), o selo mudou em menos de 1 s depois de a status line gravar, e a janela semanal bateu
+com o `/usage` do mesmo minuto. No Codex 0.181, a janela da conta bateu com o `/status`. Sem
+conta, contra servidores locais, em Windows, macOS e Linux: janelas de 5 h e semanal do Claude,
+duas contas do Codex 0.180 cada uma com a própria janela e tokens do Gemini 0.74, também com o
+Gemini demorando 25 s para abrir. Não foi visto o Codex respondendo numa assinatura real.
 
 "Não sei" nunca aparece como 0%: sem medição há `—`, medição com mais de 10 minutos leva a idade, e
 onde não há fonte aparece "cota indisponível" (Gemini, OpenCode, Hermes) com o motivo no *tooltip*. Em
