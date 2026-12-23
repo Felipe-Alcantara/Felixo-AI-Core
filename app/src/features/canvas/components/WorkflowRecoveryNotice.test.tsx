@@ -39,7 +39,7 @@ function open(nodes: Node[]) {
       ready
       holdable={new Set(nodes.map((node) => node.id))}
       nodesRef={nodesRef}
-      edgesRef={{ current: [] as Edge[] }}
+      edges={[]}
       updateNodeData={updateNodeData}
       onFocusNode={onFocusNode}
     />,
@@ -56,6 +56,15 @@ afterEach(() => {
 })
 
 describe('WorkflowRecoveryNotice', () => {
+  it('segue as ligações mesmo quando elas são a última coisa a carregar', () => {
+    const nodes = [agent('a', 'Ana', conversation), agent('b', 'Caio', conversation)]
+    const props = { holdable: new Set(['a', 'b']), nodesRef: { current: nodes }, updateNodeData: vi.fn(), onFocusNode: vi.fn() }
+    const ligacoes: Edge[] = [{ id: 'e', source: 'b', target: 'a' }]
+    const tela = render(<WorkflowRecoveryNotice {...props} ready={false} edges={[]} />)
+    tela.rerender(<WorkflowRecoveryNotice {...props} ready edges={ligacoes} />)
+    expect(screen.getByText(/quando o app fechou: Caio, Ana\./)).toBeTruthy()
+  })
+
   it('lista à parte quem não tem conversa, leva até o bloco e não o envolve em Retomar', async () => {
     const view = open([agent('a', 'Revisor', conversation), agent('b', 'Escritor')])
     expect(screen.getByText(/Sem conversa associada, fora da retomada/)).toBeTruthy()
