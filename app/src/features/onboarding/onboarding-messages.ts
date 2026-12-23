@@ -88,9 +88,7 @@ export const PT_BR = {
   'novidade.cadeia-contas.titulo': 'Cadeia de contas',
   'passo.cadeia-contas-novidade.titulo': 'Cadeia de contas',
   'passo.cadeia-contas-novidade.corpo':
-    'Novidade: quando uma conta bate o limite, a cadeia de contas propõe outra, sempre com a sua confirmação. Vem desligada; ligue em Ferramentas, Limites e uso, aba Cadeia.',
-  'passo.cadeia-contas-novidade.corpo-menu':
-    'Novidade: quando uma conta bate o limite, a cadeia de contas propõe outra, sempre com a sua confirmação. Vem desligada; abra o menu do canvas e ligue em Ferramentas, Limites e uso, aba Cadeia.',
+    'Novidade: quando uma conta bate o limite, a cadeia de contas propõe outra, sempre com a sua confirmação. Vem desligada; ligue em Configurações, Contas e limites.',
 
   // Card do tour
   'card.contador': 'Passo {n} de {m}',
@@ -207,9 +205,7 @@ export const EN = {
   'novidade.cadeia-contas.titulo': 'Account chain',
   'passo.cadeia-contas-novidade.titulo': 'Account chain',
   'passo.cadeia-contas-novidade.corpo':
-    'New: when an account hits its limit, the account chain suggests another, always with your confirmation. It is off; turn it on in Tools, Limits and usage, Chain tab.',
-  'passo.cadeia-contas-novidade.corpo-menu':
-    'New: when an account hits its limit, the account chain suggests another, always with your confirmation. It is off; open the canvas menu, then Tools, Limits and usage, Chain tab.',
+    'New: when an account hits its limit, the account chain suggests another, always with your confirmation. It is off; turn it on in Settings, Accounts and limits.',
   'card.contador': 'Step {n} of {m}',
   'card.pular': 'Skip tutorial',
   'card.voltar': 'Back',

@@ -108,6 +108,7 @@ const ROTULO_DA_ANCORA = Object.freeze({
   'rail-menu': 'menu do canvas',
   'rail-projetos': 'Projetos',
   'rail-ajuda': 'Ajuda',
+  'rail-configuracoes': 'Configurações',
   'secao-criar': 'Criar',
   'criar-agente': 'Agente',
   'criar-bloco': 'Novo bloco',

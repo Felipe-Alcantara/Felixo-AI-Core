@@ -1156,10 +1156,11 @@ da entrada, nunca pela versão do app. Para anunciar uma função:
    ponha o tipo em `CANVAS_TRIGGER_NODE_TYPES`
    (`onboarding-canvas-triggers.ts`). O canvas lê essa lista sem carregar o catálogo,
    que fica no chunk preguiçoso da store; sem o tipo na lista, o build reprova.
-7. Função sem âncora própria (ex.: a cadeia de contas, dentro de Limites e uso):
-   aponte uma âncora que já existe (`secao-ferramentas`, com `rail-menu` de
-   reserva) e dê o caminho no texto, com `citaFerramentas` para o teste conferir o
-   nome da ferramenta.
+7. Função sem âncora própria: aponte uma âncora que já existe e dê o resto do
+   caminho no texto. Ferramenta do canvas: `secao-ferramentas`, com `rail-menu` de
+   reserva e `citaFerramentas` para o teste conferir o nome dela. Algo que mora nas
+   Configurações (ex.: a cadeia de contas): `rail-configuracoes`. Se a função
+   mudar de lugar, o texto e a âncora mudam junto.
 
 8. Passo novo no tour `inicial` (não é novidade): acrescente o passo em
    `ONBOARDING_TOURS.inicial.steps` e suba o `version` do tour, sem mexer na

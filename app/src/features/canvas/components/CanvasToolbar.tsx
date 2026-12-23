@@ -322,7 +322,7 @@ export function CanvasToolbar({
           >
             <Keyboard size={18} />
           </ActivityRailButton>
-          <ActivityRailButton label={t('blocos.toolbar.configuracoes')} onClick={() => openSettings()}>
+          <ActivityRailButton label={t('blocos.toolbar.configuracoes')} onClick={() => openSettings()} tourAnchor="rail-configuracoes">
             <Settings size={18} />
           </ActivityRailButton>
           <ActivityRailButton

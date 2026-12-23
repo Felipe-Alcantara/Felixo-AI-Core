@@ -29,6 +29,7 @@ export type AnchorId =
   | 'rail-menu'
   | 'rail-projetos'
   | 'rail-ajuda'
+  | 'rail-configuracoes'
   | 'secao-criar'
   | 'criar-agente'
   | 'criar-bloco'
@@ -104,6 +105,7 @@ export const ONBOARDING_ANCHORS: Readonly<Record<AnchorId, string>> = Object.fre
   'rail-menu': anchor('rail-menu'),
   'rail-projetos': anchor('rail-projetos'),
   'rail-ajuda': anchor('rail-ajuda'),
+  'rail-configuracoes': anchor('rail-configuracoes'),
   'secao-criar': anchor('secao-criar'),
   'criar-agente': anchor('criar-agente'),
   'criar-bloco': anchor('criar-bloco'),
@@ -124,6 +126,7 @@ export const ALWAYS_VISIBLE_ANCHORS: readonly AnchorId[] = Object.freeze([
   'rail-menu',
   'rail-projetos',
   'rail-ajuda',
+  'rail-configuracoes',
   'canvas',
 ])
 
@@ -264,30 +267,16 @@ export const ONBOARDING_TOURS = {
   },
   'novidade-cadeia-contas': {
     id: 'novidade-cadeia-contas',
-    version: 1,
+    version: 2,
     kind: 'novidade',
     title: 'tour.novidade-cadeia-contas.titulo',
     steps: [
       {
         id: 'cadeia-contas-novidade',
         title: 'passo.cadeia-contas-novidade.titulo',
-        // A cadeia mora em Limites e uso, que não tem âncora própria: aponta a
-        // seção Ferramentas (fechada; o tour nunca expande nada) e o texto dá o caminho.
-        targets: [
-          {
-            anchor: 'secao-ferramentas',
-            body: 'passo.cadeia-contas-novidade.corpo',
-            label: 'Ferramentas',
-            side: 'direita',
-          },
-          {
-            anchor: 'rail-menu',
-            body: 'passo.cadeia-contas-novidade.corpo-menu',
-            label: 'menu do canvas',
-            side: 'direita',
-          },
-        ],
-        citaFerramentas: ['agentUsage'],
+        // A cadeia mora nas Configurações, que o tour não abre: aponta o botão delas
+        // (sempre visível no trilho) e o texto dá o resto do caminho.
+        targets: [{ anchor: 'rail-configuracoes', body: 'passo.cadeia-contas-novidade.corpo', label: 'Configurações', side: 'direita' }],
       },
     ],
   },

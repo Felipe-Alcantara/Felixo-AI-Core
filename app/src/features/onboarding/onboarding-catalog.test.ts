@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { TOOL_LABELS, toolLabels } from '../canvas/components/tools/canvas-tool-labels'
 import type { CanvasTool } from '../canvas/components/tools/CanvasToolsMenu'
+import { translate } from '../i18n/i18n-store'
+import { SETTINGS_REGISTRY } from '../settings/settings-registry'
 import {
   ALWAYS_VISIBLE_ANCHORS,
   CANVAS_TOOL_FEATURES,
@@ -90,6 +92,16 @@ describe('catálogo do tutorial: textos', () => {
       for (const target of step.targets) {
         expect(target.label.trim()).not.toBe('')
         expect(contains(text(target.body), target.label), `${step.id} → ${target.anchor}`).toBe(true)
+      }
+    }
+  })
+
+  it('a novidade da cadeia ensina o caminho das Configurações, onde a cadeia mora', () => {
+    const { topico } = SETTINGS_REGISTRY.find((entry) => entry.id === 'cadeia-de-contas')!
+    for (const target of ONBOARDING_TOURS['novidade-cadeia-contas'].steps[0].targets) {
+      for (const locale of ['pt-BR', 'en'] as const) {
+        const caminho = [translate('blocos.toolbar.configuracoes', undefined, locale), translate(`config.topico.${topico}`, undefined, locale)]
+        expect(formatOnboardingMessage(locale, target.body)).toContain(caminho.join(', '))
       }
     }
   })
