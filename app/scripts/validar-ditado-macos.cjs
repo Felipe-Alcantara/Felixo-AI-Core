@@ -428,11 +428,12 @@ async function main() {
   await etapa('4-liberar', async () => {
     exigir('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone'])
     const AJUSTES = 'tell application "System Events" to tell process "System Settings"'
-    await ate(() => rodar('osascript', ['-e', `${AJUSTES} to get name of window 1`]).codigo === 0, 60_000)
+    // O painel abre vazio e só depois monta a lista.
+    const elementos = () => rodar('osascript', ['-e', `${AJUSTES} to get entire contents of window 1`]).saida
+    await ate(() => elementos().includes('static text Felixo AI Core'), 120_000)
     rodar('osascript', ['-e', `${AJUSTES} to set frontmost to true`])
-    await wait(6000)
     tela('4-ajustes-antes')
-    fs.writeFileSync(path.join(OUT, '4-ajustes-elementos.txt'), rodar('osascript', ['-e', `${AJUSTES} to get entire contents of window 1`]).saida)
+    fs.writeFileSync(path.join(OUT, '4-ajustes-elementos.txt'), elementos())
     const interruptor = ligarNosAjustes('Felixo AI Core')
     await wait(2000)
     tela('4-ajustes-ligado')
