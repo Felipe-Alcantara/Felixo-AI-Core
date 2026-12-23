@@ -172,7 +172,7 @@ export const OPENAI_TRANSCRIPTION_USD_PER_MINUTE: Readonly<Record<string, number
   'gpt-transcribe': 0.0045,
   'gpt-4o-transcribe-diarize': 0.006,
 })
-export const OPENAI_PRICING_CHECKED_AT = '22/12/2026'
+export const OPENAI_PRICING_CHECKED_AT = '23/12/2026'
 
 function formatDuration(ms: number): string {
   const total = Math.round(ms / 1000)

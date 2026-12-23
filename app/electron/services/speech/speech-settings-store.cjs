@@ -12,11 +12,21 @@ const SECRET_FILE = 'speech-key.bin'
 
 const DEFAULT_CONFIG = Object.freeze({
   baseUrl: 'https://api.openai.com/v1',
-  // whisper-1 é aceito por praticamente toda API compatível com a da OpenAI;
-  // quem usar Groq/outro troca o modelo no campo.
-  model: 'whisper-1',
+  // O modelo da OpenAI para áudio gravado; quem usar Groq/outro troca o modelo no campo.
+  model: 'gpt-transcribe',
   language: 'pt',
 })
+
+// Modelos que a OpenAI desliga em 2027 (developers.openai.com/api/docs/deprecations, lida em 23/12/2026):
+// o `-2025-03-20` em 20/01, os demais em 26/02. Em outro provedor o mesmo nome continua valendo.
+const OPENAI_RETIRED_MODELS = new Set([
+  'whisper-1',
+  'gpt-4o-transcribe',
+  'gpt-4o-mini-transcribe',
+  'gpt-4o-mini-transcribe-2025-12-15',
+  'gpt-4o-mini-transcribe-2025-03-20',
+  'gpt-4o-transcribe-diarize',
+])
 
 const MODEL_MAX = 80
 const LANGUAGE_PATTERN = /^([a-z]{2})(?:[-_][a-z]{2,4})?$/
@@ -62,7 +72,9 @@ function normalizeConfig(value) {
       )
     }
   }
-  const model = typeof raw.model === 'string' && raw.model.trim() ? raw.model.trim().slice(0, MODEL_MAX) : DEFAULT_CONFIG.model
+  let model = typeof raw.model === 'string' && raw.model.trim() ? raw.model.trim().slice(0, MODEL_MAX) : DEFAULT_CONFIG.model
+  // Vale na leitura (quem já salvou não para em 2027) e ao salvar, para a tela mostrar o que vai ser enviado.
+  if (new URL(baseUrl).hostname === 'api.openai.com' && OPENAI_RETIRED_MODELS.has(model)) model = DEFAULT_CONFIG.model
   let language = DEFAULT_CONFIG.language
   if (raw.language !== undefined && raw.language !== null) {
     const typed = typeof raw.language === 'string' ? raw.language.trim().toLowerCase() : null
