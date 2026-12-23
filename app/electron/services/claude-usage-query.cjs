@@ -106,7 +106,7 @@ function createClaudeUsageQuery({ runCommand = runBufferedCommand, now = () => D
         if (result?.timedOut) return { failed: failure('A consulta de uso do Claude excedeu o tempo limite.') }
         return { result, fetchError: readFetchError(debugFile) }
       } catch {
-        return { failed: failure('Não foi possível iniciar a consulta de uso do Claude.') }
+        return { failed: failure(appText('Não foi possível iniciar a consulta de uso do Claude.', "Couldn't start the Claude usage query.")) }
       } finally {
         if (debugDir) removeDebugDir(debugDir)
       }

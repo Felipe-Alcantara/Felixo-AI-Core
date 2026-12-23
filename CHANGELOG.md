@@ -80,6 +80,9 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Prazo no painel do Notion:** não aparece mais um dia antes, e editar uma tarefa grava só o que você mudou.
 - **Excalidraw:** abre no idioma do app.
 - **Pedido de permissão:** o app podia apertar Enter de novo depois de enviar um pedido ao Claude, o que aprovaria uma permissão aberta nesse instante. Não acontece mais.
+- **Mac:** o app baixado deixa de aparecer como "danificado" e volta a se atualizar sozinho. Quem já o tem precisa baixar o .dmg mais uma vez. Depois de cada atualização, o Mac pede a senha do chaveiro.
+- **Limites e uso:** atualizar uma conta mexe só nela e responde em poucos segundos, também para quem tem muito histórico no Claude.
+- **Iniciar com o sistema no Linux:** funciona também no AppImage.
 - **Linux:** o terminal volta a abrir no Ubuntu 24.04. Os pacotes anteriores pediam um sistema mais novo.
 - **Claude instalado fora do app:** a atualização também funciona com o app aberto pelo ícone no Mac, com o instalador oficial no Windows e com o pnpm mais novo.
 - **Computador sem Node:** o consumo do Claude aparece também nele. No Windows, a linha de status que você personalizou volta a sair certa.
