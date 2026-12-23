@@ -432,7 +432,8 @@ function criarSessaoDaGaveta(deps) {
     if (process.env.FELIXO_SMOKE_CAPTURAS) {
       await page.screenshot({ path: path.join(process.env.FELIXO_SMOKE_CAPTURAS, 'gaveta-arrasto-da-lista.png') })
     }
-    await fechar()
+    await page.locator(`${DRAWER} button[aria-label="Fechar terminal"]`).click({ timeout: timeoutMs })
+    await page.locator(DRAWER).waitFor({ state: 'detached', timeout: timeoutMs })
     await definirViewport(page, VIEWPORT, { timeoutMs })
     log('arrasto da lista: abriu pelo canvas, dividiu pela borda e ocupou o lugar pelo meio')
   }
