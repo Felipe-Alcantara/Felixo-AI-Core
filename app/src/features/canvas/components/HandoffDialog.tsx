@@ -88,7 +88,9 @@ export function HandoffDialog({
       }
       if (evento.key !== 'Tab') return
 
-      const elementos = getFocusableElements(dialog)
+      // As alças de redimensionar são irmãs do painel, na moldura: entram no ciclo do Tab.
+      const moldura = dialog.parentElement ?? dialog
+      const elementos = getFocusableElements(moldura)
       if (elementos.length === 0) {
         evento.preventDefault()
         dialog.focus()
@@ -99,7 +101,7 @@ export function HandoffDialog({
         elementos,
         atual instanceof HTMLElement ? atual : null,
         evento.shiftKey,
-        atual instanceof Node && dialog.contains(atual),
+        atual instanceof Node && moldura.contains(atual),
       )
       if (destino) {
         evento.preventDefault()
