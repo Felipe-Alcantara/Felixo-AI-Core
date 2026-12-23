@@ -1,7 +1,7 @@
 /**
  * Fim de sessão do node-pty no Linux e no macOS.
  *
- * Quando o processo termina, o `UnixTerminal` do node-pty 1.1.0 espera o socket
+ * Quando o processo termina, o `UnixTerminal` do node-pty (também na 1.2.0-beta.19) espera o socket
  * fechar e, 200 ms depois, o destrói (`DESTROY_SOCKET_TIMEOUT_MS`). Com o socket
  * pausado pelo controle de fluxo ninguém está lendo, e o que ainda está no buffer do
  * sistema (o fim da saída) é jogado fora. Aqui, nesse caso, o socket volta a ler

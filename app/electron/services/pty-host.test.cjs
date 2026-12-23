@@ -29,7 +29,7 @@ function fakeSpawn() {
     let onData = () => {}
     let onExit = () => {}
     const pty = {
-      pid: 1000 + all.length,
+      pid: file === 'conecta-depois' ? 0 : 1000 + all.length,
       file,
       args,
       options,
@@ -85,6 +85,29 @@ function watch(pty) {
   pty.onExit((event) => (seen.exit = event))
   return seen
 }
+
+test('o pid que só existe depois de a ConPTY conectar chega a quem abriu no primeiro pedaço', async (t) => {
+  const { fake, connect } = await startHost(t)
+  const client = await connect()
+
+  const pty = client.spawnPty('conecta-depois', [], {})
+  const seen = watch(pty)
+  await esperarAte(() => pty.pid === 0, 'o aviso de abertura chegar')
+  fake.all[0].pid = 4242
+  fake.all[0].emit('oi')
+  await esperarAte(() => seen.output === 'oi', 'o pedaço chegar')
+
+  assert.equal(pty.pid, 4242)
+
+  // Sem nenhuma saída, o pid tem de chegar junto do fim.
+  const mudo = client.spawnPty('conecta-depois', [], {})
+  const fim = watch(mudo)
+  await esperarAte(() => mudo.pid === 0, 'o aviso de abertura chegar')
+  fake.all[1].pid = 4343
+  fake.all[1].end(3)
+  await esperarAte(() => fim.exit, 'o fim chegar')
+  assert.equal(mudo.pid, 4343)
+})
 
 test('abre, escreve, redimensiona e encerra pelo serviço como um IPty', async (t) => {
   const { fake, connect } = await startHost(t)

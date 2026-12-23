@@ -4,11 +4,11 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
 /**
  * Encerramento de uma PTY nativa, executado pelo runner do próprio SO.
  *
- * No Windows, o `kill()` do node-pty bifurcava um auxiliar que chama
- * `AttachConsole` depois de o console já ter sido fechado: o auxiliar falhava
- * sempre ("Error: AttachConsole failed" no stderr) e o timer de 5 s do node-pty
- * segurava o processo depois de cada kill. A explicação e a correção moram em
- * `./node-pty-windows-kill.cjs`.
+ * No Windows, o `kill()` do node-pty 1.1.0 bifurcava um auxiliar que chamava
+ * `AttachConsole` depois de o console já ter sido fechado ("Error: AttachConsole
+ * failed" no stderr e 5 s de espera). Na 1.2 o auxiliar não faz mais ruído, mas o
+ * app segue sem bifurcá-lo (ver `./node-pty-windows-kill.cjs`). E a `conpty.dll`
+ * ainda não fecha o leitor da saída sozinha.
  *
  * O teste roda o encerramento num processo filho, porque o ruído é escrito no
  * stderr herdado e o tempo só aparece no momento em que o processo sai sozinho.
@@ -16,9 +16,8 @@ require('../../scripts/test-support/pasta-do-teste.cjs') // isola o temporário 
  * piorou. Rode com `node --test electron/services/pty-kill.integration.test.cjs`;
  * o workflow `pty-kill-windows.yml` o repete no runner Windows.
  *
- * Com `FELIXO_PTY_KILL_SEM_CORRECAO=1` o filho usa o spawn cru do node-pty e o
- * teste tem que FALHAR no Windows: é o controle que o workflow
- * `pty-kill-windows.yml` roda para provar que o runner reproduz o defeito.
+ * Com `FELIXO_PTY_KILL_SEM_CORRECAO=1` e `FELIXO_PTY_KILL_DLL=1` o filho não sai
+ * sozinho: é o controle da correção da DLL.
  */
 
 const assert = require('node:assert/strict')
@@ -77,22 +76,38 @@ test('com a conpty.dll o processo sai sozinho, fechando a PTY viva ou já encerr
   }
 })
 
-// Só o Windows: é o `kill()` de lá que volta antes de o shell morrer, e é a
-// morte simultânea dos shells que derruba o node-pty 1.1.0 (ver o contorno).
-test('fechar várias PTYs de uma vez encerra cada shell antes do próximo kill', { skip: process.platform !== 'win32' }, async () => {
-  const { erro, stdout, stderr } = await new Promise((resolve) => {
-    execFile(
-      process.execPath,
-      [FIXTURE_EM_LOTE, '5', '2'],
-      { env: process.env, timeout: TEMPO_LIMITE_DO_FILHO_MS, encoding: 'utf8', windowsHide: true },
-      (erro, stdout, stderr) => resolve({ erro, stdout, stderr }),
-    )
-  })
+// O vigia de 5 s do node-pty 1.2 vencia antes de a resposta ser lida, e o terminal morria sem abrir.
+test('terminal aberto com o app ocupado por 6 s abre do mesmo jeito', async () => {
+  const { createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
+  const pty = createNodePtySpawn(require('node-pty'))(process.execPath, ['-e', 'console.log("abriu")'], { cols: 80, rows: 24, cwd: __dirname, env: process.env })
+  let saida = ''
+  pty.onData((dados) => (saida += dados))
+  const fim = new Promise((resolve) => pty.onExit(resolve))
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 6_000)
 
-  assert.equal(erro, null, `o filho caiu ou travou: ${erro?.message}\n${stderr}`)
-  const lotes = stdout.trim().split(/\r?\n/).map((linha) => JSON.parse(linha))
-  assert.deepEqual(lotes, [
-    { lote: 1, vivos: 0 },
-    { lote: 2, vivos: 0 },
-  ])
+  assert.equal((await fim).exitCode, 0)
+  assert.match(saida, /abriu/)
+})
+
+// Cada PTY é um `node` que sai por conta própria, todas no mesmo instante. No node-pty
+// 1.1.0 isso corrompia a lista nativa de sessões e derrubava o processo inteiro.
+test('várias PTYs terminando juntas não derrubam o processo', { skip: process.platform !== 'win32' }, async () => {
+  for (const comDll of ['', '1']) {
+    const { erro, stdout, stderr } = await new Promise((resolve) => {
+      execFile(
+        process.execPath,
+        [FIXTURE_EM_LOTE, '20', '3'],
+        {
+          env: { ...process.env, FELIXO_PTY_KILL_SOZINHAS: '1', FELIXO_PTY_KILL_DLL: comDll },
+          timeout: TEMPO_LIMITE_DO_FILHO_MS * 2,
+          encoding: 'utf8',
+          windowsHide: true,
+        },
+        (erro, stdout, stderr) => resolve({ erro, stdout, stderr }),
+      )
+    })
+
+    assert.equal(erro, null, `o filho caiu ou travou (dll=${comDll}): ${erro?.message}\n${stderr}`)
+    assert.equal(stdout.trim().split(/\r?\n/).length, 3, stdout)
+  }
 })

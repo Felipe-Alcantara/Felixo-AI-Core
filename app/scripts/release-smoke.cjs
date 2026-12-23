@@ -533,17 +533,14 @@ function simulateQuarantine(appRoot) {
  * evidência (o smoke de PTY logo depois já prova funcionalmente se ela
  * bloqueia ou não).
  *
- * São dois binários porque o node-pty 1.1.0 escolhe em runtime: no Windows 10
- * build 18309+ carrega o `conpty.node` (`lib/windowsPtyAgent.js`), e o
- * `pty.node` (winpty) só entra no fallback `useConpty: false`.
+ * No Windows o binário é o `conpty.node` (`lib/windowsPtyAgent.js`): o node-pty
+ * 1.2 não tem mais o winpty, então não há `pty.node` neste SO.
  */
 function captureWindowsAcl(resourcesPath, executablePath) {
   const conptyNode = findPackagedPtyNode(resourcesPath, { filename: 'conpty.node' })
-  const ptyNode = findPackagedPtyNode(resourcesPath)
   const targets = [
     { label: 'executavel', path: executablePath },
     { label: 'conpty.node', path: conptyNode },
-    { label: 'pty.node', path: ptyNode },
   ].filter((target) => target.path)
 
   const entries = targets.map((target) => {
@@ -558,15 +555,14 @@ function captureWindowsAcl(resourcesPath, executablePath) {
 
   return {
     conptyNodeFound: Boolean(conptyNode),
-    ptyNodeFound: Boolean(ptyNode),
     entries,
   }
 }
 
 /**
  * Pastas do pacote node-pty onde o `pty.node` pode estar, na ordem em que o
- * próprio node-pty tenta carregá-lo (`loadNativeModule` em `lib/utils.js` do
- * node-pty 1.1.0): `build/Release`, `build/Debug` e só então
+ * próprio node-pty tenta carregá-lo (`loadNativeModule` em `lib/utils.js`):
+ * `build/Release`, `build/Debug` e só então
  * `prebuilds/<platform>-<arch>`.
  */
 function nativePtyLoadOrder(platform, arch) {

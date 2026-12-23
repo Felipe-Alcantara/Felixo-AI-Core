@@ -124,11 +124,12 @@ function julgar({ comCorrecao, controle, plataforma = process.platform }) {
   if (falhas.length) {
     return { veredito: 'correcao-falhou', codigo: SAIDAS['correcao-falhou'], motivo: `Com a correção: ${falhas.join('; ')}.` }
   }
-  if (plataforma === 'win32' && controle.comRuido === 0) {
+  // Com `--dll` o controle não faz ruído: ele trava.
+  if (plataforma === 'win32' && controle.comRuido === 0 && controle.travamentos === 0) {
     return {
       veredito: 'controle-nao-reproduziu',
       codigo: SAIDAS['controle-nao-reproduziu'],
-      motivo: 'Sem a correção nenhuma execução fez ruído de AttachConsole: este ambiente não reproduz o defeito.',
+      motivo: 'Sem a correção nenhuma execução fez ruído de AttachConsole nem travou: este ambiente não reproduz o defeito.',
     }
   }
   return { veredito: 'ok', codigo: SAIDAS.ok, motivo: 'A correção não fez ruído, não travou e saiu rápido.' }

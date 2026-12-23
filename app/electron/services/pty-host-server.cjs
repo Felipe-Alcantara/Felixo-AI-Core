@@ -184,13 +184,23 @@ function createPtyHost({
       exit: null,
     }
     sessions.set(id, session)
+    // No Windows o pid é 0 até a ConPTY conectar (node-pty 1.2). O real vai antes da saída e do fim: sem ele
+    // no fim, o app entenderia que o processo nem abriu.
+    let pidPendente = !pty.pid
+    const anunciarPid = () => {
+      if (!pidPendente || !pty.pid) return
+      pidPendente = false
+      broadcast(session, { t: 'spawned', id, pid: pty.pid })
+    }
     pty.onData((data) => {
+      anunciarPid()
       const text = String(data)
       session.tail.append(text)
       session.chars += text.length
       broadcast(session, { t: 'data', id, data: text })
     })
     pty.onExit(({ exitCode, signal }) => {
+      anunciarPid()
       session.exit = { exitCode, signal }
       // Sem ninguém ouvindo, o fim fica guardado para quem reanexar.
       if (session.clients.size > 0) {
@@ -337,9 +347,7 @@ async function main(argv) {
     token: wire.readOrCreateToken(tokenFile),
     ...(Number(orphanMs) > 0 ? { orphanMs: Number(orphanMs) } : {}),
     runtime: path.dirname(__dirname),
-    // No Windows 11 o `process.exit` espera para sempre a thread de leitura da ConPTY recém-fechada: o serviço ficava
-    // parado no computador a cada "Sair" (5 de 5 medidos). Já está tudo encerrado aqui, então o processo só termina.
-    onIdle: () => (process.platform === 'win32' ? process.kill(process.pid, 'SIGKILL') : process.exit(0)),
+    onIdle: () => process.exit(0),
   })
   await host.listen(address)
 }

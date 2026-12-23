@@ -8,9 +8,9 @@
  * linha JSON com os instantes, em ms desde o início.
  *
  * `FELIXO_PTY_KILL_SEM_CORRECAO=1` usa o `spawn` cru do node-pty: é o controle
- * que mostra o defeito original (o workflow `pty-kill-windows.yml` o usa para
- * provar que o runner reproduz o problema). `FELIXO_PTY_KILL_DLL=1` abre com a
- * `conpty.dll` do node-pty (o terminal do Claude no Windows).
+ * (o workflow `pty-kill-windows.yml` o usa, com a DLL, para provar que o runner
+ * reproduz o problema). `FELIXO_PTY_KILL_DLL=1` abre com a `conpty.dll` do
+ * node-pty (o terminal do Claude no Windows).
  * `FELIXO_PTY_KILL_SOZINHA=1` faz o programa sair sozinho depois do eco, e o
  * `kill()` vem depois: é o bloco fechado com a CLI já encerrada.
  */

@@ -1,67 +1,33 @@
 /**
- * Windows kill path for node-pty sessions.
+ * What the app still fixes on Windows node-pty sessions (measured on 1.2.0-beta.19).
  *
- * On Windows, `WindowsPtyAgent.kill()` forks `conpty_console_list_agent.js` to
- * list the processes attached to the console and, in the same tick, closes the
- * pseudo console. The helper needs tens of milliseconds to boot; by then the
- * console and its shell are gone, so `AttachConsole(shellPid)` fails every
- * time: the helper dies printing "Error: AttachConsole failed", and `kill()`
- * only gets an answer from node-pty's own 5 s timer. That timer keeps the event
- * loop busy for 5 s after every kill and then calls `process.kill(shellPid)`
- * on a PID that may have been reused by then.
- *
- * That is node-pty 1.1.0, the latest stable. The helper of the 1.2 betas catches
- * the error: measured on 1.2.0-beta.15 and beta.19 (22/12/2026), no stderr and
- * no 5 s wait, though the list is still asked for after the console is gone
- * (https://github.com/microsoft/node-pty/issues/952). Delete this module once a
- * stable 1.2 is installed and the `repro:pty-kill` control stops reproducing.
- *
- * Closing the pseudo console already ends every process attached to it, so the
- * list never added anything. This module answers the helper's question locally:
- * the shell PID while the session is alive, and nothing once it has exited.
- *
- * `kill()` also ends the shell before returning. node-pty 1.1.0 keeps the ConPTY
- * sessions in a native list that the watcher thread of each shell edits with no
- * lock (`remove_pty_baton` in `conpty.cc`): two shells ending together corrupt it
- * and the whole process dies (segfault), which closing several terminals at once
- * did. node-pty 1.2.0-beta.13 added the lock; drop the wait after upgrading.
- * shortcut: shells that end on their own at the same instant are not covered,
- * only the upgrade covers them.
+ * `WindowsPtyAgent.kill()` forks `conpty_console_list_agent.js` to list the
+ * processes attached to the console and, in the same tick, closes the pseudo
+ * console, so the helper only boots after the console is gone
+ * (https://github.com/microsoft/node-pty/issues/952). It now answers an empty
+ * list without noise, but it is still one Node process per closed terminal, and
+ * when it takes more than 5 s node-pty kills the shell PID, which may have been
+ * reused by then (https://github.com/microsoft/node-pty/issues/967). Closing the
+ * pseudo console already ends every process attached to it, so this module
+ * answers the helper's question locally: the shell PID while the session is
+ * alive, and nothing once it has exited.
  *
  * With `useConptyDll` (the Claude terminals) node-pty never closes the output
  * reader when the shell ends: it only disposes its worker thread on a later chunk
  * of output, which a dead shell never sends, so the worker kept the process alive
  * forever (the hang that got the DLL reverted in 09/2026). The session now closes
  * it as the path without the DLL does: once the shell exits, after a quiet second.
+ *
+ * Since 1.2.0-beta.15 node-pty gives a terminal up when its output reader takes more
+ * than 5 s to answer (https://github.com/microsoft/node-pty/issues/955). The timer runs
+ * before the answer is read, so an app busy for 6 s (many agents opening, a loaded
+ * computer) lost a terminal that was fine: 2 of 2 on Windows 11. It gets 60 s here.
  */
 
 const { readPausedOutputBeforeClose } = require('./node-pty-unix-exit.cjs')
 
 const WINDOWS = 'win32'
-const SHELL_END_LIMIT_MS = 500
-// Once the shell is dead, its watcher thread still has to take it off the list.
-const WATCHER_SETTLE_MS = 10
-
-function sleepSync(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
-
-/** Terminate the shell and block until it is gone. @returns {boolean} Whether it is. */
-function endShellNow(pid, { killProcess, sleep }) {
-  const deadline = Date.now() + SHELL_END_LIMIT_MS
-  try {
-    killProcess(pid)
-    while (Date.now() < deadline) {
-      killProcess(pid, 0)
-      sleep(1)
-    }
-    return false
-  } catch (error) {
-    if (error?.code !== 'ESRCH') return false
-    sleep(WATCHER_SETTLE_MS)
-    return true
-  }
-}
+const CONNECTION_LIMIT_MS = 60_000
 
 /**
  * Replace the console-list helper of one Windows session. The method is a
@@ -71,13 +37,10 @@ function endShellNow(pid, { killProcess, sleep }) {
  * silently.
  *
  * @param {object} session A node-pty `IPty`.
- * @param {{ platformName?: string, killProcess?: Function, sleep?: Function }} [options]
+ * @param {{ platformName?: string }} [options]
  * @returns {boolean} Whether the session was changed.
  */
-function answerConsoleListLocally(
-  session,
-  { platformName = process.platform, killProcess = process.kill, sleep = sleepSync } = {},
-) {
+function answerConsoleListLocally(session, { platformName = process.platform } = {}) {
   if (platformName !== WINDOWS) {
     return false
   }
@@ -110,20 +73,17 @@ function answerConsoleListLocally(
     }
   }
 
-  // Read one tick later: by then `kill()` has ended the shell, whose pid must not be killed again.
+  // Read one tick later, after `kill()` has closed the pseudo console; the pid is 0 until it connects.
   agent._getConsoleProcessList = () => Promise.resolve().then(() => (livePid() ? [livePid()] : []))
-
-  // The agent's `kill()`, not the session's: node-pty defers the latter until the first output, and a
-  // shell ended before the pseudo console closes would leave the console open. winpty has no watcher.
-  if (agent._useConpty && typeof agent.kill === 'function') {
-    const kill = agent.kill.bind(agent)
-    agent.kill = () => {
-      const pid = livePid()
-      kill()
-      if (pid && endShellNow(pid, { killProcess, sleep })) exited = true
-    }
-  }
   return true
+}
+
+/** `spawn()` offers no way to pass the limit; the agent clears this same field when it connects. */
+function waitLongerForConnection(session, { platformName = process.platform } = {}) {
+  const agent = session?._agent
+  if (platformName !== WINDOWS || !agent?._connectionTimeout || typeof agent._failPtyConnection !== 'function') return
+  clearTimeout(agent._connectionTimeout)
+  agent._connectionTimeout = setTimeout(() => agent._failPtyConnection(new Error('Timed out waiting for ConPTY output worker')), CONNECTION_LIMIT_MS)
 }
 
 /**
@@ -139,6 +99,7 @@ function createNodePtySpawn(nodePty, { platformName = process.platform } = {}) {
   return (file, args, options) => {
     const session = nodePty.spawn(file, args, options)
     answerConsoleListLocally(session, { platformName })
+    waitLongerForConnection(session, { platformName })
     readPausedOutputBeforeClose(session, { platformName })
     return session
   }

@@ -250,9 +250,9 @@ test('captureWindowsAcl se ausente do resources não quebra fora do Windows', ()
   try {
     const result = captureWindowsAcl(root, path.join(root, 'app.exe'))
     // icacls não existe fora do Windows: entries fica vazio porque
-    // executablePath não existe e pty.node não foi encontrado — a função
+    // executablePath não existe e conpty.node não foi encontrado — a função
     // não lança, só reporta o que achou.
-    assert.equal(result.ptyNodeFound, false)
+    assert.equal(result.conptyNodeFound, false)
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
   }

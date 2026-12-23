@@ -20,7 +20,7 @@ function getDefaultShell(env, exists = fs.existsSync) {
 /**
  * Caminho absoluto do `cmd.exe` para entregar ao node-pty.
  *
- * Nunca o nome solto: o node-pty 1.1.0 (`src/win/path_util.cc`,
+ * Nunca o nome solto: o node-pty (1.1.0 e 1.2.0-beta.19, `src/win/path_util.cc`,
  * `get_shell_path`) procura um nome relativo e, quando ele existe na pasta
  * atual do processo, devolve o caminho VAZIO em vez do achado; o spawn falha
  * com "File not found: " sem caminho nenhum. App aberto pelo Windows no
