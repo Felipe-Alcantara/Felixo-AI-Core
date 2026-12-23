@@ -302,9 +302,10 @@ async function run(options) {
     if (install) {
       for (let done = 0; done < options.rounds;) {
         if (!INSTALLING.includes(await installState())) {
-          // Sem o que já foi instalado (no perfil temporário), a rodada seguinte instala de novo.
-          removeTreeSync(path.join(app.userData, 'clis'))
-          await page.evaluate(() => { void window.felixo.cliSetup.retry() })
+          // App reaberto com perfil novo instala tudo de novo. Apagar as CLIs no
+          // lugar falha quando o claude.exe recém-instalado ainda está em uso.
+          await close()
+          await open()
         }
         if (!(await waitFor(async () => (await installState()) === 'installing', 3 * 60_000, 500))) {
           throw new Error(`A instalação das CLIs não começou (estado: ${await installState()}).`)
