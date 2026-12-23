@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Sair do canvas logo depois de desenhar: a cena ainda no debounce tem de chegar ao disco.
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
-import { useCallback, type ComponentType } from 'react'
+import { useCallback, useEffect, type ComponentType } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCanvasPersistence } from '../hooks/useCanvasPersistence'
 import { ExcalidrawDrawingNode } from './ExcalidrawDrawingNode'
@@ -10,8 +10,9 @@ import { ExcalidrawDrawingNode } from './ExcalidrawDrawingNode'
 const editor: Array<(scene: unknown) => void> = []
 
 vi.mock('./ExcalidrawCanvas', () => ({
-  default: ({ onSceneChange }: { onSceneChange: (scene: unknown) => void }) => {
-    editor.push(onSceneChange)
+  default: function EditorFalso({ onSceneChange }: { onSceneChange: (scene: unknown) => void }) {
+    // Só depois de montar: avisando no render, o teste podia fechar o app antes de o bloco ligar o ouvinte do `pagehide`.
+    useEffect(() => void editor.push(onSceneChange), [onSceneChange])
     return null
   },
 }))

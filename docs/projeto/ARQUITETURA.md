@@ -101,6 +101,14 @@ inteira (estado `all`, sem busca enviada ao Notion), para que a lista filtrada
 de outra aba nunca vire placar. Preferências ficam em
 `felixo:notion-repo-board:<conexão>:<database>`.
 
+A exportação da tabela (botão **Exportar**) não pede nada ao Notion:
+`services/notion-table-export.ts` monta, no renderer, os cabeçalhos e o texto de
+cada célula do recorte na tela, com as mesmas funções que a tabela usa. CSV e
+Markdown saem pelo `files:save-text`. O Excel vai por `files:save-xlsx`
+(`file-export-ipc-handlers.cjs`, mesmo diálogo), que confere os tetos de linhas,
+colunas e tamanho e monta o arquivo em `electron/core/xlsx-writer.cjs` só com o
+`node:zlib`, sem dependência de planilha.
+
 O recorte da tabela que vale para todas as abas fica em
 `services/notion-task-scope.ts`, gravado em
 `felixo:notion-task-scope:<conexão>:<database>`. Ele guarda o repositório

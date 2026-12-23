@@ -81,7 +81,7 @@ const { criarSessaoDosDialogos } = require('./canvas-smoke-dialogos.cjs')
 const { criarSessaoDeLinks } = require('./canvas-smoke-links.cjs')
 const { criarSessaoDePrompts } = require('./canvas-smoke-prompts.cjs')
 const { RECORDINGS_DIR, criarSessaoDaLeitura } = require('./canvas-smoke-leitura.cjs')
-const { criarSessaoDoNotion } = require('./canvas-smoke-notion.cjs')
+const { ambienteDoNotion, criarSessaoDoNotion } = require('./canvas-smoke-notion.cjs')
 const { criarSessaoDaGaveta } = require('./canvas-smoke-gaveta.cjs')
 const { criarSessaoDeJanelas } = require('./canvas-smoke-janelas.cjs')
 const { checarSafeModeDepoisDoEncerramento } = require('./canvas-smoke-recuperacao.cjs')
@@ -2843,8 +2843,10 @@ const SESSIONS = [
     // O editor de visualização do painel Tarefas Notion, com handlers IPC falsos.
     letter: 'G',
     failureName: 'canvas-smoke-failure-notion',
-    summary: 'painel Tarefas Notion (N1–N4)',
-    env: {},
+    summary: 'painel Tarefas Notion (N1–N5)',
+    get env() {
+      return ambienteDoNotion()
+    },
     run: (page) => criarSessaoDoNotion({ page, checarMontagem, timeoutMs: ONBOARDING_TIMEOUT_MS }).executar(),
   },
   {
