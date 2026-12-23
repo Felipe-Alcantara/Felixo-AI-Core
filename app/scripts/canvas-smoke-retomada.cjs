@@ -224,12 +224,13 @@ async function checarRetomadaDepoisDaQueda(deps) {
   } finally {
     banco.close()
   }
-  // Todos fora da tela: os agentes precisam voltar mesmo sem ninguém ir até o bloco.
-  await page.evaluate(async () => {
+  // Metade fora da tela (todos, o app levaria a vista até eles): precisam voltar sem ninguém ir até o bloco.
+  const longe = IDS.slice(0, 3)
+  await page.evaluate(async (ids) => {
     for (const node of (await window.felixo.canvas.list()).nodes) {
-      await window.felixo.canvas.save({ ...node, position: { x: node.position.x + 100_000, y: node.position.y } })
+      if (ids.includes(node.id)) await window.felixo.canvas.save({ ...node, position: { x: node.position.x + 100_000, y: node.position.y } })
     }
-  })
+  }, longe)
   page = await reabrir()
   await checarMontagem(page)
   await ouvirOsTerminais()
@@ -238,9 +239,9 @@ async function checarRetomadaDepoisDaQueda(deps) {
   await esperar('R6', 'os seis receberem o pedido sem nenhum clique', async () => (await entregues()) === IDS.length, recebido)
   await esperar('R6', 'os pontos de salvamento sumirem com o fim dos turnos', async () => (await comPonto()).length === 0, comPonto)
   conferirPedidos('R6', await recebido(), 'O Felixo AI Core foi atualizado e reabriu')
-  await esperar('R6', 'nenhum dos blocos estar montado na tela', async () =>
-    (await page.locator(IDS.map((id) => `.react-flow__node[data-id="${id}"]`).join()).count()) === 0)
-  log('R6 reaberto numa versão nova, com os blocos fora da tela: os seis continuam sem nenhum clique: ok')
+  await esperar('R6', 'os blocos afastados estarem mesmo fora da tela (não montados)', async () =>
+    (await page.locator(longe.map((id) => `.react-flow__node[data-id="${id}"]`).join()).count()) === 0)
+  log('R6 reaberto numa versão nova, com três blocos fora da tela: os seis continuam sem nenhum clique: ok')
 
   // --- R7: fechado logo depois de atualizar, a continuação não se perde -------
 
