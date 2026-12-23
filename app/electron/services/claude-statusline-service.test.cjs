@@ -439,7 +439,7 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
 
 test('sessionLaunch do "Ajustes do PC": só o felixo sistema é liberado, o resto é negado sem perguntar', () => {
   const env = createEnvironment()
-  const shim = 'C:\\Users\\Fulana de Tal\\bin\\felixo.cmd'
+  const shim = 'C:\\Users\\Pessoa Exemplo\\bin\\felixo.cmd'
   const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir, agentCommandPath: shim })
 
   try {
