@@ -34,6 +34,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Presets:** levam prompts, campos para preencher na abertura e as ferramentas que exigem.
 - **Pergunta rápida:** a caixa Perguntar consulta uma IA sem abrir terminal.
 - **Tarefas Notion:** o Painel ganhou o botão "Abrir pasta" nos repositórios que têm pasta local.
+- **Tarefas Notion:** o botão "Exportar" salva a tabela que está na tela em CSV, Markdown ou Excel, com o filtro, a busca, a ordem e as colunas escolhidas.
 - **Cofre:** chaves e tokens ganharam uma cópia no cofre do sistema operacional.
 - **Agente em horário marcado:** defina os horários e um pedido fixo nos detalhes do bloco. Na hora, o app avisa e só envia quando você clica em Rodar.
 - **Orquestrador:** o teto de custo vale também para os agentes Claude abertos em terminal, "Agentes no total" conta os últimos "Minutos de execução", e as tasks que esperam vaga podem abrir sozinhas. O campo "Tokens de contexto" saiu, porque não limitava nada.
