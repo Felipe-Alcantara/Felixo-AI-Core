@@ -302,7 +302,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 - **IPC:** `speech:get-config`, `speech:microphone-status`, `speech:request-microphone`, `speech:transcribe`, `pty:write`
 - **Depende de:** `useDictation`, `useDictationShortcut`, `createVoiceRecorder`, `useTerminalSessions (typeText)`
 - **Sobreposição:** Dentro da barra superior (z-18, overflow hidden). O balão usa z-50, mas o z vale só dentro da barra e a área dele fica fora do recorte (some). Se o recorte sair, o balão (w-72, à direita) cai sobre o inspector "Elementos" (z-20, fora do contexto da barra) e ficaria por baixo dele.
-- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarBotaoDeDitado`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/dictation.test.ts`, `src/features/canvas/services/voice-recorder.test.ts`, `electron/services/speech/speech-ipc-handlers.test.cjs`
+- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarBotaoDeDitado`, `src/features/canvas/components/DictationButton.test.tsx`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/canvas/services/dictation.test.ts`, `src/features/canvas/services/voice-recorder.test.ts`, `electron/services/speech/speech-ipc-handlers.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
@@ -316,7 +316,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `data-dictation-state={state.phase}` (button) | clique | toggle: parado ou com erro, confere a configuração (speech:get-config) e o microfone (speech:microphone-status, speech:request-microphone) e começa a gravar; gravando, para, transcreve no processo principal (speech:transcribe) e entrega o texto sem Enter: digita na gaveta aberta (pty:write via typeText) ou, sem gaveta, copia para a área de transferência. (desabilitado: transcrevendo) | Cada recusa vira state.phase "error" com a mensagem; a entrega que falha no terminal diz "O texto foi copiado." sem copiar (ver lacuna). | — |
+| `data-dictation-state={state.phase}` (button) | clique | toggle: parado ou com erro, confere a configuração (speech:get-config) e o microfone (speech:microphone-status, speech:request-microphone) e começa a gravar; gravando, para, transcreve no processo principal (speech:transcribe) e entrega o texto sem Enter: digita na gaveta aberta (pty:write via typeText) ou, sem gaveta, copia para a área de transferência. Clicar no microfone ou em descartar não fecha a gaveta nem tira o foco do terminal. (desabilitado: transcrevendo) | Cada recusa vira state.phase "error" com a mensagem; a entrega que falha no terminal diz "O texto foi copiado." sem copiar (ver lacuna). | — |
 | `t('blocos.ditado.descartar')` (button) | clique | cancel: para o gravador sem transcrever (recorder.cancel) e volta ao estado parado. (desabilitado: só aparece gravando) | Sem falha própria. | — |
 | `onClick={dismiss}` (button) | clique | Fechar do aviso: dispatch "dismiss" e limpa o notice; o balão some. (desabilitado: só aparece com erro ou aviso) | Sem falha própria. | — |
 | `t('blocos.cancelar')` (button) | clique | Cancelar, no balão de custo (também Esc, clique fora ou sair da janela): dispatch "dismiss" e volta ao repouso sem abrir o microfone nem mandar nada. (desabilitado: só aparece no balão de custo) | Sem falha própria. | — |
@@ -324,7 +324,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| O clique no botão é exercitado (checarBotaoDeDitado: o estado muda na tela); gravar, transcrever, descartar e o atalho global dependem de microfone e de chave de transcrição, que o smoke não tem: seguem sem teste de interface. | baixo | `3ec91f95-497e-818f-b9f2-f9710605c303` |
+| O clique no botão é exercitado (checarBotaoDeDitado: o estado muda na tela); gravar, transcrever, descartar e o atalho global dependem de microfone e de transcrição, que o smoke não tem. Há roteiros de ponta a ponta fora da CI, com microfone virtual e servidor local (scripts/validar-ditado-{linux,windows,macos}.cjs), rodados sob demanda. | baixo | `3ec91f95-497e-818f-b9f2-f9710605c303` |
 
 ### Barra de status
 
@@ -3126,7 +3126,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
-| Modelo digitado e idioma escolhido no seletor, salvos e gravados no main, são exercitados (checarRolagemEDitado); motor (local/nuvem, gravado ao trocar) e guardar/remover chave são exercitados (checarMotorEChaveDoDitado; sem cofre do sistema o check aceita o aviso); atalho, microfone e gravação seguem sem teste de interface (o botão do microfone abre o pedido de permissão do sistema no macOS). O caminho com servidor local foi conferido de ponta a ponta no Linux em 05/10/2026 (faster-whisper e microfone virtual, scripts/validar-ditado-linux.cjs), mas só por roteiro manual | baixo | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
+| Modelo digitado e idioma escolhido no seletor, salvos e gravados no main, são exercitados (checarRolagemEDitado); motor (local/nuvem, gravado ao trocar) e guardar/remover chave são exercitados (checarMotorEChaveDoDitado; sem cofre do sistema o check aceita o aviso); atalho, microfone e gravação seguem sem teste de interface na CI (o botão do microfone abre o pedido de permissão do sistema no macOS). O caminho com servidor local é conferido de ponta a ponta, sob demanda, com faster-whisper e microfone virtual (scripts/validar-ditado-linux.cjs e, no app empacotado do Mac, com o diálogo de permissão, scripts/validar-ditado-macos.cjs) | baixo | `3ec91f95-497e-81ca-8319-ee657b0b6492` |
 
 ### Agentes nascem com acesso total (Configurações)
 

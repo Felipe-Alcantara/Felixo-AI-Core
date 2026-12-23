@@ -1890,7 +1890,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     gaps: [
       {
-        what: 'Modelo digitado e idioma escolhido no seletor, salvos e gravados no main, são exercitados (checarRolagemEDitado); motor (local/nuvem, gravado ao trocar) e guardar/remover chave são exercitados (checarMotorEChaveDoDitado; sem cofre do sistema o check aceita o aviso); atalho, microfone e gravação seguem sem teste de interface (o botão do microfone abre o pedido de permissão do sistema no macOS). O caminho com servidor local foi conferido de ponta a ponta no Linux em 05/10/2026 (faster-whisper e microfone virtual, scripts/validar-ditado-linux.cjs), mas só por roteiro manual',
+        what: 'Modelo digitado e idioma escolhido no seletor, salvos e gravados no main, são exercitados (checarRolagemEDitado); motor (local/nuvem, gravado ao trocar) e guardar/remover chave são exercitados (checarMotorEChaveDoDitado; sem cofre do sistema o check aceita o aviso); atalho, microfone e gravação seguem sem teste de interface na CI (o botão do microfone abre o pedido de permissão do sistema no macOS). O caminho com servidor local é conferido de ponta a ponta, sob demanda, com faster-whisper e microfone virtual (scripts/validar-ditado-linux.cjs e, no app empacotado do Mac, com o diálogo de permissão, scripts/validar-ditado-macos.cjs)',
         risk: 'baixo',
         task: '3ec91f95-497e-81ca-8319-ee657b0b6492',
       },

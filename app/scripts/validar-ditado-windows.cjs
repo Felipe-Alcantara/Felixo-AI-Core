@@ -19,8 +19,8 @@
  */
 const { execFileSync, spawn } = require('node:child_process')
 const fs = require('node:fs')
-const http = require('node:http')
 const path = require('node:path')
+const { controlesDoDitado, servidorQueRecusa, wait } = require('./ditado-na-tela.cjs')
 
 const APP = path.resolve(__dirname, '..')
 const [OUT, FALA, FASE = 'simulada'] = process.argv.slice(2)
@@ -31,7 +31,6 @@ if (process.platform !== 'win32' || !OUT || !FALA) {
 fs.mkdirSync(OUT, { recursive: true })
 const { connect, readState, executarDevtools } = require(path.join(APP, 'electron/cli/felixo-devtools.cjs'))
 const ELECTRON = require(path.join(APP, 'node_modules/electron'))
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const evidencia = { fase: FASE, inicio: new Date().toISOString(), itens: {} }
 const registrar = (item, dados) => {
   evidencia.itens[item] = { ...(evidencia.itens[item] ?? {}), ...dados }
@@ -62,30 +61,7 @@ async function main() {
   const { userData } = readState()
   const { browser, page } = await connect(readState())
   const shot = (nome) => page.screenshot({ path: path.join(OUT, `${FASE}-${nome}.png`) })
-  const estado = () => page.evaluate(() => document.querySelector('[data-dictation-state]')?.getAttribute('data-dictation-state') ?? 'sem-botao')
-  // O aviso é um portal fora do botão: acha pelo "Fechar" que ele carrega.
-  const mensagem = () => page.evaluate(() => [...document.querySelectorAll('[role="alert"],[role="status"]')]
-    .find((el) => [...el.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Fechar'))?.querySelector('p')?.textContent ?? null)
-  const atalho = () => page.keyboard.press('Control+Shift+M')
-  const esperarEstado = async (alvo, ms = 60_000) => {
-    const fim = Date.now() + ms
-    while (Date.now() < fim) {
-      if (alvo.includes(await estado())) return true
-      await wait(150)
-    }
-    return false
-  }
-  const configurar = (config) => page.evaluate((c) => window.felixo.speech.saveConfig(c), config)
-  const fecharAviso = () => page.evaluate(() => {
-    ;[...document.querySelectorAll('[role="alert"] button,[role="status"] button')].find((b) => b.textContent.trim() === 'Fechar')?.click()
-  })
-  /** Começa a gravar; com a nuvem configurada, confirma antes o balão de custo. */
-  const gravar = async () => {
-    await atalho()
-    await esperarEstado(['recording', 'confirming', 'error'], 15_000)
-    if ((await estado()) === 'confirming') await page.getByRole('button', { name: 'Gravar', exact: true }).click()
-    return esperarEstado(['recording', 'error'], 15_000)
-  }
+  const { estado, mensagem, atalho, esperarEstado, configurar, gravar, fecharAviso, abrirTerminal, textoTerminal, cronometro } = controlesDoDitado(page, 'Control+Shift+M')
   const pararEEsperar = async () => {
     await atalho()
     await wait(200)
@@ -147,30 +123,17 @@ async function main() {
     }
 
     await configurar(LOCAL)
-    await page.evaluate(async () => {
-      const bridge = window.felixo.canvas
-      await bridge.clear()
-      await bridge.save({
-        id: 'ditado-shell', type: 'terminal', position: { x: 200, y: 200 }, width: 560, height: 360,
-        data: { label: 'Shell do ditado', command: 'cmd.exe', args: [], cwd: '' },
-      })
-    })
-    await page.reload()
-    await page.waitForSelector('[data-terminal-expand-trigger="ditado-shell"]', { timeout: 90_000 })
-    await page.locator('[data-terminal-expand-trigger="ditado-shell"]').first().click()
-    await page.waitForSelector('[data-canvas-terminal-drawer] .xterm-rows', { timeout: 60_000 })
-    await wait(3000)
-    const textoTerminal = () => page.evaluate(() => document.querySelector('[data-canvas-terminal-drawer] .xterm-rows')?.innerText ?? '')
+    await abrirTerminal('cmd.exe', [])
     registrar('6-tipo-de-audio', {
       suportados: await page.evaluate(() => ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
         .map((t) => `${t}=${MediaRecorder.isTypeSupported(t)}`)),
     })
 
     // Itens 1 e 2: atalho, fala, atalho; o texto fica na linha, sem Enter.
-    const gravando = await gravar()
+    const { gravando } = await gravar()
     await wait(1000)
     await shot('1-gravando')
-    const cronometro = await page.evaluate(() => document.querySelector('[role="timer"]')?.textContent ?? null)
+    const tempo = await cronometro()
     await wait(7000)
     const t0 = Date.now()
     await atalho()
@@ -182,7 +145,7 @@ async function main() {
     await shot('1-texto-no-terminal')
     registrar('1-fluxo', { gravando, estadoFinal: await estado(), aviso: await mensagem(), latenciaMs,
       terminal: (await textoTerminal()).split('\n').filter((l) => l.trim()) })
-    registrar('2-indicador', { cronometro, passouPorTranscrevendo: transcrevendo })
+    registrar('2-indicador', { cronometro: tempo, passouPorTranscrevendo: transcrevendo })
 
     // Item 4: sem terminal aberto, copia (a área de transferência é devolvida no fim).
     areaAnterior = powershell('Get-Clipboard -Raw')
@@ -198,12 +161,7 @@ async function main() {
     // Item 5: erros. Nada sai da máquina: o endereço "sem internet" não resolve
     // e a chave recusada vem de um servidor 401 local.
     const CHAVE = 'sk-teste-invalida-felixo-0000'
-    let autorizacao = null
-    servidor401 = http.createServer((req, res) => {
-      autorizacao = req.headers.authorization ?? null
-      req.resume()
-      req.on('end', () => { res.writeHead(401, { 'content-type': 'application/json' }); res.end('{"error":{"message":"Incorrect API key"}}') })
-    }).listen(8766, '127.0.0.1')
+    servidor401 = await servidorQueRecusa()
     const casos = [
       { nome: 'endereco-desligado', config: DESLIGADO },
       { nome: 'rota-inexistente', config: { ...LOCAL, baseUrl: 'http://127.0.0.1:8765/v2' } },
@@ -221,7 +179,7 @@ async function main() {
       registrar(`5-${caso.nome}`, { estado: await estado(), mensagem: texto, vazaChave: Boolean(texto?.includes(CHAVE)) })
       await fecharAviso()
     }
-    registrar('5-chave-recusada-401', { chaveChegouNoCabecalho: autorizacao === `Bearer ${CHAVE}` })
+    registrar('5-chave-recusada-401', { chaveChegouNoCabecalho: servidor401.autorizacao() === `Bearer ${CHAVE}` })
 
     // Item 7: a chave fica cifrada pelo sistema (DPAPI), nunca em texto puro.
     await page.evaluate((k) => window.felixo.speech.setKey(k), CHAVE)

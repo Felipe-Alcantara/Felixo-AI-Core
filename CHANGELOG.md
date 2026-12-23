@@ -92,6 +92,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Conversa certa ao reabrir:** se você trocou de conversa dentro do Claude com `/resume` ou `/clear`, é essa que volta quando o app reabre ou atualiza. Antes voltava a primeira do bloco, em geral vazia.
 - **Mensagens ao Codex:** o que o app manda a um agente do Codex (pedido do Diagrama, passagem de responsabilidade, retomada, mensagem a vários agentes) é enviado na hora. Antes ficava escrito na entrada dele, esperando você apertar Enter.
 - **Retomar workflow:** os agentes voltam sempre na ordem das ligações. Às vezes, ao reabrir o app, a ordem vinha trocada.
+- **Ditado pelo botão do microfone:** clicar no microfone, ou em descartar, não fecha mais o terminal aberto ao lado: o texto ditado entra nele e o Enter seguinte já é do terminal. Antes o texto ia para a área de transferência.
 - **Passar responsabilidade:** o Tab chega às alças que mudam o tamanho do diálogo.
 - **Mac:** o app baixado deixa de aparecer como "danificado" e volta a se atualizar sozinho. Quem já o tem precisa baixar o .dmg mais uma vez. Depois de cada atualização, o Mac pede a senha do chaveiro.
 - **Limites e uso:** atualizar uma conta mexe só nela e responde em poucos segundos, também para quem tem muito histórico no Claude.
