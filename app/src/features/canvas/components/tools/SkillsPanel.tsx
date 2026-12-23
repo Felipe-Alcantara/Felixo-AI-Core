@@ -323,8 +323,8 @@ export function SkillsPanel({
         <ul className="-mx-1 mt-1 flex max-h-40 flex-col gap-1 overflow-y-auto p-1">
           {sistema.map((item) => (
             <li key={item.id} data-felixo-skill-id={item.id} className="flex items-center gap-1.5 text-[11px]">
-              <span className="truncate text-zinc-300" title={item.description}>
-                {item.name}
+              <span className="truncate text-zinc-300" title={skillDisplay(item).description}>
+                {skillDisplay(item).name}
               </span>
               {item.source === 'community' && <CommunityBadge origin={item.origin} agents={item.agents} />}
               <button
@@ -342,7 +342,7 @@ export function SkillsPanel({
                 onClick={(event) => void ocultarSkill(item, event.currentTarget)}
                 className="felixo-btn-icon shrink-0 rounded-sm p-0.5 text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
                 title={t('skills.naoEnviar')}
-                aria-label={t('skills.naoEnviarNome', { nome: item.name })}
+                aria-label={t('skills.naoEnviarNome', { nome: skillDisplay(item).name })}
               >
                 <EyeOff size={12} aria-hidden />
               </button>
@@ -358,7 +358,7 @@ export function SkillsPanel({
             className={`flex items-center gap-1 text-[11px] ${feedbackResult === 'failed' ? 'text-theme-error' : 'text-(--f-core-white-soft)'}`}
           >
             {feedbackResult === 'failed' ? <CircleAlert size={11} /> : <Check size={11} />}
-            {sistema.find((item) => item.id === feedbackId)?.name}: {feedbackText}
+            {skillDisplay(sistema.find((item) => item.id === feedbackId)!).name}: {feedbackText}
           </p>
         )}
 
@@ -399,9 +399,9 @@ export function SkillsPanel({
                   >
                     <span
                       className="min-w-0 flex-1 truncate text-zinc-400"
-                      title={item.description}
+                      title={skillDisplay(item).description}
                     >
-                      {item.name}
+                      {skillDisplay(item).name}
                     </span>
                     {item.source === 'community' && <CommunityBadge origin={item.origin} agents={item.agents} />}
                     <button
@@ -410,7 +410,7 @@ export function SkillsPanel({
                       onClick={(event) => void restaurarSkill(item, event.currentTarget)}
                       className="felixo-btn-icon shrink-0 rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
                       title={t('skills.voltar')}
-                      aria-label={t('skills.voltarNome', { nome: item.name })}
+                      aria-label={t('skills.voltarNome', { nome: skillDisplay(item).name })}
                     >
                       <X size={12} aria-hidden />
                     </button>

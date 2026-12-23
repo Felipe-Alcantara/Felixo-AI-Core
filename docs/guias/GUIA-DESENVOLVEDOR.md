@@ -666,7 +666,8 @@ O app fala português e inglês. Nenhum texto de tela mora no componente:
   `app/src/features/i18n/areas/<área>.ts`, com o português e o inglês juntos; sem o inglês, o TypeScript reprova.
 - **Processo principal:** `appText('português', 'English')`, de `electron/core/app-locale.cjs`.
 - **Catálogo de MCPs:** o inglês mora no próprio JSON, em `felixo.en`.
-- **Chame na hora de mostrar.** Um `translate()` numa constante do arquivo congela o idioma da abertura.
+- **Chame na hora de mostrar.** Um `translate()` numa constante do arquivo congela o idioma da abertura, e o lint
+  reprova (`felixo/sem-texto-congelado`). Na tela, use o `t` do `useI18n()`: é ele que redesenha quando o idioma troca.
 - **Ficam em português:** o que vai para o agente ou para o terminal, o que é gravado, o que o código compara e os logs.
 
 O lint reprova texto fixo novo (`felixo/sem-texto-fixo`, em `app/eslint-texto-fixo.js`). Marca ou termo igual nos dois
