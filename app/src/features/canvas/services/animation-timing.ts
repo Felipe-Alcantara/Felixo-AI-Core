@@ -7,7 +7,7 @@
  */
 
 /** Mirrors `.felixo-anim-drawer-out` in index.css. */
-export const DRAWER_EXIT_MS = 160
+export const DRAWER_EXIT_MS = 200
 
 /** Mirrors `.felixo-anim-panel-out` in index.css. */
-export const PANEL_EXIT_MS = 160
+export const PANEL_EXIT_MS = 200

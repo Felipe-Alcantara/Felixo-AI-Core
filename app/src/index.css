@@ -97,6 +97,9 @@
     --f-space-6: 24px;
     --f-motion-fast: 160ms;
     --f-motion-reveal: 240ms;
+    /* Abrir, fechar e acomodar: curva que chega desacelerando, e um só tempo para o que se move junto. */
+    --f-ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+    --f-motion-layout: 260ms;
     --f-surface-hover: color-mix(in srgb, var(--f-core-white) 5%, transparent);
     --f-port-hit: 14px;
     --f-port-dot: 4px;
@@ -506,13 +509,13 @@
 
 /* Canvas panels / terminal drawer open + close transitions. */
 @keyframes felixo-slide-in-right {
-  from { opacity: 0; transform: translateX(16px); }
+  from { opacity: 0; transform: translateX(48px); }
   to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes felixo-slide-out-right {
   from { opacity: 1; transform: translateX(0); }
-  to { opacity: 0; transform: translateX(16px); }
+  to { opacity: 0; transform: translateX(48px); }
 }
 
 /* Tool panels unfold from their top-left anchor — the same gesture as the
@@ -975,20 +978,20 @@
 /* Surfaces settle quickly enough to feel immediate. Motion is feedback, never
    a gate between the pointer and the next usable state. */
 .felixo-anim-drawer-in {
-  animation: felixo-slide-in-right 180ms var(--f-core-ease);
+  animation: felixo-slide-in-right 300ms var(--f-ease-fluid);
 }
 
 .felixo-anim-drawer-out {
-  animation: felixo-slide-out-right 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: felixo-slide-out-right 200ms cubic-bezier(0.4, 0, 0.7, 0.2) forwards;
 }
 
 .felixo-anim-panel-in {
-  animation: felixo-panel-in 190ms var(--f-core-ease);
+  animation: felixo-panel-in var(--f-motion-layout) var(--f-ease-fluid);
   transform-origin: top left;
 }
 
 .felixo-anim-panel-out {
-  animation: felixo-panel-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: felixo-panel-out 200ms cubic-bezier(0.4, 0, 0.7, 0.2) forwards;
   transform-origin: top left;
 }
 
@@ -1001,7 +1004,7 @@
 .felixo-anim-panel-in > :nth-child(2) { animation-delay: 45ms; }
 
 .felixo-anim-menu-in {
-  animation: felixo-menu-in 140ms var(--f-core-ease);
+  animation: felixo-menu-in 200ms var(--f-ease-fluid);
   transform-origin: top;
 }
 
@@ -1016,8 +1019,8 @@
   /* Opacity trails the transform: the panel is still visible for most of the
      fold, so the eye follows it into the corner instead of losing it early. */
   transition:
-    transform 220ms var(--f-core-ease),
-    opacity 160ms var(--f-core-ease) 30ms;
+    transform var(--f-motion-layout) var(--f-ease-fluid),
+    opacity 200ms var(--f-ease-fluid) 30ms;
   will-change: transform, opacity;
 }
 
@@ -1233,7 +1236,7 @@
   border-radius: 999px;
   background-color: #e3e3e3;
   box-shadow: rgb(0 0 0 / calc(0.3 * var(--f-shade))) 0 6px 6px;
-  transition: left 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition: left var(--f-motion-layout) var(--f-ease-fluid);
 }
 
 .felixo-switch[aria-checked='true'] .felixo-switch-thumb {
@@ -1352,7 +1355,7 @@
   background: var(--f-surface-header);
   color: var(--f-core-white);
   pointer-events: none;
-  transition: left 180ms var(--f-core-ease);
+  transition: left var(--f-motion-layout) var(--f-ease-fluid);
 }
 
 .felixo-canvas-topbar > * {
@@ -1519,7 +1522,7 @@
   font-size: 0.7rem;
   white-space: nowrap;
   pointer-events: none;
-  transition: left 180ms var(--f-core-ease);
+  transition: left var(--f-motion-layout) var(--f-ease-fluid);
 }
 
 .felixo-statusbar-group,
@@ -1614,7 +1617,7 @@
   z-index: 26;
   display: flex;
   overflow: hidden;
-  transition: width 180ms var(--f-core-ease);
+  transition: width var(--f-motion-layout) var(--f-ease-fluid);
 }
 
 /* Durante o arrasto a largura muda a cada frame; qualquer transição aqui
@@ -1908,7 +1911,7 @@ body:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer
   flex-direction: column;
   opacity: 1;
   transform: translateX(0);
-  transition: opacity 120ms ease, transform 180ms var(--f-core-ease);
+  transition: opacity 200ms ease, transform var(--f-motion-layout) var(--f-ease-fluid);
 }
 
 .felixo-workbench-sidebar.is-collapsed .felixo-sidebar-content {
@@ -3020,7 +3023,7 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
    numero fixo: com 1.75rem (28px) contra uma barra de 1.875rem (30px) o pill
    entrava 2px por baixo dela em 1366, 1440 e 1920. */
 .felixo-zoom-pill-panel {
-  transition: margin-left 180ms var(--f-core-ease);
+  transition: margin-left var(--f-motion-layout) var(--f-ease-fluid);
 }
 
 .felixo-zoom-pill {
@@ -6058,3 +6061,19 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
 :root[data-theme='light'] .felixo-note-swatch[aria-pressed='true'] {
   --tw-ring-color: rgb(20 20 22 / 0.75);
 }
+
+/* Painel que entra na gaveta (dividir, abrir ao lado): aparece crescendo, sem animar a geometria,
+   que faria o terminal se reajustar a cada quadro. */
+@keyframes felixo-pane-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+.felixo-anim-pane-in { animation: felixo-pane-in var(--f-motion-layout) var(--f-ease-fluid); }
+/* A prévia de onde o painel arrastado vai cair desliza de uma zona para a outra. */
+.felixo-pane-drop-preview { transition: all 180ms var(--f-ease-fluid); }
+@media (prefers-reduced-motion: reduce) {
+  .felixo-anim-pane-in { animation: none; }
+  .felixo-pane-drop-preview { transition: none; }
+}
+:root[data-performance-mode='on'] .felixo-anim-pane-in { animation: none; }
+:root[data-performance-mode='on'] .felixo-pane-drop-preview { transition: none; }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 
 type SidebarSectionProps = {
@@ -41,13 +41,37 @@ export function SidebarSection({
   anchorId,
 }: SidebarSectionProps) {
   const [open, setOpen] = usePersistedFlag(storageKey, defaultOpen)
+  const content = useRef<HTMLDivElement>(null)
+  const closing = useRef(false)
+  const opening = useRef(false)
+
+  // Só o que a pessoa abriu anima: a seção que já nasce aberta aparece pronta.
+  useLayoutEffect(() => {
+    if (open && opening.current && content.current) unfold(content.current, 'open')
+    opening.current = false
+  }, [open])
+
+  const toggle = () => {
+    if (closing.current) return
+    if (!open) {
+      opening.current = true
+      setOpen(true)
+      return
+    }
+    const done = () => {
+      closing.current = false
+      setOpen(false)
+    }
+    closing.current = true
+    if (!content.current || !unfold(content.current, 'close', done)) done()
+  }
 
   return (
     <section className="felixo-sidebar-section">
       <div className="felixo-sidebar-section-head">
         <button
           type="button"
-          onClick={() => setOpen((current) => !current)}
+          onClick={toggle}
           className="felixo-sidebar-section-heading"
           aria-expanded={open}
           data-felixo-tour-anchor={anchorId}
@@ -62,9 +86,29 @@ export function SidebarSection({
         </button>
         {action}
       </div>
-      {open && <div className="felixo-sidebar-section-content">{children}</div>}
+      {open && <div ref={content} className="felixo-sidebar-section-content">{children}</div>}
     </section>
   )
+}
+
+/** Desdobra ou recolhe pela altura; `false` quando não há o que animar (sem suporte, menos movimento ou Modo Performance). */
+function unfold(element: HTMLElement, direction: 'open' | 'close', onDone?: () => void): boolean {
+  const still =
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+    document.documentElement.dataset.performanceMode === 'on'
+  if (still || typeof element.animate !== 'function') return false
+  const frames = [
+    { height: '0px', opacity: 0, overflow: 'hidden' },
+    { height: `${element.offsetHeight}px`, opacity: 1, overflow: 'hidden' },
+  ]
+  const animation = element.animate(direction === 'open' ? frames : frames.reverse(), {
+    duration: 240,
+    easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    // O recolhido fica fechado até o React tirar o conteúdo, sem piscar aberto.
+    fill: direction === 'close' ? 'forwards' : 'none',
+  })
+  if (onDone) animation.onfinish = onDone
+  return true
 }
 
 function usePersistedFlag(key: string | undefined, fallback: boolean) {

@@ -79,7 +79,7 @@ describe('diagnóstico das transições do painel', () => {
 
     expect(transicoes('1')).toEqual([
       entrada('open-request'),
-      entrada('close', 160),
+      entrada('close', 200),
       entrada('open-request'),
       entrada('cancel'),
       entrada('dispose'),
