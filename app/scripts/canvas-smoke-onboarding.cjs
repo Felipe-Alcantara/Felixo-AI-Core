@@ -8,10 +8,10 @@
  * Sessão A (a do smoke de sempre, com a abertura automática suprimida):
  * - SA0 logo depois da montagem: nada abre, a decisão de primeiro boot fica
  *   exposta e nada é gravado;
- * - SA1–SA10 no fim, com a fixture: percurso pela Ajuda com as sondas de IPC,
+ * - SA1–SA11 no fim, com a fixture: percurso pela Ajuda com as sondas de IPC,
  *   rede, DOM e localStorage, teclado, Esc em camadas, leitor de tela,
  *   viewport e zoom, fonte e idioma, movimento e contraste, alvos invisíveis,
- *   retomada e chat, falha isolada.
+ *   retomada e chat, tours por assunto, falha isolada.
  * Sessão B (`FELIXO_DEVTOOLS_ONBOARDING=1`, perfil novo, canvas vazio):
  * SB1–SB8, o primeiro uso de verdade, restart, update com e sem novidade,
  * downgrade, estado inválido e redefinição.
@@ -84,25 +84,33 @@ const PASSOS_INICIAL = Object.freeze([
   'projeto',
   'agente',
   'contexto',
-  'pagina-web',
-  'gerar-imagem',
   'organizar',
   'terminal',
-  'ferramentas',
-  'tarefas-notion',
   'ajuda',
 ])
 const ALVO_PRIMARIO = Object.freeze({
   projeto: 'rail-projetos',
   agente: 'criar-agente',
   contexto: 'criar-bloco',
-  'pagina-web': 'criar-pagina-web',
-  'gerar-imagem': 'criar-imagem',
   organizar: 'secao-organizar',
   terminal: 'inspector-elementos',
-  ferramentas: 'secao-ferramentas',
-  'tarefas-notion': 'secao-ferramentas',
   ajuda: 'rail-ajuda',
+})
+/**
+ * Alvo preferido de cada passo dos tours por assunto, na ordem, com a sidebar, Criar,
+ * Ferramentas e Elementos abertos: prova na interface real que toda âncora existe.
+ */
+const TOURS_POR_ASSUNTO = Object.freeze({
+  'assunto-agentes': ['criar-agente', 'criar-agente', 'criar-agente', 'inspector-elementos', 'inspector-elementos', 'rail-notificacoes', 'inspector-elementos'],
+  'assunto-receitas': ['tool-prompts', 'tool-skills', 'tool-agent-presets', 'tool-models'],
+  'assunto-notas': ['criar-bloco', 'criar-bloco', 'tool-notes', 'criar-abrir-imagem', 'criar-imagem', 'criar-pagina-web'],
+  'assunto-organizar': ['secao-organizar', 'secao-organizar', 'criar-grupo', 'topo-buscar', 'canvas-zoom', 'canvas-minimapa', 'topo-telas', 'tool-export'],
+  'assunto-git': ['tool-git', 'tool-git', 'tool-fetch-all'],
+  'assunto-projetos': ['rail-projetos', 'rail-projetos', 'rail-projetos'],
+  'assunto-operacao': ['tool-notion-tasks', 'tool-n8n-executions', 'tool-orchestrator', 'tool-agent-canvas-write', 'tool-cli-plugins', 'tool-android-device', 'tool-qa-logger'],
+  'assunto-contas': ['tool-agent-usage', 'tool-agent-usage', 'rail-configuracoes', 'rail-configuracoes'],
+  'assunto-voz': ['topo-ditado', 'rail-configuracoes', 'topo-perguntar', 'rail-chat'],
+  'assunto-config': ['rail-configuracoes', 'rail-configuracoes', 'rail-configuracoes', 'rail-configuracoes', 'rail-configuracoes', 'rail-configuracoes', 'rail-atalhos', 'rail-configuracoes'],
 })
 const ROTULO_DA_ANCORA = Object.freeze({
   'rail-menu': 'menu do canvas',
@@ -118,11 +126,40 @@ const ROTULO_DA_ANCORA = Object.freeze({
   'secao-ferramentas': 'Ferramentas',
   'inspector-elementos': 'Elementos',
   'inspector-puck': 'elementos',
+  'criar-abrir-imagem': 'Abrir imagem',
+  'criar-grupo': 'Grupo',
+  'rail-chat': 'Chat',
+  'rail-notificacoes': 'Notificações',
+  'rail-atalhos': 'Atalhos',
+  'topo-buscar': 'Buscar',
+  'topo-telas': 'Telas',
+  'topo-perguntar': 'Perguntar',
+  'topo-ditado': 'Ditar por voz',
+  'tool-notes': 'Notas',
+  'tool-models': 'Modelos',
+  'tool-prompts': 'Prompts',
+  'tool-skills': 'Skills',
+  'tool-git': 'Source Control',
+  'tool-fetch-all': 'Fetch All',
+  'tool-notion-tasks': 'Tarefas Notion',
+  'tool-n8n-executions': 'Execuções do n8n',
+  'tool-agent-usage': 'Limites e uso',
+  'tool-orchestrator': 'Orquestrador',
+  'tool-qa-logger': 'QA Logger',
+  'tool-agent-canvas-write': 'Pedidos de escrita',
+  'tool-agent-presets': 'Presets de agente',
+  'tool-cli-plugins': 'Plugins',
+  'tool-android-device': 'Celular Android',
+  'tool-export': 'Exportar canvas',
+  'canvas-zoom': 'Zoom',
+  'canvas-minimapa': 'Mini Map',
   canvas: 'canvas',
 })
 
 function seletorDaAncora(id) {
-  return id === 'canvas' ? '[data-felixo-region="canvas"]' : `[data-felixo-tour-anchor="${id}"]`
+  if (id === 'canvas') return '[data-felixo-region="canvas"]'
+  if (id === 'canvas-minimapa') return '.react-flow__minimap.felixo-canvas-minimap'
+  return `[data-felixo-tour-anchor="${id}"]`
 }
 
 const contem = (texto, trecho) => String(texto ?? '').toLocaleLowerCase('pt-BR').includes(trecho.toLocaleLowerCase('pt-BR'))
@@ -638,7 +675,7 @@ function criarCenariosDoTutorial(deps) {
 
   // --- conferência de um passo ------------------------------------------------------
 
-  async function conferirPasso(cenario, { passo, ancora, modo = 'ancorado' }) {
+  async function conferirPasso(cenario, { passo, ancora, modo = 'ancorado', ferramentas = 'false' }) {
     await esperarPasso(cenario, passo, ancora)
     await measureStableGeometry(page, `${cenario} ${passo}`, [SEL.cartao, SEL.anel])
     const medida = await page.evaluate(medirPasso, seletorDaAncora(ancora))
@@ -657,12 +694,14 @@ function criarCenariosDoTutorial(deps) {
     for (const obstaculo of medida.obstaculos) {
       exigir(!intersects(card.rect, obstaculo), cenario, `card cobre um aviso ([data-felixo-tour-avoid]) no passo ${passo}`, { card: card.rect, obstaculo })
     }
-    if (medida.chat) {
+    // Só o passo que explica o botão Chat pode encostar nele (T2.d).
+    if (medida.chat && ancora !== 'rail-chat') {
       exigir(!intersects(inflate(anel.rect, anel.contorno), medida.chat), cenario, `o anel cruza o botão Chat no passo ${passo}`, { anel: anel.rect, chat: medida.chat })
     }
     exigir(contem(alvo.nome, rotulo), cenario, `nome acessível de ${ancora} ("${alvo.nome}") não contém "${rotulo}"`)
     exigir(contem(card.corpo, rotulo), cenario, `texto do passo ${passo} não cita "${rotulo}"`, card.corpo)
-    exigir(medida.ferramentasExpandida !== 'true', cenario, 'o tour abriu a seção Ferramentas')
+    // `ferramentas`: o estado em que a pessoa deixou a seção; o tour não abre nem fecha.
+    exigir(medida.ferramentasExpandida === null || medida.ferramentasExpandida === ferramentas, cenario, 'o tour mexeu na seção Ferramentas', medida.ferramentasExpandida)
     if (card.modo === 'ancorado' && ancora.startsWith('rail-')) await conferirColunaLivre(cenario, SEL.cartao)
     const preso = medida.ancestrais.find((style) => containingBlockReason(style))
     exigir(!preso, cenario, `ancestral do host cria containing block (${preso && containingBlockReason(preso)})`, preso)
@@ -1416,12 +1455,12 @@ function criarCenariosDoTutorial(deps) {
     }
     await clicarNoTour(cenario, 'proximo')
     await esperar(cenario, 'a região live anunciar o passo 2', () =>
-      (document.querySelector('[data-felixo-onboarding="anuncio"]')?.textContent ?? '').includes('Passo 2 de 10: Agente'),
+      (document.querySelector('[data-felixo-onboarding="anuncio"]')?.textContent ?? '').includes('Passo 2 de 6: Agente'),
     )
     const [card, regiao] = [await cartao(), await anuncio()]
     exigir(card.lang === 'pt-BR' && regiao.lang === 'pt-BR', cenario, 'lang do card ou da região live', { card: card.lang, regiao: regiao.lang })
     await fecharTourSeAberto(cenario)
-    log('SA4 leitor de tela: ok (dialog nomeado e descrito, botões nomeados, "Passo 2 de 10: Agente" anunciado)')
+    log('SA4 leitor de tela: ok (dialog nomeado e descrito, botões nomeados, "Passo 2 de 6: Agente" anunciado)')
   }
 
   /**
@@ -1641,10 +1680,8 @@ function criarCenariosDoTutorial(deps) {
       await clicarNoTour(cenario, 'proximo')
       await conferirVariante('contexto')
       await clicarNoTour(cenario, 'proximo')
-      for (const passo of ['pagina-web', 'gerar-imagem', 'organizar']) {
-        await conferirVariante(passo)
-        await clicarNoTour(cenario, 'proximo')
-      }
+      await conferirVariante('organizar')
+      await clicarNoTour(cenario, 'proximo')
 
       // Inspector: a pessoa recolhe e o anel vai para o puck; abre e o anel volta.
       const recolherInspector = async (recolher) => {
@@ -1664,10 +1701,10 @@ function criarCenariosDoTutorial(deps) {
       await esperarPasso(cenario, 'terminal', 'inspector-elementos')
       if (!inspectorAberto) await recolherInspector(true)
       await clicarNoTour(cenario, 'proximo')
-      await conferirVariante('ferramentas')
-      await ferramentasFechada('passo ferramentas com a sidebar recolhida')
+      await conferirPasso(cenario, { passo: 'ajuda', ancora: 'rail-ajuda' })
+      await ferramentasFechada('último passo com a sidebar recolhida')
 
-      for (let index = 0; index < PASSOS_INICIAL.indexOf('ferramentas') - 1; index += 1) await clicarNoTour(cenario, 'voltar')
+      for (let index = 0; index < PASSOS_INICIAL.indexOf('ajuda') - 1; index += 1) await clicarNoTour(cenario, 'voltar')
       await esperarPasso(cenario, 'agente', 'rail-menu')
       exigir((await lerSidebar()) === recolhidaPelaPessoa, cenario, `o tour mudou ${CHAVE_SIDEBAR}`, { antes: recolhidaPelaPessoa, depois: await lerSidebar() })
 
@@ -1787,7 +1824,7 @@ function criarCenariosDoTutorial(deps) {
     const focoRetomado = await foco()
     exigir(!focoRetomado.noCartao, cenario, 'a retomada puxou o foco', focoRetomado)
     await esperar(cenario, 'a região live anunciar a retomada', () =>
-      (document.querySelector('[data-felixo-onboarding="anuncio"]')?.textContent ?? '').includes('Tutorial retomado no passo 3 de 10'),
+      (document.querySelector('[data-felixo-onboarding="anuncio"]')?.textContent ?? '').includes('Tutorial retomado no passo 3 de 6'),
     )
 
     for (let passo = 2; passo < PASSOS_INICIAL.length - 1; passo += 1) await clicarNoTour(cenario, 'proximo')
@@ -1835,6 +1872,95 @@ function criarCenariosDoTutorial(deps) {
     log('SA10 falha isolada: ok (sem card, canvas hidratado e landmarks de pé; a Ajuda volta depois do reload)')
   }
 
+  /**
+   * SA11: cada tour por assunto, aberto pela Ajuda. A pessoa abre Ferramentas e Elementos
+   * (o tour nunca abre); cada passo aponta o próprio controle, sem processo, rede nem gravação
+   * no canvas; o que foi visto fica marcado, e quem sai no meio retoma de onde parou.
+   */
+  async function sa11() {
+    const cenario = 'SA11'
+    await definirViewport(VIEWPORT_PADRAO)
+    const ferramentas = seletorDaAncora('secao-ferramentas')
+    const alternarFerramentas = async (abrir) => {
+      await page.locator(ferramentas).click()
+      await esperar(cenario, 'a seção Ferramentas alternar', ({ selector, valor }) => document.querySelector(selector)?.getAttribute('aria-expanded') === valor, { selector: ferramentas, valor: String(abrir) })
+    }
+    const inspectorFechado = await page.evaluate(() => document.querySelector('.felixo-elements-inspector')?.getAttribute('aria-hidden') !== 'false')
+    if (inspectorFechado) await page.locator('button[aria-label="Abrir elementos"]').click()
+    await alternarFerramentas(true)
+
+    const abrirPorAssunto = async (tourId, acaoDoTour) => {
+      await abrirMenuAjuda(cenario)
+      await page.locator(`${SEL.menuAjuda} [data-felixo-onboarding-tour="${tourId}"]${acaoDoTour ? acao(acaoDoTour) : ''}`).first().click()
+      await esperar(cenario, `o card de ${tourId} abrir`, (selector) => document.querySelector(selector) !== null, SEL.cartaoPosto)
+    }
+    const passoNaTela = async (tourId, numero, total, ancora) => {
+      await esperar(
+        cenario,
+        `${tourId}: o passo ${numero} apontar ${ancora}`,
+        ({ contador, alvo }) => {
+          const card = document.querySelector('[data-felixo-onboarding="card"]')
+          return Boolean(card?.dataset.modo) && card.dataset.ancora === alvo && card.querySelector('.felixo-onboarding-card__counter')?.textContent === contador
+        },
+        { contador: `Passo ${numero} de ${total}`, alvo: ancora },
+      )
+      return (await cartao()).passo
+    }
+
+    try {
+      for (const [tourId, alvos] of Object.entries(TOURS_POR_ASSUNTO)) {
+        const sondas = await abrirSondas(cenario)
+        await abrirPorAssunto(tourId)
+        for (const [index, ancora] of alvos.entries()) {
+          const passo = await passoNaTela(tourId, index + 1, alvos.length, ancora)
+          await conferirPasso(cenario, { passo, ancora, ferramentas: 'true' })
+          await recordVisualEvidence(page, `tutorial-${tourId}-${index + 1}-${passo}`, [SEL.cartao, SEL.anel], { event: 'onboarding-step', step: passo, anchor: ancora })
+          await clicarNoTour(cenario, index === alvos.length - 1 ? 'concluir' : 'proximo')
+        }
+        await esperarSemCartao(cenario)
+        await conferirSondas(cenario, await sondas.fechar())
+        const registro = (await lerEstado()).value?.tours?.[tourId]
+        exigir(registro?.status === 'concluido', cenario, `concluir não marcou ${tourId}`, registro)
+      }
+
+      // O que foi visto aparece marcado na Ajuda.
+      await abrirMenuAjuda(cenario)
+      const marcados = await page.locator(`${SEL.menuAjuda} .felixo-onboarding-help__topic[data-felixo-onboarding-status="concluido"]`).count()
+      exigir(marcados === Object.keys(TOURS_POR_ASSUNTO).length, cenario, 'a Ajuda não marca os tours vistos', { marcados })
+      await recordVisualEvidence(page, 'tutorial-ajuda-com-tours', [SEL.menuAjuda], { event: 'onboarding-help' })
+      await page.keyboard.press('Escape')
+
+      // Sair no meio e retomar do mesmo passo. Concluído continua concluído, então o
+      // registro deste tour é apagado antes, como num tour ainda não visto.
+      const atual = await lerEstado()
+      const tours = { ...atual.value.tours }
+      delete tours['assunto-contas']
+      await gravarEstado(atual.revision, { ...atual.value, tours })
+      await recarregar()
+      await alternarFerramentas(true)
+      await abrirPorAssunto('assunto-contas')
+      await clicarNoTour(cenario, 'proximo')
+      await clicarNoTour(cenario, 'proximo')
+      await passoNaTela('assunto-contas', 3, 4, 'rail-configuracoes')
+      await clicarNoTour(cenario, 'pular')
+      await esperarSemCartao(cenario)
+      await abrirPorAssunto('assunto-contas', 'continuar')
+      await passoNaTela('assunto-contas', 3, 4, 'rail-configuracoes')
+      await fecharTourSeAberto(cenario)
+
+      // Ferramentas fechada: o card aponta a seção, com o mesmo texto e o que abrir.
+      await alternarFerramentas(false)
+      await abrirPorAssunto('assunto-receitas')
+      await passoNaTela('assunto-receitas', 1, 4, 'secao-ferramentas')
+      const medida = await conferirPasso(cenario, { passo: 'prompts', ancora: 'secao-ferramentas' })
+      exigir(contem(medida.cartao.corpo, 'abra a seção Ferramentas'), cenario, 'o passo não diz o que abrir', medida.cartao.corpo)
+      await recordVisualEvidence(page, 'tutorial-secao-fechada', [SEL.cartao, SEL.anel], { event: 'onboarding-step', step: 'prompts', anchor: 'secao-ferramentas' })
+    } finally {
+      await fecharTourSeAberto(cenario).catch(() => {})
+    }
+    log(`SA11 tours por assunto: ok (${Object.keys(TOURS_POR_ASSUNTO).length} tours, cada passo no próprio controle, sondas sem processo, rede nem crédito, vistos marcados e retomada)`)
+  }
+
   async function sessaoA() {
     await sa1()
     await sa2()
@@ -1846,6 +1972,7 @@ function criarCenariosDoTutorial(deps) {
     await sa8()
     await sa9()
     await sa10()
+    await sa11()
   }
 
   // =================================================================================
@@ -1859,7 +1986,7 @@ function criarCenariosDoTutorial(deps) {
     await esperarPasso(cenario, 'projeto')
     const card = await cartao()
     const atual = await foco()
-    exigir(card.total === 1 && card.contador === 'Passo 1 de 10' && card.lang === 'pt-BR', cenario, 'card do primeiro uso', card)
+    exigir(card.total === 1 && card.contador === 'Passo 1 de 6' && card.lang === 'pt-BR', cenario, 'card do primeiro uso', card)
     exigir(atual.ehCartao || atual.noCartao, cenario, 'o primeiro uso não moveu o foco para o card', atual)
     exigir((await anuncio()).decisao === 'aberto', cenario, 'decisão do primeiro uso', await anuncio())
     const estado = await lerEstado()
@@ -2129,7 +2256,7 @@ function criarCenariosDoTutorial(deps) {
   }
 
   // Os cenários soltos servem para depurar um de cada vez; o smoke usa as sessões.
-  return { sa0, sa1, sa2, sa3, sa4, sa5, sa6, sa7, sa8, sa9, sa10, sessaoA, sessaoB, abrirTourPelaAjuda }
+  return { sa0, sa1, sa2, sa3, sa4, sa5, sa6, sa7, sa8, sa9, sa10, sa11, sessaoA, sessaoB, abrirTourPelaAjuda }
 }
 
 /**
@@ -2169,6 +2296,7 @@ function registrarPerguntaNoPerfil(sessionState, { pergunta, opcoes }) {
 }
 
 module.exports = {
+  TOURS_POR_ASSUNTO,
   ALVO_PRIMARIO,
   PASSOS_INICIAL,
   ROTULO_DA_ANCORA,
