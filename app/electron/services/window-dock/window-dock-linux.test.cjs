@@ -238,7 +238,7 @@ test('GNOME: instalar copia a extensão, diz quem pode chamar e a liga; remover 
   const env = { XDG_DATA_HOME: data }
   let enabled = "['outra@exemplo']"
   const gsettings = async ([action, , , value]) => (action === 'set' ? (enabled = value) : enabled)
-  t.after(() => fs.rmdirSync(path.join(data, 'gnome-shell', 'extensions')))
+  t.after(() => [path.join(data, 'gnome-shell', 'extensions'), path.join(data, 'gnome-shell'), data].forEach((folder) => fs.rmdirSync(folder)))
 
   await installExtension({ env, execPath: process.execPath, gsettings })
   assert.equal(enabled, "['outra@exemplo', 'janelas@felixo-ai-core']")
@@ -299,7 +299,7 @@ test('KDE: o script do KWin recebe um pedido por vez, e só o KWin é atendido',
   const driver = createKdeDriver({ connect: async () => bus, pid: 42, directory })
   t.after(async () => {
     await driver.dispose()
-    setTimeout(() => fs.rmdirSync(directory), 50)
+    fs.rmdirSync(directory)
   })
 
   const windows = driver.windows()

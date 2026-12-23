@@ -101,7 +101,7 @@ function createKdeDriver({ connect = connectSessionBus, pid = process.pid, direc
       clearTimeout(idle)
       if (!bus) return
       await bus.call({ ...SCRIPTING, member: 'unloadScript', signature: 's', body: [plugin] }).catch(() => {})
-      fs.unlink(file, () => {})
+      if (fs.existsSync(file)) fs.unlinkSync(file)
       bus.close()
     },
   }
