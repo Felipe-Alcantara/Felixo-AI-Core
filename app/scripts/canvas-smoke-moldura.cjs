@@ -271,7 +271,8 @@ async function checarBordaDeNotificacao(page) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await esperar(page, () => document.querySelector('[data-id="aviso-resposta"]').firstElementChild.getAnimations().every((animacao) => animacao.animationName !== 'felixo-notify-pulse'), null, 'o pulso não parou com movimento reduzido')
     await exigirAnel('aviso-resposta', cores.dark['needs-response'], 3, 'movimento reduzido')
-    await page.emulateMedia({ reducedMotion: null })
+    // Não é `null`: sem emulação vale a preferência do sistema, e o Windows do CI reduz movimento.
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await esperar(page, () => document.querySelector('[data-id="aviso-resposta"]').firstElementChild.getAnimations().some((animacao) => animacao.animationName === 'felixo-notify-pulse'), null, 'o pulso não voltou')
     await recarregar('dark', 'on')
     if ((await lerCartao('aviso-resposta')).pulsando) falhar('o pulso continuou no Modo Performance')
@@ -292,7 +293,7 @@ async function checarBordaDeNotificacao(page) {
     }
     await exigirAnel('aviso-terminou', COR_DA_MOLDURA_AZUL, 2, 'moldura depois de lido')
   } finally {
-    await page.emulateMedia({ reducedMotion: null }).catch(() => {})
+    await page.emulateMedia({ reducedMotion: 'no-preference' }).catch(() => {})
     await page.evaluate(({ tema, desempenho }) => {
       const repor = (chave, valor) => (valor === null ? localStorage.removeItem(chave) : localStorage.setItem(chave, valor))
       repor('felixo-ai-core.theme', tema)
