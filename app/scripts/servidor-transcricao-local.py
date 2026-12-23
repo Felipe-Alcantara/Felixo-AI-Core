@@ -5,7 +5,8 @@ Serve para usar o ditado por voz do Felixo AI Core sem chave e sem mandar o
 http://127.0.0.1:8765/v1), e para validar o ditado (scripts/validar-ditado-linux.cjs).
 
 Só escuta em 127.0.0.1. O campo `model` escolhe o tamanho do faster-whisper
-(tiny/base/small/...); `whisper-1` (padrão do app) vira o modelo de --padrao.
+(tiny/base/small/...); `gpt-transcribe` (padrão do app) e `whisper-1` (o padrão
+antigo) viram o modelo de --padrao. O idioma vem em `language` ou `languages[]`.
 Cada pedido é registrado em JSONL com o tempo medido.
 
 Dependências (numa venv): pip install faster-whisper "av<16"
@@ -61,11 +62,11 @@ class Handler(BaseHTTPRequestHandler):
         campos, arquivo = ler_multipart(self.headers["Content-Type"], corpo)
         if not arquivo:
             return self.responder(400, {"error": {"message": "sem arquivo"}})
-        nome = campos.get("model") or "whisper-1"
-        nome = self.server.padrao if nome == "whisper-1" else nome
+        nome = campos.get("model") or "gpt-transcribe"
+        nome = self.server.padrao if nome in ("gpt-transcribe", "whisper-1") else nome
         inicio = time.monotonic()
         segmentos, info = modelo(nome).transcribe(
-            io.BytesIO(arquivo[2]), language=campos.get("language") or None, beam_size=1
+            io.BytesIO(arquivo[2]), language=campos.get("language") or campos.get("languages[]") or None, beam_size=1
         )
         texto = " ".join(s.text.strip() for s in segmentos).strip()
         decorrido = time.monotonic() - inicio

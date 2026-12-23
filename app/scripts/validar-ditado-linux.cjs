@@ -6,7 +6,8 @@
  * O microfone é virtual: uma saída nula do PipeWire/PulseAudio cujo retorno
  * vira a fonte `felixo_vmic`, onde o roteiro toca frases gravadas. A
  * transcrição vai para um servidor local (scripts/servidor-transcricao-local.py),
- * então nenhuma chave é usada. Os itens seguem a task "Entrada de voz —
+ * com o modelo do --padrao dele, e nenhuma chave de verdade é usada. Os itens
+ * seguem a task "Entrada de voz —
  * validar o ditado com microfone real nos três sistemas":
  *   fase `principal`: atalho → texto na linha do terminal (bash real) sem
  *     Enter, indicadores, permissão negada, sem terminal (copia), erros de
@@ -27,11 +28,13 @@
  * Uso (sob flock + Xvfb, para não abrir janela na tela):
  *   PULSE_SOURCE=felixo_vmic xvfb-run -a node scripts/validar-ditado-linux.cjs <saida> <fase> <audio>
  *
- * O caso "chave inválida" manda uma chave falsa para a API da OpenAI e espera
- * o 401; nenhuma chave real é lida ou exibida.
+ * O caso "chave inválida" manda uma chave falsa a um servidor local (porta 8766)
+ * que responde o 401 da OpenAI. Só o caso do endereço `.invalid`, que não
+ * resolve, tenta sair da máquina.
  */
 const { execFileSync, spawn } = require('node:child_process')
 const fs = require('node:fs')
+const http = require('node:http')
 const path = require('node:path')
 
 const APP = path.resolve(__dirname, '..')
@@ -54,6 +57,9 @@ const FRASES = [
   'Abra o arquivo de configuração e confira a porta do servidor local.',
   'Antes de apagar qualquer coisa, faça uma cópia de segurança do banco de dados.',
 ]
+/** `gpt-transcribe` é o modelo padrão do app; o servidor local usa o de --padrao. */
+const LOCAL = { baseUrl: 'http://127.0.0.1:8765/v1', model: 'gpt-transcribe', language: 'pt' }
+const CHAVE_FALSA = 'sk-teste-invalida-felixo-0000'
 const perguntar = (texto) => new Promise((resolve) => {
   if (ENSAIO) return resolve('s')
   const leitor = require('node:readline').createInterface({ input: process.stdin, output: process.stdout })
@@ -163,10 +169,20 @@ async function main() {
     return false
   }
   const configurar = (config) => page.evaluate((c) => window.felixo.speech.saveConfig(c), config)
+  /** Começa a gravar; na nuvem, confirma antes o balão de custo (como no roteiro do Windows). */
+  const gravar = async () => {
+    await atalho()
+    await esperarEstado(['recording', 'confirming', 'error'], 15_000)
+    const confirmou = (await estado()) === 'confirming'
+    if (confirmou) await page.getByRole('button', { name: 'Gravar', exact: true }).click()
+    await esperarEstado(['recording', 'error'], 15_000)
+    return { confirmou, gravando: (await estado()) === 'recording' }
+  }
   const fecharAviso = () => page.evaluate(() => {
     ;[...document.querySelectorAll('[role="alert"] button,[role="status"] button')].find((b) => b.textContent.trim() === 'Fechar')?.click()
   })
 
+  let servidor401 = null
   try {
     await page.waitForSelector('[data-dictation-state]', { timeout: 120_000 })
 
@@ -189,25 +205,23 @@ async function main() {
     }
 
     if (FASE === 'extra') {
-      await configurar({ baseUrl: 'http://127.0.0.1:8765/v2', model: 'base', language: 'pt' })
-      await atalho()
-      await esperarEstado(['recording'], 15_000)
+      await configurar({ ...LOCAL, baseUrl: 'http://127.0.0.1:8765/v2' })
+      await gravar()
       await tocar('f2.wav')
       await atalho()
       await esperarEstado(['error', 'idle'], 90_000)
       registrar('5-rota-inexistente-404', { estado: await estado(), mensagem: await mensagem() })
       await fecharAviso()
       // Fechar o app no meio da gravação: o microfone tem que apagar.
-      await configurar({ baseUrl: 'http://127.0.0.1:8765/v1', model: 'base', language: 'pt' })
-      await atalho()
-      await esperarEstado(['recording'], 15_000)
+      await configurar(LOCAL)
+      await gravar()
       await wait(800)
       registrar('8-microfone', { capturasGravandoAntesDeFechar: capturasAbertas() })
       return
     }
 
     // ── preparo: servidor local e um terminal bash de verdade aberto ──────
-    registrar('preparo', { config: await configurar({ baseUrl: 'http://127.0.0.1:8765/v1', model: 'base', language: 'pt' }) })
+    registrar('preparo', { config: await configurar(LOCAL) })
     await page.evaluate(async () => {
       const bridge = window.felixo.canvas
       await bridge.clear()
@@ -231,8 +245,7 @@ async function main() {
       const antesTexto = await textoTerminal()
       await perguntar('\nPrimeira parte, dentro do app. Aperte Enter para começar a gravar. ')
       const antes = capturasAbertas()
-      await atalho()
-      const gravando = await esperarEstado(['recording'], 15_000)
+      const { gravando } = await gravar()
       await wait(600)
       registrar('8-microfone', { capturasAntes: antes, capturasGravando: capturasAbertas(), nomesDurante: nomesDasCapturas() })
       await shot('1-gravando')
@@ -250,8 +263,7 @@ async function main() {
         linhaDoTerminal: terminal.split('\n').filter((l) => l.trim()).slice(-3) })
       registrar('8-microfone', { capturasDepoisDeParar: capturasAbertas() })
 
-      await atalho()
-      await esperarEstado(['recording'], 15_000)
+      await gravar()
       await wait(800)
       await page.getByRole('button', { name: 'Descartar gravação' }).click()
       await wait(1200)
@@ -260,8 +272,7 @@ async function main() {
       registrar('qualidade', await medirQualidade())
 
       // Por último: o app é fechado no meio desta gravação (no `finally`).
-      await atalho()
-      await esperarEstado(['recording'], 15_000)
+      await gravar()
       await wait(800)
       registrar('8-microfone', { capturasAntesDeFechar: capturasAbertas() })
       return
@@ -269,8 +280,7 @@ async function main() {
 
     // ── itens 1, 2 e 8: atalho, fala, atalho; texto na linha, sem Enter ───
     const antes = capturasAbertas()
-    await atalho()
-    const gravando = await esperarEstado(['recording'], 15_000)
+    const { gravando } = await gravar()
     await wait(600)
     const durante = capturasAbertas()
     const nomesDurante = nomesDasCapturas()
@@ -294,8 +304,7 @@ async function main() {
     registrar('8-microfone', { capturasAntes: antes, capturasGravando: durante, nomesDurante, capturasDepoisDeParar: depois })
 
     // ── item 8: cancelar libera o microfone ────────────────────────────────
-    await atalho()
-    await esperarEstado(['recording'], 15_000)
+    await gravar()
     await wait(600)
     const durante2 = capturasAbertas()
     await page.getByRole('button', { name: 'Descartar gravação' }).click()
@@ -305,8 +314,7 @@ async function main() {
     // ── item 4: sem terminal aberto, copia ──────────────────────────────────
     await page.getByRole('button', { name: 'Fechar terminal' }).click().catch(() => {})
     await wait(800)
-    await atalho()
-    await esperarEstado(['recording'], 15_000)
+    await gravar()
     await tocar('f3.wav')
     await wait(400)
     await atalho()
@@ -319,30 +327,44 @@ async function main() {
     await fecharAviso()
 
     // ── item 5: chave inválida, sem internet, endereço errado ──────────────
+    // O 401 no formato da OpenAI, com a chave mascarada no texto como ela faz.
+    let autorizacao = null
+    servidor401 = http.createServer((req, res) => {
+      autorizacao = req.headers.authorization ?? null
+      req.resume()
+      req.on('end', () => {
+        res.writeHead(401, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ error: {
+          message: 'Incorrect API key provided: sk-teste*********0000. You can find your API key at https://platform.openai.com/account/api-keys.',
+          type: 'invalid_request_error', param: null, code: 'invalid_api_key',
+        } }))
+      })
+    })
+    await new Promise((resolve, reject) => servidor401.once('error', reject).listen(8766, '127.0.0.1', resolve))
     const casos = [
-      { nome: 'endereco-local-desligado', config: { baseUrl: 'http://127.0.0.1:9/v1', model: 'base', language: 'pt' } },
-      { nome: 'rota-inexistente-404', config: { baseUrl: 'http://127.0.0.1:8765/v2', model: 'base', language: 'pt' } },
-      { nome: 'sem-internet-dns', config: { baseUrl: 'https://transcricao-que-nao-existe.invalid/v1', model: 'whisper-1', language: 'pt' }, chave: 'sk-teste-invalida-felixo-0000' },
-      { nome: 'chave-invalida-openai', config: { baseUrl: 'https://api.openai.com/v1', model: 'whisper-1', language: 'pt' }, chave: 'sk-teste-invalida-felixo-0000' },
+      { nome: 'endereco-local-desligado', config: { ...LOCAL, baseUrl: 'http://127.0.0.1:9/v1' } },
+      { nome: 'rota-inexistente-404', config: { ...LOCAL, baseUrl: 'http://127.0.0.1:8765/v2' } },
+      { nome: 'sem-internet-dns', config: { ...LOCAL, baseUrl: 'https://transcricao-que-nao-existe.invalid/v1' }, chave: CHAVE_FALSA },
+      { nome: 'chave-invalida-401', config: { ...LOCAL, baseUrl: 'http://127.0.0.1:8766/v1' }, chave: CHAVE_FALSA },
     ]
     for (const caso of casos) {
       await configurar(caso.config)
       if (caso.chave) await page.evaluate((k) => window.felixo.speech.setKey(k), caso.chave)
-      await atalho()
-      await esperarEstado(['recording'], 15_000)
+      const { confirmou, gravando: gravou } = await gravar()
       await tocar('f2.wav')
       await atalho()
       await esperarEstado(['error', 'idle'], 90_000)
       await wait(300)
       const texto = await mensagem()
       await shot(`5-${caso.nome}`)
-      registrar(`5-${caso.nome}`, { estado: await estado(), mensagem: texto, vazaChave: Boolean(caso.chave && texto?.includes(caso.chave)) })
+      registrar(`5-${caso.nome}`, { confirmouCusto: confirmou, gravou, estado: await estado(), mensagem: texto, vazaChave: Boolean(caso.chave && texto?.includes(caso.chave)) })
       await fecharAviso()
     }
+    registrar('5-chave-invalida-401', { chaveChegouAoServidor: autorizacao === `Bearer ${CHAVE_FALSA}` })
     await page.evaluate(() => window.felixo.speech.clearKey())
 
     // ── item 3: permissão negada (o handler da sessão recusa 'media') ──────
-    await configurar({ baseUrl: 'http://127.0.0.1:8765/v1', model: 'base', language: 'pt' })
+    await configurar(LOCAL)
     await page.evaluate(() => window.felixo.devtools.mainEval(
       "(() => { const s = mainWindow.webContents.session; s.setPermissionRequestHandler((_w, p, cb) => cb(p !== 'media')); s.setPermissionCheckHandler((_w, p) => p !== 'media'); return true })()"))
     await atalho()
@@ -357,15 +379,19 @@ async function main() {
       ;(botoes.find((b) => /Configurações/.test(b.getAttribute('aria-label') || b.title || '')) || botoes.find((b) => b.textContent.trim() === 'Configurações'))?.click()
     })
     await wait(1500)
+    // A seção mora no tópico "Voz", que só é montado quando aberto.
+    await page.getByRole('navigation', { name: 'Tópicos de configurações' }).getByRole('button', { name: 'Voz', exact: true }).click()
+    await wait(800)
     const secao = await page.evaluate(() => {
       const titulo = [...document.querySelectorAll('h2,h3,h4,summary,legend')].find((el) => /Ditado por voz/.test(el.textContent))
       titulo?.scrollIntoView({ block: 'start' })
-      return titulo ? titulo.closest('section,fieldset,details,div')?.innerText.slice(0, 1500) : null
+      return titulo ? titulo.closest('section')?.innerText.slice(0, 1500) : null
     })
     await wait(500)
     await shot('9-configuracoes-ditado')
     registrar('telas', { secaoConfiguracoes: secao })
   } finally {
+    servidor401?.close()
     evidencia.fim = new Date().toISOString()
     salvar()
     await browser.close().catch(() => {})

@@ -1016,6 +1016,14 @@ com o pedido. O smoke da release
 (`scripts/release-smoke.cjs`) reprova `.app` do `.dmg` ou do `.zip` sem selo
 integro ou com requisito preso ao hash.
 
+### Modelo da nuvem
+
+O padrao e `gpt-transcribe` em `https://api.openai.com/v1`. A OpenAI desliga
+`whisper-1` e os `gpt-4o*-transcribe` em 2027: `normalizeConfig` troca esses
+nomes por `gpt-transcribe` so quando o host e `api.openai.com` (vale na leitura
+e ao salvar). Outro provedor ou servidor local fica com o nome que tem. A
+confirmacao de custo e por endereco e modelo, entao a troca pergunta de novo.
+
 ### Servidor local de transcricao (motor offline)
 
 Nao ha motor local embutido. O caminho local e um servidor de transcricao
@@ -1031,8 +1039,10 @@ Contrato que o servidor precisa cumprir (o que o cliente faz de fato, coberto
 por teste contra um servidor HTTP real em loopback): `POST {baseUrl}/audio/
 transcriptions`, corpo `multipart/form-data` com `file` (audio; nome
 `ditado.<ext>`; tipo `audio/webm` — o que o Chromium grava, sem parametros),
-`model`, `language` (2 letras) e `response_format=json`; resposta JSON
-`{ "text": "..." }`. Erros HTTP viram mensagem (401/403 chave, 404 modelo ou
+`model`, o idioma (2 letras) e `response_format=json`; resposta JSON
+`{ "text": "..." }`. O idioma vai em `languages[]` quando o modelo e
+`gpt-transcribe` e em `language` nos demais, nunca nos dois; sem idioma
+configurado, em nenhum. Erros HTTP viram mensagem (401/403 chave, 404 modelo ou
 endereco, 413 tamanho, 429 limite, demais com a mensagem da API redigida).
 Servidor desligado diz para conferir se ele esta rodando.
 

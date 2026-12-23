@@ -1,4 +1,6 @@
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
+import { describeDictationCost } from './dictation'
 import {
   COST_CONSENT_STORAGE_KEY,
   createCostConsent,
@@ -39,6 +41,18 @@ describe('confirmação de custo lembrada', () => {
     consent.remember(dictationCostConsentKey('https://api.openai.com/v1', 'whisper-1'))
     expect(consent.has(dictationCostConsentKey('https://api.openai.com/v1', 'gpt-4o-transcribe'))).toBe(false)
     expect(consent.has(dictationCostConsentKey('https://api.groq.com/openai/v1', 'whisper-1'))).toBe(false)
+  })
+
+  it('quem aceitou o preço com whisper-1 na OpenAI é perguntado de novo, já com o valor do gpt-transcribe', () => {
+    const main = createRequire(import.meta.url)('../../../../electron/services/speech/speech-settings-store.cjs') as {
+      normalizeConfig: (value: unknown) => { baseUrl: string; model: string }
+    }
+    const consent = createCostConsent(() => memoryStorage())
+    consent.remember(dictationCostConsentKey('https://api.openai.com/v1', 'whisper-1'))
+    // O que a tela recebe do processo principal ao ler a configuração salva antes da troca.
+    const lida = main.normalizeConfig({ baseUrl: 'https://api.openai.com/v1', model: 'whisper-1' })
+    expect(consent.has(dictationCostConsentKey(lida.baseUrl, lida.model))).toBe(false)
+    expect(describeDictationCost(lida)).toContain('(modelo gpt-transcribe), que cobra US$ 0,0045 por minuto')
   })
 
   it('registro ilegível ou armazenamento bloqueado valem como "nada lembrado": pergunta de novo', () => {
