@@ -177,6 +177,9 @@ function sanitizeModel(value) {
   if (!id) return null
 
   const completionPrice = Number(value.completionPrice)
+  // As duas datas são opcionais: um Openia anterior não as traz.
+  const created = Number(value.created)
+  const expirationDate = sanitizeString(value.expiration_date, 10)
   return {
     id,
     vendor: sanitizeString(value.vendor, 120) || id.split('/', 1)[0],
@@ -184,6 +187,8 @@ function sanitizeModel(value) {
     completionPrice: Number.isFinite(completionPrice) && completionPrice >= 0
       ? completionPrice
       : 0,
+    ...(Number.isFinite(created) && created > 0 ? { created } : {}),
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(expirationDate) ? { expirationDate } : {}),
   }
 }
 

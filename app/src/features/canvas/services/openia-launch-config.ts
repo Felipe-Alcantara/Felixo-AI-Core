@@ -26,6 +26,10 @@ export type OpeniaModel = {
   vendor: string
   name: string
   completionPrice: number
+  /** Lançamento (epoch em segundos); ausente num Openia que não informa datas. */
+  created?: number
+  /** Dia em que o modelo sai do OpenRouter (`AAAA-MM-DD`). */
+  expirationDate?: string
 }
 
 const MAX_INTERFACE_ITEMS = 100
@@ -82,6 +86,8 @@ export function normalizeOpeniaModels(value: unknown): OpeniaModel[] {
       vendor: stringValue(raw.vendor, 120) || id.split('/', 1)[0],
       name: stringValue(raw.name, 300) || id,
       completionPrice,
+      ...(typeof raw.created === 'number' ? { created: raw.created } : {}),
+      ...(typeof raw.expirationDate === 'string' ? { expirationDate: raw.expirationDate } : {}),
     })
     if (result.length >= MAX_MODEL_ITEMS) break
   }

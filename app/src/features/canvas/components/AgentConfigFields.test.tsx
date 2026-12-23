@@ -437,6 +437,46 @@ describe('AgentConfigFields (Openia)', () => {
     expect(openia.listModels).toHaveBeenCalledWith({ refresh: true })
   })
 
+  const nomesDosModelos = async () => {
+    await clicar(screen.getByRole('combobox', { name: 'Modelo Openia' }))
+    return screen.getAllByRole('option').slice(1).map((o) => o.querySelector('.felixo-select-option-label')?.textContent)
+  }
+
+  it('lista os modelos do mais novo ao mais antigo e avisa o dia em que um sai', async () => {
+    const openia = ponteOpenia()
+    openia.listModels.mockImplementation(async () => ({
+      ok: true,
+      models: [
+        { id: 'openai/velho', vendor: 'openai', name: 'Velho', completionPrice: 0, created: 100, expirationDate: '2027-02-09' },
+        { id: 'google/novo', vendor: 'google', name: 'Novo', completionPrice: 0, created: 300 },
+        { id: 'openai/meio', vendor: 'openai', name: 'Meio', completionPrice: 0, created: 200 },
+      ],
+    }))
+    await abrirOpenia()
+
+    expect(await nomesDosModelos()).toEqual(['Novo', 'Meio', 'Velho'])
+    expect(screen.getByRole('option', { name: /Velho/ }).textContent).toContain('openai · free · sai em 09/02')
+    expect(screen.getByRole('option', { name: /Novo/ }).textContent).not.toContain('sai em')
+
+    await clicar(screen.getByRole('option', { name: /Velho/ }))
+    expect(screen.getByText('Velho sai em 09/02.')).toBeTruthy()
+  })
+
+  it('com um Openia sem datas, a lista segue agrupada por empresa', async () => {
+    const openia = ponteOpenia()
+    openia.listModels.mockImplementation(async () => ({
+      ok: true,
+      models: [
+        { id: 'openai/a', vendor: 'openai', name: 'A', completionPrice: 0 },
+        { id: 'google/b', vendor: 'google', name: 'B', completionPrice: 0 },
+        { id: 'openai/c', vendor: 'openai', name: 'C', completionPrice: 0 },
+      ],
+    }))
+    await abrirOpenia()
+
+    expect(await nomesDosModelos()).toEqual(['A', 'C', 'B'])
+  })
+
   it('o modelo do Openia escolhido na lista fica selecionado', async () => {
     ponteOpenia()
     await abrirOpenia()
