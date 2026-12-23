@@ -120,7 +120,7 @@ export const TOPIC_PT_BR = {
     'Projetos guarda as pastas do computador onde os agentes trabalham. Adicione uma vez e escolha ao abrir um agente. Ex.: a pasta “Site da padaria”.',
   'passo.projetos-arquivos.titulo': 'Ver e editar arquivos',
   'passo.projetos-arquivos.corpo':
-    'Em Projetos dá para navegar pelos arquivos de cada pasta e abrir um para ler ou editar, sem sair do app. Ex.: conferir o texto de uma página antes de pedir a mudança.',
+    'Em Projetos dá para abrir qualquer pasta e ver os arquivos em árvore, lista ou ícones. Um clique escolhe o arquivo; o duplo clique abre para ler ou editar. Ex.: conferir o texto de uma página.',
   'passo.projetos-agentes.titulo': 'Cada agente na sua pasta',
   'passo.projetos-agentes.corpo':
     'O agente trabalha na pasta escolhida ao abri-lo; cadastre as suas em Projetos. Sem projeto, ele abre em modo Local. Ex.: um agente no site e outro no aplicativo, sem misturar.',
@@ -316,7 +316,7 @@ export const TOPIC_EN = {
     'Projects keeps the folders on your computer where agents work. Add each one once and pick it when you open an agent. E.g. the “Bakery site” folder.',
   'passo.projetos-arquivos.titulo': 'See and edit files',
   'passo.projetos-arquivos.corpo':
-    'In Projects you can browse the files of each folder and open one to read or edit, without leaving the app. E.g. check the text of a page before asking for the change.',
+    'In Projects you can open any folder and see its files as a tree, list or icons. One click picks a file; double-click opens it to read or edit. E.g. check the text of a page.',
   'passo.projetos-agentes.titulo': 'Each agent in its folder',
   'passo.projetos-agentes.corpo':
     'An agent works in the folder picked when you open it; add yours in Projects. Without a project, it opens in Local mode. E.g. one agent on the site and another on the app, never mixed.',
