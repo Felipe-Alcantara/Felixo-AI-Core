@@ -206,7 +206,30 @@ function writeGeminiSession(homeDir, slug, projectRoot, sessionId) {
   fs.writeFileSync(file, `${JSON.stringify({ sessionId, kind: 'main' })}\n`)
 }
 
-test('Gemini no Windows: casa o .project_root gravado em minúsculas com o cwd em outra caixa', async () => {
+test('Gemini que demorou a abrir: o arquivo nascido antes da mensagem ainda é deste terminal, se for o único', async () => {
+  const item = fixture()
+  try {
+    const cwd = path.join(item.root, 'repo-lento')
+    const spawnEm = Date.now()
+    // O Gemini cria o arquivo quando abre; a pessoa só escreve depois.
+    writeGeminiSession(item.root, 'repo-lento', cwd, 'gemini-deste-terminal')
+    sleepSync(1200)
+    const escritaEm = Date.now()
+    const procurar = () => discoverAgentSession({
+      command: 'gemini', cwd, startedAt: spawnEm, createdAfter: escritaEm, homeDir: item.root, now: Date.now(),
+    })
+
+    assert.equal((await procurar())?.sessionId, 'gemini-deste-terminal')
+
+    // Outra conversa aberta na mesma pasta: não há como saber qual é a deste terminal.
+    writeGeminiSession(item.root, 'repo-lento', cwd, 'gemini-de-outro-terminal')
+    assert.equal(await procurar(), null)
+  } finally {
+    item.dispose()
+  }
+})
+
+test('Gemini no Windows:casa o .project_root gravado em minúsculas com o cwd em outra caixa', async () => {
   const item = fixture()
   try {
     // Medido no Gemini 0.57.0 instalado: no win32 o `.project_root` sai de

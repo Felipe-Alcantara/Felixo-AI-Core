@@ -66,6 +66,10 @@ function selectDiscoveryContext(env = {}) {
  * "mexido perto do spawn" pegaria a conversa de outro terminal ativo no mesmo
  * diretório.
  *
+ * O Gemini é a exceção: cria o arquivo ao abrir, não na primeira mensagem. Com
+ * `createdAfter`, vale o que nasceu desde o spawn (`startedAt`), e só se for um:
+ * entre dois não há como saber qual é deste terminal.
+ *
  * `excludeSessionIds` são conversas que já pertencem a outro terminal do app;
  * elas não concorrem (nem geram falso "ambíguo").
  *
@@ -96,13 +100,15 @@ async function discoverAgentSession({
 }) {
   if (!command || !cwd || !Number.isFinite(startedAt)) return null
 
-  const anchoredToCreation = Number.isFinite(createdAfter)
-  const referenceAt = anchoredToCreation ? createdAfter : startedAt
+  const bornOnOpen = command === 'gemini' && Number.isFinite(createdAfter)
+  const anchor = bornOnOpen ? startedAt : createdAfter
+  const anchoredToCreation = Number.isFinite(anchor)
+  const referenceAt = anchoredToCreation ? anchor : startedAt
   const bounds = {
     cwd,
     startedAt: onlySessionId ? 0 : referenceAt,
     now,
-    createdAfter: anchoredToCreation ? createdAfter : null,
+    createdAfter: anchoredToCreation ? anchor : null,
   }
   const request = { cwd, bounds, homeDir, env, platform, onlySessionId }
 
@@ -119,11 +125,11 @@ async function discoverAgentSession({
     !excluded.has(candidate.sessionId) && (!onlySessionId || candidate.sessionId === onlySessionId),
   )
   const candidates = dedupeBySessionId(
-    anchoredToCreation ? preferBornAfter(available, createdAfter) : available,
+    anchoredToCreation ? preferBornAfter(available, anchor) : available,
     referenceAt,
   )
 
-  if (candidates.length === 0) return null
+  if (candidates.length === 0 || (bornOnOpen && candidates.length > 1)) return null
 
   candidates.sort((left, right) =>
     Math.abs(left.anchorMs - referenceAt) - Math.abs(right.anchorMs - referenceAt),

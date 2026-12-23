@@ -1516,7 +1516,10 @@ referência que já existe; não reabre a janela do spawn. Depois da janela do
 spawn, a busca prefere o arquivo nascido depois dessa mensagem (a folga de 1 s
 para trás só vale quando nenhum nasceu depois), e as conversas já associadas a
 outro terminal do app ficam fora da disputa. Os arquivos de subagente do Claude (`isSidechain`) são ignorados, e a
-mesma `sessionId` em dois arquivos conta uma vez. No Gemini, o
+mesma `sessionId` em dois arquivos conta uma vez. O Gemini é a exceção: cria o
+arquivo ao abrir, então, numa máquina em que ele leva mais de 15 s para abrir,
+o arquivo nasce antes da primeira mensagem; depois da janela do spawn vale o
+que nasceu desde o spawn, e só se for um. No Gemini, o
 `.project_root` é comparado como o próprio Gemini normaliza (`path.resolve`, e
 minúsculas no win32); antes, a descoberta do Gemini nunca casava no Windows.
 
