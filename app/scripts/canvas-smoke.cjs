@@ -2865,7 +2865,7 @@ const SESSIONS = [
     // efeito conferido em canvas-smoke-moldura.cjs. Perfil novo, sem variável extra.
     letter: 'I',
     failureName: 'canvas-smoke-failure-moldura',
-    summary: 'controles da moldura: notificações, Limpar, Criar, Organizar, atalhos, zoom, Mini Map, alça, topbar, ditado, barra de status e inspector Elementos',
+    summary: 'controles da moldura: notificações e borda no bloco, diálogos com alças, Limpar, Criar, Organizar, atalhos, zoom, Mini Map, alça, topbar, ditado, barra de status e inspector Elementos',
     env: {},
     run: (page) => executarChecksDaMoldura(page),
   },
