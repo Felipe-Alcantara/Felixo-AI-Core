@@ -277,10 +277,12 @@ function texto(value) {
 const sessionFileName = (sessionId) => String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')
 
 /**
+ * @param {(server: object, sessionId: string) => object} [options.entregarOpenia] - Troca o Openia pela
+ *   ponte que busca a chave no app (`openia-mcp.cjs`).
  * @param {boolean} [options.deferCleanup] - Há agentes que podem ter continuado vivos
  *   (serviço de terminais): a limpeza espera o app saber quais (`limparSobras`).
  */
-function createMcpInjection({ registry, userData, owned = () => new Set(), fileSystem = fs, deferCleanup = false } = {}) {
+function createMcpInjection({ registry, userData, owned = () => new Set(), entregarOpenia = (server) => server, fileSystem = fs, deferCleanup = false } = {}) {
   const sessionsDir = path.join(userData, 'mcp', 'sessions')
   const travas = path.join(userData, 'mcp', 'travas')
   const geminiHomes = path.join(userData, 'mcp', 'gemini-homes')
@@ -361,7 +363,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
       pedidos = pedidos.map((server) => (avisoDeSoLeitura(server) ? soLeitura(server) : server))
     }
     // Só aqui, na sessão: o cadastro gravado segue sem as ferramentas que esperam confirmação.
-    pedidos = pedidos.map((server) => comConfirmacao(server, { userData }))
+    pedidos = pedidos.map((server) => entregarOpenia(comConfirmacao(server, { userData }), sessionId))
     // Sem confirmação a CLI não pergunta nada, e o Codex ainda aceita sozinho a pergunta do próprio
     // servidor: o MCP que a exige entra sem as ferramentas que agem fora.
     const livre = semConfirmacao(pedido) || (providerId === 'codex' && codexNuncaPergunta(terminalEnv, cwd, fileSystem))
@@ -434,6 +436,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), fileS
       fileSystem.writeFileSync(entry.path, entry.content, { encoding: 'utf8', mode: 0o600 })
     }
     const dispose = () => {
+      for (const server of servers) server.aoFechar?.()
       for (const entry of files.filter((item) => !item.permanente)) {
         try {
           fileSystem.unlinkSync(entry.path)

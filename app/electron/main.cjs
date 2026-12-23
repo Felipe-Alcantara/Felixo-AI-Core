@@ -105,6 +105,7 @@ const { AGENT_TOOLS } = require('./core/agent-tools-catalog.cjs')
 const { detectCli: detectGhCli, resolveCommandPath: resolveGhCommandPath } = require('./core/cli-detector.cjs')
 const {
   createOpeniaImageService,
+  readImageReceipt,
   registerOpeniaImageIpcHandlers,
 } = require('./services/openia-image-service.cjs')
 const {
@@ -139,6 +140,7 @@ const {
   registerTextFileIpcHandlers,
 } = require('./services/text-file-ipc-handlers.cjs')
 const { createGeneratedMediaWatcher } = require('./services/generated-media-watcher.cjs')
+const { createOpeniaMcp } = require('./services/mcp/openia-mcp.cjs')
 const {
   registerAutomationsIpcHandlers,
 } = require('./services/automations-ipc-handlers.cjs')
@@ -351,6 +353,7 @@ let ptyHandlers = null
 let agentKeeper = null
 let agentSessionLog = null
 let openiaImageService = null
+let openiaMcp = null
 let mcpCatalog = null
 let remotionProjeto = null
 let mcpCodexLogin = null
@@ -1349,14 +1352,17 @@ app.whenReady().then(async () => {
     terminalDefaults: claudeTerminalDefaults,
     agentCommandPath: caminhoDoComando(appPaths.bin),
   })
-  // Áudio e vídeo gerados por agentes: pasta vigiada por bloco, avisada pelo canal da imagem gerada.
+  // Áudio, vídeo e imagem do Openia gerados por agentes: pasta vigiada por bloco, avisada pelo canal da imagem gerada.
   const generatedMedia = createGeneratedMediaWatcher({
     root: path.join(appPaths.userData, 'generated-media'),
+    readReceipt: readImageReceipt,
     notify: (artifact) => getMainWindow()?.webContents?.send('canvas:image-generated', artifact),
   })
   generatedMedia.start()
+  openiaMcp = createOpeniaMcp({ pastaDoBloco: generatedMedia.folderFor })
   mcpInjection = createMcpInjection({
     registry: mcpRegistry,
+    entregarOpenia: openiaMcp.entregar,
     owned: (cli, env) => mcpCliSync?.owned(cli, env) ?? new Set(),
     userData: appPaths.userData,
     deferCleanup: agentKeeper.mayHaveSessions(),
@@ -2009,6 +2015,7 @@ app.on('will-quit', (event) => {
   approvalWindowReminder?.stop()
   // Interrompe gerações de imagem em andamento (mata o filho do Openia e a pasta temporária).
   openiaImageService?.shutdown()
+  openiaMcp?.encerrar()
   // Encerra os PTY descartáveis de um disparo em andamento.
   cloudSessionService?.dispose()
   claudeApiSessions?.stopAll()
