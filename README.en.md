@@ -18,21 +18,21 @@ Felixo AI Core is a desktop app that puts the command-line AI tools you already 
 
 **Several agents at once.** Each in its own block, with the answer showing up live.
 
-![Three agents, Claude, Gemini and Codex, working side by side on the canvas, connected to a note with the brief.](docs/divulgacao/pecas/animacao-agentes.webp)
+![Three agents, Claude, Gemini and Codex, working side by side on the canvas, connected to a note with the brief.](docs/divulgacao/pecas/animacao-agentes-en.webp)
 
 **The agent asks, you decide.** A page only opens on the canvas after your click.
 
-![An agent asks to open a page; the person clicks to open it as a web page block and the site appears.](docs/divulgacao/pecas/animacao-pagina.webp)
+![An agent asks to open a page; the person clicks to open it as a web page block and the site appears.](docs/divulgacao/pecas/animacao-pagina-en.webp)
 
 **Images on the canvas.** Describe it, see the price first, and confirm.
 
-![The person describes a poster, confirms the price, and the generated image becomes a block on the canvas.](docs/divulgacao/pecas/animacao-imagem.webp)
+![The person describes a poster, confirms the price, and the generated image becomes a block on the canvas.](docs/divulgacao/pecas/animacao-imagem-en.webp)
 
 **Nothing is written without you seeing it.** The agent proposes the text of a note, and you accept or refuse.
 
-![An agent proposes the text of a note in the write requests panel; the person accepts and the text goes into the note.](docs/divulgacao/pecas/animacao-escrita.webp)
+![An agent proposes the text of a note in the write requests panel; the person accepts and the text goes into the note.](docs/divulgacao/pecas/animacao-escrita-en.webp)
 
-These are screens from the real app, in Portuguese. The project and the agents' answers are samples.
+These are screens from the real app. The project and the agents' answers are samples.
 
 ## For people who don't program
 
