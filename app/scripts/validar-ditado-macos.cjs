@@ -103,8 +103,10 @@ async function abrirApp() {
   await page.waitForFunction(() => document.documentElement.dataset.felixoAppReady === 'true', null, { timeout: 120_000 })
   // Perfil novo pergunta o idioma e faz ofertas por cima da tela.
   await page.locator('[data-felixo-language-question] button[lang="pt-BR"]').click({ timeout: 8_000 }).catch(() => {})
-  await wait(2000)
-  for (const botao of await page.getByRole('button', { name: 'Agora não', exact: true }).all()) await botao.click().catch(() => {})
+  await wait(3000)
+  for (const nome of ['Agora não', 'Pular tutorial']) {
+    for (const botao of await page.getByRole('button', { name: nome, exact: true }).all()) await botao.click().catch(() => {})
+  }
   await page.waitForSelector('[data-dictation-state]', { timeout: 120_000 })
   app = { pid, browser, page, ...controlesDoDitado(page, 'Meta+Shift+M') }
 }
@@ -193,6 +195,8 @@ async function ditar(frase, aoTranscrever) {
   return { transcrevendo, ouvido: pedidos.length > antes ? pedidos.at(-1) : null }
 }
 
+const gavetaAberta = async () => (await app.page.locator('[data-canvas-terminal-drawer]').count()) > 0
+
 async function etapa(nome, acao) {
   console.log(`\n── ${nome}`)
   try {
@@ -260,6 +264,32 @@ async function main() {
     julgar('9-microfone', durante > 0 && depois === 0)
   })
 
+  // Com o mouse, como na barra de cima: a gaveta continua aberta, o texto cai nela e o Enter seguinte é do terminal.
+  await etapa('3b-pelo-botao', async () => {
+    const botao = app.page.locator('[data-dictation-state]')
+    await app.page.locator('[data-canvas-terminal-drawer] .xterm-screen').click()
+    await app.page.keyboard.press('Control+U')
+    await botao.click()
+    await app.esperarEstado(['recording', 'error'], 15_000)
+    await wait(1000)
+    const abertaGravando = await gavetaAberta()
+    falar(FRASES[2])
+    await wait(700)
+    const antes = registroDoServidor().length
+    await botao.click()
+    await app.esperarEstado(['idle', 'error'], 180_000)
+    await wait(1500)
+    const ouvido = registroDoServidor().slice(antes).at(-1)?.texto ?? null
+    tela('3b-pelo-botao')
+    const aberta = await gavetaAberta()
+    const naLinha = aberta && Boolean(ouvido) && semEspacos(await app.textoTerminal()).includes(semEspacos(ouvido))
+    const focoNoTerminal = await app.page.evaluate(() => Boolean(document.activeElement?.closest('.xterm')))
+    registrar('3b-pelo-botao', { abertaGravando, aberta, ouvido, naLinha, focoNoTerminal, aviso: await app.mensagem() })
+    julgar('3b-pelo-botao', abertaGravando && naLinha && focoNoTerminal)
+    await app.fecharAviso()
+    if (!aberta) await app.abrirTerminal('bash', ['--norc', '--noprofile'])
+  })
+
   await etapa('9-cancelar', async () => {
     await app.gravar()
     await wait(1000)
@@ -269,8 +299,9 @@ async function main() {
     await wait(2000)
     const depois = capturas()
     tela('9-cancelado')
-    registrar('9-cancelar', { gravando: durante, depoisDeCancelar: depois, estado: await app.estado() })
-    julgar('9-cancelar', durante > 0 && depois === 0)
+    const aberta = await gavetaAberta()
+    registrar('9-cancelar', { gravando: durante, depoisDeCancelar: depois, estado: await app.estado(), gavetaContinuaAberta: aberta })
+    julgar('9-cancelar', durante > 0 && depois === 0 && aberta)
   })
 
   await etapa('6-sem-terminal', async () => {
@@ -282,7 +313,7 @@ async function main() {
       }))
     }, 6000)).listen(8767, '127.0.0.1')
     await app.configurar({ ...LOCAL, baseUrl: 'http://127.0.0.1:8767/v1' })
-    await app.page.getByRole('button', { name: 'Fechar terminal' }).click()
+    if (await gavetaAberta()) await app.page.getByRole('button', { name: 'Fechar terminal' }).click()
     await wait(1000)
     exigir('pbcopy', [], { input: 'antes do ditado' })
     await app.gravar()
@@ -396,15 +427,18 @@ async function main() {
 
   await etapa('4-liberar', async () => {
     exigir('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone'])
-    await wait(8000)
+    const AJUSTES = 'tell application "System Events" to tell process "System Settings"'
+    await ate(() => rodar('osascript', ['-e', `${AJUSTES} to get name of window 1`]).codigo === 0, 60_000)
+    rodar('osascript', ['-e', `${AJUSTES} to set frontmost to true`])
+    await wait(6000)
     tela('4-ajustes-antes')
+    fs.writeFileSync(path.join(OUT, '4-ajustes-elementos.txt'), rodar('osascript', ['-e', `${AJUSTES} to get entire contents of window 1`]).saida)
     const interruptor = ligarNosAjustes('Felixo AI Core')
     await wait(2000)
     tela('4-ajustes-ligado')
     // O macOS pode oferecer reabrir o app; "Later" deixa o app como está.
-    const ajustes = 'tell application "System Events" to tell process "System Settings"'
-    const oferta = rodar('osascript', ['-e', `${ajustes} to get value of every static text of sheet 1 of window 1`])
-    if (oferta.codigo === 0) rodar('osascript', ['-e', `${ajustes} to click button "Later" of sheet 1 of window 1`])
+    const oferta = rodar('osascript', ['-e', `${AJUSTES} to get value of every static text of sheet 1 of window 1`])
+    if (oferta.codigo === 0) rodar('osascript', ['-e', `${AJUSTES} to click button "Later" of sheet 1 of window 1`])
     registrar('4-liberar', { interruptor, ofertaDoMacos: oferta.codigo === 0 ? oferta.saida : null })
     rodar('killall', ['System Settings'])
     exigir('open', ['-a', APP])
