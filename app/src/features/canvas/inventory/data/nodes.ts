@@ -1640,14 +1640,8 @@ export const nodeSurfaces: InventoryElement[] = [
     persistence: ['canvas salvo (data.frameColor do bloco)'],
     ipc: ['canvas:save'],
     dependsOn: ['readFrameColor / FRAME_COLORS / FRAME_COLOR_SWATCHES (frame-colors)', 'renderNodeMenu e updateNodeData (CanvasView), na principal e nas telas extras (CanvasScreens)', 'frameClassName (orderedNodes)'],
-    tests: [{ file: 'src/features/canvas/components/focus-keyboard-a11y.test.ts' }, { file: 'scripts/canvas-smoke-teclado.cjs', check: 'checarTecladoDoMenuDeCor' }, unit(`${COMPONENTS}/frame-colors.test.ts`), smoke('checarElementosAbertosEmViewportsCriticos'), { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarMenuDeCorDentroDaJanela' }, smoke('checarCorDaMoldura')],
-    gaps: [
-      {
-        what: 'O realce de notificação não lida é declarado depois da moldura no CSS e vence a cor escolhida; ainda não conferido numa janela real nem no smoke.',
-        risk: 'baixo',
-        task: '3e191f95-497e-81fd-b657-d7a63b5d17f0',
-      },
-    ],
+    tests: [{ file: 'src/features/canvas/components/focus-keyboard-a11y.test.ts' }, { file: 'scripts/canvas-smoke-teclado.cjs', check: 'checarTecladoDoMenuDeCor' }, unit(`${COMPONENTS}/frame-colors.test.ts`), smoke('checarElementosAbertosEmViewportsCriticos'), { file: 'scripts/canvas-smoke-sobreposicoes.cjs', check: 'checarMenuDeCorDentroDaJanela' }, smoke('checarCorDaMoldura'), { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarBordaDeNotificacao' }],
+    gaps: [],
     overlap: 'fixed z-50 (mesmo nível de toasts e overlay isBusy): acima de topbar/statusbar (18), dock e painéis (20/30) e sidebar (26); abaixo do anel e do card do tutorial (54/55), dos diálogos (60), do menu de perfil (70) e dos FelixoSelect (1000).',
   },
   {

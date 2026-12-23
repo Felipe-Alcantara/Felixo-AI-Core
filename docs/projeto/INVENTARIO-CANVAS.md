@@ -32,7 +32,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 - **Elementos:** 185 (12 blocos, 19 ferramentas, 154 outras superfícies)
 - **Controles:** 731, dos quais 170 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 94 (alto 2, médio 52, baixo 40), em 65 tasks
+- **Lacunas:** 90 (alto 2, médio 52, baixo 36), em 63 tasks
 
 ## Moldura do canvas
 
@@ -43,7 +43,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 - **IPC:** nenhum
 - **Depende de:** `useHelpMenu`, `useOnboardingNovelties`, `onboardingStore`, `loadOnboardingUi`, `OnboardingErrorBoundary`, `setActiveTool (CanvasView)`, `changeSidebarCollapsed (CanvasView)`
 - **Sobreposição:** nav.felixo-activity-rail dentro da aside da sidebar (z-26), coluna fixa de 52 px na borda esquerda, acima da topbar e da statusbar (18). Ajuda é o sexto botão do grupo de cima (≈ 271 de ≈ 289 px na altura mínima): um botão novo acima dela recorta o alvo. O menu Ajuda abre em portal (z 1000).
-- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarTrilhoProjetosEConfiguracoes`, `scripts/canvas-smoke-onboarding.cjs` → `alternarSidebar`, `scripts/canvas-smoke-onboarding.cjs` → `conferirTecladoDoMenuAjuda`, `scripts/canvas-smoke.cjs` → `checarAuditoriaDeAcessibilidade`, `scripts/canvas-smoke.cjs` → `checarLandmarksVisiveis`, `src/features/onboarding/onboarding-boundaries.test.ts`
+- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarTrilhoProjetosEConfiguracoes`, `scripts/canvas-smoke-moldura.cjs` → `checarDialogosRedimensionaveis`, `scripts/canvas-smoke-onboarding.cjs` → `alternarSidebar`, `scripts/canvas-smoke-onboarding.cjs` → `conferirTecladoDoMenuAjuda`, `scripts/canvas-smoke.cjs` → `checarAuditoriaDeAcessibilidade`, `scripts/canvas-smoke.cjs` → `checarLandmarksVisiveis`, `src/features/onboarding/onboarding-boundaries.test.ts`
 
 | Estado | Quando |
 | --- | --- |
@@ -55,7 +55,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | --- | --- | --- | --- | --- |
 | `felixo-btn-icon felixo-activity-rail-button relative` (button) | clique | Base de todos os ícones do trilho (ActivityRailButton): aria-label e title iguais ao rótulo, aria-expanded só nos que alternam, data-notifications-trigger, data-felixo-help-trigger, data-canvas-tool-trigger e data-felixo-tour-anchor conforme as props; o clique executa o onClick de cada uso. | Sem falha própria; o resultado é o de cada uso abaixo. | — |
 | `t('blocos.toolbar.abrirMenu')` (rail) | clique | toggleSidebar → changeSidebarCollapsed: abre ou recolhe a coluna da sidebar, grava felixo:canvas-sidebar-collapsed ("1"/"0") e muda o toolbarWidth do provider (painéis, topbar, statusbar e pílula de zoom acompanham). | Sem localStorage a escolha vale só nesta sessão (catch documentado). | `scripts/canvas-smoke-onboarding.cjs` → `alternarSidebar` |
-| `label="Chat"` (rail) | clique | onOpenChat → App troca a tela para o chat (setScreen("chat")); o CanvasView inteiro desmonta. | Ao desmontar, os saves com debounce pendentes são gravados na hora (e no pagehide); o store de terminais ainda fica órfão (ver lacunas). | `scripts/canvas-smoke-contas.cjs` → `checarCardDoOrquestrador` |
+| `label="Chat"` (rail) | clique | onOpenChat → App troca a tela para o chat (setScreen("chat")); o CanvasView inteiro desmonta. Na volta, a vista que a pessoa tinha ajustado (pan e zoom) é a mesma. | Ao desmontar, os saves com debounce pendentes são gravados na hora (e no pagehide); o store de terminais ainda fica órfão (ver lacunas). | `scripts/canvas-smoke-contas.cjs` → `checarCardDoOrquestrador` |
 | `label={t('blocos.toolbar.buscar')}` (rail) | clique | onSelectTool("search"): abre o painel Buscar com o foco no campo, ou fecha se já estava aberto (setActiveTool alterna). | Sem falha própria; o painel tem o próprio tratamento de erro. | `scripts/canvas-smoke.cjs` → `checarFocoAoAbrirFerramenta` |
 | `label={t('blocos.toolbar.projetos')}` (rail) | clique | onSelectTool("projects"): abre ou fecha o painel Projetos. | Sem falha própria; o painel tem o próprio tratamento de erro. | — |
 | `highlight={notificationCount > 0}` (rail) | clique | onSelectTool("notifications"): abre ou fecha o painel Notificações; ao fechar pelo painel o foco volta a este botão (data-notifications-trigger). Mostra o badge com agentes aguardando + atualização pendente. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
@@ -373,11 +373,11 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ### Área do canvas (React Flow)
 
 - **ID:** `chrome-canvas-area` · **Dono:** `src/features/canvas/components/CanvasView.tsx`
-- **Persistência:** canvas salvo (posição e tamanho ao soltar, canvas:save com debounce de 400 ms; conexões por canvas:save-edge e canvas:delete-edge na hora); nenhuma para viewport (pan e zoom), modo seleção/mover e trava
+- **Persistência:** canvas salvo (posição e tamanho ao soltar, canvas:save com debounce de 400 ms; conexões por canvas:save-edge e canvas:delete-edge na hora); nenhuma em disco para viewport (pan e zoom), modo seleção/mover e trava; a vista que a pessoa ajustou fica na memória e volta depois da ida ao Chat
 - **IPC:** `canvas:save`, `canvas:delete`, `canvas:list-edges`, `canvas:save-edge`, `canvas:delete-edge`, `canvas:image-generated`, `files:remove-generated-image`
 - **Depende de:** `ReactFlow (@xyflow/react)`, `useCanvasPersistence`, `useCanvasSurfaces`, `useCanvasTransfer`, `useTerminalSessions`, `usePerformanceMode`, `getCanvasSafeArea`, `planAutoFit (viewport-auto-fit)`, `releaseRemovedCanvasNodes`
 - **Sobreposição:** Região relativa (flex-1, role="region" "Área de trabalho do canvas") que contém sidebar (26), topbar e statusbar (18), dock e painéis (20/30), aviso de layout (10) e overlay isBusy (50). O wrapper do React Flow tem z-index 0: blocos, pílula de zoom e Mini Map ficam abaixo de toda a moldura, e um bloco sob ela recebe o clique da moldura. A área útil (getCanvasSafeArea) desconta topbar, statusbar, sidebar, painel e inspector; a gaveta é irmã flex fora do container. Clique direito num bloco abre o NodeColorMenu (z 50) no ponto do clique; clique no fundo fecha.
-- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarAtalhosDoCanvas`, `scripts/canvas-smoke.cjs` → `checarMontagem`, `scripts/canvas-smoke.cjs` → `checarNavegacaoPorTab`, `scripts/canvas-smoke.cjs` → `checarOclusaoDoFixture`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke.cjs` → `checarViewportMinimo`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-onboarding.cjs` → `conferirTeclasDoCanvasSobAPergunta`, `scripts/canvas-smoke-onboarding.cjs` → `sa3`, `src/features/canvas/services/canvas-interaction-geometry.test.ts`, `src/features/canvas/services/viewport-auto-fit.test.ts`, `src/features/canvas/services/canvas-selection.test.ts`, `src/features/canvas/services/canvas-node-removal.test.ts`, `src/features/canvas/services/canvas-removal-guard.test.ts`, `src/features/canvas/services/keyboard-focus.test.ts`, `src/features/canvas/components/modal-dialogs-keys.test.ts`
+- **Testes:** `scripts/canvas-smoke-moldura.cjs` → `checarAtalhosDoCanvas`, `scripts/canvas-smoke-vista.cjs` → `checarVisaoDaPessoa`, `scripts/canvas-smoke.cjs` → `checarMontagem`, `scripts/canvas-smoke.cjs` → `checarNavegacaoPorTab`, `scripts/canvas-smoke.cjs` → `checarOclusaoDoFixture`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke.cjs` → `checarReloadSemDuplicacao`, `scripts/canvas-smoke.cjs` → `checarViewportMinimo`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-onboarding.cjs` → `conferirTeclasDoCanvasSobAPergunta`, `scripts/canvas-smoke-onboarding.cjs` → `sa3`, `src/features/canvas/services/canvas-interaction-geometry.test.ts`, `src/features/canvas/services/viewport-auto-fit.test.ts`, `src/features/canvas/services/canvas-selection.test.ts`, `src/features/canvas/services/canvas-node-removal.test.ts`, `src/features/canvas/services/canvas-removal-guard.test.ts`, `src/features/canvas/services/keyboard-focus.test.ts`, `src/features/canvas/components/modal-dialogs-keys.test.ts`
 
 | Estado | Quando |
 | --- | --- |
@@ -394,7 +394,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Delete, Backspace, Q e Shift+clique são exercitados (checarAtalhosDoCanvas); soltar um bloco num grupo (arrasto de um bloco para dentro dele) segue sem teste de interface: o encaixe só tem teste unitário. | médio | `3ec91f95-497e-818f-b9f2-f9710605c303` |
 | O CanvasView e o minimapa ainda re-renderizam a cada quadro de arrasto: ~35–45 ms por commit com 300 blocos no build de desenvolvimento (os blocos parados não re-renderizam mais desde 11/11/2026). | médio | `41591f95-497e-8166-84cb-cf8af3736c2b` |
 | Centralizar um bloco com zoom que caiba na área livre em telas pequenas (focusNode usa zoom fixo 1,2). | médio | `3ea91f95-497e-819a-bdd9-fbc178f27b3e` |
-| A visão que não reseta mais ao abrir e fechar gaveta ou painel (planAutoFit) ainda não foi conferida no app real. | baixo | `3e291f95-497e-815a-9863-d4b9f8f15e8f` |
 
 ### Mini Map
 
@@ -1882,7 +1881,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** nenhum
 - **Depende de:** `useSessionSnapshots`, `session-notifications (getActionRequiredNodeIds)`, `canvas-notifications`, `notification-history-storage`, `notification-preferences`, `CanvasView (histórico e borda)`, `NotificationsPanel`
 - **Sobreposição:** Sem superfície própria: a borda é classe no wrapper do nó (felixo-notify-<categoria>) e a lista mora no painel de notificações.
-- **Testes:** `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/terminal/notification-category.test.ts`, `src/features/canvas/terminal/session-notifications.test.ts`, `src/features/canvas/terminal/canvas-notifications.test.ts`, `src/features/canvas/services/notification-history-storage.test.ts`, `src/features/canvas/services/notification-preferences.test.ts`
+- **Testes:** `src/features/shared/ipc/ipc-failures-2.test.ts`, `src/features/canvas/terminal/notification-category.test.ts`, `src/features/canvas/terminal/session-notifications.test.ts`, `src/features/canvas/terminal/canvas-notifications.test.ts`, `src/features/canvas/services/notification-history-storage.test.ts`, `src/features/canvas/services/notification-preferences.test.ts`, `scripts/canvas-smoke-moldura.cjs` → `checarBordaDeNotificacao`
 
 | Estado | Quando |
 | --- | --- |
@@ -1896,7 +1895,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Lacuna | Risco | Task |
 | --- | --- | --- |
 | Badge "trabalhando" grudado com o terminal parado. | médio | `3d791f95-497e-8190-84e0-df5328591a14` |
-| A borda de notificação no nó não foi conferida numa janela real nem no smoke. | baixo | `3e191f95-497e-81fd-b657-d7a63b5d17f0` |
 
 ## Ferramentas e painéis
 
@@ -2362,7 +2360,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `updates:install`, `desktop-attention:notify`, `desktop-attention:set-unread`, `desktop-attention:open`, `n8n:watch-failures`, `n8n:failures`, `dominios:conferir`, `dominios:visto`
 - **Depende de:** `CanvasPanel`, `desktop-attention (planDesktopAttention)`, `useUpdateStatus`, `useAccountContinuation`, `acknowledgeNodeNotifications (CanvasView)`, `canvas-notifications`, `notification-history-storage`, `notification-preferences`, `notification-category`, `useN8nFailureNotices`
 - **Sobreposição:** CanvasPanel absolute z-20 (z-30 com foco dentro), top-16, left = sidebar + 1rem; a lista rola por dentro (max-h 38vh). Fica abaixo da sidebar (26) e acima de topbar e statusbar (18) e do aviso de layout (z-10, no mesmo canto: cobre o aviso). Disputa largura com gaveta e inspector por reportPanelWidth (splitHorizontalSpace). Marcar e remover do item só aparecem no hover ou com foco (opacity-0).
-- **Testes:** `src/features/canvas/hooks/useN8nFailureNotices.test.tsx`, `scripts/canvas-smoke-moldura.cjs` → `checarPainelDeNotificacoes`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke-contas.cjs` → `checarPropostaENotificacao`, `scripts/canvas-smoke-contas.cjs` → `checarRedeSemItem`, `src/features/canvas/terminal/canvas-notifications.test.ts`, `src/features/canvas/terminal/notification-category.test.ts`, `src/features/canvas/services/notification-history-storage.test.ts`, `src/features/canvas/services/notification-preferences.test.ts`, `src/features/canvas/services/desktop-attention.test.ts`, `electron/services/desktop-attention.test.cjs`, `src/features/canvas/components/notification-time.test.ts`
+- **Testes:** `src/features/canvas/hooks/useN8nFailureNotices.test.tsx`, `scripts/canvas-smoke-moldura.cjs` → `checarPainelDeNotificacoes`, `scripts/canvas-smoke-moldura.cjs` → `checarBordaDeNotificacao`, `src/features/shared/ipc/ipc-failures-2.test.ts`, `scripts/canvas-smoke.cjs` → `checarInteracoes`, `scripts/canvas-smoke-contas.cjs` → `checarPropostaENotificacao`, `scripts/canvas-smoke-contas.cjs` → `checarRedeSemItem`, `src/features/canvas/terminal/canvas-notifications.test.ts`, `src/features/canvas/terminal/notification-category.test.ts`, `src/features/canvas/services/notification-history-storage.test.ts`, `src/features/canvas/services/notification-preferences.test.ts`, `src/features/canvas/services/desktop-attention.test.ts`, `electron/services/desktop-attention.test.cjs`, `src/features/canvas/components/notification-time.test.ts`
 
 | Estado | Quando |
 | --- | --- |
@@ -2391,10 +2389,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `Ver execuções` (button) | clique | Item das falhas do n8n: centraliza o bloco "Execuções do n8n" e fecha o painel. | Sem falha própria; o item só existe com o bloco no canvas. | — |
 | `Marcar como vistas` (button) | clique | Grava falhasVistasAte no bloco do n8n (a mesma marca do "Marcar como vistas" do bloco): o item some e sai do badge. | Sem falha própria. | — |
 | `aria-pressed={active}` (button) | clique | FilterTab (as duas abas "Não lidas" e "Histórico"): troca o filtro (setFilter) e marca a aba ativa com aria-pressed; o número entre parênteses vem do histórico. | Sem falha própria; o filtro volta para "Não lidas" quando o painel reabre. | — |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| O realce do bloco com notificação não lida (notificationClassName em orderedNodes, CanvasView) não é conferido numa janela real nem no smoke. | baixo | `3e191f95-497e-81fd-b657-d7a63b5d17f0` |
 
 ### Tarefas Notion (ferramenta e conteúdo do bloco)
 
@@ -4046,11 +4040,11 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** nenhum
 - **Depende de:** `useResizableDialog`, `readDialogSize`, `writeDialogSize`, `clearDialogSize`, `clampDialogSize`, `resizeCentered`, `swallowNextClick`
 - **Sobreposição:** absolute z 10 dentro da moldura do modal (z 60): borda direita (w-2, top-6 bottom-6), inferior (h-2, left-6 right-6) e canto (20 px). swallowNextClick engole o clique de soltar fora da moldura, que fecharia o modal.
-- **Testes:** `src/features/canvas/components/block-load-failures.test.ts`, `src/features/shared/dialog/dialog-sizing.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAlcasDoDialogoSobBotoes`, `src/features/shared/dialog/DialogResizeHandles.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAlcasComMouseESetas`
+- **Testes:** `src/features/canvas/components/block-load-failures.test.ts`, `src/features/shared/dialog/dialog-sizing.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAlcasDoDialogoSobBotoes`, `src/features/shared/dialog/DialogResizeHandles.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarAlcasComMouseESetas`, `scripts/canvas-smoke-redimensionaveis.cjs` → `medirDialogosRedimensionaveis`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Sem ajuste salvo: nenhum estilo inline, o modal segue o tamanho da classe. No canvas, só o HandoffDialog (id "handoff") usa as alças. |
+| normal | Sem ajuste salvo: nenhum estilo inline, o modal segue o tamanho da classe. No canvas, só o HandoffDialog (id "handoff") usa as alças, e o Tab passa por elas. |
 | error | Valor salvo inválido ou storage que lança nos métodos: tratado como "nunca ajustado". |
 | pending | Arrastando (resizing): cursor do body ew/ns/nwse-resize e user-select none; a borda acompanha o ponteiro (dx vira 2·dx). |
 | success | Ajustado: tamanho fixo em felixo:dialog-size:<id>, sempre dentro de [320×240, janela − 16 px] e reajustado quando a janela encolhe. Setas mudam 24 px; Home, Enter ou duplo clique voltam ao original. |
@@ -4102,7 +4096,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **IPC:** `canvas:save`
 - **Depende de:** `readFrameColor / FRAME_COLORS / FRAME_COLOR_SWATCHES (frame-colors)`, `renderNodeMenu e updateNodeData (CanvasView), na principal e nas telas extras (CanvasScreens)`, `frameClassName (orderedNodes)`
 - **Sobreposição:** fixed z-50 (mesmo nível de toasts e overlay isBusy): acima de topbar/statusbar (18), dock e painéis (20/30) e sidebar (26); abaixo do anel e do card do tutorial (54/55), dos diálogos (60), do menu de perfil (70) e dos FelixoSelect (1000).
-- **Testes:** `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `scripts/canvas-smoke-teclado.cjs` → `checarTecladoDoMenuDeCor`, `src/features/canvas/components/frame-colors.test.ts`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarMenuDeCorDentroDaJanela`, `scripts/canvas-smoke.cjs` → `checarCorDaMoldura`
+- **Testes:** `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `scripts/canvas-smoke-teclado.cjs` → `checarTecladoDoMenuDeCor`, `src/features/canvas/components/frame-colors.test.ts`, `scripts/canvas-smoke.cjs` → `checarElementosAbertosEmViewportsCriticos`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarMenuDeCorDentroDaJanela`, `scripts/canvas-smoke.cjs` → `checarCorDaMoldura`, `scripts/canvas-smoke-moldura.cjs` → `checarBordaDeNotificacao`
 
 | Estado | Quando |
 | --- | --- |
@@ -4120,10 +4114,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={() => onSelect(color)}` (button) | clique | Uma por cor: updateNodeData(nodeId, { frameColor }) → canvas:save; o wrapper do bloco ganha felixo-frame felixo-frame-<cor> e a borda muda; o menu fecha. | Falha de canvas:save só no console (a cor some no próximo início). | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
 | `onClick={() => onSelect(undefined)}` (button) | clique | "Sem cor": grava frameColor indefinido, a classe de moldura sai e o menu fecha. (desabilitado: Sem cor ativa.) | Falha de canvas:save só no console. | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
 | `role="menuitem"` (role) | clique | O mesmo "Sem cor" exposto como item de menu (contado à parte pelo padrão role="menuitem"): mesmo efeito do botão. (desabilitado: Sem cor ativa.) | Sem falha própria além da do botão. | `scripts/canvas-smoke.cjs` → `checarCorDaMoldura` |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| O realce de notificação não lida é declarado depois da moldura no CSS e vence a cor escolhida; ainda não conferido numa janela real nem no smoke. | baixo | `3e191f95-497e-81fd-b657-d7a63b5d17f0` |
 
 ### Menu de perfil do navegador (Página Web)
 
@@ -4553,9 +4543,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3d791f95-497e-81cd-b05c-c9d6370c81a3` — 2 lacunas
 - `3db91f95-497e-8136-b7b0-cef894567cda` — 1 lacuna
 - `3db91f95-497e-81a7-9554-c9cffa821c63` — 1 lacuna
-- `3e191f95-497e-81fd-b657-d7a63b5d17f0` — 3 lacunas
 - `3e291f95-497e-8109-8851-e4ff2193c4db` — 2 lacunas
-- `3e291f95-497e-815a-9863-d4b9f8f15e8f` — 1 lacuna
 - `3e691f95-497e-810e-a39b-f26d90a38c8e` — 1 lacuna
 - `3e691f95-497e-8116-8cbd-fad2823ce1da` — 1 lacuna
 - `3e691f95-497e-81c8-ba05-c3074dc036f0` — 2 lacunas

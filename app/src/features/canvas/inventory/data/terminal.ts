@@ -2241,17 +2241,13 @@ export const terminalSurfaces: InventoryElement[] = [
       { file: 'src/features/canvas/terminal/canvas-notifications.test.ts' },
       { file: 'src/features/canvas/services/notification-history-storage.test.ts' },
       { file: 'src/features/canvas/services/notification-preferences.test.ts' },
+      { file: 'scripts/canvas-smoke-moldura.cjs', check: 'checarBordaDeNotificacao' },
     ],
     gaps: [
       {
         what: 'Badge "trabalhando" grudado com o terminal parado.',
         risk: 'médio',
         task: '3d791f95-497e-8190-84e0-df5328591a14',
-      },
-      {
-        what: 'A borda de notificação no nó não foi conferida numa janela real nem no smoke.',
-        risk: 'baixo',
-        task: '3e191f95-497e-81fd-b657-d7a63b5d17f0',
       },
     ],
     overlap: 'Sem superfície própria: a borda é classe no wrapper do nó (felixo-notify-<categoria>) e a lista mora no painel de notificações.',
