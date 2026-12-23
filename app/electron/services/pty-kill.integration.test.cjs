@@ -77,7 +77,7 @@ test('com a conpty.dll o processo sai sozinho, fechando a PTY viva ou já encerr
 })
 
 // O vigia de 5 s do node-pty 1.2 vencia antes de a resposta ser lida, e o terminal morria sem abrir.
-test('terminal aberto com o app ocupado por 6 s abre do mesmo jeito', async () => {
+test('terminal aberto com o app ocupado por 6 s abre do mesmo jeito', { skip: process.platform !== 'win32' }, async () => {
   const { createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
   const pty = createNodePtySpawn(require('node-pty'))(process.execPath, ['-e', 'console.log("abriu")'], { cols: 80, rows: 24, cwd: __dirname, env: process.env })
   let saida = ''
