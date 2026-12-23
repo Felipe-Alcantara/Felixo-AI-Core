@@ -82,6 +82,22 @@ copiada para um caminho sem acento:
 | `timeout` | `timeout`, 0 sobreviventes | prazo de 20 s (o mínimo, calculado a partir do tempo do `cancel`); mesma árvore |
 | `cancel --control` | 2 sobreviventes | matar só o npm deixou o script e o neto vivos (os dois `Felixo AI Core.exe`) |
 
+## Referência medida (macOS e Linux, 22/12/2026)
+
+Máquinas virtuais do GitHub, pacote publicado v0.1.710 (`.zip` no macOS, `.AppImage` no Linux),
+três repetições seguidas com o mesmo resultado e nenhum processo do teste sobrando no fim
+([rodada 51218776080](https://github.com/Felipe-Alcantara/Felixo-AI-Core/actions/runs/51218776080)):
+
+| Máquina | `cancel` e `timeout` | `cancel --control` | Teste das rotas |
+| --- | --- | --- | --- |
+| macOS 26.7.3, Apple M1 virtual | árvore de 3, 0 sobreviventes | 2 sobreviventes | 14 de 14 |
+| Ubuntu 22.04.5 | árvore de 4, 0 sobreviventes | 3 sobreviventes | 14 de 14 |
+| Ubuntu 26.04.1 | árvore de 4, 0 sobreviventes | 3 sobreviventes | 14 de 14 |
+
+No macOS, com o `.zip` em quarentena (como o navegador entrega), o `spctl` recusa o app, que não é
+notarizado (o `README.md` ensina a liberar). O executável chamado pelo terminal, como o script faz,
+rodou mesmo assim, e o `cancel` deixou 0 sobreviventes. O duplo clique no Finder não foi visto.
+
 ## Rotas Python (pip) e script
 
 O catálogo instala o Openia pelo `pip` do Python do sistema, e o instalador aceita qualquer
@@ -95,9 +111,10 @@ cd app
 node --test electron/services/install-routes-process-tree.test.cjs
 ```
 
-São três rotas (npm, Python, script `.cmd`/`.sh`) × prazo, cancelamento e um **controle** que mata só
-o processo imediato e precisa deixar o neto vivo. A rota Python é pulada, com aviso, se a máquina não
-tem Python 3. Todos passam: nenhum processo sobra. Se o controle falhar, o cenário não
+São quatro rotas (npm, limpeza do cache do npm, Python, script `.cmd`/`.sh`) × prazo, cancelamento e
+um **controle** que mata só o processo imediato e precisa deixar o neto vivo, mais o fechamento do app
+no meio de uma instalação e a prova da própria sonda: 14 testes. A rota Python é pulada, com aviso,
+se a máquina não tem Python 3. Todos passam: nenhum processo sobra. Se o controle falhar, o cenário não
 discrimina o defeito naquela máquina e o resto do resultado não prova nada.
 
 Referência (Windows 11, 22/10/2026, Python 3.14.2 pelo `py.exe`, pip 25.3), com o `py` e o `pip`
@@ -118,7 +135,8 @@ node -e "require('./electron/services/official-cli-service.cjs').resolveInstallR
 ```
 
 Devolve `{ ok: true, command, version }` ou a mensagem do que falta (Python ausente, antigo ou
-sem pip).
+sem pip). Em 22/12/2026 achou o `python3` no macOS (3.15), no Ubuntu 22.04 (3.10) e no 26.04 (3.14);
+num Debian 12 sem o pip, pediu `sudo apt install python3-pip`, e sem Python, pediu a instalação.
 
 ## Pontos de atenção
 
