@@ -809,8 +809,9 @@ contas, o que cada camada executa:
 | Renovação do token do Codex | `node scripts/validar-renovacao-codex.cjs` (com o `codex` no PATH; repetir quando a CLI mudar de versão) | `codex app-server` e `codex exec` de verdade contra um servidor local | **sim** | credencial falsa; nada sai da máquina. Com `--perfil <pasta>`, uma conta de **teste** logada, para medir o tempo real | sob demanda |
 
 Nenhum teste automático fala com a CLI real do fornecedor logada: isso exigiria credencial
-pessoal e gastaria cota. A consulta ao vivo de uma conta logada (`claude -p /usage`) só é
-coberta pela fixture; em 27/11/2026, à mão, ela respondeu em ~2 s na 2.1.332.
+pessoal e gastaria cota. A consulta ao vivo de uma conta logada (`get_usage`, ou
+`claude -p /usage` na CLI antiga) só é coberta pela fixture; em 22/12/2026, à mão, o
+`get_usage` respondeu em 3 a 6 s na 2.1.356 (até 26 s com o PC lotado).
 
 ### Typecheck e cache incremental
 

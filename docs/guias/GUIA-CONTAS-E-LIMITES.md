@@ -107,13 +107,13 @@ em andamento e começa outra.
 
 - **Atualizar** lê todos os logins, só os limites e os dados da conta.
 - **Atualizar a conta** (o ícone em cada uma) lê só ela, e no Codex também a tela do
-  `/status`, que leva cerca de 11 segundos.
+  `/status`, que é a parte demorada do clique.
 - **Sozinha**, com a tela visível: a cada 30 segundos no modo Normal e a cada 5
   minutos no Modo Performance, começando pelas contas em uso e pelas medições mais
   antigas. O Codex é lido pelo app-server, o Openia pelo `statusline` e o Claude
-  por `claude -p /usage`, que não gasta crédito (ele resume o histórico local antes de responder: com
-  muito histórico pode levar perto de um minuto). Cada conta do Claude é consultada no
-  máximo a cada 5 minutos, mesmo depois de uma falha. Em ociosidade de 5 minutos ou
+  pelo pedido `get_usage` da própria CLI, que não gasta crédito (ele resume o histórico local antes de responder: com
+  muito histórico pode levar perto de um minuto). Cada conta do Claude é
+  consultada no máximo a cada 5 minutos, mesmo depois de uma falha. Em ociosidade de 5 minutos ou
   na bateria a frequência e a concorrência caem, e com a janela oculta ou o sistema
   suspenso ela para.
 
@@ -125,8 +125,8 @@ sinais do próprio comando; o que não for reconhecido vira falha genérica, nun
 rede" por chute, e a saída crua da CLI não vai para a tela.
 
 No Claude, uma busca do uso que falha (sem rede, excesso de consultas, erro do servidor
-ou login recusado) não sai como erro da CLI: o `/usage` responde com sucesso e, ou omite as
-janelas, ou imprime as que guardou de uma consulta anterior. O motivo aparece só no log de
+ou login recusado) não sai como erro da CLI: ela responde com sucesso e, ou omite as
+janelas, ou devolve as que guardou de uma consulta anterior. O motivo aparece só no log de
 depuração dela, então a consulta pede esse log (`--debug-file`, numa pasta temporária
 própria, apagada em seguida) e lê a linha `Failed to load usage data` (medida na 2.1.356
 sem rede, com 401 e com 429; um 500 não a escreve). Com a linha, a leitura conta como
@@ -138,10 +138,35 @@ boa, a CLI responde do que guardou sem perguntar ao servidor, e isso vale como m
 No Codex o app-server já diz o motivo (`error sending request for url …`, medido no 0.179.0
 e no 0.180.0-alpha.29, com a rede cortada no Linux e bloqueada no Windows).
 
+### Por que o Claude não é lido pelo texto do `/usage`
+
+O `/usage` monta também o "o que está pesando no uso", lendo o histórico local inteiro.
+Com 4 GB em `~/.claude/projects` (medido na 2.1.356, Windows, 22/12/2026) ele leu 3,5 GB e
+levou de 70 a 230 segundos, além dos 30 do app: aquela conta nunca ganhava número. Por isso
+a consulta manda o pedido `get_usage` do protocolo de controle (`-p --input-format
+stream-json`) com `skip_behaviors`, que devolve só os limites, sem falar com o modelo. A
+CLI o marca como experimental: na que não o atende, o app volta ao `claude -p /usage`.
+
+### Atualizar geral e Atualizar a conta, com contas reais
+
+Medido em 22/12/2026 no Windows com as CLIs de verdade (Claude 2.1.356, Codex
+0.180.0-alpha.29), 2 logins do Claude e 7 ou 8 do Codex, pelo mesmo serviço do app:
+
+| Ação | Tempo | CLIs abertas pela consulta | Memória (pico) |
+|---|---|---|---|
+| Atualizar (todos os logins) | 9 a 15 s; 65 s com o PC lotado | 2 por login | 620 a 830 MB |
+| Atualizar a conta, Claude | 3 a 6 s; até 26 s | 2 (`auth status` e `get_usage`) | 130 a 170 MB |
+| Atualizar a conta, Codex | 5 a 18 s | 3 (`login status`, app-server e a tela do `/status`) | 170 a 360 MB |
+
+Só o login clicado ganha leitura nova, o número é o mesmo que a pasta dele responde quando
+perguntada direto, dois cliques seguidos viram uma consulta só e o **Atualizar** no meio
+de um clique descarta a leitura individual. No Codex o clique pode demorar tanto quanto a
+rodada de todas, por causa da tela. macOS e Linux não foram medidos.
+
 ### O que há nos dados completos da consulta
 
-No Claude Code são as janelas com o reset e o texto que o `/usage` publicou, redigido
-antes de ser gravado. No Codex, o **app-server** (`codex app-server --stdio`, só
+No Claude Code são as janelas com o reset e o uso semanal por modelo (numa CLI sem
+`get_usage`, o texto que o `/usage` publicou, redigido antes de ser gravado). No Codex, o **app-server** (`codex app-server --stdio`, só
 leituras) traz as janelas, a reserva semanal de um modelo (marcada como limite de um
 modelo só: zerada, para aquele modelo, não a conta), créditos, resets guardados, plano,
 configuração, modelos e histórico de tokens. A **tela do `/status`** traz o texto exato
@@ -157,7 +182,7 @@ O que cada CLI publica hoje:
 | CLI | Fonte | O que aparece |
 |-----|-------|---------------|
 | Codex | app-server ao vivo (limites, conta, configuração, modelos e histórico de tokens) e a tela do `/status`, por conta/perfil; rollout local só como fallback | janelas de 5 h e semanal, reserva semanal por modelo, resets, créditos, plano, configuração, modelos, histórico de tokens, avisos de bloqueio e o texto do `/status` |
-| Claude Code | `claude -p /usage` ao vivo por conta/perfil | janelas de 5 h (quando a CLI informa) e semanal, resets e o texto do `/usage` |
+| Claude Code | `claude -p` ao vivo por conta/perfil: pedido `get_usage` (ou `/usage` na CLI antiga) | janelas de 5 h (quando a CLI informa) e semanal, resets e uso semanal por modelo |
 | Openia | `openia statusline` ao vivo (créditos da conta no OpenRouter) | usado, restante e total em US$ |
 | Gemini | — | sem endpoint não interativo seguro: a quota só existe no `/stats model` interativo. A tela diz isso uma vez, e nada é consultado nem gravado. Desde 18/06/2026 a Gemini CLI deixou de atender contas individuais (gratuita, AI Pro e Ultra) e a Antigravity CLI a substituiu, segundo o anúncio da Google. O app não abre terminal escondido para extrair esse dado |
 | Antigravity | `agy usage --json` ao vivo (CLI 1.5.22 ou mais nova); `agy models` confere o login | janelas de 5 h (nos planos que têm) e semanal por grupo de modelos, com o horário da renovação. A do Gemini é a da conta; as dos outros modelos aparecem nos detalhes. Nenhum dos dois comandos abre conversa. O app lê a versão antes e, numa CLI anterior, nem chama o `agy usage` (ele poderia virar mensagem ao modelo): a amostra fica indisponível com o aviso para rodar `agy update`. Chave de API do Gemini não tem quota de conta. A atualização automática vai no máximo a cada 5 min |
@@ -261,7 +286,7 @@ como fallback local: em **Configurações > Contas e limites**, nas opções ava
 de configuração do Claude Code, preserva uma status line que já exista (recusa
 sobrescrever), continua imprimindo uma linha útil, e desligar a coleta devolve
 a configuração ao estado anterior. A consulta principal do painel não depende
-dessa instalação: ela usa o `/usage` ao vivo.
+dessa instalação: ela pergunta direto à CLI.
 
 ## Conta por terminal
 

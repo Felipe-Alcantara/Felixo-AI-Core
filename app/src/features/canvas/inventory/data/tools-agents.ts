@@ -263,7 +263,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         task: '3ec91f95-497e-81ca-8319-ee657b0b6492',
       },
       {
-        what: 'A rodada de todas as contas usa o app-server do Codex (4 a 11 s por conta, quatro por vez) e claude -p /usage (1 a 2 s); a tela do /status do Codex (~11 s e um PTY por conta) só é lida no "Atualizar a conta". Com contas reais, a rodada completa ainda não foi cronometrada depois dessa mudança.',
+        what: 'A rodada de todas as contas usa o app-server do Codex e o get_usage do Claude, quatro por vez (9 a 15 s com 9 ou 10 logins reais no Windows, 22/12/2026); a tela do /status do Codex (um PTY por conta) só é lida no "Atualizar a conta", que leva 5 a 18 s no Codex e 3 a 6 s no Claude. macOS e Linux não foram cronometrados.',
         risk: 'médio',
         task: '3fa91f95-497e-81fc-b87c-e65a5bdce2a5',
       },
