@@ -1,12 +1,11 @@
 import { useMemo, type ReactNode } from 'react'
 import type { GitRepoFile } from '../../../chat/types'
-import { parseDiff } from './git-diff'
+import { parseDiff, type DiffLine } from './git-diff'
 import { useI18n } from '../../../i18n/useI18n'
 import { translate } from '../../../i18n/i18n-store'
 
 type DiffFile = {
   path: string
-  staged: boolean
   untracked: boolean
   /** Aberto pelo explorador sem alteração pendente: mostra o conteúdo, não um diff. */
   clean?: boolean
@@ -16,11 +15,13 @@ type GitDiffViewProps = {
   file: DiffFile
   /** Saída bruta do `git diff`; `null` quando a leitura falhou. */
   diff: string | null
+  /** O diff passou do limite de leitura e não veio. */
+  tooLarge?: boolean
   loading: boolean
   /** Conteúdo do arquivo, quando ele foi aberto limpo pelo explorador. */
   content?: GitRepoFile | null
   icone: ReactNode
-  /** Rótulo do cabeçalho quando o diff não é do stage nem do arquivo solto (o de uma worktree). */
+  /** Rótulo do cabeçalho quando o diff não é do que está por commitar (o de uma worktree ou de um commit). */
   side?: string
 }
 
@@ -31,9 +32,9 @@ type GitDiffViewProps = {
  * a abrir o arquivo para saber onde a mudança caiu, e um arquivo sem eles
  * não dá referência para conversar sobre ele.
  */
-export function GitDiffView({ file, diff, loading, content, icone, side: rotulo }: GitDiffViewProps) {
+export function GitDiffView({ file, diff, tooLarge, loading, content, icone, side: rotulo }: GitDiffViewProps) {
   const { t } = useI18n()
-  const lines = useMemo(() => parseDiff(diff), [diff])
+  const lines = useMemo(() => readableLines(parseDiff(diff)), [diff])
   const contentLines = useMemo(
     () => (content && !content.binary && !content.truncated ? splitLines(content.content) : []),
     [content],
@@ -48,15 +49,8 @@ export function GitDiffView({ file, diff, loading, content, icone, side: rotulo 
     )
   }
 
-  const side = rotulo
-    ? rotulo
-    : file.clean
-    ? translate('diff.semAlteracoes')
-    : file.untracked
-      ? translate('diff.novo')
-      : file.staged
-        ? translate('diff.noStage')
-        : translate('diff.naoPreparado')
+  const side =
+    rotulo ?? translate(file.clean ? 'diff.semAlteracoes' : file.untracked ? 'diff.novo' : 'diff.alteracoes')
 
   return (
     <div className="felixo-scm-diff">
@@ -113,9 +107,7 @@ export function GitDiffView({ file, diff, loading, content, icone, side: rotulo 
 
       {!loading && !file.clean && lines.length === 0 && (
         <p className="felixo-scm-diff-status">
-          {diff === null
-            ? t('diff.falhaDiff')
-            : t('diff.semDiff')}
+          {tooLarge ? t('diff.grandeDemais') : diff === null ? t('diff.falhaDiff') : t('diff.semDiff')}
         </p>
       )}
 
@@ -131,6 +123,7 @@ export function GitDiffView({ file, diff, loading, content, icone, side: rotulo 
                   <td className="felixo-diff-num" aria-hidden>
                     {line.newNumber ?? ''}
                   </td>
+                  <td className="felixo-diff-sign">{SIGNS[line.kind]}</td>
                   <td className="felixo-diff-text">
                     <pre>{line.text === '' ? ' ' : line.text}</pre>
                   </td>
@@ -143,6 +136,25 @@ export function GitDiffView({ file, diff, loading, content, icone, side: rotulo 
     </div>
   )
 }
+
+/** Adicionada e removida se distinguem também sem cor. */
+const SIGNS: Partial<Record<DiffLine['kind'], string>> = { added: '+', removed: '−' }
+
+/**
+ * Tira o cabeçalho técnico do git (o caminho já está no topo do leitor). O
+ * "diff --git" só fica quando há mais de um arquivo (diff de worktree), onde é o
+ * que separa um do outro.
+ */
+function readableLines(lines: DiffLine[]): DiffLine[] {
+  const severalFiles = lines.filter((line) => line.kind === 'meta' && line.text.startsWith('diff --git')).length > 1
+  return lines.filter(
+    (line) =>
+      line.kind !== 'meta' ||
+      !(HEADER_NOISE.test(line.text) || (!severalFiles && line.text.startsWith('diff --git'))),
+  )
+}
+
+const HEADER_NOISE = /^(index [0-9a-f]+\.\.|--- |\+\+\+ |(new|deleted) file mode )/
 
 /** Quebra em linhas sem inventar uma linha vazia extra no final do arquivo. */
 function splitLines(text: string): string[] {

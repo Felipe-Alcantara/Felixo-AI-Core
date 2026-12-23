@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseStatusEntries, splitPath, statusDescriptor } from './git-status'
+import { isConflict, parseStatusEntries, splitPath, statusDescriptor } from './git-status'
 
 describe('parseStatusEntries', () => {
   it('separa o lado do stage do lado da árvore de trabalho', () => {
@@ -54,26 +54,25 @@ describe('parseStatusEntries', () => {
 })
 
 describe('statusDescriptor', () => {
-  it('lê a coluna do lado que está sendo mostrado', () => {
-    // Adicionado no índice e modificado de novo na árvore: a linha do grupo
-    // "Stage" deve dizer A, e a do grupo "Alterações", M.
-    const [entry] = parseStatusEntries(['AM src/novo.ts'])
+  it('compara com o último commit: stage e árvore juntos', () => {
+    const letra = (linha: string) => statusDescriptor(parseStatusEntries([linha])[0]).letter
 
-    expect(statusDescriptor(entry, true).letter).toBe('A')
-    expect(statusDescriptor(entry, false).letter).toBe('M')
+    // Adicionado e editado de novo continua sendo arquivo novo para o commit.
+    expect(letra('AM src/novo.ts')).toBe('A')
+    expect(letra(' M src/a.ts')).toBe('M')
+    expect(letra('M  src/a.ts')).toBe('M')
+    // Apagado na árvore vence o que estava no stage.
+    expect(letra('MD src/a.ts')).toBe('D')
+    expect(letra('R  a.ts -> b.ts')).toBe('R')
+    expect(letra('?? src/novo.ts')).toBe('U')
   })
 
-  it('marca untracked com U nos dois lados', () => {
-    const [entry] = parseStatusEntries(['?? src/novo.ts'])
-
-    expect(statusDescriptor(entry, true).letter).toBe('U')
-    expect(statusDescriptor(entry, false).letter).toBe('U')
-  })
-
-  it('destaca conflito de merge', () => {
-    const [entry] = parseStatusEntries(['UU src/conflito.ts'])
-
-    expect(statusDescriptor(entry, false).tone).toBe('conflito')
+  it('destaca todo tipo de conflito de merge, também os sem a letra U', () => {
+    for (const codigo of ['UU', 'AA', 'DD', 'AU', 'UD']) {
+      const [entry] = parseStatusEntries([`${codigo} src/conflito.ts`])
+      expect(isConflict(entry), codigo).toBe(true)
+      expect(statusDescriptor(entry).tone, codigo).toBe('conflito')
+    }
   })
 })
 

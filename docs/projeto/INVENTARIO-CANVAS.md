@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 186 (12 blocos, 19 ferramentas, 155 outras superfícies)
-- **Controles:** 745, dos quais 174 com teste específico
+- **Elementos:** 188 (12 blocos, 19 ferramentas, 157 outras superfícies)
+- **Controles:** 750, dos quais 174 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 90 (alto 2, médio 52, baixo 36), em 63 tasks
 
@@ -2067,32 +2067,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Source Control (Git)
 
 - **ID:** `tool-git` · **Dono:** `src/features/canvas/components/tools/GitPanel.tsx`
-- **Persistência:** repositório git no disco: commit, stage, branch e remoto (pull/push); nenhuma para repositório escolhido, filtro, aba e explorador (fechar o painel zera tudo); sem chave de largura/altura: a variante workspace não tem alças
-- **IPC:** `projects:list`, `git:get-summary`, `git:list-files`, `git:list-branches`, `git:switch-branch`, `git:get-log`, `git:pull`, `git:push`, `git:commit`
-- **Depende de:** `CanvasPanel (variant workspace)`, `useCanvasSurfaces (reportPanelWidth)`, `parseStatusEntries`, `repo-tree (buildRepoTree, dirsWithChanges, ancestorPaths)`, `FelixoSelect`, `GitExplorer`, `GitChangesList`, `GitHistory`, `GitDiffView`
+- **Persistência:** repositório git no disco: init, commit, branch e remoto (fetch/pull/push); localStorage felixo:git:repos: último repositório e as até 8 pastas abertas; nenhuma para aba, arquivos desmarcados, filtro e explorador (fechar o painel zera); sem chave de largura/altura: a variante workspace não tem alças
+- **IPC:** `projects:list`, `projects:pick-folder`, `git:resolve-folder`, `git:init`, `git:get-summary`, `git:list-files`, `git:list-branches`, `git:switch-branch`, `git:create-branch`, `git:get-log`, `git:get-file-diff`, `git:read-file`, `git:discard-file`, `git:fetch`, `git:pull`, `git:push`, `git:commit`
+- **Depende de:** `CanvasPanel (variant workspace)`, `useCanvasSurfaces (reportPanelWidth)`, `parseStatusEntries`, `repo-tree (buildRepoTree, dirsWithChanges, ancestorPaths)`, `GitRepoBar`, `GitExplorer`, `GitChangesList`, `GitHistory`, `GitCommitView`, `GitDiffView`
 - **Sobreposição:** variante workspace: absolute z-20 (z-30 com foco), top-4, left = 1rem + sidebar, right = inspector + 16 px, altura toda (maxHeight); reporta a largura ao coordenador (reportPanelWidth) e deixa a faixa mínima de canvas (MIN_CANVAS_STRIP 160 px); com a gaveta aberta divide a largura com ela (piso de 260 px) e, sem largura para sidebar + painel + gaveta, avança sobre a sidebar até o trilho; recolhido vira coluna de 44 px
-- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarSourceControl`, `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarGitEAvisoDeClisComGavetaAberta`, `src/features/canvas/components/tools/CanvasPanel.test.tsx`, `src/features/canvas/components/tools/git-status.test.ts`, `src/features/canvas/components/tools/repo-tree.test.ts`, `src/features/canvas/components/tools/git-diff.test.ts`, `electron/services/git-service.test.cjs`, `electron/services/git-secret-redaction.test.cjs`
+- **Testes:** `src/features/canvas/components/tools/GitPanel.test.tsx`, `scripts/canvas-smoke-paineis.cjs` → `checarSourceControl`, `src/features/shared/ipc/ipc-failures.test.ts`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarGitEAvisoDeClisComGavetaAberta`, `src/features/canvas/components/tools/CanvasPanel.test.tsx`, `src/features/canvas/components/tools/git-status.test.ts`, `src/features/canvas/components/tools/repo-tree.test.ts`, `src/features/canvas/components/tools/git-diff.test.ts`, `electron/services/git-service.test.cjs`, `electron/services/git-ipc-handlers.test.cjs`, `electron/services/git-secret-redaction.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | variante workspace: cabeçalho com repositório, branch e pull/push/atualizar; colunas explorador, alterações/histórico e leitor |
-| loading | Atualizar gira (felixo-spin) enquanto busy; explorador "Lendo o repositório…", histórico "Lendo o histórico…", leitor "Lendo diferenças…" |
-| empty | sem projetos: "Nenhum projeto cadastrado. Adicione um na ferramenta Projetos."; sem repositório escolhido: só o seletor; repositório limpo: "Sem alterações pendentes." |
-| error | git:get-summary ou ação recusada: texto em vermelho (felixo-scm-error) com a mensagem do git ou o fallback ("Falha ao consultar o repositório Git.", "Falha ao criar o commit." …) |
-| success | saída de push/pull/troca de branch aparece como aviso (felixo-scm-notice) quando não há erro |
-| disabled | Branch, Pull, Push, Atualizar e Commit travados enquanto busy; Pull sem upstream; Push sem branch; Commit sem mensagem ou sem nada no stage |
+| normal | variante workspace, no desenho do GitHub Desktop: cabeçalho (GitRepoBar); à esquerda as abas Alterações (arquivos marcáveis, título, descrição, "Commit em <branch>") e Histórico; à direita o diff do arquivo ou o commit escolhido; explorador do repositório opcional, fechado de início. Lembra o último repositório aberto e relê quando a janela volta a ter foco |
+| loading | Atualizar gira (felixo-spin) enquanto busy; explorador "Lendo o repositório…", histórico "Lendo o histórico…", leitor "Lendo diferenças…" (só ao abrir outro arquivo, não ao reler o mesmo) |
+| empty | sem repositório: "Escolha um projeto ou abra uma pasta para ver o Git dela."; pasta sem git: aviso e "Criar repositório (git init)"; repositório limpo: "Sem alterações pendentes." |
+| error | git:get-summary ou ação recusada: texto em vermelho (role="alert") com a mensagem do git, já sem segredo, ou o fallback; a tela é relida depois da recusa |
+| success | saída de fetch/pull/push/commit/troca de branch aparece como aviso (felixo-scm-notice) quando não há erro |
+| disabled | Commit travado enquanto busy, sem título, sem arquivo marcado ou com conflito de merge; demais ações travadas enquanto busy |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `aria-pressed={explorerOpen}` (button) | clique | mostra/esconde a coluna do explorador (desabilitado: só aparece com um repositório carregado) | sem falha própria (estado local, não persiste) | — |
-| `aria-label="Repositório"` (select) | clique | selectProject: limpa seleção, leitor, aviso e filtro e carrega em paralelo git:get-summary, git:list-files, git:list-branches e git:get-log; abre as pastas com mudança | summary recusado: mensagem em vermelho e o corpo some; falha de list-files/list-branches/get-log vira lista vazia sem aviso (ver lacuna); rejeição de IPC não tratada | — |
-| `aria-label="Branch"` (select) | clique | git:switch-branch para a branch escolhida (ignora a atual) e relê status, árvore, histórico e branches, limpando o leitor (desabilitado: busy) | recusa (ex.: alterações que impedem a troca): mensagem do git em vermelho; nada é relido | — |
-| `window.felixo?.git?.pull({ projectPath })` (button) | clique | git:pull só com avanço rápido (--ff-only) e relê status, árvore, histórico e branches; a saída do git vira aviso (desabilitado: busy ou branch sem upstream) | recusa: mensagem do git ou "Falha ao atualizar (pull)." em vermelho | — |
-| `window.felixo?.git?.push({ projectPath })` (button) | clique | git:push sem force (define o upstream em origin quando falta) e relê status, histórico e branches (desabilitado: busy ou sem branch) | recusa: mensagem do git ou "Falha ao enviar (push)." em vermelho | — |
-| `onClick={() => void refreshAll()}` (button) | clique | relê summary, árvore, branches e histórico em paralelo (desabilitado: busy) | summary recusado vira mensagem em vermelho; os outros três caem em lista vazia sem aviso | — |
-| `onClick={() => setView('changes')}` (button) | clique | coluna do meio mostra mensagem de commit, Commit e os grupos Stage/Alterações | sem falha própria (estado local) | — |
-| `onClick={() => setView('history')}` (button) | clique | coluna do meio mostra o histórico (GitHistory), com os commits não enviados marcados | sem falha própria (estado local) | — |
-| `onClick={() => void commit()}` (button) | clique | git:commit com a mensagem aparada e relê status, árvore, histórico e branches; limpa o leitor e a mensagem (desabilitado: busy, mensagem vazia ou nada no stage) | recusa: mensagem do git ou "Falha ao criar o commit." em vermelho — e a mensagem digitada é mantida para tentar de novo | — |
+| `onClick={() => void initRepo()}` (button) | clique | window.confirm e git:init na pasta escolhida (só pasta do seletor ou de projeto cadastrado, e fora de outro repositório); depois abre o repositório (desabilitado: só em pasta sem git; travado enquanto busy) | cancelar não faz nada; recusa: mensagem do git ou "Falha ao criar o repositório." em vermelho | — |
+| `onClick={() => setView('changes')}` (button) | clique | coluna da esquerda mostra os arquivos alterados e a caixa do commit; a direita, o diff do arquivo | sem falha própria (estado local) | — |
+| `onClick={() => setView('history')}` (button) | clique | coluna da esquerda mostra o histórico (GitHistory); a direita, o commit escolhido (GitCommitView), o mais novo de início | sem falha própria (estado local) | — |
+| `type="submit" disabled={busy \|\| Boolean(blocked)}` (button) | clique | git:commit só com os arquivos marcados, o título aparado e a descrição; relê status, árvore, histórico e branches e limpa os campos (desabilitado: busy, título vazio, nenhum arquivo marcado ou conflito de merge) | recusa (conflito, lista que mudou, hook): mensagem em vermelho, a tela é relida e o texto digitado fica para tentar de novo | — |
 
 ### Fetch All
 
@@ -2721,27 +2716,53 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `onClick={onReset}` (button) | clique | Restaurar padrão: apaga o override (automations:delete) e o texto padrão do preset volta, sem confirmação (desabilitado: sem edição salva) | falha ao restaurar o padrão avisa na barra de status e o override continua | — |
 | `onClick={onInsert}` (button) | clique | insertPrompt do PromptsPanel: digita o prompt no terminal expandido sem Enter, ou copia (desabilitado: rascunho pendente) | nenhum retorno no detalhe: Enviando, Feito e Tentar de novo só aparecem na lista; sem trava contra duplo clique | — |
 
-### Grupos Stage e Alterações (Source Control)
+### Cabeçalho do Source Control
 
-- **ID:** `tool-git-changes` · **Dono:** `src/features/canvas/components/tools/GitChangesList.tsx`
-- **Persistência:** repositório git no disco (índice e arquivos descartados)
-- **IPC:** `git:stage-all`, `git:unstage-all`, `git:stage-file`, `git:unstage-file`, `git:discard-file`, `git:get-file-diff`
-- **Depende de:** `GitPanel (runAction, openFile, discard)`, `git-status (splitPath, statusDescriptor)`
-- **Sobreposição:** coluna do meio do Source Control, dentro da moldura workspace; sem camada própria
-- **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarSourceControl`, `src/features/canvas/components/tools/git-status.test.ts`, `electron/services/git-service.test.cjs`
+- **ID:** `tool-git-repo-bar` · **Dono:** `src/features/canvas/components/tools/GitRepoBar.tsx`
+- **Persistência:** nenhuma (o GitPanel guarda o último repositório)
+- **IPC:** `git:switch-branch`, `git:create-branch`, `git:fetch`, `git:pull`, `git:push`, `projects:pick-folder`
+- **Depende de:** `GitPanel (openFolder, runAction, sync)`, `FelixoSelect`
+- **Sobreposição:** topo do Source Control; quebra em linhas quando o painel estreita; sem camada própria
+- **Testes:** `src/features/canvas/components/tools/GitPanel.test.tsx`, `scripts/canvas-smoke-paineis.cjs` → `checarSourceControl`
 
 | Estado | Quando |
 | --- | --- |
-| normal | um grupo por lado (Stage ou Alterações) com contador, ação em massa e uma linha por arquivo (nome, pasta, letra de status); a linha aberta no leitor ganha is-active |
-| empty | grupo sem entradas não renderiza; com os dois vazios o GitPanel mostra "Sem alterações pendentes." |
-| disabled | ação em massa, descartar e ação por arquivo travadas enquanto o GitPanel está busy |
+| normal | repositório atual (projetos cadastrados e pastas abertas) com "Abrir pasta"; branch atual com "Nova branch"; botão do remoto que muda com o estado (Publicar branch, Puxar, Enviar ou Buscar, com ↑ à frente e ↓ atrás), Buscar e Atualizar |
+| empty | sem repositório: só o seletor e "Abrir pasta" |
+| disabled | remoto, branch e atualizar travados enquanto busy; Publicar branch sem remoto origin ou com HEAD solto |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `onClick={onBulk}` (button) | clique | Stage: "Tirar tudo do stage" (git:unstage-all); Alterações: "Adicionar tudo ao stage" (git:stage-all); relê o status e o leitor (desabilitado: busy) | "Falha ao tirar do stage." / "Falha ao adicionar ao stage." ou a mensagem do git em vermelho no cabeçalho do painel | — |
-| `onClick={() => onOpen(entry)}` (button) | clique | abre o arquivo no leitor do lado do grupo (git:get-file-diff com staged/untracked) e revela as pastas dele no explorador | diff recusado: mensagem em vermelho e o leitor diz "Não foi possível ler as diferenças deste arquivo." | — |
-| `onClick={() => onDiscard(entry)}` (button) | clique | só no grupo Alterações: window.confirm (arquivo novo: "Apagar o arquivo novo …"; demais: "Descartar as alterações de … e voltar ao último commit?") e git:discard-file; relê status e árvore; se era o arquivo aberto, limpa o leitor (desabilitado: busy; não renderiza no grupo Stage) | cancelar não faz nada; recusa vira "Falha ao descartar as alterações." em vermelho | — |
-| `onClick={() => onFileAction(entry)}` (button) | clique | Stage: git:unstage-file; Alterações: git:stage-file; relê o status e o leitor (desabilitado: busy) | "Falha ao tirar do stage." / "Falha ao adicionar ao stage." ou a mensagem do git em vermelho | — |
+| `onClick={onToggleExplorer}` (button) | clique | mostra/esconde a coluna do explorador (desabilitado: só aparece com um repositório carregado) | sem falha própria (estado local, não persiste) | — |
+| `aria-label={t('git.repositorio')}` (select) | clique | git:resolve-folder e abre o repositório: resumo, árvore, branches e histórico, com o primeiro arquivo alterado já no diff | pasta sem git oferece o git init; recusa vira mensagem em vermelho | — |
+| `onClick={onOpenFolder}` (button) | clique | seletor nativo de pasta (projects:pick-folder); subpasta de um repositório abre a raiz dele e avisa | cancelar não faz nada; pasta sem git oferece o git init | — |
+| `aria-label="Branch"` (select) | clique | git:switch-branch para a branch escolhida (ignora a atual) e relê a tela (desabilitado: busy) | recusa (ex.: alterações que impedem a troca): mensagem do git em vermelho | — |
+| `onClick={() => setNewBranch(newBranch === null ? '' : null)}` (button) | clique | abre/fecha o campo do nome da branch nova (desabilitado: busy) | sem falha própria (estado local) | — |
+| `onClick={() => onSync(sync.kind)}` (button) | clique | git:push (publica com upstream em origin quando falta; sem force), git:pull (só avanço rápido) ou git:fetch --prune, conforme o estado, e relê a tela (desabilitado: busy, ou Publicar branch sem origin) | recusa: mensagem do git sem segredo, ou o fallback, em vermelho | — |
+| `onClick={() => onSync('fetch')}` (button) | clique | git:fetch quando o botão principal é outro (é a saída de um envio recusado) (desabilitado: busy; só aparece com remoto origin) | recusa: mensagem do git ou "Falha ao buscar (fetch)." em vermelho | — |
+| `onClick={onRefresh}` (button) | clique | relê resumo, árvore, branches, histórico e o arquivo aberto (desabilitado: busy) | leitura recusada vira mensagem em vermelho | — |
+| `type="submit" disabled={busy \|\| !newBranch.trim()}` (button) | clique | git:create-branch (switch -c a partir da atual, levando o que não foi commitado) e fecha o campo (desabilitado: busy ou nome vazio) | recusa (nome inválido ou repetido): mensagem em vermelho e o nome digitado fica | — |
+| `onClick={() => setNewBranch(null)}` (button) | clique | fecha o campo sem criar | sem falha própria (estado local) | — |
+
+### Arquivos alterados (Source Control)
+
+- **ID:** `tool-git-changes` · **Dono:** `src/features/canvas/components/tools/GitChangesList.tsx`
+- **Persistência:** nenhuma (marcações valem até trocar de repositório ou fechar o painel)
+- **IPC:** `git:discard-file`, `git:get-file-diff`
+- **Depende de:** `GitPanel (excluded, openFromList, discard)`, `git-status (splitPath, statusDescriptor, isConflict)`
+- **Sobreposição:** coluna da esquerda, aba Alterações; rola por dentro, acima da caixa do commit
+- **Testes:** `src/features/canvas/components/tools/GitPanel.test.tsx`, `scripts/canvas-smoke-paineis.cjs` → `checarSourceControl`, `src/features/canvas/components/tools/git-status.test.ts`
+
+| Estado | Quando |
+| --- | --- |
+| normal | contador, caixa "marcar todos" e uma linha por arquivo (caixa de incluir no commit, nome, pasta, descartar, letra de status comparada ao último commit) |
+| empty | sem alterações a lista não é montada: o GitPanel mostra "Sem alterações pendentes." |
+| disabled | caixas e descartar travados enquanto busy; em merge as caixas ficam travadas; arquivo em conflito não pode ser marcado |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => onOpen(entry)}` (button) | clique | abre o diff do arquivo contra o último commit (git:get-file-diff) e revela as pastas dele no explorador | diff recusado: mensagem em vermelho e o leitor diz "Não foi possível ler as diferenças deste arquivo." | — |
+| `onClick={() => onDiscard(entry)}` (button) | clique | window.confirm (arquivo novo: "Mover o arquivo novo … para a lixeira"; demais: "Descartar as alterações de … e voltar ao último commit?") e git:discard-file; renomeação devolve o nome antigo; relê status e árvore (desabilitado: busy) | cancelar não faz nada; recusa vira mensagem em vermelho | — |
 
 ### Explorador do repositório (Source Control)
 
@@ -2749,7 +2770,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - **Persistência:** nenhuma: filtro, pastas abertas e "só o que mudou" vivem no estado do GitPanel
 - **IPC:** `git:list-files`, `git:read-file`, `git:get-file-diff`
 - **Depende de:** `GitPanel (expanded, query, changedOnly, openPath)`, `repo-tree (filterRepoTree)`, `statusDescriptor`
-- **Sobreposição:** primeira coluna do Source Control (some com o botão do explorador); sem camada própria
+- **Sobreposição:** primeira coluna do Source Control, opcional e fechada de início (botão no cabeçalho); sem camada própria
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarSourceControl`, `scripts/canvas-smoke-paineis.cjs` → `checarSourceControl`, `src/features/canvas/components/focus-keyboard-a11y.test.ts`, `src/features/canvas/components/tools/repo-tree.test.ts`, `src/features/canvas/components/tools/git-status.test.ts`
 
 | Estado | Quando |
@@ -2762,37 +2783,59 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `onClick={() => onChangedOnlyChange(!changedOnly)}` (button) | clique | alterna mostrar só arquivos alterados (aria-pressed); com filtro ativo todas as pastas abrem | sem falha própria (estado do GitPanel, não persiste) | — |
 | `onClick={() => onToggleDir(node.path)}` (button) | clique | abre/fecha a pasta (toggleDir em expanded) | sem falha própria (estado local) | — |
-| `onClick={() => onOpenFile(node.path)}` (button) | clique | openPath: arquivo alterado abre o diff do lado ainda mexível; arquivo limpo abre o conteúdo (git:read-file) | leitura recusada: mensagem em vermelho e "Não foi possível ler este arquivo."; acima de 1 MB: "Arquivo grande demais para abrir aqui"; binário: aviso de binário | — |
+| `onClick={() => onOpenFile(node.path)}` (button) | clique | openPath: arquivo alterado abre o diff contra o último commit; arquivo limpo abre o conteúdo (git:read-file) | leitura recusada: mensagem em vermelho e "Não foi possível ler este arquivo."; acima de 1 MB: "Arquivo grande demais para abrir aqui"; binário: aviso de binário | — |
 
-### Histórico da branch (Source Control)
+### Histórico (Source Control)
 
 - **ID:** `tool-git-history` · **Dono:** `src/features/canvas/components/tools/GitHistory.tsx`
 - **Persistência:** nenhuma (relido a cada abertura e ação via git:get-log)
 - **IPC:** `git:get-log`
-- **Depende de:** `GitPanel (commits, historyLoading, ahead, historyReadAt)`, `formatRelativeTime`
-- **Sobreposição:** coluna do meio, aba Histórico; sem camada própria
-- **Testes:** `src/features/shared/ipc/ipc-failures.test.ts`, `electron/services/git-service.test.cjs`
+- **Depende de:** `GitPanel (commits, commitHash, historyLoading, ahead, historyReadAt)`, `formatRelativeTime`
+- **Sobreposição:** coluna da esquerda, aba Histórico; sem camada própria
+- **Testes:** `src/features/canvas/components/tools/GitPanel.test.tsx`, `src/features/shared/ipc/ipc-failures.test.ts`, `electron/services/git-service.test.cjs`
 
 | Estado | Quando |
 | --- | --- |
-| normal | commits recentes (assunto, hash curto, autor, "há X" relativo ao instante da leitura); os primeiros `ahead` vêm marcados "não enviado" |
-| loading | "Lendo o histórico…" só sem commits; numa releitura a lista antiga fica até a nova chegar |
-| empty | "Nenhum commit ainda." — também quando git:get-log falha (erro mascarado) |
+| normal | uma linha clicável por commit (assunto, autor, há quanto tempo); os não enviados vêm marcados e o escolhido fica destacado |
+| loading | "Lendo o histórico…" |
+| empty | "Nenhum commit ainda." |
+| error | git:get-log recusado: mensagem em vermelho no painel |
 
-Sem controle próprio: as ações vêm de outros elementos.
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => onSelect(commit)}` (button) | clique | mostra o commit ao lado (GitCommitView) | sem falha própria (estado local) | — |
+
+### Commit escolhido (Source Control)
+
+- **ID:** `tool-git-commit-view` · **Dono:** `src/features/canvas/components/tools/GitCommitView.tsx`
+- **Persistência:** nenhuma
+- **IPC:** `git:get-commit`, `git:get-commit-diff`
+- **Depende de:** `GitPanel (shownCommit)`, `GitDiffView`, `git-status (badgeForCode)`
+- **Sobreposição:** coluna da direita na aba Histórico; rola por dentro; sem camada própria
+- **Testes:** `src/features/canvas/components/tools/GitPanel.test.tsx`, `scripts/canvas-smoke-paineis.cjs` → `checarSourceControl`, `electron/services/git-service.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | título, descrição, autor, hash e data; a lista de arquivos do commit e o diff do escolhido (o primeiro de início) |
+| loading | "Lendo o commit…" e "Lendo diferenças…" |
+| error | git:get-commit ou git:get-commit-diff recusado: mensagem em vermelho; diff grande demais tem aviso próprio |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => setOpened(file)}` (button) | clique | git:get-commit-diff do arquivo (o commit de merge compara com o primeiro pai) | recusa: mensagem em vermelho e "Não foi possível ler as diferenças deste arquivo." | — |
 
 ### Leitor de diff e conteúdo (Source Control)
 
 - **ID:** `tool-git-diff-view` · **Dono:** `src/features/canvas/components/tools/GitDiffView.tsx`
 - **Persistência:** nenhuma
-- **IPC:** `git:get-file-diff`, `git:read-file`
-- **Depende de:** `GitPanel (selected, diff, fileContent, readerLoading)`, `parseDiff (git-diff)`
-- **Sobreposição:** terceira coluna do Source Control; rola por dentro (felixo-scm-diff-body); sem camada própria
+- **IPC:** `git:get-file-diff`, `git:get-commit-diff`, `git:read-file`
+- **Depende de:** `GitPanel (selected, diff, fileContent, readerLoading)`, `GitCommitView`, `parseDiff (git-diff)`
+- **Sobreposição:** coluna da direita do Source Control (embaixo quando estreito); rola por dentro (felixo-scm-diff-body); sem camada própria
 - **Testes:** `scripts/canvas-smoke-paineis.cjs` → `checarDiffGrandeDoGit`, `scripts/canvas-smoke-paineis.cjs` → `checarSourceControl`, `src/features/canvas/components/tools/git-diff.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | cabeçalho com caminho e lado (no stage, não preparado, arquivo novo, sem alterações + tamanho) e tabela com números de linha (antiga e nova no diff, uma coluna no conteúdo) |
+| normal | cabeçalho com caminho e lado (alterações, arquivo novo, sem alterações + tamanho, ou o hash do commit) e tabela com números de linha (antiga e nova no diff, com + e −; uma coluna no conteúdo) |
 | loading | "Lendo diferenças…" ou "Lendo o arquivo…" |
 | empty | sem arquivo: "Escolha um arquivo para ver o que mudou."; diff vazio: "Sem diferenças de texto para mostrar — pode ser arquivo binário ou apenas mudança de permissão." |
 | error | "Não foi possível ler as diferenças deste arquivo." (diff null) ou "Não foi possível ler este arquivo."; binário e arquivo acima de 1 MB têm aviso próprio |

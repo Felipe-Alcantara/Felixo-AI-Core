@@ -72,6 +72,25 @@ describe('parseDiff', () => {
     expect(linhas[linhas.length - 1].kind).toBe('meta')
   })
 
+  it('dentro do trecho, linha que começa com "-- " ou "++ " é conteúdo, não cabeçalho', () => {
+    // Um comentário SQL removido sai do git como "--- comentário".
+    const linhas = parseDiff('@@ -1,2 +1,2 @@\n--- antigo\n+++ novo\n fim\n')
+
+    expect(linhas.map((linha) => [linha.kind, linha.text])).toEqual([
+      ['hunk', '@@ -1,2 +1,2 @@'],
+      ['removed', '-- antigo'],
+      ['added', '++ novo'],
+      // A quebra de linha final do diff não vira uma linha a mais.
+      ['context', 'fim'],
+    ])
+  })
+
+  it('o cabeçalho do arquivo seguinte volta a ser metadado', () => {
+    const linhas = parseDiff(['@@ -1 +1 @@', '-a', '+b', 'diff --git a/x b/x', '--- a/x', '+++ b/x'].join('\n'))
+
+    expect(linhas.slice(3).map((linha) => linha.kind)).toEqual(['meta', 'meta', 'meta'])
+  })
+
   it('devolve lista vazia quando não há diff', () => {
     expect(parseDiff(null)).toEqual([])
     expect(parseDiff('')).toEqual([])

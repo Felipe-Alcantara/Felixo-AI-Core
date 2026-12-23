@@ -181,7 +181,7 @@ export function TerminalWorktreeStrip({ nodeId, worktree, activity, hasProcess, 
             {diff.truncated && <p className="text-(--color-warning)">{t('agentes.worktree.grande')}</p>}
             <div className="flex min-h-0 flex-1 flex-col">
               <GitDiffView
-                file={{ path: worktree.branch, staged: false, untracked: false }}
+                file={{ path: worktree.branch, untracked: false }}
                 side={t('agentes.worktree.lado')}
                 diff={diff.diff}
                 loading={false}

@@ -1741,6 +1741,7 @@ app.whenReady().then(async () => {
   registerGitIpcHandlers({
     getGitEnv: getGlobalGitEnv,
     listLiveSessions: () => ptyHandlers?.manager?.listarSessoesVivas?.() ?? [],
+    authorizeDirectory: projectsHandlers.authorizeProjectDirectory,
   })
   // Na automação que pediu, o seletor de pastas das raízes "escolhe" a pasta combinada (a mesma dos projetos).
   registerFetchAllIpcHandlers(getMainWindow, appPaths, automationProjectDialog ? { dialog: automationProjectDialog } : {})

@@ -101,21 +101,28 @@ function unquotePath(value: string): string {
   }
 }
 
+const CONFLICT_CODES = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'])
+
+/** Arquivo que o merge não resolveu: não dá para marcá-lo para commit. */
+export function isConflict(entry: GitStatusEntry): boolean {
+  return CONFLICT_CODES.has(entry.index + entry.worktree)
+}
+
 /**
- * Letra e cor do arquivo, lidas da coluna certa.
- *
- * O mesmo arquivo pode ter estados diferentes nos dois lados — adicionado no
- * índice e modificado de novo na árvore, por exemplo —, então a linha do grupo
- * "Stage" mostra a coluna do índice e a do grupo "Alterações" mostra a da
- * árvore. Mostrar sempre a mesma faria a lista mentir num dos dois lugares.
+ * Letra e cor do arquivo comparado com o último commit, que é o que o commit do painel leva: o stage e a árvore
+ * de trabalho juntos (um arquivo adicionado e editado de novo continua "A").
  */
-export function statusDescriptor(entry: GitStatusEntry, stagedSide: boolean): StatusBadge {
+export function statusDescriptor(entry: GitStatusEntry): StatusBadge {
   if (entry.untracked) {
     return { letter: 'U', label: translate('git.statusNovo'), tone: 'novo' }
   }
+  if (isConflict(entry)) return badgeForCode('U')
+  if (entry.worktree === 'D') return badgeForCode('D')
+  return badgeForCode(entry.index === ' ' ? entry.worktree : entry.index)
+}
 
-  const code = stagedSide ? entry.index : entry.worktree
-
+/** A letra do git (status ou `--name-status` de um commit) em letra, rótulo e cor. */
+export function badgeForCode(code: string): StatusBadge {
   switch (code) {
     case 'A':
       return { letter: 'A', label: translate('git.statusAdicionado'), tone: 'adicionado' }

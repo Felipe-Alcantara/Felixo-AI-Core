@@ -6,6 +6,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Novidades
 
+- **Source Control como no GitHub Desktop:** escolha um projeto ou abra qualquer pasta (sem Git, o app oferece criar o repositório), marque os arquivos que entram no commit, escreva título e descrição, veja no Histórico os arquivos e o diff de cada commit, crie branches e use o botão que busca, puxa ou envia conforme o que falta.
 - **Tutorial por assunto:** o tutorial de abertura ficou curto (seis passos), e a **Ajuda** ganhou tours para cada assunto: Agentes, Prompts e Skills, Notas e arquivos, Organizar o canvas, Source Control, Projetos, Notion e operação, Contas e limites, Voz e Perguntar e Configurações. Cada passo diz para que serve e dá um exemplo. Dá para sair no meio e continuar depois, e o que você já viu fica marcado.
 
 - **Em inglês:** o app inteiro agora fala inglês. Quem abre pela primeira vez escolhe o idioma, e dá para trocar em Configurações > Geral. Quem já usa continua em português.
@@ -81,6 +82,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
+- **Source Control:** descartar um arquivo com colchete no nome (como `[id].tsx`) não apaga mais junto o arquivo vizinho, e uma linha removida que começa com `--` voltou a aparecer no diff. Descartar um arquivo novo agora o manda para a lixeira, em vez de apagar de vez.
 - **Tarefas Notion:** sair da vista e voltar não recarrega mais o bloco. A lista, a busca, a rolagem e a edição pela metade ficam como estavam, e a atualização acontece por trás.
 - **Seleção no painel Prompts:** os prompts marcados continuam marcados ao fechar e abrir o painel ou o app. "Desmarcar todos" limpa a seleção.
 - **Mudar a ordem no painel Elementos:** arrastar uma linha voltou a funcionar, também com um agente por pasta: nesse caso a pasta inteira muda de lugar.

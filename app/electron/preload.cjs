@@ -1001,6 +1001,12 @@ contextBridge.exposeInMainWorld('felixo', {
     listFiles: (params) => ipcRenderer.invoke('git:list-files', params),
     listBranches: (params) => ipcRenderer.invoke('git:list-branches', params),
     switchBranch: (params) => ipcRenderer.invoke('git:switch-branch', params),
+    createBranch: (params) => ipcRenderer.invoke('git:create-branch', params),
+    resolveFolder: (params) => ipcRenderer.invoke('git:resolve-folder', params),
+    init: (params) => ipcRenderer.invoke('git:init', params),
+    getCommit: (params) => ipcRenderer.invoke('git:get-commit', params),
+    getCommitDiff: (params) => ipcRenderer.invoke('git:get-commit-diff', params),
+    fetch: (params) => ipcRenderer.invoke('git:fetch', params),
     worktreeInspect: (params) => ipcRenderer.invoke('git:worktree-inspect', params),
     worktreeCreate: (params) => ipcRenderer.invoke('git:worktree-create', params),
     worktreeStatus: (params) => ipcRenderer.invoke('git:worktree-status', params),
@@ -1016,8 +1022,6 @@ contextBridge.exposeInMainWorld('felixo', {
     unstageAll: (params) => ipcRenderer.invoke('git:unstage-all', params),
     commit: (params) => ipcRenderer.invoke('git:commit', params),
     getFileDiff: (params) => ipcRenderer.invoke('git:get-file-diff', params),
-    stageFile: (params) => ipcRenderer.invoke('git:stage-file', params),
-    unstageFile: (params) => ipcRenderer.invoke('git:unstage-file', params),
   },
   // Fetch All: varre os discos atras de repositorios git, classifica cada um
   // e sincroniza os seguros. O progresso chega por evento porque a varredura

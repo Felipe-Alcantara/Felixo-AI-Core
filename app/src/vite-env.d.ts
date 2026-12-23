@@ -9,6 +9,7 @@ import type {
   GitCommit,
   GitFileDiff,
   GitProjectSummary,
+  GitCommitFile,
   GitRepoFile,
   ChatSession,
   Model,
@@ -1968,6 +1969,44 @@ declare global {
           worktree: import('./features/canvas/types').TerminalWorktree
           force?: boolean
         }) => Promise<{ ok: boolean; message?: string; removed?: boolean; reason?: 'dirty' | 'live' }>
+        createBranch: (params: { projectPath: string; branch: string }) => Promise<{
+          ok: boolean
+          message?: string
+          output?: string
+          summary?: GitProjectSummary
+        }>
+        resolveFolder: (params: { folderPath: string }) => Promise<{
+          ok: boolean
+          message?: string
+          /** Raiz do repositório que contém a pasta, ou `null` quando não há git. */
+          root?: string | null
+        }>
+        init: (params: { projectPath: string }) => Promise<{
+          ok: boolean
+          message?: string
+          summary?: GitProjectSummary
+        }>
+        getCommit: (params: { projectPath: string; hash: string }) => Promise<{
+          ok: boolean
+          message?: string
+          files?: GitCommitFile[]
+        }>
+        getCommitDiff: (params: {
+          projectPath: string
+          hash: string
+          filePath: string
+          originalPath?: string
+        }) => Promise<{
+          ok: boolean
+          message?: string
+          diff?: GitFileDiff
+        }>
+        fetch: (params: { projectPath: string }) => Promise<{
+          ok: boolean
+          message?: string
+          output?: string
+          summary?: GitProjectSummary
+        }>
         switchBranch: (params: { projectPath: string; branch: string }) => Promise<{
           ok: boolean
           message?: string
@@ -1994,6 +2033,7 @@ declare global {
         discardFile: (params: {
           projectPath: string
           filePath: string
+          originalPath?: string
           untracked?: boolean
         }) => Promise<{
           ok: boolean
@@ -2022,6 +2062,9 @@ declare global {
         commit: (params: {
           projectPath: string
           message: string
+          description?: string
+          /** Só estes arquivos entram; sem a lista, vai o que está no stage. */
+          files?: string[]
         }) => Promise<{
           ok: boolean
           message?: string
@@ -2031,28 +2074,12 @@ declare global {
         getFileDiff: (params: {
           projectPath: string
           filePath: string
-          staged?: boolean
+          originalPath?: string
           untracked?: boolean
         }) => Promise<{
           ok: boolean
           message?: string
           diff?: GitFileDiff
-        }>
-        stageFile: (params: {
-          projectPath: string
-          filePath: string
-        }) => Promise<{
-          ok: boolean
-          message?: string
-          summary?: GitProjectSummary
-        }>
-        unstageFile: (params: {
-          projectPath: string
-          filePath: string
-        }) => Promise<{
-          ok: boolean
-          message?: string
-          summary?: GitProjectSummary
         }>
       }
       fetchAll?: {

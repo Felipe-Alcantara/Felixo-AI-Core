@@ -201,7 +201,7 @@ function TreeRow({
   }
 
   const badge = node.entry
-    ? statusDescriptor(node.entry, node.entry.staged && !node.entry.unstaged)
+    ? statusDescriptor(node.entry)
     : null
 
   return (

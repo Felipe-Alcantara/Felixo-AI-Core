@@ -1,27 +1,38 @@
-const { ipcMain } = require('electron')
+const { ipcMain, shell } = require('electron')
 const {
+  commitSelectedFiles,
   commitStagedChanges,
+  createBranch,
   discardFileChanges,
+  fetchRemote,
+  findRepositoryRoot,
+  getCommitFileDiff,
+  getCommitFiles,
   getCommitLog,
   getFileDiff,
   getGitProjectSummary,
+  initRepository,
   listBranches,
   listRepoFiles,
   pullCurrentBranch,
   pushCurrentBranch,
   readRepoFile,
   stageAllChanges,
-  stageFile,
   switchBranch,
   unstageAllChanges,
-  unstageFile,
 } = require('./git-service.cjs')
 const worktrees = require('./git-worktree-service.cjs')
+const { redactSensitiveText, sanitizeGitErrorText, stripGitCommandLines } = require('./git-secret-redaction.cjs')
 const { appText } = require('../core/app-locale.cjs')
 
 function registerGitIpcHandlers({
   getGitEnv = () => ({ ok: true, env: process.env }),
   listLiveSessions = () => [],
+  // `git init` escreve numa pasta: so numa que a pessoa escolheu no seletor ou cadastrou como projeto.
+  authorizeDirectory = () => {
+    throw new Error(appText('Pasta nao autorizada.', 'Folder not authorized.'))
+  },
+  trash = (target) => shell.trashItem(target),
 } = {}) {
   // Agente isolado numa worktree. O descarte confere aqui, no processo principal, os terminais abertos.
   const handleWorktree = (channel, fallback, run) =>
@@ -51,259 +62,92 @@ function registerGitIpcHandlers({
     return run(projectPath, { env: resultado.env })
   }
 
-  ipcMain.handle('git:get-summary', async (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-
-    if (!projectPath) {
-      return { ok: false, message: appText('Projeto Git invalido.', 'Invalid Git project.') }
-    }
-
-    try {
-      return {
-        ok: true,
-        summary: await getGitProjectSummary(projectPath),
+  // Contrato de todos os canais: { ok, ...dados } ou { ok: false, message }. A saida e a mensagem do git passam
+  // pela redacao antes de ir para a tela: push e pull repetem a URL do remoto, que pode ter token.
+  const handle = (channel, fallback, required, run) =>
+    ipcMain.handle(channel, async (_event, params) => {
+      if (required.some((name) => typeof params?.[name] !== 'string' || !params[name])) {
+        return { ok: false, message: appText('Pedido do Git invalido.', 'Invalid Git request.') }
       }
-    } catch (error) {
-      return {
-        ok: false,
-        message:
-          error instanceof Error
-            ? error.message
-            : appText('Falha ao consultar repositorio Git.', 'Failed to query the Git repository.'),
+      try {
+        const result = await run(params)
+        return result.output === undefined
+          ? { ok: true, ...result }
+          : { ok: true, ...result, output: stripGitCommandLines(redactSensitiveText(result.output)).trim() }
+      } catch (error) {
+        return { ok: false, message: getGitErrorMessage(error, fallback) }
       }
-    }
-  })
+    })
+  const PROJECT = ['projectPath']
+  const FILE = ['projectPath', 'filePath']
+  const summaryOf = async (promise) => ({ summary: await promise })
 
-  ipcMain.handle('git:list-files', async (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-
-    if (!projectPath) {
-      return { ok: false, message: appText('Projeto Git invalido.', 'Invalid Git project.') }
-    }
-
-    try {
-      return {
-        ok: true,
-        tree: await listRepoFiles(projectPath),
-      }
-    } catch (error) {
-      return {
-        ok: false,
-        message: getGitErrorMessage(error, appText('Falha ao listar os arquivos do repositorio.', 'Failed to list the repository files.')),
-      }
-    }
-  })
-
-  ipcMain.handle('git:stage-all', async (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-
-    if (!projectPath) {
-      return { ok: false, message: appText('Projeto Git invalido.', 'Invalid Git project.') }
-    }
-
-    try {
-      return {
-        ok: true,
-        summary: await stageAllChanges(projectPath),
-      }
-    } catch (error) {
-      return {
-        ok: false,
-        message: getGitErrorMessage(error, appText('Falha ao preparar alteracoes.', 'Failed to stage the changes.')),
-      }
-    }
-  })
-
-  ipcMain.handle('git:unstage-all', async (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-
-    if (!projectPath) {
-      return { ok: false, message: appText('Projeto Git invalido.', 'Invalid Git project.') }
-    }
-
-    try {
-      return {
-        ok: true,
-        summary: await unstageAllChanges(projectPath),
-      }
-    } catch (error) {
-      return {
-        ok: false,
-        message: getGitErrorMessage(error, appText('Falha ao remover stage.', 'Failed to unstage.')),
-      }
-    }
-  })
-
-  ipcMain.handle('git:commit', async (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-    const message = typeof params?.message === 'string' ? params.message : ''
-
-    if (!projectPath) {
-      return { ok: false, message: appText('Projeto Git invalido.', 'Invalid Git project.') }
-    }
-
-    try {
-      // O autor do commit é o da conta global, o mesmo que fará o push.
-      const result = await comContaGlobal((cwd, options) => commitStagedChanges(cwd, message, options))(projectPath)
-
-      return {
-        ok: true,
-        output: result.output,
-        summary: result.summary,
-      }
-    } catch (error) {
-      return {
-        ok: false,
-        message: getGitErrorMessage(error, appText('Falha ao criar commit.', 'Failed to create the commit.')),
-      }
-    }
-  })
-
-  ipcMain.handle('git:get-file-diff', async (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-    const filePath = typeof params?.filePath === 'string' ? params.filePath : ''
-
-    if (!projectPath || !filePath) {
-      return { ok: false, message: appText('Arquivo Git invalido.', 'Invalid Git file.') }
-    }
-
-    try {
-      return {
-        ok: true,
-        diff: await getFileDiff(projectPath, filePath, {
-          staged: Boolean(params?.staged),
-          untracked: Boolean(params?.untracked),
-        }),
-      }
-    } catch (error) {
-      return {
-        ok: false,
-        message: getGitErrorMessage(error, appText('Falha ao ler as diferencas do arquivo.', 'Failed to read the file differences.')),
-      }
-    }
-  })
-
-  ipcMain.handle('git:stage-file', async (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-    const filePath = typeof params?.filePath === 'string' ? params.filePath : ''
-
-    if (!projectPath || !filePath) {
-      return { ok: false, message: appText('Arquivo Git invalido.', 'Invalid Git file.') }
-    }
-
-    try {
-      return { ok: true, summary: await stageFile(projectPath, filePath) }
-    } catch (error) {
-      return {
-        ok: false,
-        message: getGitErrorMessage(error, appText('Falha ao preparar o arquivo.', 'Failed to stage the file.')),
-      }
-    }
-  })
-
-  ipcMain.handle('git:unstage-file', async (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-    const filePath = typeof params?.filePath === 'string' ? params.filePath : ''
-
-    if (!projectPath || !filePath) {
-      return { ok: false, message: appText('Arquivo Git invalido.', 'Invalid Git file.') }
-    }
-
-    try {
-      return { ok: true, summary: await unstageFile(projectPath, filePath) }
-    } catch (error) {
-      return {
-        ok: false,
-        message: getGitErrorMessage(error, appText('Falha ao remover o arquivo do stage.', 'Failed to unstage the file.')),
-      }
-    }
-  })
-
-  // As operacoes abaixo seguem o mesmo contrato: { ok, ...dados } ou
-  // { ok: false, message }. O helper tira a repeticao do try/catch sem
-  // esconder qual parametro cada uma exige.
-  handleProject('git:list-branches', appText('Falha ao listar as branches.', 'Failed to list the branches.'), (projectPath) =>
+  handle('git:get-summary', appText('Falha ao consultar repositorio Git.', 'Failed to query the Git repository.'), PROJECT, ({ projectPath }) =>
+    summaryOf(getGitProjectSummary(projectPath)),
+  )
+  handle('git:list-files', appText('Falha ao listar os arquivos do repositorio.', 'Failed to list the repository files.'), PROJECT, async ({ projectPath }) => ({
+    tree: await listRepoFiles(projectPath),
+  }))
+  handle('git:resolve-folder', appText('Falha ao abrir a pasta.', 'Failed to open the folder.'), ['folderPath'], ({ folderPath }) => ({
+    root: findRepositoryRoot(folderPath),
+  }))
+  handle('git:init', appText('Falha ao criar o repositorio.', 'Failed to create the repository.'), PROJECT, ({ projectPath }) =>
+    summaryOf(initRepository(authorizeDirectory(projectPath))),
+  )
+  handle('git:stage-all', appText('Falha ao preparar alteracoes.', 'Failed to stage the changes.'), PROJECT, ({ projectPath }) =>
+    summaryOf(stageAllChanges(projectPath)),
+  )
+  handle('git:unstage-all', appText('Falha ao remover stage.', 'Failed to unstage.'), PROJECT, ({ projectPath }) =>
+    summaryOf(unstageAllChanges(projectPath)),
+  )
+  // O autor do commit e o da conta global, o mesmo que fara o push. Sem `files`, vai o stage (painel Code do chat).
+  handle('git:commit', appText('Falha ao criar commit.', 'Failed to create the commit.'), PROJECT, ({ projectPath, message, description, files }) =>
+    comContaGlobal((cwd, options) =>
+      Array.isArray(files)
+        ? commitSelectedFiles(cwd, { title: message, description, files }, options)
+        : commitStagedChanges(cwd, message, options),
+    )(projectPath),
+  )
+  handle('git:get-file-diff', appText('Falha ao ler as diferencas do arquivo.', 'Failed to read the file differences.'), FILE, async ({ projectPath, filePath, originalPath, untracked }) => ({
+    diff: await getFileDiff(projectPath, filePath, { originalPath, untracked: Boolean(untracked) }),
+  }))
+  handle('git:get-commit', appText('Falha ao ler o commit.', 'Failed to read the commit.'), ['projectPath', 'hash'], ({ projectPath, hash }) =>
+    getCommitFiles(projectPath, hash),
+  )
+  handle('git:get-commit-diff', appText('Falha ao ler as diferencas do arquivo.', 'Failed to read the file differences.'), ['projectPath', 'hash', 'filePath'], ({ projectPath, hash, filePath, originalPath }) =>
+    getCommitFileDiff(projectPath, hash, filePath, originalPath),
+  )
+  handle('git:list-branches', appText('Falha ao listar as branches.', 'Failed to list the branches.'), PROJECT, ({ projectPath }) =>
     listBranches(projectPath),
   )
-  handleProject('git:get-log', appText('Falha ao ler o historico.', 'Failed to read the history.'), (projectPath) =>
+  handle('git:get-log', appText('Falha ao ler o historico.', 'Failed to read the history.'), PROJECT, ({ projectPath }) =>
     getCommitLog(projectPath),
   )
-  handleProject('git:push', appText('Falha ao enviar (push).', 'Failed to send (push).'), comContaGlobal(pushCurrentBranch),
+  handle('git:fetch', appText('Falha ao buscar (fetch).', 'Failed to fetch.'), PROJECT, ({ projectPath }) =>
+    comContaGlobal(fetchRemote)(projectPath),
   )
-  handleProject('git:pull', appText('Falha ao atualizar (pull).', 'Failed to update (pull).'), comContaGlobal(pullCurrentBranch),
+  handle('git:push', appText('Falha ao enviar (push).', 'Failed to send (push).'), PROJECT, ({ projectPath }) =>
+    comContaGlobal(pushCurrentBranch)(projectPath),
   )
-
-  ipcMain.handle('git:switch-branch', async (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-    const branch = typeof params?.branch === 'string' ? params.branch : ''
-    if (!projectPath || !branch) {
-      return { ok: false, message: appText('Branch invalida.', 'Invalid branch.') }
-    }
-    try {
-      return { ok: true, ...(await switchBranch(projectPath, branch)) }
-    } catch (error) {
-      return { ok: false, message: getGitErrorMessage(error, appText('Falha ao trocar de branch.', 'Failed to switch branches.')) }
-    }
-  })
-
-  ipcMain.handle('git:discard-file', async (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-    const filePath = typeof params?.filePath === 'string' ? params.filePath : ''
-    if (!projectPath || !filePath) {
-      return { ok: false, message: appText('Arquivo Git invalido.', 'Invalid Git file.') }
-    }
-    try {
-      const summary = await discardFileChanges(projectPath, filePath, {
-        untracked: Boolean(params?.untracked),
-      })
-      return { ok: true, summary }
-    } catch (error) {
-      return { ok: false, message: getGitErrorMessage(error, appText('Falha ao descartar as alteracoes.', 'Failed to discard the changes.')) }
-    }
-  })
-
-  ipcMain.handle('git:read-file', (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-    const filePath = typeof params?.filePath === 'string' ? params.filePath : ''
-    if (!projectPath || !filePath) {
-      return { ok: false, message: appText('Arquivo Git invalido.', 'Invalid Git file.') }
-    }
-    try {
-      return { ok: true, file: readRepoFile(projectPath, filePath) }
-    } catch (error) {
-      return { ok: false, message: getGitErrorMessage(error, appText('Falha ao ler o arquivo.', 'Failed to read the file.')) }
-    }
-  })
-}
-
-function handleProject(channel, fallback, run) {
-  ipcMain.handle(channel, async (_event, params) => {
-    const projectPath =
-      typeof params?.projectPath === 'string' ? params.projectPath : ''
-    if (!projectPath) {
-      return { ok: false, message: appText('Projeto Git invalido.', 'Invalid Git project.') }
-    }
-    try {
-      return { ok: true, ...(await run(projectPath)) }
-    } catch (error) {
-      return { ok: false, message: getGitErrorMessage(error, fallback) }
-    }
-  })
+  handle('git:pull', appText('Falha ao atualizar (pull).', 'Failed to update (pull).'), PROJECT, ({ projectPath }) =>
+    comContaGlobal(pullCurrentBranch)(projectPath),
+  )
+  handle('git:switch-branch', appText('Falha ao trocar de branch.', 'Failed to switch branches.'), ['projectPath', 'branch'], ({ projectPath, branch }) =>
+    switchBranch(projectPath, branch),
+  )
+  handle('git:create-branch', appText('Falha ao criar a branch.', 'Failed to create the branch.'), ['projectPath', 'branch'], ({ projectPath, branch }) =>
+    createBranch(projectPath, branch),
+  )
+  handle('git:discard-file', appText('Falha ao descartar as alteracoes.', 'Failed to discard the changes.'), FILE, ({ projectPath, filePath, originalPath, untracked }) =>
+    summaryOf(discardFileChanges(projectPath, filePath, { originalPath, untracked: Boolean(untracked), trash })),
+  )
+  handle('git:read-file', appText('Falha ao ler o arquivo.', 'Failed to read the file.'), FILE, ({ projectPath, filePath }) => ({
+    file: readRepoFile(projectPath, filePath),
+  }))
 }
 
 function getGitErrorMessage(error, fallback) {
-  return error instanceof Error ? error.message : fallback
+  return (error instanceof Error && sanitizeGitErrorText(error.message)) || fallback
 }
 
 module.exports = {

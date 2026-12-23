@@ -48,10 +48,59 @@ test('worktree pelos canais: cria, e o descarte recusa a pasta com terminal vivo
   assert.deepEqual(await chamar('git:worktree-remove', { worktree: null }), { ok: false, message: 'Worktree inválida.' })
 })
 
-test('push e pull com a conta global deslogada falham com a mensagem, sem rodar git', async () => {
+test('push, pull e fetch com a conta global deslogada falham com a mensagem, sem rodar git', async () => {
   const handlers = registrar({ getGitEnv: () => ({ ok: false, message: 'Entre na conta do GitHub.' }) })
-  for (const canal of ['git:push', 'git:pull']) {
+  for (const canal of ['git:push', 'git:pull', 'git:fetch']) {
     const resposta = await handlers.get(canal)({}, { projectPath: 'Z:/nao-existe' })
     assert.deepEqual(resposta, { ok: false, message: 'Entre na conta do GitHub.' })
+  }
+})
+
+test('erro e saida do git chegam a tela sem segredo', async (t) => {
+  const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'git-ipc-segredo-')))
+  t.after(() => removeTreeSync(base))
+  const local = path.join(base, 'local')
+  fs.mkdirSync(local)
+  const git = (...args) => execFileSync('git', args, { cwd: local, stdio: 'ignore' })
+  execFileSync('git', ['init', '--bare', path.join(base, 'remoto.git')], { stdio: 'ignore' })
+  git('init', '--initial-branch=main')
+  git('config', 'user.name', 'Teste')
+  git('config', 'user.email', 'teste@example.invalid')
+  git('commit', '--allow-empty', '-m', 'inicial')
+  git('remote', 'add', 'origin', path.join(base, 'remoto.git'))
+  // O git ja tira a senha da URL que ele mesmo escreve; o que um hook (ou o servidor) devolve passa inteiro.
+  const token = `ghp_${'a1B2'.repeat(9)}`
+  const hook = path.join(local, '.git', 'hooks', 'pre-push')
+  const escreverHook = (saida) => fs.writeFileSync(hook, `#!/bin/sh\necho "remote: https://x:${token}@host.invalid/r.git" >&2\nexit ${saida}\n`, { mode: 0o755 })
+  const handlers = registrar()
+
+  for (const [saida, ok, campo] of [[1, false, 'message'], [0, true, 'output']]) {
+    escreverHook(saida)
+    const resposta = await handlers.get('git:push')({}, { projectPath: local })
+    assert.equal(resposta.ok, ok, resposta.message)
+    assert.match(resposta[campo], /host\.invalid/)
+    assert.equal(resposta[campo].includes(token), false, resposta[campo])
+  }
+})
+
+test('git init so numa pasta autorizada', async (t) => {
+  const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'git-ipc-init-')))
+  t.after(() => removeTreeSync(base))
+
+  const semAutorizacao = registrar()
+  assert.equal((await semAutorizacao.get('git:init')({}, { projectPath: base })).ok, false)
+  assert.equal(fs.existsSync(path.join(base, '.git')), false)
+
+  const handlers = registrar({ authorizeDirectory: (pasta) => pasta })
+  assert.deepEqual(await handlers.get('git:resolve-folder')({}, { folderPath: base }), { ok: true, root: null })
+  const resposta = await handlers.get('git:init')({}, { projectPath: base })
+  assert.equal(resposta.ok, true, resposta.message)
+  assert.ok(fs.existsSync(path.join(base, '.git')))
+})
+
+test('pedido sem os campos obrigatorios e recusado sem tocar no git', async () => {
+  const handlers = registrar()
+  for (const [canal, params] of [['git:get-commit', { projectPath: 'x' }], ['git:create-branch', { projectPath: 'x', branch: 7 }], ['git:init', null]]) {
+    assert.deepEqual(await handlers.get(canal)({}, params), { ok: false, message: 'Pedido do Git invalido.' })
   }
 })
