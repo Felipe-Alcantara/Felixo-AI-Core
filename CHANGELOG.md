@@ -9,7 +9,8 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Em inglês:** o app inteiro agora fala inglês. Quem abre pela primeira vez escolhe o idioma, e dá para trocar em Configurações > Geral. Quem já usa continua em português.
 - **Aparência:** quatro estilos (Colorido, Preto e branco, Discreto e Clássico), em qualquer tema.
 - **Mesa de trabalho:** pelo "+" da gaveta entram notas, arquivos, Página Web, tarefas do Notion, desenhos e painéis vazios ao lado dos agentes.
-- **Outros programas na mesa:** com a mesa em tela cheia, um painel vazio recebe a janela de outro programa. No Windows e no macOS ela encaixa no painel e você usa ali mesmo (o macOS pede a permissão de Acessibilidade no primeiro clique); no Linux aparece uma imagem ao vivo dela, só depois que você escolhe.
+- **Outros programas na mesa:** com a mesa em tela cheia, um painel vazio recebe a janela de outro programa. Ela encaixa no painel e você usa ali mesmo. O macOS pede a permissão de Acessibilidade no primeiro clique, e o GNOME com Wayland pede uma extensão, que o app oferece instalar. Onde não dá para encaixar, aparece uma imagem ao vivo dela.
+- **Agentes que sobrevivem à atualização:** em Configurações > Agentes, nas opções avançadas, dá para manter os agentes trabalhando quando o app atualiza ou trava; ao reabrir, cada terminal volta como estava. Vem desligado e ocupa cerca de 250 MB. "Sair" continua encerrando.
 - **Canvas contínuo:** no painel Telas, o "Modo contínuo" junta as janelas do canvas num plano só, e um bloco arrastado para fora de uma aparece na outra.
 - **Extensões do Gemini:** instalar, ligar, desligar, atualizar e remover pelo painel de plugins agora funciona com o Gemini de verdade.
 - **Ajustes do PC:** o preset muda o tema e o que abre junto com o computador também no macOS e no Linux, sempre com o seu clique e com Desfazer.
