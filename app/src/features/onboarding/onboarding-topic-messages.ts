@@ -36,7 +36,7 @@ export const TOPIC_PT_BR = {
     'Notificações mostra quem terminou ou espera sua resposta, e Alt+N (Option+N no Mac) vai ao próximo. Ex.: deixe três trabalhando, faça outra coisa e volte quando o sino acender.',
   'passo.agentes-voltar.titulo': 'Fechar e voltar depois',
   'passo.agentes-voltar.corpo':
-    'Ao reabrir o app, cada agente volta à conversa dele; ache-o em Elementos. Em Ver detalhes, no bloco, marque um horário para repetir um pedido: na hora o app avisa. Ex.: às 9h, “procure erros”.',
+    'Ao reabrir o app, cada agente volta à conversa dele (na dúvida, o app pergunta). Abra um por Elementos e, em Ver detalhes do terminal, marque um horário para repetir um pedido. Ex.: às 9h, “procure erros”.',
 
   // Prompts, Skills, presets e modelos
   'tour.receitas.titulo': 'Prompts, Skills e presets',
@@ -237,7 +237,7 @@ export const TOPIC_EN = {
     'Notifications shows who finished or waits for your answer, and Alt+N (Option+N on Mac) jumps to the next one. E.g. leave three working, do something else and come back when the bell lights up.',
   'passo.agentes-voltar.titulo': 'Close and come back',
   'passo.agentes-voltar.corpo':
-    'Reopen the app and each agent returns to its conversation; find it in Elements. In View details, on the block, set a time to repeat a request: the app tells you then. E.g. 9 am, “look for errors”.',
+    'Reopen the app and each agent returns to its conversation (if unsure, the app asks). Open one from Elements and, in View terminal details, set a time to repeat a request. E.g. 9 am, “look for errors”.',
 
   'tour.receitas.titulo': 'Prompts, Skills and presets',
   'passo.receitas-prompts.titulo': 'Ready-made requests',
