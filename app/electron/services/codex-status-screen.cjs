@@ -86,8 +86,12 @@ const MCP_STARTING_PATTERN = /Starting MCP servers|Booting MCP/i
 const STATUS_POPUP_PATTERN = /\/status\s+show current session/
 const TRUST_DIALOG_PATTERN = /trust (?:this|the files in this) folder/i
 const LIMITS_PENDING_PATTERN = /refresh requested|run \/status again/i
-// Cabeçalho do quadro sem moldura (Codex 0.159+), que abre o `/status` e a sessão.
-const BORDERLESS_HEADER_PATTERN = /^\s*>_\s+OpenAI Codex\b/
+// Cabeçalho do quadro sem moldura (Codex 0.159+), que abre o `/status` e a sessão. No
+// 0.180.0-alpha o `/status` virou um painel com abas, de cabeçalho "Session status".
+const BORDERLESS_HEADER_PATTERN = /^\s*>_\s+(?:OpenAI Codex|Session status)\b/
+const PANEL_FOOTER_PATTERN = /·\s*esc close\s*$/
+// As abas do painel são navegação, não informação da conta.
+const PANEL_TABS_PATTERN = /^Overview\s+Configuration\s+Session$/
 
 /**
  * Rótulos do `/status` que descrevem a conversa aberta, não a conta. Saem da
@@ -638,7 +642,8 @@ function scanStatusBoxes(text) {
       }
       continue
     }
-    if (/^\s*›/.test(line)) {
+    // O campo de mensagem voltou, ou é o rodapé do painel (0.180), desenhado por último.
+    if (/^\s*›/.test(line) || PANEL_FOOTER_PATTERN.test(line)) {
       close()
       continue
     }
@@ -704,7 +709,9 @@ function parseStatusBox(innerLines) {
       continue
     }
 
-    const header = /OpenAI Codex\s*\(v([^)\s]+)\)/.exec(trimmed)
+    if (PANEL_TABS_PATTERN.test(trimmed)) continue
+
+    const header = /(?:OpenAI Codex\s*\(|^>_\s+Session status\s+)v([^)\s]+)/.exec(trimmed)
     if (header) {
       flushNotice()
       version = header[1]

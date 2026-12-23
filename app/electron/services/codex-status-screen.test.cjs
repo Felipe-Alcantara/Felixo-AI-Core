@@ -501,6 +501,35 @@ test('Codex 0.159+: bloco aberto com os limites pendentes repete o /status, como
   assert.deepEqual(pty.writes, ['\u001b[1;1R', '/status', '\r', '/status', '\r'])
 })
 
+// Desenho medido em 22/12/2026 no 0.180.0-alpha.29 (valores inventados): o `/status` é um painel
+// com abas, sem o campo de mensagem depois.
+test('Codex 0.180: lê o painel com abas do /status assim que o rodapé dele chega', async () => {
+  const painel = [
+    '',
+    '  >_ Session status                                              v0.180.0-alpha.29',
+    '',
+    '   Overview   Configuration   Session',
+    '',
+    '  Model:               GPT-6-Luna (reasoning max, summaries auto)',
+    '  Monthly limit:       [████████████████████] 100% left (resets 13:33 on 22 Jan)',
+    '',
+    '  ←/→ tabs · ↑/↓/j/k select · c copy all · u usage settings · esc close',
+  ].join('\r\n')
+  const pty = statusFlow([painel])
+  const read = createCodexStatusScreenQuery({ spawnPty: pty.factory, platform: LINUX })
+
+  const inicio = Date.now()
+  const result = await read({ ...FAST, env: {} })
+
+  assert.equal(result.ok, true, result.message)
+  assert.deepEqual(result.lines, [
+    'OpenAI Codex (v0.180.0-alpha.29)',
+    'Model: GPT-6-Luna (reasoning max, summaries auto)',
+    'Monthly limit: [████████████████████] 100% left (resets 13:33 on 22 Jan)',
+  ])
+  assert.ok(Date.now() - inicio < FAST.timeoutMs / 2, 'sai pelo rodapé, não pelo tempo limite')
+})
+
 test('Codex 0.159+: campo de mensagem redesenhado no meio do /status: vale a tela renderizada', async () => {
   // Gravado em 15/10/2026 numa coleta do painel: a CLI desenhou o cabeçalho,
   // redesenhou o campo e o rodapé embaixo e só então voltou o cursor para
