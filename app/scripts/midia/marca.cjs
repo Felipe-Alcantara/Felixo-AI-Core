@@ -4,7 +4,8 @@
  * Peças da vitrine pública (prévia do GitHub, OG, README, redes, thumbnail e kit de imprensa), de HTML para imagem.
  * Precisa do ffmpeg no PATH: ele reduz a paleta do PNG e grava o WebP.
  *
- *   node scripts/midia/marca.cjs [saida] [--so nome,nome] [--titulo "Texto da thumbnail"] [--cenas <pasta>]
+ *   node scripts/midia/marca.cjs [saida] [--so nome,nome] [--titulo "Texto da thumbnail"]
+ *     [--cenas <pasta>] [--idioma en]
  *
  * O mascote vem do PNG que os SVG oficiais embrulham (`app/public/brand/`), a letra é a Space Grotesk embarcada e a
  * tela é uma captura do app real (`docs/divulgacao/pecas/capturas/`; com `--cenas`, refeita a partir do que o
@@ -41,9 +42,11 @@ const CAPTURAS = {
   aparencia: ['aparencia.mp4', 2.6],
 }
 
-function capturar(cenas) {
+/** Em inglês só a do canvas entra no repositório: é a que as peças `-en` usam. */
+function capturar(cenas, idioma) {
   fs.mkdirSync(path.join(PECAS, 'capturas'), { recursive: true })
-  for (const [nome, fonte] of Object.entries(CAPTURAS)) {
+  const capturas = idioma === 'en' ? { 'canvas-en': CAPTURAS.canvas } : CAPTURAS
+  for (const [nome, fonte] of Object.entries(capturas)) {
     const [origem, segundo = 0] = [fonte].flat()
     if (!fs.existsSync(path.join(cenas, origem))) continue
     ffmpeg('-ss', String(segundo), '-i', path.join(cenas, origem), '-frames:v', '1', '-vf', 'scale=1920:-1:flags=lanczos', ...WEBP, path.join(PECAS, 'capturas', `${nome}.webp`))
@@ -80,7 +83,7 @@ const tela = ({ nome = 'canvas', left, top, width, height, escala, x = 0, y = 0,
 
 /** Texto à esquerda e o app saindo pela borda direita. */
 const cartao = ({ altura, lingua, margem, simbolo, titulo, pe, janela }) =>
-  `${tela(janela)}<div style="position:absolute;left:${margem}px;top:0;height:${altura}px;display:flex;flex-direction:column;justify-content:center">
+  `${tela({ nome: lingua === 'en' ? 'canvas-en' : 'canvas', ...janela })}<div style="position:absolute;left:${margem}px;top:0;height:${altura}px;display:flex;flex-direction:column;justify-content:center">
   ${marca(simbolo)}<div style="height:${titulo * 0.62}px"></div>${chamada(lingua, titulo)}${pe ? `<p class="pe" style="font-size:${pe}px;margin-top:${titulo * 0.5}px">${TEXTOS[lingua].pe}</p>` : ''}</div>`
 
 /** Faixa larga e baixa: marca e tagline numa linha de leitura, dentro da área que nenhuma rede corta. */
@@ -195,8 +198,10 @@ if (require.main === module) {
   const args = process.argv.slice(2)
   const valor = (nome) => (args.includes(nome) ? args[args.indexOf(nome) + 1] : undefined)
   const saida = args[0] && !args[0].startsWith('--') ? path.resolve(args[0]) : undefined
-  if (valor('--cenas')) capturar(path.resolve(valor('--cenas')))
-  gerar({ saida, so: valor('--so')?.split(','), titulo: valor('--titulo') }).then(console.table, (erro) => {
+  if (valor('--cenas')) capturar(path.resolve(valor('--cenas')), valor('--idioma'))
+  // Cenas em inglês não refazem as peças em português.
+  const so = valor('--so')?.split(',') ?? (valor('--idioma') === 'en' ? Object.keys(pecas()).filter((nome) => nome.endsWith('-en')) : undefined)
+  gerar({ saida, so, titulo: valor('--titulo') }).then(console.table, (erro) => {
     console.error(erro)
     process.exitCode = 1
   })
