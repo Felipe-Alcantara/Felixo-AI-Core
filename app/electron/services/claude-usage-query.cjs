@@ -142,9 +142,12 @@ function removeDebugDir(debugDir) {
 
 function fetchErrorMessage(fetchError) {
   if (classifyFailureReason({ text: fetchError }) === 'network-disabled') {
-    return `Sem rede para ler o uso do Claude (${fetchError}).`
+    return appText(`Sem rede para ler o uso do Claude (${fetchError}).`, `No network to read Claude's usage (${fetchError}).`)
   }
-  return `O Claude não conseguiu buscar o uso agora (${fetchError}). Atualize em alguns minutos; se continuar, entre de novo nesta conta.`
+  return appText(
+    `O Claude não conseguiu buscar o uso agora (${fetchError}). Atualize em alguns minutos; se continuar, entre de novo nesta conta.`,
+    `Claude couldn't fetch the usage now (${fetchError}). Refresh in a few minutes; if it continues, sign in to this account again.`,
+  )
 }
 
 /**

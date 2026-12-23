@@ -86,6 +86,8 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Notion:** "Adicionar" cria outra conexão em vez de trocar a escolhida, e as tarefas de uma conta não ficam à vista depois de mudar para outra.
 - **Chat:** o Gemini responde também com conta por chave de API, o pedido do Codex diz quais arquivos ele quer mudar, e no Mac não aparece mais "kill EPERM".
 - **Janelas destacadas:** ao Sair com agente rodando, elas esperam a sua resposta, e o "Manter por cima" volta depois de reabrir.
+- **Links no terminal:** dentro do Claude Code e do Codex, clicar num link abre o menu do app, em vez de ir direto ao navegador.
+- **Limites sem internet:** o Claude aparece como sem rede, em vez de mostrar um número antigo como se fosse de agora.
 - **Avisos do sistema:** no Windows 11, o aviso aparece também com o app minimizado.
 - **Skills no Windows:** o terminal do Claude encontra o comando `felixo`.
 - **Conversa certa ao reabrir:** um agente aberto logo depois de fechar outro na mesma pasta podia retomar, no dia seguinte, a conversa do agente fechado. Agora cada bloco guarda a sua.
