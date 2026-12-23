@@ -43,7 +43,16 @@ const DIALOGOS = [
     },
   },
   { id: 'automations', abrir: ferramenta('Automações') },
-  { id: 'skills', abrir: ferramenta('Skills') },
+  {
+    id: 'skills',
+    abrir: ferramenta('Skills'),
+    // Sem nenhuma skill a lista é só um aviso: cria uma, para as duas colunas terem conteúdo.
+    preparar: async (page) => {
+      await page.getByPlaceholder('Django REST').fill('Skill de medida')
+      await page.getByRole('textbox', { name: 'Superprompt' }).fill('Responda em uma frase.')
+      await clicar(page.getByRole('button', { name: 'Criar', exact: true }))
+    },
+  },
   { id: 'agent-usage-limits', abrir: ferramenta('Limites e uso') },
   { id: 'notes', abrir: ferramenta('Notas'), preparar: (page) => clicar(page.getByRole('button', { name: /^(Nova nota|Criar nota)$/ }).first()) },
   { id: 'chat-export', abrir: ferramenta('Exportar') },
