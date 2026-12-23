@@ -128,6 +128,7 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
         title={t('blocos.pergunta.dica', { atalho: shortcutLabel })}
         className="felixo-btn-icon flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs text-(--f-core-white-soft) hover:bg-white/10"
         data-quick-question-trigger
+        data-felixo-tour-anchor="topo-perguntar"
       >
         {running ? <LoaderCircle size={14} className="motion-safe:animate-spin" aria-hidden /> : <MessageCircleQuestion size={14} aria-hidden />}
         {t('blocos.pergunta.perguntar')}
@@ -138,6 +139,7 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
           ref={panelRef}
           id={panelId}
           role="dialog"
+          data-felixo-tour-avoid
           aria-label={t('blocos.pergunta.rapida')}
           style={{ top: anchor.top, right: anchor.right }}
           className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[28rem] max-w-[90vw] flex-col gap-2 felixo-flyout rounded-lg bg-zinc-800 p-3 classico:p-2 shadow-xl ring-1 ring-white/10"

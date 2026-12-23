@@ -106,7 +106,7 @@ export const CATALOG_WITH_OPTIONAL_STEP: OnboardingCatalog = {
     inicial: {
       ...defaultOnboardingCatalog.tours.inicial,
       steps: defaultOnboardingCatalog.tours.inicial.steps.map((step) =>
-        step.id === 'ferramentas' ? { ...step, requires: 'ferramentas-extra' } : step,
+        step.id === 'organizar' ? { ...step, requires: 'ferramentas-extra' } : step,
       ),
     },
   },

@@ -24,6 +24,7 @@ import { preloadCanvasTool } from '../canvas-tool-preloaders'
 import { useI18n } from '../../../i18n/useI18n'
 import type { MessageKey } from '../../../i18n/messages.pt-BR'
 import { TOOL_LABELS } from './canvas-tool-labels'
+import type { ToolAnchorId } from '../../../onboarding/onboarding-catalog'
 
 // 'terminals' is not here on purpose — the terminals dock is always visible
 // (see TerminalsPanel.tsx, rendered directly by CanvasView), not a panel you
@@ -55,33 +56,33 @@ export type CanvasTool =
   | 'androidDevice'
   | 'shortcuts'
 
-type ToolEntry = { tool: CanvasTool; icon: LucideIcon }
+type ToolEntry = { tool: CanvasTool; icon: LucideIcon; tourAnchor?: ToolAnchorId }
 
 const TOOL_GROUPS: Array<{ label: MessageKey; tools: ToolEntry[] }> = [
   {
     label: 'ferramentas.workspace',
     tools: [
       { tool: 'projects', icon: FolderGit2 },
-      { tool: 'notes', icon: Notebook },
-      { tool: 'models', icon: LayoutList },
-      { tool: 'prompts', icon: Sparkles },
-      { tool: 'skills', icon: BrainCircuit },
-      { tool: 'git', icon: GitBranch },
+      { tool: 'notes', icon: Notebook, tourAnchor: 'tool-notes' },
+      { tool: 'models', icon: LayoutList, tourAnchor: 'tool-models' },
+      { tool: 'prompts', icon: Sparkles, tourAnchor: 'tool-prompts' },
+      { tool: 'skills', icon: BrainCircuit, tourAnchor: 'tool-skills' },
+      { tool: 'git', icon: GitBranch, tourAnchor: 'tool-git' },
     ],
   },
   {
     label: 'ferramentas.operacao',
     tools: [
-      { tool: 'fetchAll', icon: RefreshCw },
-      { tool: 'notionTasks', icon: ListTodo },
-      { tool: 'n8nExecutions', icon: Workflow },
-      { tool: 'agentUsage', icon: Gauge },
-      { tool: 'orchestrator', icon: Network },
-      { tool: 'qaLogger', icon: Terminal },
-      { tool: 'agentCanvasWrite', icon: PenLine },
-      { tool: 'agentPresets', icon: UserCog },
-      { tool: 'cliPlugins', icon: Puzzle },
-      { tool: 'androidDevice', icon: Smartphone },
+      { tool: 'fetchAll', icon: RefreshCw, tourAnchor: 'tool-fetch-all' },
+      { tool: 'notionTasks', icon: ListTodo, tourAnchor: 'tool-notion-tasks' },
+      { tool: 'n8nExecutions', icon: Workflow, tourAnchor: 'tool-n8n-executions' },
+      { tool: 'agentUsage', icon: Gauge, tourAnchor: 'tool-agent-usage' },
+      { tool: 'orchestrator', icon: Network, tourAnchor: 'tool-orchestrator' },
+      { tool: 'qaLogger', icon: Terminal, tourAnchor: 'tool-qa-logger' },
+      { tool: 'agentCanvasWrite', icon: PenLine, tourAnchor: 'tool-agent-canvas-write' },
+      { tool: 'agentPresets', icon: UserCog, tourAnchor: 'tool-agent-presets' },
+      { tool: 'cliPlugins', icon: Puzzle, tourAnchor: 'tool-cli-plugins' },
+      { tool: 'androidDevice', icon: Smartphone, tourAnchor: 'tool-android-device' },
     ],
   },
 ]
@@ -121,10 +122,11 @@ export function CanvasToolsMenu({
       {TOOL_GROUPS.map((group) => (
         <div key={group.label} className="felixo-sidebar-tool-group">
           <span className="felixo-sidebar-tool-group-label">{t(group.label)}</span>
-          {group.tools.map(({ tool, icon: Icon }) => (
+          {group.tools.map(({ tool, icon: Icon, tourAnchor }) => (
             <button
               key={tool}
               type="button"
+              data-felixo-tour-anchor={tourAnchor}
               onPointerEnter={() => preloadCanvasTool(tool)}
               onFocus={() => preloadCanvasTool(tool)}
               onClick={() => onSelect(tool)}
@@ -140,7 +142,7 @@ export function CanvasToolsMenu({
       <div className="felixo-sidebar-tool-group">
         <span className="felixo-sidebar-tool-group-label">{t('ferramentas.transferencia')}</span>
         {[
-          { label: t('ferramentas.exportar'), icon: Download, run: () => onExport() },
+          { label: t('ferramentas.exportar'), icon: Download, run: () => onExport(), tourAnchor: 'tool-export' },
           // Opção separada: a saída vai crua (pode ter segredo que uma CLI imprimiu).
           {
             label: t('ferramentas.exportarSaida'),
@@ -148,10 +150,11 @@ export function CanvasToolsMenu({
             run: () => onExport({ includeTerminalOutput: true }),
           },
           { label: t('ferramentas.importar'), icon: Upload, run: onImport },
-        ].map(({ label, icon: Icon, run }) => (
+        ].map(({ label, icon: Icon, run, tourAnchor }) => (
           <button
             key={label}
             type="button"
+            data-felixo-tour-anchor={tourAnchor}
             disabled={isBusy}
             onClick={run}
             className="felixo-btn felixo-sidebar-tool-action disabled:opacity-50"

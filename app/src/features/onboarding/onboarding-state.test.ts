@@ -582,9 +582,10 @@ describe('describeHelpEntries (visto × disponível)', () => {
 
   it('sem estado: tutorial "Não visto" e nenhuma novidade', () => {
     const entries = describeHelpEntries(null, { live, availability: available })
-    expect(entries).toEqual([
-      expect.objectContaining({ tourId: 'inicial', tipo: 'tutorial', status: 'nao-visto', totalPassos: 10 }),
-    ])
+    expect(entries[0]).toMatchObject({ tourId: 'inicial', tipo: 'tutorial', status: 'nao-visto', totalPassos: 6 })
+    // Depois do tutorial, só os tours por assunto, sempre oferecidos, sem precisar de anúncio.
+    expect(entries.slice(1).map((entry) => [entry.tipo, entry.status])).toEqual(entries.slice(1).map(() => ['assunto', 'nao-visto']))
+    expect(entries.slice(1).map((entry) => entry.tourId)).toContain('assunto-agentes')
     expect(countNovelties(entries)).toBe(0)
   })
 
@@ -598,7 +599,7 @@ describe('describeHelpEntries (visto × disponível)', () => {
     const interrupted = apply(claimed, [{ tipo: 'ABRIR', tourId: 'inicial', origem: 'ajuda', stepId: 'terminal' }])
     expect(describeHelpEntries(interrupted, { live, availability: available })[0]).toMatchObject({
       status: 'interrompido',
-      passo: 7,
+      passo: 5,
       passoId: 'terminal',
     })
     const skipped = apply(claimed, [{ tipo: 'PULAR', tourId: 'inicial', via: 'botao', stepId: 'agente' }])
@@ -619,7 +620,7 @@ describe('describeHelpEntries (visto × disponível)', () => {
   it('novidade anunciada e não vista é "Novo" e conta no badge; vista deixa de ser', () => {
     const baseline = apply(null, [{ tipo: 'LINHA_DE_BASE' }, { tipo: 'ANUNCIAR', featureId: 'feature.ajuda' }])
     const entries = describeHelpEntries(baseline, { live, availability: available })
-    expect(entries[1]).toMatchObject({ tipo: 'novidade', featureId: 'feature.ajuda', status: 'novo' })
+    expect(entries.find((entry) => entry.tipo === 'novidade')).toMatchObject({ featureId: 'feature.ajuda', status: 'novo' })
     expect(countNovelties(entries)).toBe(1)
     const seen = apply(baseline, [{ tipo: 'ABRIR', tourId: 'novidade-ajuda', origem: 'novidade' }])
     expect(countNovelties(describeHelpEntries(seen, { live, availability: available }))).toBe(0)
@@ -638,9 +639,21 @@ describe('describeHelpEntries (visto × disponível)', () => {
 
   it('passo com capability indisponível é omitido (T2.g)', () => {
     const tour = CATALOG_WITH_OPTIONAL_STEP.tours.inicial
-    expect(visibleSteps(tour, () => 'indisponivel').map((step) => step.id)).not.toContain('ferramentas')
-    expect(visibleSteps(tour, () => 'desconhecido')).toHaveLength(9)
-    expect(visibleSteps(tour, () => 'disponivel')).toHaveLength(10)
+    expect(visibleSteps(tour, () => 'indisponivel').map((step) => step.id)).not.toContain('organizar')
+    expect(visibleSteps(tour, () => 'desconhecido')).toHaveLength(5)
+    expect(visibleSteps(tour, () => 'disponivel')).toHaveLength(6)
+  })
+
+  it('tour por assunto: sair no meio marca "Pulado" no passo e concluir marca a data', () => {
+    const aberto = apply(null, [{ tipo: 'LINHA_DE_BASE' }, { tipo: 'ABRIR', tourId: 'assunto-notas', origem: 'ajuda' }])
+    const de = (state: OnboardingState | null) =>
+      describeHelpEntries(state, { live, availability: available }).find((entry) => entry.tourId === 'assunto-notas')
+    const saiu = apply(aberto, [{ tipo: 'PULAR', tourId: 'assunto-notas', via: 'botao', stepId: 'notas' }])
+    expect(de(saiu)).toMatchObject({ status: 'pulado', passo: 3, passoId: 'notas' })
+    const concluiu = apply(saiu, [{ tipo: 'CONCLUIR', tourId: 'assunto-notas', stepId: 'pagina' }])
+    expect(de(concluiu)).toMatchObject({ status: 'concluido', concluidoEm: ISO })
+    // O que foi visto continua marcado depois de reler do disco.
+    expect(de(valid(reread(concluiu!)))).toMatchObject({ status: 'concluido' })
   })
 })
 

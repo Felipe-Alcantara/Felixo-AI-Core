@@ -169,6 +169,9 @@ function placeSurface(
   }
 
   const viewport = env.viewport
+  // Um controle solto sobre o canvas (zoom, Mini Map) fica junto da sidebar: o card não a tampa para apontá-lo.
+  const soltoNoCanvas = resolution?.anchor === 'canvas-zoom' || resolution?.anchor === 'canvas-minimapa'
+  const sidebar = soltoNoCanvas ? document.querySelector(SIDEBAR_REGION_SELECTOR) : null
   // Um botão do trilho tem a coluna do canvas (Criar, Página Web) aberta à direita.
   const column = (resolution?.element as Element | undefined)
     ?.closest('.felixo-activity-rail')
@@ -181,7 +184,7 @@ function placeSurface(
     target: resolution?.rect ?? null,
     card: { width: natural.width, height: natural.height },
     preferredSide: resolution?.target.side,
-    obstacles: readObstacles(),
+    obstacles: sidebar ? [...readObstacles(), toRect(sidebar.getBoundingClientRect())] : readObstacles(),
     clearRight: column?.getBoundingClientRect().right,
   }
   let placement = computeCardPlacement(input)

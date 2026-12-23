@@ -50,6 +50,7 @@ export function DictationButton({ dictation, shortcutLabel }: Props) {
         aria-label={title}
         title={title}
         data-dictation-state={state.phase}
+        data-felixo-tour-anchor="topo-ditado"
         className={`felixo-btn-icon flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs ${
           recording ? 'bg-red-500/20 text-red-200' : 'text-(--f-core-white-soft) hover:bg-white/10'
         } disabled:opacity-60`}
@@ -164,7 +165,8 @@ function DictationNotice({
       ariaLabel={label}
       className="w-72 p-2 text-[11px] leading-relaxed text-(--f-core-white-soft)"
     >
-      {children}
+      {/* O card do tutorial desvia do aviso (a confirmação do custo abre embaixo do microfone). */}
+      <div data-felixo-tour-avoid>{children}</div>
     </FelixoPopoverSurface>
   )
 }

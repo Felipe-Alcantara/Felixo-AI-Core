@@ -7,6 +7,8 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 ### Novidades
 
 - **Source Control como no GitHub Desktop:** escolha um projeto ou abra qualquer pasta (sem Git, o app oferece criar o repositório), marque os arquivos que entram no commit, escreva título e descrição, veja no Histórico os arquivos e o diff de cada commit, crie branches e use o botão que busca, puxa ou envia conforme o que falta.
+- **Tutorial por assunto:** o tutorial de abertura ficou curto (seis passos), e a **Ajuda** ganhou tours para cada assunto: Agentes, Prompts e Skills, Notas e arquivos, Organizar o canvas, Source Control, Projetos, Notion e operação, Contas e limites, Voz e Perguntar e Configurações. Cada passo diz para que serve e dá um exemplo. Dá para sair no meio e continuar depois, e o que você já viu fica marcado.
+
 - **Em inglês:** o app inteiro agora fala inglês. Quem abre pela primeira vez escolhe o idioma, e dá para trocar em Configurações > Geral. Quem já usa continua em português.
 - **Aparência:** quatro estilos (Colorido, Preto e branco, Discreto e Clássico), em qualquer tema.
 - **Mesa de trabalho:** pelo "+" da gaveta entram notas, arquivos, Página Web, tarefas do Notion, desenhos e painéis vazios ao lado dos agentes.

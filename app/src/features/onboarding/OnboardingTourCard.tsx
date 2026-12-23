@@ -68,6 +68,7 @@ export function OnboardingTourCard({ model, cardRef, bodyRef, onSkip, onBack, on
       </h2>
       <div ref={bodyRef} id={ids.body} className="felixo-onboarding-card__body">
         {model.body}
+        {model.hint && <p className="felixo-onboarding-card__hint">{model.hint}</p>}
       </div>
       {/* Ordem visual igual à de foco: Pular … Voltar, Próximo/Concluir. */}
       <div className="felixo-onboarding-card__footer">

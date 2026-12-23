@@ -108,7 +108,7 @@ describe('store do tutorial: primeiro boot', () => {
     const { fase, tour, decisao, persistencia } = h.snapshot()
     expect(fase).toBe('tour')
     expect(tour).toMatchObject({ tourId: 'inicial', stepIndex: 0, trigger: 'primeiro-uso', foco: 'mover', instancia: 1 })
-    expect(tour?.passos).toHaveLength(10)
+    expect(tour?.passos).toHaveLength(6)
     expect(decisao).toBe('aberto')
     expect(persistencia).toBe('ok')
     expect(h.disk.writes).toHaveLength(1)
@@ -197,9 +197,13 @@ describe('store do tutorial: uso anterior, updates e novidades', () => {
       titulo: 'novidade.cadeia-contas.titulo',
       lang: 'pt-BR',
     })
-    expect(h.snapshot().ajuda[1]).toMatchObject({ featureId: 'feature.ajuda', status: 'novo' })
+    expect(h.snapshot().ajuda.find((entry) => entry.tipo === 'novidade')).toMatchObject({ featureId: 'feature.ajuda', status: 'novo' })
     expect(diskValue(disk)?.knownFeatures).toEqual(['feature.ajuda', 'feature.cadeia-contas'])
 
+    // Por último, os tours por assunto: ficam só na Ajuda, então quem já usava é avisado.
+    h.store.dismissNotice()
+    await h.store.settled()
+    expect(h.snapshot().aviso).toMatchObject({ featureId: 'feature.tours-por-assunto', tourId: 'novidade-tours' })
     h.store.dismissNotice()
     await h.store.settled()
     expect(h.snapshot().fase).toBe('ocioso')
@@ -584,10 +588,10 @@ describe('store do tutorial: ações da pessoa', () => {
     await h.store.settled()
     expect(h.disk.writes).toHaveLength(writes)
     for (let index = 0; index < 10; index++) h.store.next()
-    expect(h.snapshot().tour?.stepIndex).toBe(9)
+    expect(h.snapshot().tour?.stepIndex).toBe(5)
     await h.store.settled()
-    // Uma escrita por passo novo; o décimo Próximo não muda nada.
-    expect(h.disk.writes).toHaveLength(writes + 9)
+    // Uma escrita por passo novo; os Próximos além do último não mudam nada.
+    expect(h.disk.writes).toHaveLength(writes + 5)
   })
 
   it('conflito ao pular e concluir reaplica sobre o estado da outra instância sem perder o que ela acrescentou', async () => {
@@ -638,7 +642,7 @@ describe('store do tutorial: ações da pessoa', () => {
     h.store.canvasReady(0)
     await h.store.settled()
     h.store.open('inicial', 'ajuda', { stepId: 'terminal' })
-    expect(h.snapshot().tour?.stepIndex).toBe(6)
+    expect(h.snapshot().tour?.stepIndex).toBe(4)
   })
 
   it('alvo alternativo fica registrado no próximo commit (anchorFallbacks)', async () => {
