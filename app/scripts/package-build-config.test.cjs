@@ -42,6 +42,11 @@ test('build mantém os ajudantes do encaixe de janelas fora do asar', () => {
   }
 })
 
+test('o pacote leva o prebuild do node-pty, sem recompilar na máquina do release', () => {
+  // Recompilado, o arm64 montado no runner x64 saía com binário x64 e o x64 pedia a glibc do runner.
+  assert.equal(pkg.build.npmRebuild, false)
+})
+
 test('build.afterPack restaura execução do helper POSIX do node-pty', () => {
   assert.equal(
     pkg.build?.afterPack,
@@ -51,9 +56,9 @@ test('build.afterPack restaura execução do helper POSIX do node-pty', () => {
 })
 
 /**
- * O módulo nativo do terminal é compilado na máquina do release e só carrega em
- * glibc igual ou mais nova. Construído no `ubuntu-latest` (26.04, glibc 2.42),
- * o pacote publicado não abria nenhum terminal no Ubuntu 24.04.
+ * O cofre é compilado na máquina do release e só carrega em glibc igual ou mais
+ * nova. Quando o módulo do terminal também era compilado ali, no `ubuntu-latest`
+ * (26.04, glibc 2.42), o pacote publicado não abria terminal no Ubuntu 24.04.
  */
 test('o release constrói o pacote Linux numa base antiga, nunca no ubuntu-latest', () => {
   const workflow = require('node:fs').readFileSync(path.join(__dirname, '../../.github/workflows/release.yml'), 'utf8')

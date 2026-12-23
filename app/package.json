@@ -87,6 +87,7 @@
       "package.json",
       "public/**/*"
     ],
+    "npmRebuild": false,
     "asarUnpack": [
       "**/node_modules/node-pty/**",
       "native/felixo-vault/*.node",
