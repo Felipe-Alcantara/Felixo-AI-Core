@@ -1373,8 +1373,8 @@ instalador. Hoje há as entradas `atlassian`, `blender`, `blender-oficial`, `can
 `supabase`, `vercel`, `whatsapp-business`, `youtube`, `zapier` e `zernio`; a `filesystem`, a `registro-br`, a `gmail`, a
 `google-agenda`, a `google-drive`, a `sistema` e a `storybook`, que levam a uma
 função do app
-(`tipo: "nativo"`); e duas que só explicam por que o app não oferece o serviço
-(`tipo: "recusado"`): `fetch` e `google-flow`. A `hubspot` (`tipo: "externo"`) ensina a conectar pelo claude.ai: o
+(`tipo: "nativo"`); e três que só explicam por que o app não oferece o serviço
+(`tipo: "recusado"`): `fetch`, `google-flow` e `soundcloud`. A `hubspot` (`tipo: "externo"`) ensina a conectar pelo claude.ai: o
 Claude Code não entra no servidor do HubSpot sem cliente registrado (sem DCR). A `registro-br` não abre
 ferramenta: o cartão dela mostra "Meus domínios" (serviços em
 `app/electron/services/domains/`).
@@ -1390,6 +1390,15 @@ com `executesForeignCode`, `mutatesDevice` ou `mutatesTarget`
 tabela, porque ferramenta nova entraria liberada.
 O `motivo` da `google-flow` diz que o Higgsfield ainda não está no catálogo:
 ajuste quando entrar.
+O catálogo não oferece servidor cujo uso principal viola os termos da plataforma
+de origem. Por isso o SoundScraper e qualquer outro servidor de SoundCloud ficam
+de fora, inclusive só para buscar e listar: os
+[termos da API](https://developers.soundcloud.com/docs/api/terms-of-use) (vigentes
+desde 30/03/2024, relidos em 23/12/2026) proíbem salvar em arquivo ("Your app must
+not include file-save functionality"), raspar ("You must not employ scraping or
+similar techniques") e usar o conteúdo "as input to any artificial intelligence
+technology", e contam como conteúdo também textos e dados das faixas. Releia os
+termos antes de propor de novo.
 O processo principal lê a pasta (`mcp-catalog.cjs`), instala por tipo
 (`mcp-installers.cjs`) e testa a saúde (`mcp-health.cjs`); a tela fica em
 Configurações (`McpCatalogSection.tsx`).
@@ -1426,6 +1435,7 @@ campos com a versão 1 é erro:
 | `tipo` | `servidor` (padrão), `nativo`, `recusado`, `modulo` ou `externo`. Os quatro últimos não têm `instalacao`, `packages` nem `remotes` e dispensam os campos de servidor |
 | `funcao` | Obrigatório em `nativo`: `descricao` e, se a função é uma ferramenta do canvas, `abre`. Obrigatório em `externo` (conexão feita fora do app, como o `hubspot` no claude.ai): `descricao` com os passos, uma por linha |
 | `motivo` | Obrigatório em `recusado`: por que o app não oferece |
+| `nomeNoRegistro` | Em `recusado`: trecho do nome, em minúsculas. Na busca do registro oficial, todo servidor com ele no nome mostra o `motivo` no lugar do botão de instalar (`soundcloud`) |
 | `conteudo`, `riscos`, `naoOferecidos` | `modulo`: o que entra, os riscos e o que fica de fora |
 | `ferramentasBloqueadas` | Ferramentas que o agente nunca recebe (a `elevenlabs` tira apagar, publicar para pessoas e clonar voz). Viram `ferramentasForaDaSessao` no cadastro: saem da sessão nas três CLIs, mesmo no yolo, e o MCP não é gravado na configuração global delas |
 | `ferramentasLiberadas` | O contrário: o agente só recebe estas, e a que o servidor criar depois fica de fora (a `railway` entrega só leitura). No Codex vira `enabled_tools`, no Gemini `includeTools`; o Claude não tem lista assim, então a sessão leva um plugin com um hook `PreToolUse` que nega o resto (`travaClaude` em `mcp-injection.cjs`; com `disableAllHooks` o MCP não é entregue a ele). O MCP não é gravado na configuração global das CLIs |

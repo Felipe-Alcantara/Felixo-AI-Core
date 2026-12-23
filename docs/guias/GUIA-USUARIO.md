@@ -2189,6 +2189,16 @@ existe em serviços pagos por crédito: a [ElevenLabs](#elevenlabs-voz-paga-por-
 e o [Higgsfield](#higgsfield-imagem-e-vídeo-pagos-por-crédito), que estão no catálogo
 (conferido em 22/12/2026).
 
+#### SoundCloud (SoundScraper e outros): não oferecido
+
+O catálogo mostra o **SoundCloud** só para explicar por que ele não entra, nem
+para buscar e listar. Os [termos da API do SoundCloud](https://developers.soundcloud.com/docs/api/terms-of-use)
+proíbem salvar faixas em arquivo, mesmo as que o artista liberou para baixar,
+raspar o site e usar o conteúdo como entrada de IA. Títulos e outros dados das
+faixas também contam como conteúdo. Servidores de SoundCloud achados na busca do
+registro oficial mostram o mesmo motivo, sem botão de instalar (conferido em
+23/12/2026).
+
 #### Buscar no registro oficial (não curado)
 
 Abaixo do catálogo há a busca no [registro oficial de MCPs](https://registry.modelcontextprotocol.io).

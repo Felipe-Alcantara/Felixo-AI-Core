@@ -1131,7 +1131,7 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'aria-label="Modelo Openia"',
         kind: 'select',
-        effect: 'Escolhe o modelo do OpenRouter (ou o padrão da interface) aplicado antes da interface abrir; o menu sempre tem busca.',
+        effect: 'Escolhe o modelo do OpenRouter (ou o padrão da interface) aplicado antes da interface abrir; o menu sempre tem busca, vem do mais novo ao mais antigo e mostra "sai em DD/MM" no modelo que vai sair (também abaixo do select, quando é o escolhido). Openia sem datas: agrupado por empresa.',
         failure: 'Modelo que sumiu da lista volta ao padrão no preparo.',
         disabledWhen: 'openiaLoading ou sem modelos',
       },

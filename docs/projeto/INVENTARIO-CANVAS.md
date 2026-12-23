@@ -1575,7 +1575,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `aria-label="Agente"` (select) | clique | changeAgent: troca a CLI e zera conta, modelo, esforço, fast e preset de outra CLI; lista as contas do novo provedor (cli-accounts:list) e volta à conta lembrada desse provedor (accountByProvider). | Lista de contas ilegível vira accountSelectionIssue e bloqueia a abertura. | `scripts/canvas-smoke-contas.cjs` → `criarSessaoDaCadeia` |
 | `aria-label="Interface Openia"` (select) | clique | Escolhe a interface do Openia (openiaInterfaceKey) usada no lançamento. (desabilitado: openiaLoading ou sem interfaces) | Sem interfaces: opção desabilitada "Openia não disponível" e openiaError. | — |
-| `aria-label="Modelo Openia"` (select) | clique | Escolhe o modelo do OpenRouter (ou o padrão da interface) aplicado antes da interface abrir; o menu sempre tem busca. (desabilitado: openiaLoading ou sem modelos) | Modelo que sumiu da lista volta ao padrão no preparo. | — |
+| `aria-label="Modelo Openia"` (select) | clique | Escolhe o modelo do OpenRouter (ou o padrão da interface) aplicado antes da interface abrir; o menu sempre tem busca, vem do mais novo ao mais antigo e mostra "sai em DD/MM" no modelo que vai sair (também abaixo do select, quando é o escolhido). Openia sem datas: agrupado por empresa. (desabilitado: openiaLoading ou sem modelos) | Modelo que sumiu da lista volta ao padrão no preparo. | — |
 | `aria-label="Modelo"` (select) | clique | changeModel: grava o modelo e limpa esforço e fast que o modelo novo não aceita; o menu sempre tem busca. As opções são a lista da conta escolhida (agent-models:get-account/refresh-account; login do sistema = catálogo global), com o apelido e a versão real ("opus · Opus 5.5", "Padrão · Opus 5.5"); o modelo escolhido fora da lista aparece como "Fora da lista desta conta". No OpenCode e no Hermes, que escolhem o modelo por dentro, o seletor e o botão de atualizar dão lugar a uma nota sobre o agente. | Sem lista descoberta, cai na fixa. Modelo que a conta não oferece: o preparo para antes de abrir e pergunta (modelOffer). | — |
 | `onClick={config.acceptModelOffer}` (button) | clique | "Usar Y": troca o modelo pelo sucessor que a CLI indicou, pelo da mesma família ou pelo Padrão; com um preset (não nativo) ativo, grava a troca no preset agora, depois do sim. (desabilitado: só aparece com modelOffer) | Falha ao gravar o preset fica no erro do useAgentPresets; o formulário já está com o modelo novo. | — |
 | `onClick={config.keepModel}` (button) | clique | "Manter X": abre com o modelo escolhido nesta conta sem perguntar de novo (a CLI decide). (desabilitado: só aparece com modelOffer) | Sem falha própria; se a conta não tiver o modelo, a CLI falha na primeira mensagem. | — |
@@ -3602,7 +3602,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Campo de busca com o aviso de que ninguém confere o registro; resultados com nome, versão e data; quem tem versão curada abre a curada. |
+| normal | Campo de busca com o aviso de que ninguém confere o registro; resultados com nome, versão e data; quem tem versão curada abre a curada, e serviço que o catálogo não oferece mostra o motivo no lugar do botão. |
 | empty | "Nada com esse nome. O registro só compara o nome do servidor." |
 | error | role="alert" com a falta de rede, a resposta do registro ou o motivo de o servidor não poder ser instalado. |
 | pending | "Consultando o registro…" |
