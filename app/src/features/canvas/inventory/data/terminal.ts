@@ -154,7 +154,7 @@ export const terminalSurfaces: InventoryElement[] = [
         locator: 'label="Reiniciar terminal"',
         kind: 'menu',
         trigger: 'menu "⋯" do cabeçalho, grupo Sessão',
-        effect: 'Com retomada pendente não sobe nada: revela a faixa para o processo atual e foca o primeiro botão dela. Sem pendência, pede window.confirm se o processo está vivo e chama relaunchTerminal do CanvasView (resolveTerminalRelaunch → store.restart → pty:kill + pty:spawn, generation + 1, sessionStartedAt gravado no nó).',
+        effect: 'Com retomada pendente não sobe nada: revela a faixa para o processo atual e foca o primeiro botão dela. Sem pendência, pede window.confirm se o processo está vivo e chama relaunchTerminal do CanvasView (resolveTerminalRelaunch → store.restart → pty:kill + pty:spawn, generation + 1, sessionStartedAt gravado no nó). O contexto de abertura é digitado de novo, sem Enter, também na conversa retomada (menos quando só vai o /resume).',
         failure: 'Cancelar o confirm não faz nada. Spawn recusado vira activity "error" com a mensagem na faixa vermelha.',
         disabledWhen: 'some com a gaveta recolhida; indisponível, com o motivo escrito, enquanto a versão da CLI não chega e o relançamento seria segurado',
         test: { file: 'src/features/canvas/components/TerminalDrawer.test.tsx' },

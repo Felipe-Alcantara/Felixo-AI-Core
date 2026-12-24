@@ -17,7 +17,7 @@ import {
   type AgentSessionReference,
 } from './agent-session'
 import type { ListedAgentSession } from './agent-session-list'
-import { resolveTerminalInitialText } from './quality-standard-prompt'
+import { composeTerminalInitialText, resolveTerminalInitialText } from './quality-standard-prompt'
 import type { PreviousAgentSession, TerminalWorktree } from '../types'
 import { translate } from '../../i18n/i18n-store'
 
@@ -304,10 +304,11 @@ export type TerminalRelaunch =
  *
  * - bloco fora do plano: o texto de largada que ele já tinha (instrução
  *   padrão ou passagem);
- * - `exact`: argumentos de retomada, sem texto;
+ * - `exact`: argumentos de retomada e, no Reiniciar, o contexto de abertura;
  * - `pending`: `hold` — nada sobe, nem o processo atual é derrubado;
  * - `picker`/`new`: o texto que `resolveTerminalInitialText` devolve (a fonte
- *   única): `/resume` ou o aviso ao agente de que a conversa é nova.
+ *   única): `/resume` ou o aviso ao agente de que a conversa é nova (precedido
+ *   do contexto de abertura, quando ele é pedido).
  */
 export function resolveTerminalRelaunch(input: {
   followsResumePlan: boolean
@@ -325,6 +326,8 @@ export function resolveTerminalRelaunch(input: {
   initialText?: string
   initialTextIsHandoff?: boolean
   contextWithoutRequest?: string
+  /** Contexto de abertura a entregar de novo num bloco do plano (Reiniciar). */
+  restartContext?: string
 }): TerminalRelaunch {
   if (!input.followsResumePlan) {
     return {
@@ -350,26 +353,27 @@ export function resolveTerminalRelaunch(input: {
   if (plan.outcome === 'pending') return { kind: 'hold', plan }
 
   const resumeAgentSession = plan.outcome === 'exact'
+  const resumeText = resolveTerminalInitialText({
+    isRestoredAgent: true,
+    hasCommand: true,
+    qualityStandardEnabled: false,
+    qualityStandardPrompt: '',
+    command: input.command,
+    cwd: input.cwd,
+    agentSession: input.reference,
+    accountId: input.accountId,
+    resumeAgentSession,
+    resumeFailure: input.failure,
+    resumeChoice: input.choice,
+    cliVersion: input.cliVersion,
+  })
   return {
     kind: 'spawn',
     resumeAgentSession,
-    // O padrão de qualidade fica de fora de propósito: no ramo de retomada
-    // ele não entra nem no primeiro spawn (retomar vem antes de repetir a
-    // instrução de largada que o agente já viu).
-    initialText: resolveTerminalInitialText({
-      isRestoredAgent: true,
-      hasCommand: true,
-      qualityStandardEnabled: false,
-      qualityStandardPrompt: '',
-      command: input.command,
-      cwd: input.cwd,
-      agentSession: input.reference,
-      accountId: input.accountId,
-      resumeAgentSession,
-      resumeFailure: input.failure,
-      resumeChoice: input.choice,
-      cliVersion: input.cliVersion,
-    }),
+    // shortcut: na lista (`picker`) só vai o `/resume`, que já sai enviado; o contexto
+    // ali exigiria esperar a escolha na CLI.
+    initialText:
+      plan.outcome === 'picker' ? resumeText : composeTerminalInitialText(input.restartContext, resumeText),
     // `/resume` e o aviso ao agente nunca são uma passagem de responsabilidade.
     initialTextIsHandoff: false,
   }

@@ -158,8 +158,7 @@ export function resolveTerminalSpawnPlan(data: CanvasNodeData, context: Terminal
   // finished, so type "/resume" on this (re)spawn instead of the usual
   // standing instruction — see restoredAgentTerminalIds above. With a
   // pending plan nothing is typed: the block waits for the person.
-  const fallbackInitialText = resolveTerminalInitialText({
-    isRestoredAgent: followsResumePlan,
+  const textInput = {
     command: node.data.command,
     qualityStandardEnabled: quality.enabled,
     qualityStandardPrompt: qualityPrompt,
@@ -181,7 +180,18 @@ export function resolveTerminalSpawnPlan(data: CanvasNodeData, context: Terminal
     resumeFailure: node.data.resumeFailure,
     resumeChoice: node.data.resumeChoice,
     cliVersion,
-  })
+  }
+  const fallbackInitialText = resolveTerminalInitialText({ ...textInput, isRestoredAgent: followsResumePlan })
+  // O contexto de abertura, para o Reiniciar de um bloco do plano entregar de novo.
+  // Sem a passagem nem o primeiro pedido, que a conversa já recebeu.
+  const restartContext =
+    followsResumePlan && hasAgentCommand
+      ? resolveTerminalInitialText({
+          ...textInput,
+          isRestoredAgent: false,
+          existingInitialText: refreshedInitialText,
+        })
+      : undefined
   // Só quando o lembrete vai ser MONTADO aqui (agente sem texto gravado):
   // espera a camada do projeto assentar, para não subir citando os guias
   // errados. Bloco novo já nasce com o texto, montado na criação.
@@ -206,6 +216,7 @@ export function resolveTerminalSpawnPlan(data: CanvasNodeData, context: Terminal
     resumeAgentSession,
     resumePending,
     resumePlan,
+    restartContext,
     waitsForCliVersion,
     waitsForProjectGuides,
     waitsForWorktree,
@@ -227,12 +238,14 @@ export function terminalSpawnCacheDeps(plan: TerminalSpawnPlan): unknown[] {
     holdForResumeChoice,
     initialTextReady,
     isDirectOpenia,
+    restartContext,
     waitsForCliVersion,
     waitsForProjectGuides,
   } = plan
 
   return [
     fallbackInitialText,
+    restartContext,
     initialTextReady,
     waitsForProjectGuides,
     // O plano e a faixa são funções de `node.data` e destes flags;
@@ -260,6 +273,7 @@ export function terminalSpawnData(data: CanvasNodeData, plan: TerminalSpawnPlan)
     resumeAgentSession,
     resumePending,
     resumePlan,
+    restartContext,
     waitsForCliVersion,
     waitsForProjectGuides,
     waitsForWorktree,
@@ -285,6 +299,7 @@ export function terminalSpawnData(data: CanvasNodeData, plan: TerminalSpawnPlan)
       initialTextReady && !holdForResumeChoice && !waitsForCliVersion && !waitsForProjectGuides && !waitsForWorktree,
     resumeAgentSession,
     resumePlan,
+    restartContext,
     resumeCliVersion: cliVersion,
     // Reiniciar agora seria segurado pelo plano de "versão desconhecida", sem
     // faixa que explicasse: cartão e gaveta o mostram indisponível.

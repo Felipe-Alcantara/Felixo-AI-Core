@@ -2695,6 +2695,12 @@ para tentar voltar à mesma conversa. Ele só volta sozinho quando tem certeza d
 que é a mesma. Quando não tem, ele não adivinha e não abre outra conversa no
 lugar: o cartão do bloco mostra o motivo e você escolhe.
 
+**Reiniciar terminal** também entrega de novo o contexto de abertura do agente
+(padrão de qualidade, identidade no canvas, skills e prompts do preset): ele é
+digitado sem Enter, como na abertura, na conversa retomada ou na nova. A passagem
+de responsabilidade e o primeiro pedido não se repetem. Quando o app usa
+`/resume` (lista da CLI), só o comando é digitado.
+
 **Os quatro desfechos.**
 
 1. **Retomada exata.** O agente volta para a mesma conversa, com o histórico

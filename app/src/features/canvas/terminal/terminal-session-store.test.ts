@@ -2326,6 +2326,20 @@ describe('TerminalSessionStore: saída antes da resposta do spawn', () => {
     expect(harness.writes.some((data) => data.includes('/resume'))).toBe(false)
   })
 
+  it('Reiniciar numa retomada exata sobe a conversa e digita o contexto, sem Enter', async () => {
+    harness = createHarness(CONTEXT, 'claude', true, false, 1, {
+      cwd: '/tmp',
+      resumeAgentSession: true,
+      agentSession: { version: 1, provider: 'claude', sessionId: 'claude-session-123', cwd: '/tmp', capturedAt: 123 },
+    })
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(harness.spawnArgs).toEqual(expect.arrayContaining(['--resume', 'claude-session-123']))
+    expect(harness.contextBodies).toEqual([DELIVERED_QUALITY_CONTEXT])
+    expect(contextWrites(harness.writes)).toHaveLength(1)
+    expect(harness.writes.some((data) => data.includes('\r'))).toBe(false)
+  })
+
   it('não passa o UUID persistido ao Gemini quando a retomada automática não é segura', async () => {
     harness = createHarness('')
     harness.store.restart(SESSION_ID, {
