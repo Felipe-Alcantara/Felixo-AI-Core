@@ -559,4 +559,32 @@ describe('AgentConfigFields (sessão do GitHub)', () => {
     expect(ultimaConfig?.accountSelectionIssue?.message).toContain('não existe mais')
     expect(screen.getByRole('alert').textContent).toContain('não existe mais')
   })
+
+  it('contas mudadas nas Configurações aparecem sem remontar o formulário', async () => {
+    const ouvintes = new Set<() => void>()
+    const onChanged = (callback: () => void) => {
+      ouvintes.add(callback)
+      return () => ouvintes.delete(callback)
+    }
+    const sessoes = [sessao('a', 'ana')]
+    const contas: ContaFalsa[] = [{ id: 'c1', providerId: 'claude', label: 'Trabalho' }]
+    const { cliAccounts } = pontes([], {
+      githubSessions: {
+        onChanged,
+        list: async () => ({ ok: true, sessions: [...sessoes], globalSessionId: 'a', gh: { installed: true } }),
+      },
+    })
+    Object.assign(cliAccounts, { onChanged, list: async () => ({ ok: true, accounts: [...contas] }) })
+    await montar()
+
+    sessoes.push(sessao('n', 'nina'))
+    contas[0] = { ...contas[0], label: 'Pessoal' }
+    await act(async () => ouvintes.forEach((avisar) => avisar()))
+
+    await clicar(screen.getByRole('combobox', { name: 'Conta do GitHub' }))
+    expect(screen.getByRole('option', { name: /nina/ })).toBeTruthy()
+    await clicar(screen.getByRole('option', { name: /nina/ }))
+    await clicar(screen.getByRole('combobox', { name: 'Conta' }))
+    expect(screen.getByRole('option', { name: /Pessoal/ })).toBeTruthy()
+  })
 })

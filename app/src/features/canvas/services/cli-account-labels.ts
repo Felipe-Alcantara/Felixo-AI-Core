@@ -50,6 +50,10 @@ export function createCliAccountLabelStore(listAccounts: ListAccounts | null) {
     getLabels(): ReadonlyMap<string, string> {
       return labels
     },
+    /** Relê os nomes (conta renomeada ou criada), depois da carga que já estiver em voo. */
+    reload(): Promise<void> {
+      return (inFlight ?? Promise.resolve()).then(load)
+    },
     /** Garante o rótulo de `accountId`: recarrega uma vez se o id é novo. */
     request(accountId: string | undefined): void {
       if (!accountId || labels.has(accountId) || missesRequested.has(accountId)) return
@@ -64,7 +68,9 @@ let sharedLabels: CliAccountLabelStore | null = null
 export function getSharedCliAccountLabelStore(): CliAccountLabelStore {
   if (!sharedLabels) {
     const bridge = typeof window === 'undefined' ? undefined : window.felixo?.cliAccounts
-    sharedLabels = createCliAccountLabelStore(bridge ? () => bridge.list() : null)
+    const store = createCliAccountLabelStore(bridge ? () => bridge.list() : null)
+    bridge?.onChanged?.(() => void store.reload())
+    sharedLabels = store
   }
   return sharedLabels
 }

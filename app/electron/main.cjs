@@ -1254,11 +1254,16 @@ app.whenReady().then(async () => {
     accountId
       ? createAccountCliEnv({ providerId: 'claude', profileEnv: cliAccounts.buildEnv(accountId, 'claude') })
       : createCliEnv()
+  // Contas (das CLIs e do GitHub) mudaram: cada janela relê o que mostra.
+  const announceAccountsChanged = () => {
+    for (const window of BrowserWindow.getAllWindows()) window.webContents.send('accounts:changed')
+  }
   registerCliAccountIpcHandlers({
     store: cliAccounts,
     claudeEnv: claudeTerminalEnv,
     onChanged: (accountWithNewKey) => {
       agentUsageService.announceAccountsChanged()
+      announceAccountsChanged()
       // Chave recém-guardada: "sem chave" sai da tela sem esperar o próximo Atualizar. A conta do Claude por
       // chave não tem quota para ler, e o serviço a recusa.
       if (accountWithNewKey) agentUsageService.refreshAccount(accountWithNewKey).catch(() => {})
@@ -1563,6 +1568,7 @@ app.whenReady().then(async () => {
     login: githubLogin,
     resolveGhPath: resolveGhPathAsync,
     fetchImpl: (...args) => net.fetch(...args),
+    onChanged: announceAccountsChanged,
   })
   // Sobra de instalação interrompida na última execução.
   void mcpCatalog.limpar().catch((error) => console.warn(`[felixo] limpeza de MCPs: ${error.message}`))

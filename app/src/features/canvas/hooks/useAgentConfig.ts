@@ -514,6 +514,15 @@ export function useAgentConfig(
     [aplicarListagem],
   )
 
+  // Conta renomeada, removida ou com chave nova nas Configurações: relê sem trocar de agente.
+  useEffect(
+    () =>
+      window.felixo?.cliAccounts?.onChanged?.(() => {
+        if (providerIdRef.current) listarContasDoProvedor(providerIdRef.current)
+      }),
+    [listarContasDoProvedor],
+  )
+
   /** "Tentar de novo" do aviso de lista ilegível. */
   const retryAccountList = useCallback(() => {
     if (providerIdRef.current) {

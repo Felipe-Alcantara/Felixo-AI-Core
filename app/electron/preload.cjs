@@ -30,6 +30,13 @@ ipcRenderer.on(IMAGE_GENERATED_CHANNEL, (_event, data) => {
   for (const listener of imageGeneratedListeners) listener(data)
 })
 
+/** Contas das CLIs e do GitHub mudaram (um canal só: a conta do GitHub é uma conta do app). */
+function onAccountsChanged(callback) {
+  const handler = () => callback()
+  ipcRenderer.on('accounts:changed', handler)
+  return () => ipcRenderer.removeListener('accounts:changed', handler)
+}
+
 contextBridge.exposeInMainWorld('felixo', {
   platform: process.platform,
   versions: {
@@ -661,6 +668,7 @@ contextBridge.exposeInMainWorld('felixo', {
   },
   // Sessões do GitHub por conta: o token fica na pasta da sessão e nunca chega aqui.
   githubSessions: {
+    onChanged: onAccountsChanged,
     list: () => ipcRenderer.invoke('github-sessions:list'),
     login: () => ipcRenderer.invoke('github-sessions:login'),
     onLoginCode: (callback) => {
@@ -771,6 +779,7 @@ contextBridge.exposeInMainWorld('felixo', {
     set: (change) => ipcRenderer.invoke('claude-terminal-defaults:set', change),
   },
   cliAccounts: {
+    onChanged: onAccountsChanged,
     list: (providerId) => ipcRenderer.invoke('cli-accounts:list', providerId),
     create: (params) => ipcRenderer.invoke('cli-accounts:create', params),
     // Sem `{ confirmed: true }` nada é apagado: a resposta lista os terminais

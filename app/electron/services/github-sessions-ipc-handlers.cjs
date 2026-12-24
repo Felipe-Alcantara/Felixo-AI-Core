@@ -24,6 +24,7 @@ function registerGithubSessionsIpcHandlers({
   login,
   resolveGhPath,
   fetchImpl,
+  onChanged = () => {},
 } = {}) {
   const carregarAvatar = createGithubAvatarLoader({ fetchImpl })
   const responder = (canal, falha, acao) =>
@@ -46,19 +47,27 @@ function registerGithubSessionsIpcHandlers({
     gh: { installed: Boolean(await resolveGhPath()) },
   }))
 
-  responder('github-sessions:login', 'Não foi possível entrar no GitHub.', (event) =>
-    login.entrar({
-      onCode: (payload) => {
-        if (!event.sender.isDestroyed()) event.sender.send('github-sessions:login-code', payload)
-      },
-    }),
+  // Toda mudança que der certo avisa quem mostra as contas fora das Configurações.
+  const avisar = (resultado) => {
+    if (resultado?.ok) onChanged()
+    return resultado
+  }
+
+  responder('github-sessions:login', 'Não foi possível entrar no GitHub.', async (event) =>
+    avisar(
+      await login.entrar({
+        onCode: (payload) => {
+          if (!event.sender.isDestroyed()) event.sender.send('github-sessions:login-code', payload)
+        },
+      }),
+    ),
   )
 
   responder('github-sessions:cancel-login', 'Não foi possível cancelar o login.', () => login.cancelar())
 
   responder('github-sessions:set-global', 'Não foi possível trocar a sessão global.', (_event, id) => {
     githubSessions.setGlobalSessionId(id === null || id === undefined ? null : String(id))
-    return { ok: true }
+    return avisar({ ok: true })
   })
 
   responder('github-sessions:update-commit-identity', 'Não foi possível salvar o nome e o e-mail.', (_event, id, identidade) => {
@@ -67,18 +76,20 @@ function registerGithubSessionsIpcHandlers({
     if (!commitName) return { ok: false, message: 'Informe um nome válido para os commits.' }
     if (!commitEmail || !/^[^\s@]+@[^\s@]+$/.test(commitEmail)) return { ok: false, message: 'Informe um e-mail válido para os commits.' }
     cliAccounts.update(String(id), { commitName, commitEmail })
-    return { ok: true, session: githubSessions.list().find((sessao) => sessao.id === id) }
+    return avisar({ ok: true, session: githubSessions.list().find((sessao) => sessao.id === id) })
   })
 
-  responder('github-sessions:logout', 'Não foi possível sair da conta.', (_event, id, options) =>
-    login.sair(String(id), {
-      confirmed: options?.confirmed === true,
-      acknowledgedSessionIds: Array.isArray(options?.acknowledgedSessionIds)
-        ? options.acknowledgedSessionIds
-            .filter((sessionId) => typeof sessionId === 'string' && sessionId !== '')
-            .slice(0, MAX_ACKNOWLEDGED_SESSIONS)
-        : [],
-    }),
+  responder('github-sessions:logout', 'Não foi possível sair da conta.', async (_event, id, options) =>
+    avisar(
+      await login.sair(String(id), {
+        confirmed: options?.confirmed === true,
+        acknowledgedSessionIds: Array.isArray(options?.acknowledgedSessionIds)
+          ? options.acknowledgedSessionIds
+              .filter((sessionId) => typeof sessionId === 'string' && sessionId !== '')
+              .slice(0, MAX_ACKNOWLEDGED_SESSIONS)
+          : [],
+      }),
+    ),
   )
 
   responder('github-sessions:install-gh', 'Não foi possível instalar o GitHub CLI.', () => login.instalarGh())

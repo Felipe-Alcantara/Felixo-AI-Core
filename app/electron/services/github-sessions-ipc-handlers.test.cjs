@@ -123,3 +123,20 @@ test('logout só aceita confirmação estrita e ids de terminal em texto', async
   const r = await canais.get('github-sessions:logout')({}, 'a', { confirmed: 'sim', acknowledgedSessionIds: ['s', 3, ''] })
   assert.deepEqual(r.opcoes, { confirmed: false, acknowledgedSessionIds: ['s'] })
 })
+
+test('só mudança que deu certo avisa que as contas mudaram', async () => {
+  let avisos = 0
+  const { canais } = montar({ onChanged: () => (avisos += 1) })
+  const event = { sender: { isDestroyed: () => true } }
+
+  await canais.get('github-sessions:list')(event)
+  await canais.get('github-sessions:set-global')(event, 'nada')
+  await canais.get('github-sessions:update-commit-identity')(event, 'a', { commitName: '', commitEmail: 'a@b.c' })
+  assert.equal(avisos, 0)
+
+  await canais.get('github-sessions:login')(event)
+  await canais.get('github-sessions:set-global')(event, 'a')
+  await canais.get('github-sessions:update-commit-identity')(event, 'a', { commitName: 'Ana', commitEmail: 'a@b.c' })
+  await canais.get('github-sessions:logout')(event, 'a', { confirmed: true })
+  assert.equal(avisos, 4)
+})

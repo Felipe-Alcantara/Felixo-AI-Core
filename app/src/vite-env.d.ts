@@ -1463,6 +1463,8 @@ declare global {
       }
       /** Sessões do GitHub por conta; o token nunca chega ao renderer. */
       githubSessions?: {
+        /** Contas (das CLIs ou do GitHub) mudaram; devolve como parar de escutar. */
+        onChanged?: (callback: () => void) => () => void
         list: () => Promise<
           | {
               ok: true
@@ -1638,6 +1640,8 @@ declare global {
         >
       }
       cliAccounts?: {
+        /** Contas (das CLIs ou do GitHub) mudaram; devolve como parar de escutar. */
+        onChanged?: (callback: () => void) => () => void
         list: (providerId?: string) => Promise<{
           ok: boolean
           accounts?: CliAccount[]

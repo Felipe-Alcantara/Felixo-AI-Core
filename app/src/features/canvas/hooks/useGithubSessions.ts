@@ -7,7 +7,7 @@ export type GithubSessionsState = {
   reload: () => Promise<void>
 }
 
-/** Sessões do GitHub do app, lidas ao montar; quem usa pode pedir `reload` ao abrir o seletor. */
+/** Sessões do GitHub do app, lidas ao montar e relidas quando o main avisa que as contas mudaram. */
 export function useGithubSessions(): GithubSessionsState {
   const [snapshot, setSnapshot] = useState<GithubSessionsSnapshot | null>(null)
 
@@ -34,6 +34,9 @@ export function useGithubSessions(): GithubSessionsState {
       cancelled = true
     }
   }, [])
+
+  // Quem fica montado (o formulário da barra lateral) acompanha as Configurações.
+  useEffect(() => readBridge()?.onChanged?.(() => void reload()), [reload])
 
   return { snapshot, reload }
 }
