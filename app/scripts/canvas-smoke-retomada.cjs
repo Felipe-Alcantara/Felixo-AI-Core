@@ -152,6 +152,8 @@ async function checarRetomadaDepoisDaQueda(deps) {
   await page.reload()
   await checarMontagem(page)
   await enquadrar('R1')
+  // O perfil novo abre como "versão nova": sem dar a continuação por feita, a queda de R3 continuaria sozinha.
+  await page.evaluate(() => window.felixo.agentsAfterUpdate.done())
   await porParaTrabalhar('R1')
 
   // --- R2: ida ao chat e volta, com os processos vivos ------------------------
@@ -222,17 +224,32 @@ async function checarRetomadaDepoisDaQueda(deps) {
   } finally {
     banco.close()
   }
+  // Blocos espalhados, longe uns dos outros: os agentes precisam voltar sem ninguém ir até o bloco.
+  const longe = IDS.slice(0, 3)
+  await page.evaluate(async (ids) => {
+    for (const node of (await window.felixo.canvas.list()).nodes) {
+      if (ids.includes(node.id)) await window.felixo.canvas.save({ ...node, position: { x: node.position.x + 100_000, y: node.position.y } })
+    }
+  }, longe)
   page = await reabrir()
   await checarMontagem(page)
   await ouvirOsTerminais()
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.getByRole('button', { name: 'Enquadrar todos os blocos' }).dispatchEvent('click')
   const andamento = page.getByRole('status').filter({ hasText: 'App atualizado: continuando os agentes' })
   await esperar('R6', 'o aviso de que os agentes continuam sozinhos', async () => (await andamento.count()) === 1)
   await esperar('R6', 'os seis receberem o pedido sem nenhum clique', async () => (await entregues()) === IDS.length, recebido)
   await esperar('R6', 'os pontos de salvamento sumirem com o fim dos turnos', async () => (await comPonto()).length === 0, comPonto)
   conferirPedidos('R6', await recebido(), 'O Felixo AI Core foi atualizado e reabriu')
-  log('R6 reaberto numa versão nova: os seis continuam sem nenhum clique: ok')
+  log('R6 reaberto numa versão nova, com blocos longe uns dos outros: os seis continuam sem nenhum clique: ok')
+
+  // --- R7: fechado logo depois de atualizar, a continuação não se perde -------
+
+  await porParaTrabalhar('R7')
+  page = await reabrir()
+  await checarMontagem(page)
+  await ouvirOsTerminais()
+  await esperar('R7', 'os seis receberem o pedido de novo sem nenhum clique', async () => (await entregues()) === IDS.length, recebido)
+  conferirPedidos('R7', await recebido(), 'O Felixo AI Core foi atualizado e reabriu')
+  log('R7 fechado logo depois de atualizar: a abertura seguinte continua sozinha: ok')
 }
 
 module.exports = { CRIADOS, LIGADOS, checarRetomadaDepoisDaQueda, fluxoDeAgentes }

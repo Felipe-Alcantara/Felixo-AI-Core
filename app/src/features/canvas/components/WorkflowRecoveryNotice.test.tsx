@@ -35,6 +35,7 @@ async function open(nodes: Node[], continueNow = false) {
   const nodesRef = { current: nodes }
   const updateNodeData = vi.fn()
   const onFocusNode = vi.fn()
+  const onWakeAgents = vi.fn()
   render(
     <WorkflowRecoveryNotice
       ready
@@ -43,12 +44,13 @@ async function open(nodes: Node[], continueNow = false) {
       edges={[]}
       updateNodeData={updateNodeData}
       onFocusNode={onFocusNode}
+      onWakeAgents={onWakeAgents}
     />,
   )
   // A resposta do processo principal sobre a atualização chega depois da primeira renderização.
   await act(async () => {})
   const emit = () => act(() => sessions.listeners.forEach((listener) => listener()))
-  return { nodesRef, updateNodeData, onFocusNode, emit }
+  return { nodesRef, updateNodeData, onFocusNode, onWakeAgents, emit }
 }
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -62,7 +64,7 @@ afterEach(() => {
 describe('WorkflowRecoveryNotice', () => {
   it('segue as ligações mesmo quando elas são a última coisa a carregar', async () => {
     const nodes = [agent('a', 'Ana', conversation), agent('b', 'Caio', conversation)]
-    const props = { holdable: new Set(['a', 'b']), nodesRef: { current: nodes }, updateNodeData: vi.fn(), onFocusNode: vi.fn() }
+    const props = { holdable: new Set(['a', 'b']), nodesRef: { current: nodes }, updateNodeData: vi.fn(), onFocusNode: vi.fn(), onWakeAgents: vi.fn() }
     const ligacoes: Edge[] = [{ id: 'e', source: 'b', target: 'a' }]
     const tela = render(<WorkflowRecoveryNotice {...props} ready={false} edges={[]} />)
     tela.rerender(<WorkflowRecoveryNotice {...props} ready edges={ligacoes} />)
@@ -125,5 +127,25 @@ describe('WorkflowRecoveryNotice', () => {
     await open([{ ...node, data: { ...node.data, workMark: { state: 'working', at: Date.now() } } }], false)
     expect(sessions.store.sendText).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Retomar workflow' })).toBeTruthy()
+  })
+
+  it('depois de atualizar, sobe os agentes fora da tela e só então dá a continuação por feita', async () => {
+    vi.useFakeTimers()
+    const done = vi.fn()
+    const view = await open([agent('a', 'Revisor', conversation)], true)
+    Object.assign(window.felixo!.agentsAfterUpdate!, { done })
+    expect(view.onWakeAgents).toHaveBeenLastCalledWith(true)
+    // Envia, vê trabalhar e terminar; depois passam as janelas de espera.
+    for (let turno = 0; turno < 4; turno += 1) await act(async () => void (await vi.advanceTimersByTimeAsync(120_000)))
+    expect(view.onWakeAgents).toHaveBeenLastCalledWith(false)
+    expect(done).toHaveBeenCalled()
+    vi.useRealTimers()
+  })
+
+  it('numa abertura comum, só sobe os agentes fora da tela quando a pessoa manda retomar', async () => {
+    const view = await open([agent('a', 'Revisor', conversation)])
+    expect(view.onWakeAgents).not.toHaveBeenCalled()
+    click('Retomar workflow')
+    expect(view.onWakeAgents).toHaveBeenLastCalledWith(true)
   })
 })

@@ -537,6 +537,8 @@ function CanvasInner({
     ),
     Object.is,
   )
+  // Depois de atualizar (ou no "Retomar workflow"), os agentes fora da tela também precisam subir.
+  const [wakingAgents, setWakingAgents] = useState(false)
   const keepCanvasNodesMounted = drawerNeedsAllNodes || shouldKeepCanvasNodesMounted(nodeMountLatch)
   const { fixados, caixaDeSelecao, semSelecaoDaMesa } = useMesaDeTrabalho(drawerPaneIds, structuralNodes, commitDrawerPanes)
   const drawerCloseGenerationRef = useRef(0)
@@ -3066,7 +3068,7 @@ function CanvasInner({
       {isBusy && <div className="absolute inset-0 z-50 cursor-wait" aria-hidden="true" />}
       {pinHint && <DrawerPinHint onDismiss={() => setPinHint(false)} />}
       <CanvasPerformanceSuggestion nodeCount={nodes.length} hydrated={hydrated} />
-      <WorkflowRecoveryNotice ready={hydrated && edgesHydrated && restoredAgentTerminals.captured} holdable={restoredAgentTerminals.holdable} nodesRef={nodesRef} edges={edges} updateNodeData={updateNodeData} onFocusNode={focusNode} />
+      <WorkflowRecoveryNotice ready={hydrated && edgesHydrated && restoredAgentTerminals.captured} holdable={restoredAgentTerminals.holdable} nodesRef={nodesRef} edges={edges} updateNodeData={updateNodeData} onFocusNode={focusNode} onWakeAgents={setWakingAgents} />
       <AgentScheduleNotice ready={hydrated && !loadFailed} nodes={nodes} onOpenTerminal={openTerminal} />
       <CanvasTopbar
         onOpenSearch={() => openTool('search')}
@@ -3315,7 +3317,7 @@ function CanvasInner({
           // Skip rendering blocks outside the viewport — with several terminal
           // blocks (xterm) mounted, this is the biggest win on modest hardware.
           /* shortcut: com um bloco em janela própria nada é virtualizado (sair da tela o desmontaria e esvaziaria a janela); trocar por exceção por bloco se pesar. */
-          onlyRenderVisibleElements={!keepCanvasNodesMounted && !hasDetachedNodes}
+          onlyRenderVisibleElements={!keepCanvasNodesMounted && !hasDetachedNodes && !wakingAgents}
           proOptions={{ hideAttribution: true }}
           deleteKeyCode={['Delete', 'Backspace']}
           // Portão das remoções feitas pelo React Flow (tecla, Remover da barra,

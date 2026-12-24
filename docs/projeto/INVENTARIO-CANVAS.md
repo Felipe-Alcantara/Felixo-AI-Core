@@ -4526,8 +4526,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 ### Aviso de workflow interrompido (retomar agentes depois de uma queda)
 
 - **ID:** `workflow-interrompido-aviso` · **Dono:** `src/features/canvas/components/WorkflowRecoveryNotice.tsx`
-- **Persistência:** data.workMark do bloco de terminal (SQLite do canvas); não viaja no pacote exportado; app.continueAgentsAfterUpdate e app.lastVersion (SQLite, settings)
-- **IPC:** `agents-after-update:get`
+- **Persistência:** data.workMark do bloco de terminal (SQLite do canvas); não viaja no pacote exportado; app.continueAgentsAfterUpdate, app.continueAgentsPending e app.lastVersion (SQLite, settings)
+- **IPC:** `agents-after-update:get`, `agents-after-update:done`
 - **Depende de:** `useWorkflowRecovery`, `workflow-recovery`, `terminalRunRegistry`, `NoticeToast`
 - **Sobreposição:** NoticeToast na pilha única de avisos, embaixo à direita, junto da sugestão do Modo Performance e sem cobri-la.
 - **Testes:** `src/features/canvas/services/workflow-recovery.test.ts`, `src/features/canvas/components/WorkflowRecoveryNotice.test.tsx`, `scripts/canvas-smoke-retomada.cjs` → `checarRetomadaDepoisDaQueda`
@@ -4535,7 +4535,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Estado | Quando |
 | --- | --- |
 | normal | Nenhum agente tinha ponto de salvamento (workMark) quando o app fechou, ou voltou do chat com os processos vivos: sem aviso. |
-| loading | Retomando: mostra quantos já receberam o pedido; Ocultar só esconde o andamento. Na primeira abertura depois de uma atualização (agents-after-update:get), quem trabalhava nas últimas 24 h entra direto aqui, sem clique, com o título "App atualizado: continuando os agentes". |
+| loading | Retomando: mostra quantos já receberam o pedido; Ocultar só esconde o andamento. Na primeira abertura depois de uma atualização (agents-after-update:get), quem trabalhava nas últimas 24 h entra direto aqui, sem clique, com o título "App atualizado: continuando os agentes". Enquanto isso (e no Retomar workflow), os blocos fora da tela são montados por 90 s para o agente subir; a continuação só é dada por feita (agents-after-update:done) depois de 90 s sem envio em andamento, então fechar antes e reabrir continua sozinho. |
 | error | Agente que não ficou pronto em 90 s ou cuja entrega falhou fica de fora e o aviso volta só com ele, mantendo o ponto de salvamento. |
 | pending | Agentes restaurados do disco com workMark e conversa associada: "Workflow interrompido" lista os nomes; Retomar workflow manda cada um continuar, 4 por vez, na ordem das ligações; Agora não apaga os pontos. Os sem conversa associada entram numa linha à parte, fora do Retomar, com "Ir até" o bloco; se só houver eles, o aviso não tem Retomar e o botão é Dispensar. |
 | disabled | Canvas ou ligações ainda não hidratados, retomada dos restaurados ainda não capturada, ou processo principal ainda sem dizer se o app atualizou: sem aviso. |

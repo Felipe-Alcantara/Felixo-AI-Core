@@ -14,8 +14,28 @@ test('só a primeira abertura de uma versão nova continua sozinha', () => {
   const settingsRepository = repositorio({ [LAST_VERSION_KEY]: '0.1.724' })
   assert.equal(createContinueAfterUpdate({ settingsRepository, version: '0.1.725' }).active(), true)
   assert.equal(settingsRepository.mapa.get(LAST_VERSION_KEY), '0.1.725')
+  createContinueAfterUpdate({ settingsRepository, version: '0.1.725' }).done()
   assert.equal(createContinueAfterUpdate({ settingsRepository, version: '0.1.725' }).active(), false, 'numa queda, o app pergunta')
   assert.equal(createContinueAfterUpdate({ settingsRepository: repositorio(), version: '0.1.725' }).active(), true, 'veio de uma versão que não guardava')
+})
+
+test('fechar antes de os agentes voltarem não perde a continuação; a segunda atualização também continua', () => {
+  const settingsRepository = repositorio({ [LAST_VERSION_KEY]: '1' })
+  createContinueAfterUpdate({ settingsRepository, version: '2' })
+  const reaberto = createContinueAfterUpdate({ settingsRepository, version: '2' })
+  assert.equal(reaberto.active(), true)
+  reaberto.expect([['canvas:a', 'Revisor']])
+  reaberto.done()
+  assert.equal(reaberto.active(), false)
+  assert.ok(reaberto.claudeLaunch({ sessionId: 'canvas:a', args: RETOMADA, remoteControl: () => true }), 'quem sobe depois do fim ainda ganha o Remote Control')
+  assert.equal(createContinueAfterUpdate({ settingsRepository, version: '3' }).active(), true)
+})
+
+test('desligada na atualização, ligar depois não continua atrasado', () => {
+  const settingsRepository = repositorio({ [CONTINUE_AFTER_UPDATE_KEY]: false })
+  createContinueAfterUpdate({ settingsRepository, version: '2' })
+  settingsRepository.set(CONTINUE_AFTER_UPDATE_KEY, true)
+  assert.equal(createContinueAfterUpdate({ settingsRepository, version: '2' }).active(), false)
 })
 
 test('desligada, ou sem conseguir gravar a versão, não continua', () => {

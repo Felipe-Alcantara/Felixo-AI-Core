@@ -603,6 +603,7 @@ declare global {
       agentsAfterUpdate?: {
         get: () => Promise<CliInvokeResult & { enabled?: boolean; continueNow?: boolean }>
         set: (enabled: boolean) => Promise<CliInvokeResult & { enabled?: boolean; continueNow?: boolean }>
+        done: () => Promise<CliInvokeResult & { enabled?: boolean; continueNow?: boolean }>
       }
       routines?: {
         list: () => Promise<CliInvokeResult & { rotinas?: CanvasRoutine[] }>
