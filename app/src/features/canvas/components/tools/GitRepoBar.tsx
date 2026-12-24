@@ -13,6 +13,7 @@ import {
 import type { GitProjectSummary } from '../../../chat/types'
 import { FelixoSelect, type FelixoSelectOption } from '../../../shared/components/FelixoSelect'
 import { useI18n } from '../../../i18n/useI18n'
+import { CloneRepositoryButton } from '../CloneRepository'
 
 export type GitSync = 'fetch' | 'pull' | 'push'
 
@@ -124,6 +125,7 @@ export function GitRepoBar({
               <FolderOpen size={13} aria-hidden />
               <span className="felixo-scm-head-label">{t('git.abrirPasta')}</span>
             </button>
+            <CloneRepositoryButton className="felixo-btn felixo-scm-head-action" labelClassName="felixo-scm-head-label" />
           </div>
         </div>
         {summary && (

@@ -73,7 +73,7 @@ export const workspaceTools: Record<WorkspaceTool, InventoryElement> = {
     owner: `${TOOLS}/ProjectsPanel.tsx`,
     states: {
       normal:
-        'lista de projetos registrados em ordem alfabética (sortProjectsByName) e, abaixo, as pastas abertas para navegar nesta execução; abrir qualquer uma troca a lista pelo navegador de arquivos na mesma moldura (panelId project-browser)',
+        'lista de projetos registrados em ordem alfabética (sortProjectsByName) e, abaixo, as pastas abertas para navegar nesta execução; abrir qualquer uma troca a lista pelo navegador de arquivos na mesma moldura (panelId project-browser); no alto, também "Clonar repositório" (tool-clone-repository)',
       loading: 'Adicionar pasta mostra "Adicionando…" enquanto busy',
       empty: 'sem projetos: "Nenhum projeto ainda."; sem pasta aberta, a seção "Pastas abertas" não aparece',
       error: 'falha ao adicionar, remover ou abrir pasta aparece na barra de status',
@@ -1203,8 +1203,8 @@ export const workspaceToolSurfaces: InventoryElement[] = [
     owner: `${TOOLS}/GitRepoBar.tsx`,
     states: {
       normal:
-        'repositório atual (projetos cadastrados e pastas abertas) com "Abrir pasta"; branch atual com "Nova branch"; botão do remoto que muda com o estado (Publicar branch, Puxar, Enviar ou Buscar, com ↑ à frente e ↓ atrás), Buscar e Atualizar',
-      empty: 'sem repositório: só o seletor e "Abrir pasta"',
+        'repositório atual (projetos cadastrados e pastas abertas) com "Abrir pasta" e "Clonar repositório" (tool-clone-repository); branch atual com "Nova branch"; botão do remoto que muda com o estado (Publicar branch, Puxar, Enviar ou Buscar, com ↑ à frente e ↓ atrás), Buscar e Atualizar',
+      empty: 'sem repositório: só o seletor, "Abrir pasta" e "Clonar repositório"',
       disabled: 'remoto, branch e atualizar travados enquanto busy; Publicar branch sem remoto origin ou com HEAD solto',
     },
     controls: [
@@ -1283,6 +1283,76 @@ export const workspaceToolSurfaces: InventoryElement[] = [
     tests: [{ file: `${TOOLS}/GitPanel.test.tsx` }, { file: 'scripts/canvas-smoke-paineis.cjs', check: 'checarSourceControl' }],
     gaps: [],
     overlap: 'topo do Source Control; quebra em linhas quando o painel estreita; sem camada própria',
+  },
+  {
+    id: 'tool-clone-repository',
+    name: 'Clonar repositório (botão e diálogo)',
+    layer: 'modal',
+    owner: 'src/features/canvas/components/CloneRepository.tsx',
+    states: {
+      normal:
+        'botão "Clonar repositório" no Source Control e em Projetos; o mesmo diálogo com conta (se houver mais de uma), busca, repositórios da conta e dos projetos conhecidos, campo do endereço, pasta de destino com o caminho final, Cancelar e Clonar',
+      loading: 'lista da conta: "Carregando os repositórios da conta…"; durante o clone: "Clonando…" com tudo travado',
+      empty: 'busca sem resultado: "Nenhum repositório encontrado. Cole o endereço abaixo."',
+      error: 'gh ausente ou recusa da lista em aviso; endereço, destino ocupado e falha do git em vermelho',
+      disabled: 'Clonar sem endereço aceito ou sem pasta; durante o clone, Fechar, Cancelar, Esc e os campos',
+    },
+    controls: [
+      {
+        locator: 'onClick={() => setOpen(true)}',
+        kind: 'button',
+        effect: 'abre o diálogo com o foco na busca',
+        failure: 'sem falha própria (estado local)',
+      },
+      {
+        locator: "aria-label={t('clonar.fechar')}",
+        kind: 'button',
+        effect: 'fecha sem clonar',
+        failure: 'sem falha própria',
+        disabledWhen: 'durante o clone',
+      },
+      {
+        locator: 'onClick={() => void pickFolder()}',
+        kind: 'button',
+        effect: 'projects:pick-folder; git:clone-preview mostra o caminho que será criado',
+        failure: 'destino que já existe com conteúdo: recusa em vermelho e Clonar fica travado',
+        disabledWhen: 'durante o clone',
+      },
+      {
+        locator: 'className={SECONDARY}',
+        kind: 'button',
+        effect: 'fecha sem clonar',
+        failure: 'sem falha própria',
+        disabledWhen: 'durante o clone',
+      },
+      {
+        locator: 'type="submit"',
+        kind: 'button',
+        effect:
+          'git:clone na conta escolhida; depois registra o projeto (projects:save), abre o Source Control nele e fecha o diálogo',
+        failure:
+          'recusa do git em vermelho, sem segredo, e o diálogo continua aberto; falha ao registrar aparece na barra de status',
+        disabledWhen: 'sem endereço aceito, sem pasta ou durante o clone',
+      },
+    ],
+    persistence: ['projeto registrado no banco (projects:save)', 'localStorage felixo:git:repos'],
+    ipc: [
+      'git:clone-list-github',
+      'git:clone-known',
+      'git:clone-preview',
+      'git:clone',
+      'github-sessions:list',
+      'projects:pick-folder',
+      'projects:list',
+      'projects:save',
+    ],
+    dependsOn: ['repository-opening (adoptClonedRepository)', 'useI18n'],
+    tests: [
+      { file: 'src/features/canvas/components/CloneRepository.test.tsx' },
+      { file: 'electron/services/git-clone-ipc-handlers.test.cjs' },
+    ],
+    gaps: [],
+    overlap: 'diálogo modal no top layer do navegador: acima de tudo, com o resto inerte; o Esc não passa ao painel atrás',
   },
   {
     id: 'tool-git-changes',
