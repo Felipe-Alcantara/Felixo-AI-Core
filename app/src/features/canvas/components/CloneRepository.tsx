@@ -220,7 +220,7 @@ function CloneRepositoryDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex flex-col gap-2 min-w-0">
           <legend className="mb-1 text-xs font-medium text-zinc-200">{t('clonar.passoRepo')}</legend>
           {showAccounts && (
             <label className="flex items-center gap-2 text-xs text-zinc-400">
@@ -275,7 +275,7 @@ function CloneRepositoryDialog({ onClose }: { onClose: () => void }) {
           </label>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-1">
+        <fieldset className="flex flex-col gap-1 min-w-0">
           <legend className="mb-1 text-xs font-medium text-zinc-200">{t('clonar.passoPasta')}</legend>
           <button
             type="button"
