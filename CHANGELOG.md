@@ -4,6 +4,10 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ## Próxima atualização
 
+### Novidades
+
+- **Clonar repositório:** no Source Control ou em Projetos, escolha um repositório seu do GitHub (ou de um projeto que o app já conhece, ou cole o endereço), escolha a pasta e ele já abre e entra nos seus projetos.
+
 ### Correções
 
 - **Guias depois de reiniciar o terminal:** "Reiniciar terminal" volta a entregar ao agente os guias de abertura (padrão de qualidade, identidade, skills e preset), também quando ele retoma a conversa. O texto fica digitado, esperando o seu Enter.
