@@ -4,6 +4,7 @@ import type { CanvasNodeData } from '../types'
 import type { AgentSessionReference } from './agent-session'
 import { createNodeDataReuse, type NodeDataCacheEntry } from './node-data-cache'
 import { buildDefaultQualityStandardPrompt } from './quality-standard-prompt'
+import { resolveTerminalRelaunch } from './terminal-resume-banner'
 import {
   resolveTerminalSpawnPlan,
   terminalSpawnCacheDeps,
@@ -479,7 +480,7 @@ describe('Tabela 3: cache de dados do bloco', () => {
     return construcoes === 2
   }
 
-  it('a parte do plano na chave são nove valores primitivos, nesta ordem', () => {
+  it('a parte do plano na chave são dez valores primitivos, nesta ordem', () => {
     const { plano } = chave(bloco({ command: 'gemini', cwd: '/repo', agentSession: conversa('gemini') }), {
       restoredAgentTerminals: restauradoSemProcesso,
       agentCliVersions: { gemini: '0.9.0' },
@@ -487,6 +488,7 @@ describe('Tabela 3: cache de dados do bloco', () => {
 
     expect(terminalSpawnCacheDeps(plano)).toEqual([
       plano.fallbackInitialText,
+      plano.restartContext,
       plano.initialTextReady,
       plano.waitsForProjectGuides,
       plano.followsResumePlan,
@@ -711,3 +713,54 @@ function grade() {
   }
   return cenarios
 }
+
+describe('Reiniciar um agente com conversa entrega o contexto de abertura de novo', () => {
+  const comGuias = (extra: Dados = {}): Dados => ({
+    command: 'claude',
+    cwd: '/repo',
+    agentSession: conversa('claude'),
+    initialText: 'Guias de abertura do bloco',
+    ...extra,
+  })
+  const reiniciar = (dados: Dados, resendContext = true) => {
+    const { data, campos } = decidir(dados)
+    const rendered = { ...data, ...campos }
+    return resolveTerminalRelaunch({
+      followsResumePlan: rendered.resumePlan !== undefined,
+      command: rendered.command,
+      cwd: rendered.cwd,
+      reference: rendered.agentSession,
+      accountId: rendered.accountId,
+      choice: rendered.resumeChoice,
+      restartContext: resendContext ? rendered.restartContext : undefined,
+    })
+  }
+
+  it('retoma a conversa e digita os guias, sem Enter e sem repetir o pedido', () => {
+    const launch = reiniciar(comGuias({ handoffText: 'Pedido já enviado\r' }))
+
+    expect(launch).toMatchObject({ kind: 'spawn', resumeAgentSession: true })
+    const text = (launch as { initialText?: string }).initialText ?? ''
+    expect(text).toContain('Guias de abertura do bloco')
+    expect(text).toContain('Contexto do canvas:')
+    expect(text).not.toContain('Pedido já enviado')
+    expect(text.endsWith('\r')).toBe(false)
+  })
+
+  it('na conversa nova, os guias vão antes do aviso', () => {
+    const launch = reiniciar(comGuias({ cwd: '/outro', resumeChoice: 'new' }))
+
+    expect(launch).toMatchObject({ resumeAgentSession: false })
+    expect((launch as { initialText?: string }).initialText).toMatch(/^Guias de abertura do bloco[\s\S]+conversa/i)
+  })
+
+  it('sem pedir o contexto, a retomada exata continua sem digitar nada', () => {
+    expect(reiniciar(comGuias(), false)).toMatchObject({ resumeAgentSession: true, initialText: undefined })
+  })
+
+  it('a abertura do app com o bloco restaurado não digita os guias', () => {
+    const { campos } = decidir(comGuias(), { restoredAgentTerminals: restauradoSemProcesso })
+
+    expect(campos.initialText).toBeUndefined()
+  })
+})

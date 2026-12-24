@@ -239,6 +239,8 @@ export type TerminalNodeData = {
   initialTextIsHandoff?: boolean
   /** Bloco aberto com primeiro pedido de preset: o contexto sem o pedido; nunca é salvo. */
   contextWithoutRequest?: string
+  /** Render-time (never persisted): contexto de abertura que o Reiniciar reentrega. */
+  restartContext?: string
   /** Render-time flag: waits for canvas connections/path resolution before spawning. */
   initialTextReady?: boolean
   /** Interpreter to try when `command` isn't installed (Windows `py`/`python`). */

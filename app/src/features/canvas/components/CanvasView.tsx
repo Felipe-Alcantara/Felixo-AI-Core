@@ -1355,7 +1355,12 @@ function CanvasInner({
   // plano (`resolveTerminalRelaunch`). Retomada pendente não sobe nada — nem
   // derruba o processo atual —, e a função diz isso a quem chamou.
   const relaunchTerminal = useCallback(
-    (nodeId: string, patch: Partial<TerminalNodeData> = {}): 'restarted' | 'held' | 'missing' => {
+    (
+      nodeId: string,
+      patch: Partial<TerminalNodeData> = {},
+      // O Reiniciar entrega o contexto de abertura de novo; "retomar" da faixa não repete.
+      resendContext = true,
+    ): 'restarted' | 'held' | 'missing' => {
       const rendered = renderedNodesRef.current.find((node) => node.id === nodeId)
       if (!rendered || rendered.type !== 'terminal') return 'missing'
       const data = { ...(rendered.data as TerminalNodeData), ...patch }
@@ -1372,6 +1377,7 @@ function CanvasInner({
         initialText: data.initialText,
         initialTextIsHandoff: data.initialTextIsHandoff,
         contextWithoutRequest: data.contextWithoutRequest,
+        restartContext: resendContext ? data.restartContext : undefined,
       })
       if (launch.kind === 'hold') return 'held'
 
@@ -1424,7 +1430,7 @@ function CanvasInner({
     (nodeId: string, action: TerminalResumeActionId) => {
       const patch = terminalResumeActionPatch(action, renderedNodesRef.current.find((node) => node.id === nodeId)?.data as TerminalNodeData | undefined)
       updateNodeData(nodeId, patch)
-      if (terminalResumeActionRelaunches(action)) relaunchTerminal(nodeId, patch)
+      if (terminalResumeActionRelaunches(action)) relaunchTerminal(nodeId, patch, action === 'new')
     },
     [updateNodeData, relaunchTerminal],
   )
@@ -1451,7 +1457,7 @@ function CanvasInner({
         Date.now(),
       )
       updateNodeData(nodeId, patch)
-      relaunchTerminal(nodeId, patch)
+      relaunchTerminal(nodeId, patch, false)
     },
     [updateNodeData, relaunchTerminal],
   )
