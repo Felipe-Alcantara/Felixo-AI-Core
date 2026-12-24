@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 188 (12 blocos, 19 ferramentas, 157 outras superfícies)
-- **Controles:** 750, dos quais 174 com teste específico
+- **Elementos:** 189 (12 blocos, 19 ferramentas, 158 outras superfícies)
+- **Controles:** 755, dos quais 174 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 90 (alto 2, médio 52, baixo 36), em 63 tasks
 
@@ -1927,7 +1927,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | lista de projetos registrados em ordem alfabética (sortProjectsByName) e, abaixo, as pastas abertas para navegar nesta execução; abrir qualquer uma troca a lista pelo navegador de arquivos na mesma moldura (panelId project-browser) |
+| normal | lista de projetos registrados em ordem alfabética (sortProjectsByName) e, abaixo, as pastas abertas para navegar nesta execução; abrir qualquer uma troca a lista pelo navegador de arquivos na mesma moldura (panelId project-browser); no alto, também "Clonar repositório" (tool-clone-repository) |
 | loading | Adicionar pasta mostra "Adicionando…" enquanto busy |
 | empty | sem projetos: "Nenhum projeto ainda."; sem pasta aberta, a seção "Pastas abertas" não aparece |
 | error | falha ao adicionar, remover ou abrir pasta aparece na barra de status |
@@ -2727,8 +2727,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | repositório atual (projetos cadastrados e pastas abertas) com "Abrir pasta"; branch atual com "Nova branch"; botão do remoto que muda com o estado (Publicar branch, Puxar, Enviar ou Buscar, com ↑ à frente e ↓ atrás), Buscar e Atualizar |
-| empty | sem repositório: só o seletor e "Abrir pasta" |
+| normal | repositório atual (projetos cadastrados e pastas abertas) com "Abrir pasta" e "Clonar repositório" (tool-clone-repository); branch atual com "Nova branch"; botão do remoto que muda com o estado (Publicar branch, Puxar, Enviar ou Buscar, com ↑ à frente e ↓ atrás), Buscar e Atualizar |
+| empty | sem repositório: só o seletor, "Abrir pasta" e "Clonar repositório" |
 | disabled | remoto, branch e atualizar travados enquanto busy; Publicar branch sem remoto origin ou com HEAD solto |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
@@ -3973,6 +3973,31 @@ Sem controle próprio: as ações vêm de outros elementos.
 | O estado sem conta apta ("Configurar cadeia", "Conferir login de novo") só tem teste de componente, sem check de smoke: o processo principal só abre diálogo de proposta com ao menos uma conta apta (sem destino o registro vira no_candidate, que não vira faixa com "Ver opções"). "Configurar cadeia" hoje abre Configurações → Contas e limites; a aba Cadeia do painel Limites e uso não existe mais. | baixo | `42291f95-497e-81b6-b811-f52c43831eb6` |
 | Não bloqueantes de acessibilidade da interface da cadeia. | baixo | `3e991f95-497e-815c-845c-da8829970c0c` |
 | O aviso de continuação automática do Claude no terminal antigo não oferece cancelar. | médio | `3e991f95-497e-812d-b877-e7bb0162a60f` |
+
+### Clonar repositório (botão e diálogo)
+
+- **ID:** `tool-clone-repository` · **Dono:** `src/features/canvas/components/CloneRepository.tsx`
+- **Persistência:** projeto registrado no banco (projects:save); localStorage felixo:git:repos
+- **IPC:** `git:clone-list-github`, `git:clone-known`, `git:clone-preview`, `git:clone`, `github-sessions:list`, `projects:pick-folder`, `projects:list`, `projects:save`
+- **Depende de:** `repository-opening (adoptClonedRepository)`, `useI18n`
+- **Sobreposição:** diálogo modal no top layer do navegador: acima de tudo, com o resto inerte; o Esc não passa ao painel atrás
+- **Testes:** `src/features/canvas/components/CloneRepository.test.tsx`, `electron/services/git-clone-ipc-handlers.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | botão "Clonar repositório" no Source Control e em Projetos; o mesmo diálogo com conta (se houver mais de uma), busca, repositórios da conta e dos projetos conhecidos, campo do endereço, pasta de destino com o caminho final, Cancelar e Clonar |
+| loading | lista da conta: "Carregando os repositórios da conta…"; durante o clone: "Clonando…" com tudo travado |
+| empty | busca sem resultado: "Nenhum repositório encontrado. Cole o endereço abaixo." |
+| error | gh ausente ou recusa da lista em aviso; endereço, destino ocupado e falha do git em vermelho |
+| disabled | Clonar sem endereço aceito ou sem pasta; durante o clone, Fechar, Cancelar, Esc e os campos |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `onClick={() => setOpen(true)}` (button) | clique | abre o diálogo com o foco na busca | sem falha própria (estado local) | — |
+| `aria-label={t('clonar.fechar')}` (button) | clique | fecha sem clonar (desabilitado: durante o clone) | sem falha própria | — |
+| `onClick={() => void pickFolder()}` (button) | clique | projects:pick-folder; git:clone-preview mostra o caminho que será criado (desabilitado: durante o clone) | destino que já existe com conteúdo: recusa em vermelho e Clonar fica travado | — |
+| `className={SECONDARY}` (button) | clique | fecha sem clonar (desabilitado: durante o clone) | sem falha própria | — |
+| `type="submit"` (button) | clique | git:clone na conta escolhida; depois registra o projeto (projects:save), abre o Source Control nele e fecha o diálogo (desabilitado: sem endereço aceito, sem pasta ou durante o clone) | recusa do git em vermelho, sem segredo, e o diálogo continua aberto; falha ao registrar aparece na barra de status | — |
 
 ### Configurações (diálogo: lateral de tópicos e busca)
 

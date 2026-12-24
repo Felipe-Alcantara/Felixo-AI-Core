@@ -2,6 +2,7 @@
 // "Adicionar pasta…" (escolher pasta, detectar repositórios e registrá-los) e
 // a remoção de uma pasta da lista.
 import { useCallback, useEffect, useState } from 'react'
+import { onRepositoryCloned } from '../services/repository-opening'
 
 export type CanvasProject = { id: string; name: string; path: string }
 
@@ -28,6 +29,9 @@ export function useCanvasProjects() {
       }
     })
   }, [])
+
+  // Um repositório clonado entra nos projetos também para o menu de terminais.
+  useEffect(() => onRepositoryCloned(reloadProjects), [reloadProjects])
 
   // Pick a folder, register its repos as projects, refresh the list and return
   // the new project ids — used by the terminal menu's "Adicionar pasta…".

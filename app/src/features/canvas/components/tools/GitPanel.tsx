@@ -11,6 +11,7 @@ import { GitHistory } from './GitHistory'
 import { GitRepoBar, type GitSync } from './GitRepoBar'
 import { isConflict, parseStatusEntries, type GitStatusEntry } from './git-status'
 import { ancestorPaths, buildRepoTree, dirsWithChanges } from './repo-tree'
+import { onRepositoryCloned, readRememberedRepos, rememberRepo } from '../../services/repository-opening'
 import { useI18n } from '../../../i18n/useI18n'
 import { translate } from '../../../i18n/i18n-store'
 
@@ -23,30 +24,6 @@ type GitPanelProps = {
 }
 
 type ActionResult = { ok?: boolean; message?: string; output?: string } | undefined
-
-/** O último repositório aberto e as pastas abertas pelo seletor, para o painel voltar de onde parou. */
-const REPOS_KEY = 'felixo:git:repos'
-
-function readRememberedRepos(): { last: string; opened: string[] } {
-  try {
-    const stored = JSON.parse(window.localStorage.getItem(REPOS_KEY) ?? '') as { last?: unknown; opened?: unknown }
-    return {
-      last: typeof stored.last === 'string' ? stored.last : '',
-      opened: Array.isArray(stored.opened) ? stored.opened.filter((item) => typeof item === 'string') : [],
-    }
-  } catch {
-    return { last: '', opened: [] }
-  }
-}
-
-function rememberRepo(path: string) {
-  const opened = [path, ...readRememberedRepos().opened.filter((item) => item !== path)].slice(0, 8)
-  try {
-    window.localStorage.setItem(REPOS_KEY, JSON.stringify({ last: path, opened }))
-  } catch {
-    // Armazenamento cheio ou bloqueado: o painel só não lembra da próxima vez.
-  }
-}
 
 /** O mesmo lugar escrito com barra normal ou invertida (o Windows aceita as duas). */
 function samePath(left: string, right: string) {
@@ -283,6 +260,18 @@ export function GitPanel({ onClose, toolsMenuOpen }: GitPanelProps) {
   useEffect(() => {
     void Promise.resolve(readRememberedRepos().last).then((last) => (last ? openFolder(last) : undefined))
   }, [openFolder])
+
+  // Um clone que acabou com o painel já aberto (inclusive em janela própria): relê os projetos e abre.
+  useEffect(
+    () =>
+      onRepositoryCloned((path) => {
+        void window.felixo?.projects?.list().then((result) => {
+          if (result?.ok && Array.isArray(result.projects)) setProjects(result.projects as CanvasProject[])
+        })
+        void openFolder(path)
+      }),
+    [openFolder],
+  )
 
   const pickFolder = useCallback(async () => {
     const folder = await window.felixo?.projects?.pickFolder()

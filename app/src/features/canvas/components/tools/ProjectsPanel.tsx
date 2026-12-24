@@ -12,6 +12,8 @@ import {
 import { CanvasPanel } from './CanvasPanel'
 import { FolderBrowser } from './FolderBrowser'
 import { OpenInVsCodeButton } from '../OpenInVsCodeButton'
+import { CloneRepositoryButton } from '../CloneRepository'
+import { onRepositoryCloned } from '../../services/repository-opening'
 import { folderDisplayName, sortProjectsByName } from './projects-panel-order'
 import type { RunFileOptions } from '../../services/run-file-command'
 import { useI18n } from '../../../i18n/useI18n'
@@ -87,6 +89,9 @@ export function ProjectsPanel({
       cancelled = true
     }
   }, [])
+
+  // Painel em janela própria continua aberto depois do clone.
+  useEffect(() => onRepositoryCloned(() => void reload()), [reload])
 
   const addProject = useCallback(async () => {
     const bridge = window.felixo?.projects
@@ -217,6 +222,7 @@ export function ProjectsPanel({
         <FolderOpen size={15} />
         {t('pastas.abrirPasta')}
       </button>
+      <CloneRepositoryButton className="felixo-btn mb-3 flex w-full items-center justify-center gap-2 rounded-sm border border-white/12 px-3 py-1.5 text-sm text-zinc-200 hover:bg-white/10" />
 
       {sortedProjects.length === 0 ? (
         <p className="text-sm text-zinc-500">{t('projetos.nenhum')}</p>
