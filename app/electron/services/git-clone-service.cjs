@@ -102,7 +102,12 @@ function describeFailure(error) {
   // Tirado antes: a redação junta tudo numa linha só.
   const detail = sanitizeGitErrorText(String(error?.stderr ?? '').replace(/^\s*Cloning into .*$/gim, ''))
   let motivo = ''
-  if (error?.killed) motivo = appText('Demorou demais e foi interrompido.', 'It took too long and was stopped.')
+  if (/host key verification failed/i.test(detail))
+    motivo = appText(
+      'Servidor SSH ainda não conhecido neste computador: conecte uma vez pelo terminal.',
+      'This SSH server is not known on this computer yet: connect once from a terminal.',
+    )
+  else if (error?.killed) motivo = appText('Demorou demais e foi interrompido.', 'It took too long and was stopped.')
   else if (error?.code === 'ENOENT') motivo = appText('Git não encontrado neste computador.', 'Git was not found on this computer.')
   else if (/authentication failed|could not read username|terminal prompts disabled|permission denied|\b40[13]\b/i.test(detail))
     motivo = appText('Sem acesso. Confira a conta escolhida.', 'No access. Check the chosen account.')
@@ -111,13 +116,25 @@ function describeFailure(error) {
   return [motivo, detail].filter(Boolean).join('\n') || appText('Falha ao clonar.', 'Failed to clone.')
 }
 
+/**
+ * O `ssh` não tem onde perguntar senha ou servidor novo e ficaria parado até o limite. Quem configurou o
+ * próprio comando de SSH fica com ele.
+ */
+async function withoutSshPrompt(env, exec) {
+  if (env.GIT_SSH_COMMAND || env.GIT_SSH) return env
+  // Sai com erro quando não há `core.sshCommand`.
+  const configured = await run(exec, 'git', ['config', '--get', 'core.sshCommand'], { timeout: 5000, env }).catch(() => '')
+  return configured.trim() ? env : { ...env, GIT_SSH_COMMAND: 'ssh -o BatchMode=yes' }
+}
+
 /** `target` já validado por `assertFreeTarget`. */
 async function cloneRepository({ url, target, env, exec = execFile }) {
+  const cloneEnv = /^https:/i.test(url) ? env : await withoutSshPrompt(env, exec)
   try {
     await run(exec, 'git', ['clone', '--', url, target], {
       timeout: CLONE_TIMEOUT_MS,
       // Sem prompt (não há terminal) e nenhum outro protocolo, nem por redirecionamento ou `insteadOf`.
-      env: { ...env, GIT_TERMINAL_PROMPT: '0', GIT_ALLOW_PROTOCOL: 'https:ssh' },
+      env: { ...cloneEnv, GIT_TERMINAL_PROMPT: '0', GIT_ALLOW_PROTOCOL: 'https:ssh' },
     })
   } catch (error) {
     throw new Error(describeFailure(error))

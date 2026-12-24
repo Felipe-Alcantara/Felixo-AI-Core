@@ -85,12 +85,12 @@ function setup({ exec, roots = [], ghPath = '/usr/bin/gh' } = {}) {
 test('clona sem shell, com `--` antes da URL, na conta pedida e sem token herdado', async () => {
   const { parent, calls, invoke } = setup()
 
-  const result = await invoke('git:clone', { url: 'git@github.com:acme/api.git', parentDir: parent, accountId: 'conta-1' })
+  const result = await invoke('git:clone', { url: 'https://github.com/acme/api.git', parentDir: parent, accountId: 'conta-1' })
 
   assert.deepEqual(result, { ok: true, path: path.join(parent, 'api'), name: 'api' })
   const [call] = calls
   assert.equal(call.file, 'git')
-  assert.deepEqual(call.args, ['clone', '--', 'git@github.com:acme/api.git', path.join(parent, 'api')])
+  assert.deepEqual(call.args, ['clone', '--', 'https://github.com/acme/api.git', path.join(parent, 'api')])
   assert.equal(call.options.shell, undefined)
   assert.equal(call.options.env.GH_CONFIG_DIR, '/perfil/conta-1')
   assert.equal(call.options.env.GH_TOKEN, undefined)
@@ -129,6 +129,19 @@ test('não roda o git com URL recusada, pasta não autorizada, destino ocupado o
     name: 'api',
     target: null,
   })
+})
+
+test('por SSH o ssh não pergunta nada, a não ser que a pessoa tenha configurado o próprio comando', async () => {
+  for (const [configurado, esperado] of [['', 'ssh -o BatchMode=yes'], ['ssh -i chave\n', undefined]]) {
+    const { parent, calls, invoke } = setup({
+      exec: ({ args }) => (args[0] === 'config' ? { stdout: configurado } : {}),
+    })
+
+    await invoke('git:clone', { url: 'git@github.com:acme/api.git', parentDir: parent })
+
+    assert.equal(calls.at(-1).args[0], 'clone')
+    assert.equal(calls.at(-1).options.env.GIT_SSH_COMMAND, esperado)
+  }
 })
 
 test('a falha do git chega legível e sem segredo', async () => {
