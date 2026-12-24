@@ -1008,6 +1008,10 @@ contextBridge.exposeInMainWorld('felixo', {
   },
   git: {
     getSummary: (params) => ipcRenderer.invoke('git:get-summary', params),
+    cloneListGithub: (params) => ipcRenderer.invoke('git:clone-list-github', params),
+    cloneListKnown: () => ipcRenderer.invoke('git:clone-known'),
+    clonePreview: (params) => ipcRenderer.invoke('git:clone-preview', params),
+    clone: (params) => ipcRenderer.invoke('git:clone', params),
     listFiles: (params) => ipcRenderer.invoke('git:list-files', params),
     listBranches: (params) => ipcRenderer.invoke('git:list-branches', params),
     switchBranch: (params) => ipcRenderer.invoke('git:switch-branch', params),
