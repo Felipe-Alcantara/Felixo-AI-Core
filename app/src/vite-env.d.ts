@@ -1922,6 +1922,19 @@ declare global {
           message?: string
           summary?: GitProjectSummary
         }>
+        /** Repositórios da conta (`accountId`: id da sessão, `system` ou `default`). */
+        cloneListGithub: (params: { accountId: string }) => Promise<
+          CliInvokeResult & { repositories?: { name: string; url: string; private: boolean }[] }
+        >
+        /** O `origin` dos projetos que o app já conhece. */
+        cloneListKnown: () => Promise<CliInvokeResult & { repositories?: { name: string; url: string }[] }>
+        /** Valida o endereço e o destino; `target` é o caminho que seria criado. */
+        clonePreview: (params: { url: string; parentDir: string }) => Promise<
+          CliInvokeResult & { name?: string; target?: string | null }
+        >
+        clone: (params: { url: string; parentDir: string; accountId: string }) => Promise<
+          CliInvokeResult & { path?: string; name?: string }
+        >
         listFiles: (params: {
           projectPath: string
         }) => Promise<{

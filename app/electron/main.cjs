@@ -166,6 +166,7 @@ const {
 } = require('./services/system-design-ipc-handlers.cjs')
 const { registerChatHistoryIpcHandlers } = require('./services/chat-history-ipc-handlers.cjs')
 const { registerGitIpcHandlers } = require('./services/git-ipc-handlers.cjs')
+const { registerGitCloneIpcHandlers } = require('./services/git-clone-ipc-handlers.cjs')
 const {
   registerFetchAllIpcHandlers,
 } = require('./services/fetch-all-ipc-handlers.cjs')
@@ -1754,6 +1755,13 @@ app.whenReady().then(async () => {
     getGitEnv: getGlobalGitEnv,
     listLiveSessions: () => ptyHandlers?.manager?.listarSessoesVivas?.() ?? [],
     authorizeDirectory: projectsHandlers.authorizeProjectDirectory,
+  })
+  registerGitCloneIpcHandlers({
+    githubSessions,
+    resolveGhPath: resolveGhPathAsync,
+    getEnv: () => createCliEnv(),
+    authorizeDirectory: projectsHandlers.authorizeProjectDirectory,
+    listProjectRoots: projectsHandlers.listProjectRoots,
   })
   // Na automação que pediu, o seletor de pastas das raízes "escolhe" a pasta combinada (a mesma dos projetos).
   registerFetchAllIpcHandlers(getMainWindow, appPaths, automationProjectDialog ? { dialog: automationProjectDialog } : {})
