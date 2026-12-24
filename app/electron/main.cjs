@@ -1557,7 +1557,13 @@ app.whenReady().then(async () => {
     runCommand: runBufferedCommand,
     spawn: require('cross-spawn'),
   })
-  registerGithubSessionsIpcHandlers({ cliAccounts, githubSessions, login: githubLogin, resolveGhPath: resolveGhPathAsync })
+  registerGithubSessionsIpcHandlers({
+    cliAccounts,
+    githubSessions,
+    login: githubLogin,
+    resolveGhPath: resolveGhPathAsync,
+    fetchImpl: (...args) => net.fetch(...args),
+  })
   // Sobra de instalação interrompida na última execução.
   void mcpCatalog.limpar().catch((error) => console.warn(`[felixo] limpeza de MCPs: ${error.message}`))
   registerFileAttachmentIpcHandlers(appPaths, {
