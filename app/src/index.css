@@ -1911,7 +1911,7 @@ body:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer
   flex-direction: column;
   opacity: 1;
   transform: translateX(0);
-  transition: opacity 200ms ease, transform var(--f-motion-layout) var(--f-ease-fluid);
+  transition: opacity 120ms ease, transform 180ms var(--f-core-ease);
 }
 
 .felixo-workbench-sidebar.is-collapsed .felixo-sidebar-content {
