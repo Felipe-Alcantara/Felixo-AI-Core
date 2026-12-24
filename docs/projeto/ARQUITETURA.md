@@ -2359,7 +2359,9 @@ bloqueado em silêncio.
 - `frame-src` com os hosts dos embeds do Excalidraw (abaixo); é a única
   diretiva com host de rede.
 - `connect-src 'self'`: o renderer não fala com a rede, tudo que é remoto
-  passa por IPC.
+  passa por IPC. Vale para a foto das contas do GitHub:
+  `services/github-avatar.cjs` baixa só de `avatars.githubusercontent.com` e
+  entrega como `data:`.
 - `style-src` precisa de `'unsafe-inline'` por causa do xterm, do Excalidraw e
   do `<style>` do boot.
 - Fora o `frame-src`, nenhuma diretiva libera origem de rede. As fontes do desenho do Excalidraw

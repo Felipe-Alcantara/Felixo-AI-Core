@@ -41,6 +41,58 @@ test('list devolve sessões, global e se o gh está instalado', async () => {
   })
 })
 
+// O renderer instalado só aceita imagem 'self', data: e blob: (renderer-csp.cjs):
+// URL https aqui vira foto quebrada.
+function comAvatares(urls, fetchImpl) {
+  return montar({
+    githubSessions: {
+      list: () => urls.map((avatarUrl) => ({ avatarUrl })),
+      getGlobalSessionId: () => null,
+    },
+    fetchImpl,
+  }).canais.get('github-sessions:list')
+}
+
+const png = () => new Response(Buffer.from('foto'), { headers: { 'content-type': 'image/png' } })
+
+test('list entrega o avatar como data:, baixado uma vez só', async () => {
+  const pedidos = []
+  const list = comAvatares(['https://avatars.githubusercontent.com/u/42?v=4'], async (url, opcoes) => {
+    pedidos.push([String(url), opcoes.redirect, opcoes.credentials])
+    return png()
+  })
+  const esperado = [{ avatarUrl: `data:image/png;base64,${Buffer.from('foto').toString('base64')}` }]
+
+  assert.deepEqual((await list({})).sessions, esperado)
+  assert.deepEqual((await list({})).sessions, esperado)
+  assert.deepEqual(pedidos, [['https://avatars.githubusercontent.com/u/42?v=4&s=80', 'error', 'omit']])
+})
+
+test('list só busca avatar no host do GitHub, por https', async () => {
+  const pedidos = []
+  const list = comAvatares(
+    ['http://avatars.githubusercontent.com/u/1', 'https://exemplo.test/a.png', 'file:///etc/passwd', 'torta', null],
+    async (url) => (pedidos.push(url), png()),
+  )
+
+  assert.deepEqual((await list({})).sessions.map((s) => s.avatarUrl), [null, null, null, null, null])
+  assert.deepEqual(pedidos, [])
+})
+
+test('avatar que falha, não é imagem raster ou é grande demais fica sem foto e é tentado de novo', async () => {
+  const respostas = [
+    () => Promise.reject(new Error('sem rede')),
+    () => new Response('não achei', { status: 404, headers: { 'content-type': 'image/png' } }),
+    () => new Response('<svg/>', { headers: { 'content-type': 'image/svg+xml' } }),
+    () => new Response(Buffer.alloc(600_000), { headers: { 'content-type': 'image/png' } }),
+    png,
+  ]
+  const list = comAvatares(['https://avatars.githubusercontent.com/u/42'], async () => respostas.shift()())
+
+  for (let i = 0; i < 4; i += 1) assert.equal((await list({})).sessions[0].avatarUrl, null)
+  assert.match((await list({})).sessions[0].avatarUrl, /^data:image\/png;base64,/)
+})
+
 test('login repassa o código ao renderer que pediu', async () => {
   const { canais } = montar()
   const enviados = []

@@ -1,5 +1,6 @@
 'use strict'
 
+const { createGithubAvatarLoader } = require('./github-avatar.cjs')
 const { toErrorResult } = require('./ipc-result.cjs')
 
 /** Teto de terminais aceitos numa confirmação; mais que isso é entrada torta. */
@@ -22,7 +23,9 @@ function registerGithubSessionsIpcHandlers({
   githubSessions,
   login,
   resolveGhPath,
+  fetchImpl,
 } = {}) {
+  const carregarAvatar = createGithubAvatarLoader({ fetchImpl })
   const responder = (canal, falha, acao) =>
     ipcMain.handle(canal, async (event, ...params) => {
       try {
@@ -34,7 +37,11 @@ function registerGithubSessionsIpcHandlers({
 
   responder('github-sessions:list', 'Não foi possível listar as sessões do GitHub.', async () => ({
     ok: true,
-    sessions: githubSessions.list(),
+    sessions: await Promise.all(
+      githubSessions.list().map(async (sessao) =>
+        sessao.avatarUrl ? { ...sessao, avatarUrl: await carregarAvatar(sessao.avatarUrl) } : sessao,
+      ),
+    ),
     globalSessionId: githubSessions.getGlobalSessionId(),
     gh: { installed: Boolean(await resolveGhPath()) },
   }))
