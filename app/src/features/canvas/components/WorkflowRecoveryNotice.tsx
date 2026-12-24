@@ -57,7 +57,7 @@ export function WorkflowRecoveryNotice(props: Props) {
 
   const { ready, onWakeAgents } = props
   const running = run !== null
-  const wake = ready && props.holdable.size > 0 && (continueNow === true || running)
+  const wake = ready && (running || (continueNow === true && interrupted.length > 0))
   useEffect(() => {
     if (!wake) return
     onWakeAgents(true)
