@@ -23,6 +23,18 @@ describe('createCliAccountLabelStore', () => {
     expect(calls).toBe(1)
   })
 
+  it('reload traz o nome novo de uma conta renomeada', async () => {
+    let label = 'Pessoal'
+    const store = createCliAccountLabelStore(async () => ({
+      ok: true,
+      accounts: [{ id: 'a', providerId: 'codex', label, createdAt: '' }],
+    }))
+    store.request('a')
+    label = 'Trabalho'
+    await store.reload()
+    expect(store.getLabels().get('a')).toBe('Trabalho')
+  })
+
   it('id desconhecido pede uma nova carga uma vez só', async () => {
     let calls = 0
     const store = createCliAccountLabelStore(async () => {

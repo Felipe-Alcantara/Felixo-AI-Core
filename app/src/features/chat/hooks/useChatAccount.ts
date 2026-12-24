@@ -37,6 +37,9 @@ export function useChatAccount(cliType: string | null | undefined, storageKey = 
   const [chainEnabled, setChainEnabled] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const chainAvailable = Boolean(window.felixo?.accountChain)
+  const [accountsVersion, setAccountsVersion] = useState(0)
+
+  useEffect(() => window.felixo?.cliAccounts?.onChanged?.(() => setAccountsVersion((version) => version + 1)), [])
 
   useEffect(() => {
     let alive = true
@@ -53,7 +56,7 @@ export function useChatAccount(cliType: string | null | undefined, storageKey = 
     return () => {
       alive = false
     }
-  }, [providerId, reloadKey])
+  }, [providerId, reloadKey, accountsVersion])
   const accounts = useMemo(
     () => (providerId && loaded.providerId === providerId ? loaded.accounts : []),
     [loaded, providerId],
