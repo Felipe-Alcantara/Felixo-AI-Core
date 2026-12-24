@@ -18,7 +18,7 @@ import {
 } from './agent-session'
 import type { ListedAgentSession } from './agent-session-list'
 import { composeTerminalInitialText, resolveTerminalInitialText } from './quality-standard-prompt'
-import type { PreviousAgentSession, TerminalWorktree } from '../types'
+import type { PreviousAgentSession, TerminalNodeData, TerminalWorktree } from '../types'
 import { translate } from '../../i18n/i18n-store'
 
 /**
@@ -295,6 +295,28 @@ export type TerminalRelaunch =
       initialTextIsHandoff: boolean
       contextWithoutRequest?: string
     }
+
+/** Entrada de `resolveTerminalRelaunch` a partir dos dados do bloco. */
+export function terminalRelaunchInput(
+  data: TerminalNodeData,
+  resendContext: boolean,
+): Parameters<typeof resolveTerminalRelaunch>[0] {
+  return {
+    followsResumePlan: data.resumePlan !== undefined,
+    command: data.command,
+    cwd: data.cwd,
+    reference: data.agentSession,
+    accountId: data.accountId,
+    failure: data.resumeFailure,
+    choice: data.resumeChoice,
+    cliVersion: data.resumeCliVersion,
+    worktreeRemoved: data.worktreeRemoved,
+    initialText: data.initialText,
+    initialTextIsHandoff: data.initialTextIsHandoff,
+    contextWithoutRequest: data.contextWithoutRequest,
+    restartContext: resendContext ? data.restartContext : undefined,
+  }
+}
 
 /**
  * Com que opções o bloco (re)sobe — a mesma resposta para o Reiniciar do
