@@ -2,7 +2,7 @@ import { translate } from '../../i18n/i18n-store'
 import { useI18n } from '../../i18n/useI18n'
 import { RotateCcw } from 'lucide-react'
 import type { Edge, Node } from '@xyflow/react'
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 
 import { NoticeToast } from '../../shared/hardware/HardwareNotices'
 import { useWorkflowRecovery } from '../hooks/useWorkflowRecovery'
@@ -70,11 +70,15 @@ export function WorkflowRecoveryNotice(props: Props) {
 
   // Só depois de todos terem tido tempo de subir, e sem envio em andamento: até lá, reabrir o app continua sozinho.
   const settling = ready && continueNow === true && !running
+  // Sem nada para retomar desde a abertura, encerra já: um aviso tardio cairia no meio do uso (e do tutorial).
+  const hadWork = useRef(false)
+  const pending = interrupted.length > 0 || running
   useEffect(() => {
+    if (pending) hadWork.current = true
     if (!settling) return
-    const timer = setTimeout(() => void window.felixo?.agentsAfterUpdate?.done?.(), READY_TIMEOUT_MS)
+    const timer = setTimeout(() => void window.felixo?.agentsAfterUpdate?.done?.(), hadWork.current ? READY_TIMEOUT_MS : 0)
     return () => clearTimeout(timer)
-  }, [settling])
+  }, [pending, settling])
 
   if (continueNow === null || (interrupted.length === 0 && unlinked.length === 0) || (hidden && run)) return null
 
