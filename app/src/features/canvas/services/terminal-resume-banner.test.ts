@@ -14,6 +14,7 @@ import {
   describeTerminalResumeStart,
   followsTerminalResumePlan,
   resolveTerminalRelaunch,
+  terminalRelaunchInput,
   resumeFailurePatch,
   shouldShowTerminalResumeBanner,
   terminalResumeActionPatch,
@@ -462,5 +463,16 @@ describe('escolher outra conversa da lista', () => {
       99,
     )
     expect(patch).not.toHaveProperty('previousAgentSession')
+  })
+})
+
+describe('terminalRelaunchInput', () => {
+  const data = { label: 'a', command: 'claude', resumePlan: null, restartContext: 'guias' }
+
+  it('o Reiniciar leva o contexto de abertura; o retomar da faixa não', () => {
+    const input = (resend: boolean) =>
+      terminalRelaunchInput(data as unknown as Parameters<typeof terminalRelaunchInput>[0], resend)
+    expect(input(true)).toMatchObject({ followsResumePlan: true, command: 'claude', restartContext: 'guias' })
+    expect(input(false).restartContext).toBeUndefined()
   })
 })

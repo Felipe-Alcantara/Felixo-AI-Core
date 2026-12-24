@@ -145,6 +145,7 @@ import {
   agentSessionPatch,
   chosenSessionPatch,
   resolveTerminalRelaunch,
+  terminalRelaunchInput,
   resumeFailurePatch,
   TERMINAL_RESTART_WAITING_CLI_VERSION,
   terminalResumeActionPatch,
@@ -1364,21 +1365,7 @@ function CanvasInner({
       const rendered = renderedNodesRef.current.find((node) => node.id === nodeId)
       if (!rendered || rendered.type !== 'terminal') return 'missing'
       const data = { ...(rendered.data as TerminalNodeData), ...patch }
-      const launch = resolveTerminalRelaunch({
-        followsResumePlan: data.resumePlan !== undefined,
-        command: data.command,
-        cwd: data.cwd,
-        reference: data.agentSession,
-        accountId: data.accountId,
-        failure: data.resumeFailure,
-        choice: data.resumeChoice,
-        cliVersion: data.resumeCliVersion,
-        worktreeRemoved: data.worktreeRemoved,
-        initialText: data.initialText,
-        initialTextIsHandoff: data.initialTextIsHandoff,
-        contextWithoutRequest: data.contextWithoutRequest,
-        restartContext: resendContext ? data.restartContext : undefined,
-      })
+      const launch = resolveTerminalRelaunch(terminalRelaunchInput(data, resendContext))
       if (launch.kind === 'hold') return 'held'
 
       store.restart(nodeId, {
