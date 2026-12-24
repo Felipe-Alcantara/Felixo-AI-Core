@@ -143,6 +143,10 @@ async function restaurarJanelaMinimizada(page) {
 
 async function measureStableGeometry(page, label, selectors, options = {}) {
   await restaurarJanelaMinimizada(page)
+  // Medir no meio de uma transição (barra lateral, painéis) acusa como tremor o que é só o movimento.
+  await page
+    .waitForFunction?.(() => !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === 'running'), null, { timeout: 5_000 })
+    ?.catch(() => {})
   const threshold = options.jitterThreshold ?? DEFAULT_JITTER_THRESHOLD
   const request = {
     selectors,
