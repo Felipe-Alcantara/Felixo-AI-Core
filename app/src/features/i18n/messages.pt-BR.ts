@@ -4,6 +4,7 @@ import { CHAT_PT } from './areas/chat'
 import { CONFIGURACOES_PT } from './areas/configuracoes'
 import { FERRAMENTAS_NOTION_PT } from './areas/ferramentas-notion'
 import { FERRAMENTAS_PROJETO_PT } from './areas/ferramentas-projeto'
+import { MODO_TEXTO_PT } from './areas/modo-texto'
 import { PRIMEIRO_USO_PT } from './areas/primeiro-uso'
 import { SISTEMA_PT } from './areas/sistema'
 
@@ -200,6 +201,7 @@ export const PT_BR = {
   ...CONFIGURACOES_PT,
   ...FERRAMENTAS_NOTION_PT,
   ...FERRAMENTAS_PROJETO_PT,
+  ...MODO_TEXTO_PT,
   ...PRIMEIRO_USO_PT,
   ...SISTEMA_PT,
 } as const

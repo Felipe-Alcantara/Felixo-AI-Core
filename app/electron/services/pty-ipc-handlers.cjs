@@ -114,6 +114,12 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
 
   ipcMain.handle('pty:survivors', afterAdoption(() => ({ ok: true, sessionIds: dependencies.service?.survivors() ?? [] })))
 
+  // Modo texto: quem está de pé, sem abrir um xterm por agente para descobrir.
+  ipcMain.handle('pty:live-sessions', afterAdoption(() => ({
+    ok: true,
+    sessions: (manager.listarSessoesVivas?.() ?? []).map(({ sessionId, lastOutputAt }) => ({ sessionId, lastOutputAt })),
+  })))
+
   ipcMain.handle('pty:spawn', afterAdoption((_event, received = {}) => {
     // "Modo fast" marcado no bloco do Claude chega como marcador nos argumentos: sai aqui e vira um pedido.
     const askedByAgent = Array.isArray(received.args) && received.args.includes(CLAUDE_FAST_FLAG)

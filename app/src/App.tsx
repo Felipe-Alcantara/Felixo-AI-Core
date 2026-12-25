@@ -15,6 +15,8 @@ import { AgentWebpageInspectCard } from './features/canvas/components/AgentWebpa
 import { AlvoDeEncaixe } from './features/shared/janelas/AlvoDeEncaixe'
 import { LinkChooserHost } from './features/shared/links/LinkChooserHost'
 import { SettingsDialogHost } from './features/settings/SettingsDialogHost'
+import { useAtalhoDoModo } from './features/modo-texto/atalhos'
+import { trocarModoInterface, useModoInterface } from './features/modo-texto/modo-interface'
 
 type Screen = 'canvas' | 'chat'
 
@@ -29,6 +31,8 @@ const ChatWorkspace = lazy(() =>
     default: component,
   })),
 )
+
+const ModoTexto = lazy(() => import('./features/modo-texto/ModoTexto').then(({ ModoTexto: component }) => ({ default: component })))
 
 function ScreenLoading() {
   return (
@@ -47,6 +51,9 @@ function App() {
   // "Chat" button — a toolbar control, not a floating overlay, since terminal
   // windows live in canvas space and can be panned under any fixed corner.
   const [screen, setScreen] = useState<Screen>('canvas')
+  // O modo texto toma o lugar das duas telas; o canvas nem é carregado.
+  const modoTexto = useModoInterface() === 'texto'
+  useAtalhoDoModo()
   const [askLanguage, setAskLanguage] = useState(() => mayAskLanguage() && shouldAskLanguage(getOnboardingBootSignals()))
 
   // Voltar de uma janela minimizada (ou de outro app) deixava o foco no
@@ -85,14 +92,19 @@ function App() {
             />
           ) : (
             <Suspense fallback={<ScreenLoading />}>
-              {/* A tela que entra clareia, em vez de cortar seco. */}
-              <div key={screen} className="felixo-anim-backdrop-in h-full w-full">
-                {screen === 'canvas' ? (
-                  <CanvasView onOpenChat={() => setScreen('chat')} />
-                ) : (
-                  <ChatWorkspace onBack={() => setScreen('canvas')} />
-                )}
-              </div>
+              {modoTexto ? (
+                // Sem o clareio: o modo texto é o ultraleve.
+                <ModoTexto />
+              ) : (
+                /* A tela que entra clareia, em vez de cortar seco. */
+                <div key={screen} className="felixo-anim-backdrop-in h-full w-full">
+                  {screen === 'canvas' ? (
+                    <CanvasView onOpenChat={() => setScreen('chat')} />
+                  ) : (
+                    <ChatWorkspace onBack={() => setScreen('canvas')} />
+                  )}
+                </div>
+              )}
             </Suspense>
           )}
           {/* Volta automática da placa de vídeo e sugestão do Modo Performance:
@@ -108,7 +120,7 @@ function App() {
           {/* Pedido de agente para abrir uma página (`felixo browser open`):
               espera a pessoa nas duas telas. No chat, o bloco Página Web não
               existe, então o botão leva ao canvas. */}
-          <AgentBrowserRequestCard onOpenCanvas={screen === 'chat' ? () => setScreen('canvas') : undefined} />
+          <AgentBrowserRequestCard onOpenCanvas={modoTexto || screen === 'chat' ? () => { trocarModoInterface('grafico'); setScreen('canvas') } : undefined} />
           {/* Pedido para olhar um bloco Página Web (`felixo browser capture`/`read`):
               a pessoa permite uma vez. No chat não há bloco aberto: só recusa. */}
           <AgentWebpageInspectCard />

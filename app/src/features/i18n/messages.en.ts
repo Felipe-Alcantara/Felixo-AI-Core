@@ -4,6 +4,7 @@ import { CHAT_EN } from './areas/chat'
 import { CONFIGURACOES_EN } from './areas/configuracoes'
 import { FERRAMENTAS_NOTION_EN } from './areas/ferramentas-notion'
 import { FERRAMENTAS_PROJETO_EN } from './areas/ferramentas-projeto'
+import { MODO_TEXTO_EN } from './areas/modo-texto'
 import { PRIMEIRO_USO_EN } from './areas/primeiro-uso'
 import { SISTEMA_EN } from './areas/sistema'
 import type { MessageKey } from './messages.pt-BR'
@@ -196,6 +197,7 @@ export const EN: Partial<Record<MessageKey, string>> = {
   ...CONFIGURACOES_EN,
   ...FERRAMENTAS_NOTION_EN,
   ...FERRAMENTAS_PROJETO_EN,
+  ...MODO_TEXTO_EN,
   ...PRIMEIRO_USO_EN,
   ...SISTEMA_EN,
 }

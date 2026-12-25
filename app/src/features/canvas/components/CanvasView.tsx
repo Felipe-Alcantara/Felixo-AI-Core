@@ -152,7 +152,7 @@ import {
   terminalResumeActionRelaunches,
   type TerminalResumeActionId,
 } from '../services/terminal-resume-banner'
-import { createTerminalRunRegistry } from '../services/terminal-run-registry'
+import { terminalRunRegistry } from '../services/terminal-run-registry'
 import { captureRestoredTerminals } from '../services/surviving-terminals'
 import type { RunFileOptions } from '../services/run-file-command'
 import type { CanvasTool } from './tools/CanvasToolsMenu'
@@ -293,10 +293,9 @@ import type {
  * `Set` de módulo zerava no `location.reload` com o agente de pé, e o bloco
  * voltava a "aguardando escolha / Nada foi iniciado" — daí o `sessionStorage`
  * da janela, que sobrevive ao reload e zera quando a janela fecha, como os
- * PTYs. Se ele falhar, o registro segue em memória.
+ * PTYs. Se ele falhar, o registro segue em memória. É `terminalRunRegistry`,
+ * dividido com o modo texto.
  */
-const terminalRunRegistry = createTerminalRunRegistry(() => window.sessionStorage)
-
 function markTerminalStarted(nodeId: string): void {
   terminalRunRegistry.markStarted(nodeId)
 }

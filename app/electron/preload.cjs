@@ -233,6 +233,7 @@ contextBridge.exposeInMainWorld('felixo', {
     kill: (params) => ipcRenderer.invoke('pty:kill', params),
     // Só existe com o serviço de terminais em jogo: sem ele o canvas segue síncrono, como sempre.
     ...(process.argv.includes('--felixo-agentes-vivos') ? { survivors: () => ipcRenderer.invoke('pty:survivors') } : {}),
+    liveSessions: () => ipcRenderer.invoke('pty:live-sessions'),
     onData: (callback) => {
       // O main manda em lote ([{ sessionId, data }, ...]); quem assina recebe um evento por sessão.
       const handler = (_event, payload) => {
