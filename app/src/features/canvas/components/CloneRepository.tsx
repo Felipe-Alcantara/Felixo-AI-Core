@@ -5,6 +5,7 @@ import type { GithubSession } from '../../shared/types/github-sessions'
 import { useI18n } from '../../i18n/useI18n'
 import { translate } from '../../i18n/i18n-store'
 import { adoptClonedRepository } from '../services/repository-opening'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type Repository = { name: string; url: string; private?: boolean }
 type Accounts = { sessions: GithubSession[]; globalId: string | null }
@@ -26,7 +27,9 @@ export function CloneRepositoryButton({ className, labelClassName }: { className
         <FolderDown size={13} aria-hidden />
         <span className={labelClassName}>{t('clonar.titulo')}</span>
       </button>
-      {open && <CloneRepositoryDialog onClose={() => setOpen(false)} />}
+      <ExitPresence>
+        {open && <CloneRepositoryDialog onClose={() => setOpen(false)} />}
+      </ExitPresence>
     </>
   )
 }

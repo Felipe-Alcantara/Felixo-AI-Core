@@ -6,6 +6,7 @@ import { formatElapsed } from '../services/dictation'
 import { useDismissOnOutside } from '../../shared/focus/useDismissOnOutside'
 import { FelixoPopoverSurface } from '../../shared/components/FelixoPopoverSurface'
 import { KEEPS_DRAWER_ATTRIBUTE } from './terminal-drawer-pin'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 const VIEWPORT_GAP = 8
 /** O texto ditado vai para o terminal em que a pessoa está: o clique não leva o foco para o botão. */
@@ -81,35 +82,37 @@ export function DictationButton({ dictation, shortcutLabel }: Props) {
           <X size={12} aria-hidden />
         </button>
       )}
-      {confirming && (
-        <DictationNotice anchorRef={containerRef} role="alertdialog" label={t('blocos.ditado.confirmarCusto')}>
-          <p>{state.message}</p>
-          <label className="mt-1.5 flex items-center gap-1.5 text-[10px] text-zinc-400">
-            <input type="checkbox" checked={rememberCost} onChange={(event) => setRememberCost(event.target.checked)} />
-            {t('blocos.ditado.naoPerguntar')}
-          </label>
-          <div className="mt-1.5 flex gap-1.5">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => {
-                confirmCost(rememberCost)
-                setRememberCost(false)
-              }}
-              className="felixo-btn felixo-primary-action flex-1 px-2 py-1 text-[11px]"
-            >
-              {t('blocos.ditado.gravar')}
-            </button>
-            <button
-              type="button"
-              onClick={dismiss}
-              className="felixo-btn rounded-sm px-2 py-1 text-[11px] ring-1 ring-white/15 hover:bg-white/6"
-            >
-              {t('blocos.cancelar')}
-            </button>
-          </div>
-        </DictationNotice>
-      )}
+      <ExitPresence>
+        {confirming && (
+          <DictationNotice anchorRef={containerRef} role="alertdialog" label={t('blocos.ditado.confirmarCusto')}>
+            <p>{state.message}</p>
+            <label className="mt-1.5 flex items-center gap-1.5 text-[10px] text-zinc-400">
+              <input type="checkbox" checked={rememberCost} onChange={(event) => setRememberCost(event.target.checked)} />
+              {t('blocos.ditado.naoPerguntar')}
+            </label>
+            <div className="mt-1.5 flex gap-1.5">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => {
+                  confirmCost(rememberCost)
+                  setRememberCost(false)
+                }}
+                className="felixo-btn felixo-primary-action flex-1 px-2 py-1 text-[11px]"
+              >
+                {t('blocos.ditado.gravar')}
+              </button>
+              <button
+                type="button"
+                onClick={dismiss}
+                className="felixo-btn rounded-sm px-2 py-1 text-[11px] ring-1 ring-white/15 hover:bg-white/6"
+              >
+                {t('blocos.cancelar')}
+              </button>
+            </div>
+          </DictationNotice>
+        )}
+      </ExitPresence>
       {(failed || notice) && (
         <DictationNotice anchorRef={containerRef} role={failed ? 'alert' : 'status'}>
           <p className={failed ? 'text-red-300' : undefined}>{failed ? state.message : notice}</p>

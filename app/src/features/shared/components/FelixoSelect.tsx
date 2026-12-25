@@ -20,6 +20,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { documentoDe, janelaDe } from '../janelas/multijanela'
 import { FelixoPopoverSurface } from './FelixoPopoverSurface'
 import { claimFelixoSelect } from './felixo-select-coordinator'
+import { ExitPresence } from './ExitPresence'
 
 export type FelixoSelectOption = {
   value: string
@@ -307,67 +308,69 @@ export function FelixoSelect({
         <ChevronDown className="felixo-select-chevron" size={14} strokeWidth={1.6} aria-hidden="true" />
       </button>
 
-      {open && (
-        <FelixoPopoverSurface
-          surfaceRef={surfaceRef}
-          id={listboxId}
-          ariaLabel={menuLabel}
-          placement={position?.placement}
-          className="felixo-select-menu"
-          style={position ? {
-            top: position.top,
-            left: position.left,
-            width: position.width,
-            maxHeight: position.maxHeight,
-            visibility: 'visible',
-          } : { visibility: 'hidden' }}
-        >
-          {menuLabel && <div className="felixo-select-menu-label">{menuLabel}</div>}
-          {searchable && (
-            <label className="felixo-select-search">
-              <Search size={13} strokeWidth={1.6} aria-hidden="true" />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder={searchPlaceholder}
-                aria-label={searchPlaceholder}
-                autoFocus
-              />
-            </label>
-          )}
-          <div className="felixo-select-options" role="listbox" aria-label={menuLabel ?? ariaLabel}>
-            {visibleOptions.length === 0 ? (
-              <div className="felixo-select-empty">{t('comum.semOpcao')}</div>
-            ) : visibleOptions.map((option, index) => (
-              <div
-                id={optionId(index)}
-                key={`${option.value}-${index}`}
-                role="option"
-                aria-selected={option.value === value}
-                aria-disabled={option.disabled || undefined}
-                className={`felixo-select-option ${option.value === value ? 'is-selected' : ''} ${index === safeActiveIndex ? 'is-active' : ''} ${option.disabled ? 'is-disabled' : ''}`.trim()}
-                onMouseEnter={() => !option.disabled && setActiveIndex(index)}
-                onClick={(event) => {
-                  // Selecting an item closes only this listbox. The parent
-                  // form/flyout must stay mounted for the next step (account,
-                  // model, effort, project…).
-                  event.stopPropagation()
-                  selectOption(option)
-                }}
-              >
-                {option.icon && <span className="felixo-select-option-icon" aria-hidden="true">{option.icon}</span>}
-                <span className="felixo-select-option-copy">
-                  <span className="felixo-select-option-label">{option.label}</span>
-                  {option.description && <span className="felixo-select-option-description">{option.description}</span>}
-                  {option.meta && <span className="felixo-select-option-meta">{option.meta}</span>}
-                </span>
-                {option.value === value && <Check className="felixo-select-check" size={14} strokeWidth={1.8} aria-hidden="true" />}
-              </div>
-            ))}
-          </div>
-        </FelixoPopoverSurface>
-      )}
+      <ExitPresence>
+        {open && (
+          <FelixoPopoverSurface
+            surfaceRef={surfaceRef}
+            id={listboxId}
+            ariaLabel={menuLabel}
+            placement={position?.placement}
+            className="felixo-select-menu"
+            style={position ? {
+              top: position.top,
+              left: position.left,
+              width: position.width,
+              maxHeight: position.maxHeight,
+              visibility: 'visible',
+            } : { visibility: 'hidden' }}
+          >
+            {menuLabel && <div className="felixo-select-menu-label">{menuLabel}</div>}
+            {searchable && (
+              <label className="felixo-select-search">
+                <Search size={13} strokeWidth={1.6} aria-hidden="true" />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder={searchPlaceholder}
+                  aria-label={searchPlaceholder}
+                  autoFocus
+                />
+              </label>
+            )}
+            <div className="felixo-select-options" role="listbox" aria-label={menuLabel ?? ariaLabel}>
+              {visibleOptions.length === 0 ? (
+                <div className="felixo-select-empty">{t('comum.semOpcao')}</div>
+              ) : visibleOptions.map((option, index) => (
+                <div
+                  id={optionId(index)}
+                  key={`${option.value}-${index}`}
+                  role="option"
+                  aria-selected={option.value === value}
+                  aria-disabled={option.disabled || undefined}
+                  className={`felixo-select-option ${option.value === value ? 'is-selected' : ''} ${index === safeActiveIndex ? 'is-active' : ''} ${option.disabled ? 'is-disabled' : ''}`.trim()}
+                  onMouseEnter={() => !option.disabled && setActiveIndex(index)}
+                  onClick={(event) => {
+                    // Selecting an item closes only this listbox. The parent
+                    // form/flyout must stay mounted for the next step (account,
+                    // model, effort, project…).
+                    event.stopPropagation()
+                    selectOption(option)
+                  }}
+                >
+                  {option.icon && <span className="felixo-select-option-icon" aria-hidden="true">{option.icon}</span>}
+                  <span className="felixo-select-option-copy">
+                    <span className="felixo-select-option-label">{option.label}</span>
+                    {option.description && <span className="felixo-select-option-description">{option.description}</span>}
+                    {option.meta && <span className="felixo-select-option-meta">{option.meta}</span>}
+                  </span>
+                  {option.value === value && <Check className="felixo-select-check" size={14} strokeWidth={1.8} aria-hidden="true" />}
+                </div>
+              ))}
+            </div>
+          </FelixoPopoverSurface>
+        )}
+      </ExitPresence>
     </>
   )
 }

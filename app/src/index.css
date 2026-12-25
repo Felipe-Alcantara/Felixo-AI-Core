@@ -1097,6 +1097,46 @@
 .felixo-anim-stagger-list > :nth-child(10) { animation-delay: 100ms; }
 .felixo-anim-stagger-list > :nth-child(n + 11) { animation-delay: 110ms; }
 
+/* Saída das superfícies embrulhadas em <ExitPresence> (EXIT_PRESENCE_MS): o inverso curto da
+   entrada. `!important` porque temas e painéis da barra lateral trocam a animação de entrada com
+   seletores mais fortes. Com movimento cortado, o atributo `data-felixo-closing` nem chega a existir. */
+[data-felixo-closing],
+[data-felixo-closing] * {
+  pointer-events: none !important;
+}
+
+[data-felixo-closing]:is(.felixo-anim-sequential-panel, .felixo-anim-menu-in, .felixo-popover-surface, .felixo-header-menu, .felixo-flyout, .felixo-anim-settings-in, .felixo-anim-dialog-in),
+.felixo-notice-stack > [data-felixo-closing],
+[data-felixo-closing] :is(.felixo-anim-sequential-panel, .felixo-anim-menu-in, .felixo-popover-surface, .felixo-header-menu, .felixo-flyout, .felixo-anim-settings-in, .felixo-anim-dialog-in) {
+  animation: felixo-menu-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+[data-felixo-closing].felixo-anim-backdrop-in,
+[data-felixo-closing] .felixo-anim-backdrop-in,
+[data-felixo-closing] dialog::backdrop {
+  animation: felixo-backdrop-out 140ms ease-in forwards !important;
+}
+
+@keyframes felixo-menu-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+
+/* Avisos de baixo: todos passam pela mesma pilha, então a entrada mora aqui. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-performance-mode='on']) .felixo-notice-stack > * {
+    animation: felixo-menu-in 200ms var(--f-ease-fluid);
+  }
+}
+
+/* O fundo escuro dos `<dialog>` modais também clareia e escurece em vez de piscar. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-performance-mode='on']) dialog:is(.felixo-anim-sequential-panel, .felixo-anim-dialog-in)::backdrop {
+    animation: felixo-backdrop-in 200ms ease-out;
+  }
+}
+
+
 .felixo-toolbar-expanding {
   animation: felixo-toolbar-expand-root 220ms linear both;
   transform-origin: top left;

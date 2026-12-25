@@ -16,6 +16,7 @@ import { CHAT_MODEL_AGENT, chatProviderModelOptions } from '../services/chat-pro
 import { modelSupportsFastMode, resolveFastMode } from '../services/model-fast-mode'
 import { DialogResizeHandles } from '../../shared/dialog/DialogResizeHandles'
 import { useResizableDialog } from '../../shared/dialog/useResizableDialog'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type ModelConfigModalProps = {
   isOpen: boolean
@@ -88,7 +89,7 @@ export function ModelConfigModal({
   }, [isOpen, onClose])
 
   if (!isOpen) {
-    return null
+    return <ExitPresence>{null}</ExitPresence>
   }
 
   const capabilities = getModelCapabilities(model)
@@ -117,117 +118,119 @@ export function ModelConfigModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs"
-      onClick={onClose}
-    >
-      <section
-        {...dialog.frameProps}
-        className="relative flex max-h-[80vh] w-full max-w-[400px] flex-col rounded-3xl border border-white/10 bg-(--color-panel) shadow-shell"
-        onClick={(event) => event.stopPropagation()}
+    <ExitPresence>
+      <div
+        className="felixo-anim-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs"
+        onClick={onClose}
       >
-        <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
-          <div>
-            <h2 className="text-sm font-semibold text-zinc-100">
-              {model.name}
-            </h2>
-            <p className="mt-1 text-xs text-zinc-500">
-              {t('chat.modelo.detalhes')}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            title={t('comum.fechar')}
-            onClick={onClose}
-            className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
-          >
-            <X size={16} aria-hidden="true" />
-            <span className="sr-only">{t('comum.fechar')}</span>
-          </button>
-        </header>
-
-        <form
-          className="min-h-0 space-y-4 overflow-y-auto px-5 py-5"
-          onSubmit={handleSubmit}
+        <section
+          {...dialog.frameProps}
+          className="felixo-anim-dialog-in relative flex max-h-[80vh] w-full max-w-[400px] flex-col rounded-3xl border border-white/10 bg-(--color-panel) shadow-shell"
+          onClick={(event) => event.stopPropagation()}
         >
-          <div className="rounded-2xl border border-white/6 bg-black/15 p-3 text-xs text-zinc-400">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-zinc-200">{model.name}</span>
-              <span className="rounded-full border border-white/8 px-2 py-0.5 font-mono text-[10px] text-zinc-500">
-                {model.cliType}
-              </span>
-            </div>
-            <code className="mt-1 block truncate font-mono text-[11px] text-zinc-500">
-              {model.command}
-            </code>
-            <ul className="mt-2 space-y-1 leading-relaxed">
-              {capabilities.map((capability) => (
-                <li key={capability}>{capability}</li>
-              ))}
-            </ul>
-          </div>
-
-          <section className="space-y-3 rounded-2xl border border-white/8 bg-black/10 p-3">
-            <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-              <BrainCircuit size={14} aria-hidden="true" />
-              {t('chat.modelo.execucao')}
+          <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {model.name}
+              </h2>
+              <p className="mt-1 text-xs text-zinc-500">
+                {t('chat.modelo.detalhes')}
+              </p>
             </div>
 
-            {providerOptions.length > 1 && (
-              <div className="block text-xs text-zinc-400">
-                {t('chat.modeloProvedor')}
-                <FelixoSelect
-                  value={providerModel}
-                  options={providerOptions.map((option) => ({ value: option.value, label: option.label }))}
-                  onChange={handleProviderModelChange}
-                  aria-label={t('chat.modeloProvedor')}
-                  className="mt-1"
-                />
-              </div>
-            )}
+            <button
+              type="button"
+              title={t('comum.fechar')}
+              onClick={onClose}
+              className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
+            >
+              <X size={16} aria-hidden="true" />
+              <span className="sr-only">{t('comum.fechar')}</span>
+            </button>
+          </header>
 
-
-            {effortOptions.length > 1 && (
-              <div className="block text-xs text-zinc-400">
-                Effort
-                <FelixoSelect
-                  value={reasoningEffort}
-                  options={effortOptions.map((option) => ({ value: option.value, label: option.label }))}
-                  onChange={(value) => setReasoningEffort(value as '' | ReasoningEffort)}
-                  aria-label="Effort"
-                  className="mt-1"
-                />
-              </div>
-            )}
-
-            {fastSupported && (
-              <label className="felixo-checkbox-field">
-                <input
-                  type="checkbox"
-                  checked={fastMode}
-                  onChange={(event) => setFastMode(event.target.checked)}
-                  className="felixo-checkbox"
-                />
-                <span className="felixo-checkbox-copy">
-                  <span className="felixo-checkbox-label">{t('chat.modelo.fast')}</span>
-                  <span className="felixo-checkbox-meta">{t('chat.modelo.fastAjuda')}</span>
-                </span>
-              </label>
-            )}
-          </section>
-
-          <button
-            type="submit"
-            className="felixo-btn flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-zinc-100 text-sm font-medium text-zinc-950 hover:bg-white focus:outline-hidden! focus:ring-2 focus:ring-zinc-100 focus:ring-offset-2 focus:ring-offset-(--color-panel)"
+          <form
+            className="min-h-0 space-y-4 overflow-y-auto px-5 py-5"
+            onSubmit={handleSubmit}
           >
-            <Save size={16} aria-hidden="true" />
-            {t('config.salvar')}
-          </button>
-        </form>
-        <DialogResizeHandles dialog={dialog} />
-      </section>
-    </div>
+            <div className="rounded-2xl border border-white/6 bg-black/15 p-3 text-xs text-zinc-400">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium text-zinc-200">{model.name}</span>
+                <span className="rounded-full border border-white/8 px-2 py-0.5 font-mono text-[10px] text-zinc-500">
+                  {model.cliType}
+                </span>
+              </div>
+              <code className="mt-1 block truncate font-mono text-[11px] text-zinc-500">
+                {model.command}
+              </code>
+              <ul className="mt-2 space-y-1 leading-relaxed">
+                {capabilities.map((capability) => (
+                  <li key={capability}>{capability}</li>
+                ))}
+              </ul>
+            </div>
+
+            <section className="space-y-3 rounded-2xl border border-white/8 bg-black/10 p-3">
+              <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+                <BrainCircuit size={14} aria-hidden="true" />
+                {t('chat.modelo.execucao')}
+              </div>
+
+              {providerOptions.length > 1 && (
+                <div className="block text-xs text-zinc-400">
+                  {t('chat.modeloProvedor')}
+                  <FelixoSelect
+                    value={providerModel}
+                    options={providerOptions.map((option) => ({ value: option.value, label: option.label }))}
+                    onChange={handleProviderModelChange}
+                    aria-label={t('chat.modeloProvedor')}
+                    className="mt-1"
+                  />
+                </div>
+              )}
+
+
+              {effortOptions.length > 1 && (
+                <div className="block text-xs text-zinc-400">
+                  Effort
+                  <FelixoSelect
+                    value={reasoningEffort}
+                    options={effortOptions.map((option) => ({ value: option.value, label: option.label }))}
+                    onChange={(value) => setReasoningEffort(value as '' | ReasoningEffort)}
+                    aria-label="Effort"
+                    className="mt-1"
+                  />
+                </div>
+              )}
+
+              {fastSupported && (
+                <label className="felixo-checkbox-field">
+                  <input
+                    type="checkbox"
+                    checked={fastMode}
+                    onChange={(event) => setFastMode(event.target.checked)}
+                    className="felixo-checkbox"
+                  />
+                  <span className="felixo-checkbox-copy">
+                    <span className="felixo-checkbox-label">{t('chat.modelo.fast')}</span>
+                    <span className="felixo-checkbox-meta">{t('chat.modelo.fastAjuda')}</span>
+                  </span>
+                </label>
+              )}
+            </section>
+
+            <button
+              type="submit"
+              className="felixo-btn flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-zinc-100 text-sm font-medium text-zinc-950 hover:bg-white focus:outline-hidden! focus:ring-2 focus:ring-zinc-100 focus:ring-offset-2 focus:ring-offset-(--color-panel)"
+            >
+              <Save size={16} aria-hidden="true" />
+              {t('config.salvar')}
+            </button>
+          </form>
+          <DialogResizeHandles dialog={dialog} />
+        </section>
+      </div>
+    </ExitPresence>
   )
 }
 

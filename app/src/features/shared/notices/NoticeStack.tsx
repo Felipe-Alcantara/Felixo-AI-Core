@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useClosing } from '../components/closing-context'
 
 /** A coluna dos avisos de baixo de cada janela, criada no primeiro aviso. */
 function pilhaDe(documento: Document): Element {
@@ -19,5 +20,9 @@ function pilhaDe(documento: Document): Element {
 export function NoticeStackItem({ documento, children }: { documento?: Document; children: ReactNode }) {
   // Sem DOM (a suíte desenha marcação em Node) o aviso sai no lugar.
   const alvo = documento ?? (typeof document === 'undefined' ? undefined : document)
-  return alvo ? createPortal(children, pilhaDe(alvo)) : children
+  const closing = useClosing()
+  const aviso = closing && isValidElement(children)
+    ? cloneElement(children as ReactElement<Record<string, unknown>>, { 'data-felixo-closing': '', inert: true })
+    : children
+  return alvo ? createPortal(aviso, pilhaDe(alvo)) : aviso
 }

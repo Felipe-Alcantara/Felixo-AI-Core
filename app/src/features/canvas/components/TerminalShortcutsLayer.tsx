@@ -14,6 +14,7 @@ import {
 } from '../services/canvas-shortcuts'
 import { SIDEBAR_SHORTCUT_ACTIONS } from '../services/sidebar-shortcuts'
 import { useI18n } from '../../i18n/useI18n'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type Badge = { id: string; number: number; left: number; top: number }
 
@@ -44,9 +45,11 @@ export function TerminalShortcutsLayer({
       <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-12 left-1/2 z-50 -translate-x-1/2">
         {message && <p className="rounded-md bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 shadow-lg ring-1 ring-white/10">{message}</p>}
       </div>
-      {sheetOpen && (
-        <ShortcutsSheet platform={platform} dictationShortcut={dictationShortcut} onClose={onCloseSheet} />
-      )}
+      <ExitPresence>
+        {sheetOpen && (
+          <ShortcutsSheet platform={platform} dictationShortcut={dictationShortcut} onClose={onCloseSheet} />
+        )}
+      </ExitPresence>
     </>
   )
 }
@@ -114,7 +117,7 @@ function ShortcutsSheet({ platform, dictationShortcut, onClose }: { platform: st
   return (
     <div
       // `nokey`: Delete/Backspace na folha não apagam o bloco selecionado atrás.
-      className="nokey fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4"
+      className="nokey felixo-anim-backdrop-in fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4"
       onMouseDown={(evento) => {
         if (!painelRef.current?.contains(evento.target as Node)) onClose()
       }}
@@ -125,7 +128,7 @@ function ShortcutsSheet({ platform, dictationShortcut, onClose }: { platform: st
         aria-modal="true"
         aria-labelledby={tituloId}
         tabIndex={-1}
-        className="max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto overscroll-contain felixo-flyout rounded-lg bg-zinc-800 p-5 classico:p-4 shadow-2xl ring-1 ring-white/10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
+        className="felixo-anim-dialog-in max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto overscroll-contain felixo-flyout rounded-lg bg-zinc-800 p-5 classico:p-4 shadow-2xl ring-1 ring-white/10 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sky-400"
       >
         <div className="mb-3 flex items-start justify-between gap-2">
           <h2 id={tituloId} className="text-sm font-semibold text-zinc-100">

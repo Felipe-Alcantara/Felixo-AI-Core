@@ -16,7 +16,7 @@ import { createExitAnimationController, type SurfaceTransition } from './exit-an
  * — dispensa contexto/assinatura, e por isso não exige que quem usa
  * `useExitAnimation` esteja dentro de um `PerformanceModeProvider`.
  */
-function prefersNoAnimation(): boolean {
+export function prefersNoAnimation(): boolean {
   const reducedMotion =
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&

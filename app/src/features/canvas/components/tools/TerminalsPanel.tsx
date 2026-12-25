@@ -80,6 +80,7 @@ import { providerIdentity } from '../../../shared/brand/provider-identity'
 import { AgentUsageBadge } from '../AgentUsageBadge'
 import { useI18n } from '../../../i18n/useI18n'
 import { translate } from '../../../i18n/i18n-store'
+import { ExitPresence } from '../../../shared/components/ExitPresence'
 
 type TerminalsPanelProps = {
   /** Só id, tipo e `data`: o canvas passa a lista estrutural, sem posição nem seleção. */
@@ -713,30 +714,32 @@ function TerminalsPanelComponent({
               {t('terminais.enviarPara')}{liveSelected.length}{t('terminais.selecionado')}{liveSelected.length === 1 ? '' : 's'}
             </button>
           </div>
-          {confirming && (
-            <div role="alertdialog" aria-label={t('terminais.confirmarMassa')} className="rounded-sm bg-black/30 p-2 text-[11px] text-zinc-300">
-              <p className="mb-1 font-medium text-zinc-100">
-                {t('terminais.enviarMesmaPara')}{confirmationLines.length}{t('terminais.agentesPergunta')}
-              </p>
-              <p className="mb-1 text-zinc-400">
-                {Object.entries(providerCounts).map(([label, count]) => `${label}: ${count}`).join(' · ')}
-                {' '}{t('terminais.avisoComandoBarra')}
-              </p>
-              <ul className="mb-1.5 max-h-24 overflow-auto">
-                {confirmationLines.map((line) => (
-                  <li key={line.id} className="truncate">{line.provider} · {line.title}</li>
-                ))}
-              </ul>
-              <div className="flex gap-1.5">
-                <button type="button" onClick={() => void runBroadcast()} className="felixo-btn rounded-sm felixo-primary-action px-2 py-1 text-white">
-                  {t('terminais.confirmarEnviar')}
-                </button>
-                <button type="button" onClick={() => setConfirming(false)} className="felixo-btn rounded-sm px-2 py-1 hover:bg-white/10">
-                  {t('terminais.cancelar')}
-                </button>
+          <ExitPresence>
+            {confirming && (
+              <div role="alertdialog" aria-label={t('terminais.confirmarMassa')} className="felixo-anim-menu-in rounded-sm bg-black/30 p-2 text-[11px] text-zinc-300">
+                <p className="mb-1 font-medium text-zinc-100">
+                  {t('terminais.enviarMesmaPara')}{confirmationLines.length}{t('terminais.agentesPergunta')}
+                </p>
+                <p className="mb-1 text-zinc-400">
+                  {Object.entries(providerCounts).map(([label, count]) => `${label}: ${count}`).join(' · ')}
+                  {' '}{t('terminais.avisoComandoBarra')}
+                </p>
+                <ul className="mb-1.5 max-h-24 overflow-auto">
+                  {confirmationLines.map((line) => (
+                    <li key={line.id} className="truncate">{line.provider} · {line.title}</li>
+                  ))}
+                </ul>
+                <div className="flex gap-1.5">
+                  <button type="button" onClick={() => void runBroadcast()} className="felixo-btn rounded-sm felixo-primary-action px-2 py-1 text-white">
+                    {t('terminais.confirmarEnviar')}
+                  </button>
+                  <button type="button" onClick={() => setConfirming(false)} className="felixo-btn rounded-sm px-2 py-1 hover:bg-white/10">
+                    {t('terminais.cancelar')}
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </ExitPresence>
           <button
             type="button"
             onClick={sendAllDrafts}

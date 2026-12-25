@@ -9,6 +9,7 @@ import { pendingStackInsets } from '../services/canvas-surfaces'
 import { focusWasLost } from '../services/keyboard-focus'
 import type { CanvasAgentLaunchTask, CanvasNodeData } from '../types'
 import { useI18n } from '../../i18n/useI18n'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 const TONE_CLASS = {
   accept: 'border-emerald-400/40 bg-emerald-400/10 hover:bg-emerald-400/20',
@@ -73,71 +74,73 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
             </span>
             <span className="ml-auto text-[11px] opacity-60">{t('agentes.aprovacao.lembrete')}</span>
           </button>
-          {open && (
-            <ul className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto border-t border-white/10 p-3">
-              {items.map((item) => (
-                <li key={item.key} className="flex flex-col gap-2">
-                  <p className="text-[11px] opacity-70">{item.origin}</p>
-                  <p className="whitespace-pre-wrap text-sm font-medium">{item.title}</p>
-                  {item.code && (
-                    <code className="block max-h-32 select-all overflow-y-auto whitespace-pre-wrap break-all rounded-sm bg-black/30 p-2 font-mono text-xs">
-                      {item.code}
-                    </code>
-                  )}
-                  {item.details.map((line, index) => (
-                    <p key={`${index}-${line}`} className="whitespace-pre-wrap break-words text-xs opacity-70">
-                      {line}
-                    </p>
-                  ))}
-                  {item.source === 'decision' && (
-                    <label className="flex flex-col gap-1 text-[11px]">
-                      <span className="opacity-70">{t('agentes.aprovacao.motivo')}</span>
-                      <input
-                        type="text"
-                        // Mesmo teto de `REFUSAL_REASON_MAX_CHARS` no processo principal.
-                        maxLength={300}
-                        value={reasons[item.key] ?? ''}
-                        onChange={(event) => {
-                          const { value } = event.target
-                          setReasons((current) => ({ ...current, [item.key]: value }))
-                        }}
-                        className="felixo-field w-full px-2 py-1 text-xs outline-hidden"
-                      />
-                    </label>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {item.actions.map((action) => (
-                      // `aria-disabled`, não `disabled`: o botão focado que some do foco manda o Delete ao canvas.
-                      <button
-                        key={action.id}
-                        type="button"
-                        title={action.hint}
-                        aria-disabled={busyKey !== null}
-                        onClick={() => {
-                          answeredRef.current = item.key
-                          onAct(item, action.id, reasons[item.key])
-                        }}
-                        className={`felixo-btn rounded-sm border px-3 py-1.5 text-left text-xs aria-disabled:opacity-50 ${TONE_CLASS[action.tone]}`}
-                      >
-                        {action.label}
-                      </button>
+          <ExitPresence>
+            {open && (
+              <ul className="felixo-anim-menu-in flex max-h-[50vh] flex-col gap-3 overflow-y-auto border-t border-white/10 p-3">
+                {items.map((item) => (
+                  <li key={item.key} className="flex flex-col gap-2">
+                    <p className="text-[11px] opacity-70">{item.origin}</p>
+                    <p className="whitespace-pre-wrap text-sm font-medium">{item.title}</p>
+                    {item.code && (
+                      <code className="block max-h-32 select-all overflow-y-auto whitespace-pre-wrap break-all rounded-sm bg-black/30 p-2 font-mono text-xs">
+                        {item.code}
+                      </code>
+                    )}
+                    {item.details.map((line, index) => (
+                      <p key={`${index}-${line}`} className="whitespace-pre-wrap break-words text-xs opacity-70">
+                        {line}
+                      </p>
                     ))}
-                  </div>
-                  {busyKey === item.key && (
-                    <p role="status" className="text-xs opacity-70">
-                      {t('agentes.aprovacao.aguarde')}
-                    </p>
-                  )}
-                  {error?.key === item.key && (
-                    <p role="alert" className="rounded-sm bg-red-500/10 p-2 text-xs text-red-400">
-                      {error.message}
-                    </p>
-                  )}
-                  <p className="text-[11px] opacity-50">{t('agentes.aprovacao.semResposta', { nota: item.timeoutNote })}</p>
-                </li>
-              ))}
-            </ul>
-          )}
+                    {item.source === 'decision' && (
+                      <label className="flex flex-col gap-1 text-[11px]">
+                        <span className="opacity-70">{t('agentes.aprovacao.motivo')}</span>
+                        <input
+                          type="text"
+                          // Mesmo teto de `REFUSAL_REASON_MAX_CHARS` no processo principal.
+                          maxLength={300}
+                          value={reasons[item.key] ?? ''}
+                          onChange={(event) => {
+                            const { value } = event.target
+                            setReasons((current) => ({ ...current, [item.key]: value }))
+                          }}
+                          className="felixo-field w-full px-2 py-1 text-xs outline-hidden"
+                        />
+                      </label>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {item.actions.map((action) => (
+                        // `aria-disabled`, não `disabled`: o botão focado que some do foco manda o Delete ao canvas.
+                        <button
+                          key={action.id}
+                          type="button"
+                          title={action.hint}
+                          aria-disabled={busyKey !== null}
+                          onClick={() => {
+                            answeredRef.current = item.key
+                            onAct(item, action.id, reasons[item.key])
+                          }}
+                          className={`felixo-btn rounded-sm border px-3 py-1.5 text-left text-xs aria-disabled:opacity-50 ${TONE_CLASS[action.tone]}`}
+                        >
+                          {action.label}
+                        </button>
+                      ))}
+                    </div>
+                    {busyKey === item.key && (
+                      <p role="status" className="text-xs opacity-70">
+                        {t('agentes.aprovacao.aguarde')}
+                      </p>
+                    )}
+                    {error?.key === item.key && (
+                      <p role="alert" className="rounded-sm bg-red-500/10 p-2 text-xs text-red-400">
+                        {error.message}
+                      </p>
+                    )}
+                    <p className="text-[11px] opacity-50">{t('agentes.aprovacao.semResposta', { nota: item.timeoutNote })}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ExitPresence>
         </section>
       )}
     </div>

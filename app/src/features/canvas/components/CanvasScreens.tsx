@@ -22,6 +22,7 @@ import {
   type ScreenLayout,
 } from '../services/canvas-continuous'
 import { textosDoReactFlow } from '../services/react-flow-textos'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 /** O que as telas herdam da principal: blocos, ligações e os mesmos tratadores de mudança. */
 export type ScreenFlowProps = Pick<
@@ -264,7 +265,7 @@ function VistaDaTela({ number, flowProps, onMoveSelection, renderNodeMenu, perfo
         {!performanceMode && <Background gap={32} size={1} color="var(--f-canvas-dot)" />}
         <BarraDaTela auxId={auxIdDaSuperficie(surfaceId)} janela={janela} onMoveSelection={moverSelecao} reduceMotion={reduceMotion} />
       </ReactFlow>
-      {menu && renderNodeMenu(menu, surfaceId, fecharMenu)}
+      <ExitPresence>{menu && renderNodeMenu(menu, surfaceId, fecharMenu)}</ExitPresence>
     </div>
   )
 }

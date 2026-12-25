@@ -20,6 +20,7 @@ import type { ClaudeApiNodeData } from '../types'
 import { DeferredMarkdownContent } from '../../shared/components/DeferredMarkdownContent'
 import { NodeHeader } from './NodeHeader'
 import { useI18n } from '../../i18n/useI18n'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type ClaudeApiNodeDataWithHandlers = ClaudeApiNodeData & {
   onDataChange?: (nodeId: string, patch: Partial<ClaudeApiNodeData>) => void
@@ -508,27 +509,29 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
         </div>
       </div>
 
-      {showCostNotice && (
-        <div role="alert" className="nodrag flex flex-col gap-1.5 border-t border-amber-500/60 p-2 text-[11px]">
-          <p>
-            {t('agentes.api.custo')}
-          </p>
-          <label className="flex items-center gap-1.5">
-            <input type="checkbox" checked={rememberCost} onChange={(event) => setRememberCost(event.target.checked)} />
-            {t('agentes.api.naoPerguntar')}
-          </label>
-          <button
-            type="button"
-            className={`${BUTTON} felixo-primary-action self-start`}
-            onClick={() => {
-              claudeApiCostNotice.acknowledge(id, accountForNotice, rememberCost)
-              setNoticeVersion((value) => value + 1)
-            }}
-          >
-            {t('agentes.api.entendi')}
-          </button>
-        </div>
-      )}
+      <ExitPresence>
+        {showCostNotice && (
+          <div role="alert" className="felixo-anim-menu-in nodrag flex flex-col gap-1.5 border-t border-amber-500/60 p-2 text-[11px]">
+            <p>
+              {t('agentes.api.custo')}
+            </p>
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" checked={rememberCost} onChange={(event) => setRememberCost(event.target.checked)} />
+              {t('agentes.api.naoPerguntar')}
+            </label>
+            <button
+              type="button"
+              className={`${BUTTON} felixo-primary-action self-start`}
+              onClick={() => {
+                claudeApiCostNotice.acknowledge(id, accountForNotice, rememberCost)
+                setNoticeVersion((value) => value + 1)
+              }}
+            >
+              {t('agentes.api.entendi')}
+            </button>
+          </div>
+        )}
+      </ExitPresence>
       <Composer
         busy={busy}
         ready={ready && !showCostNotice}

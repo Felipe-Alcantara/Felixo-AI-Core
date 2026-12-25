@@ -108,7 +108,7 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
 
   return (
     // `nokey`: Delete/Backspace no diálogo não apagam o bloco selecionado atrás. Clique fora não fecha, para não perder o texto digitado.
-    <div className="nokey fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4">
+    <div className="nokey felixo-anim-backdrop-in fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4">
       <div
         ref={painelRef}
         role="dialog"

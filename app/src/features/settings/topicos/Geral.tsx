@@ -18,6 +18,7 @@ import { useUpdateStatus } from '../../updates/useUpdateStatus'
 import { AdvancedOptions, TopicSection } from './comum'
 import { SettingsHeader } from '../SettingsSection'
 import { closeSettings } from '../settings-events'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 const BUTTON_CLASS =
   'felixo-btn felixo-settings-btn'
@@ -170,19 +171,21 @@ export function TutorialResetField() {
       >
         {t('config.tutoriais.ajuda')}
       </SettingsHeader>
-      {confirming && (
-        <div role="group" aria-labelledby={questionId} className="felixo-settings-notice felixo-anim-settings-in mt-3 flex flex-wrap items-center justify-between gap-2">
-          <p id={questionId}>{t('config.tutoriais.pergunta')}</p>
-          <div className="flex gap-2">
-            <button type="button" autoFocus className={BUTTON_CLASS} onClick={cancel}>
-              {t('config.cancelar')}
-            </button>
-            <button type="button" className={`${BUTTON_CLASS} felixo-settings-btn-primary`} onClick={confirm}>
-              {t('config.tutoriais.confirmar')}
-            </button>
+      <ExitPresence>
+        {confirming && (
+          <div role="group" aria-labelledby={questionId} className="felixo-settings-notice felixo-anim-settings-in mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p id={questionId}>{t('config.tutoriais.pergunta')}</p>
+            <div className="flex gap-2">
+              <button type="button" autoFocus className={BUTTON_CLASS} onClick={cancel}>
+                {t('config.cancelar')}
+              </button>
+              <button type="button" className={`${BUTTON_CLASS} felixo-settings-btn-primary`} onClick={confirm}>
+                {t('config.tutoriais.confirmar')}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </ExitPresence>
     </div>
   )
 }

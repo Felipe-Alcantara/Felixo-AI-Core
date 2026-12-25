@@ -5,6 +5,7 @@ import { useCliSetupStatus } from './useCliSetupStatus'
 import { useCliDiagnosis } from './useCliDiagnosis'
 import { CliDiagnosisFooter, CliDiagnosisList } from './CliDiagnosisView'
 import type { CliSetupPresentation } from './cli-setup-presentation'
+import { ExitPresence } from '../shared/components/ExitPresence'
 
 const TONE_TEXT: Record<CliSetupPresentation['tone'], string> = {
   neutral: 'text-slate-300',
@@ -79,7 +80,7 @@ export function CliSetupToast() {
   const { presentation, noticeKey, dismissed, dismiss, retry, retryError } = useCliSetupStatus()
 
   if (!presentation.showToast || dismissed) {
-    return null
+    return <ExitPresence>{null}</ExitPresence>
   }
 
   const Icon = presentation.canRetry
@@ -89,63 +90,65 @@ export function CliSetupToast() {
       : Download
 
   return (
-    <NoticeStackItem>
-      <div
-        role="status"
-        aria-live="polite"
-        // Obstáculo do tutorial do canvas: o card do tour desvia deste aviso.
-        data-felixo-tour-avoid
-        className="felixo-flyout rounded-xl border border-white/10 bg-slate-900/95 p-4 shadow-xl backdrop-blur-sm"
-      >
-        <div className="flex items-start gap-3">
-          <Icon
-            size={18}
-            className={`mt-0.5 shrink-0 ${TONE_TEXT[presentation.tone]}`}
-            aria-hidden
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-slate-100">{presentation.toastTitle}</p>
-            <p className="mt-1 text-xs text-slate-400">{presentation.toastDescription}</p>
-            {retryError && (
-              <p role="alert" className="mt-1 text-xs text-theme-error">
-                {retryError}
-              </p>
-            )}
+    <ExitPresence>
+      <NoticeStackItem>
+        <div
+          role="status"
+          aria-live="polite"
+          // Obstáculo do tutorial do canvas: o card do tour desvia deste aviso.
+          data-felixo-tour-avoid
+          className="felixo-flyout rounded-xl border border-white/10 bg-slate-900/95 p-4 shadow-xl backdrop-blur-sm"
+        >
+          <div className="flex items-start gap-3">
+            <Icon
+              size={18}
+              className={`mt-0.5 shrink-0 ${TONE_TEXT[presentation.tone]}`}
+              aria-hidden
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-slate-100">{presentation.toastTitle}</p>
+              <p className="mt-1 text-xs text-slate-400">{presentation.toastDescription}</p>
+              {retryError && (
+                <p role="alert" className="mt-1 text-xs text-theme-error">
+                  {retryError}
+                </p>
+              )}
 
-            {presentation.progress !== null && !presentation.canRetry && (
-              <div
-                className="mt-3 h-1 overflow-hidden rounded-full bg-white/10"
-                role="progressbar"
-                aria-valuenow={presentation.progress}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
+              {presentation.progress !== null && !presentation.canRetry && (
                 <div
-                  className="h-full rounded-full bg-(--f-core-active) transition-[width] duration-300"
-                  style={{ width: `${presentation.progress}%` }}
-                />
-              </div>
-            )}
+                  className="mt-3 h-1 overflow-hidden rounded-full bg-white/10"
+                  role="progressbar"
+                  aria-valuenow={presentation.progress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div
+                    className="h-full rounded-full bg-(--f-core-active) transition-[width] duration-300"
+                    style={{ width: `${presentation.progress}%` }}
+                  />
+                </div>
+              )}
 
-            {presentation.canRetry && (
-              // A chave amarra o diagnóstico a esta falha: quando chega outro
-              // resultado, o painel remonta vazio em vez de mostrar a fotografia
-              // da falha anterior.
-              <CliSetupFailureActions key={noticeKey} onRetry={retry} onDismiss={dismiss} />
-            )}
+              {presentation.canRetry && (
+                // A chave amarra o diagnóstico a esta falha: quando chega outro
+                // resultado, o painel remonta vazio em vez de mostrar a fotografia
+                // da falha anterior.
+                <CliSetupFailureActions key={noticeKey} onRetry={retry} onDismiss={dismiss} />
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={dismiss}
+              className="-mr-1 -mt-1 rounded-md p-1 text-slate-500 transition hover:bg-white/10 hover:text-slate-300"
+              aria-label={t('setup.aviso.dispensar')}
+            >
+              <X size={14} />
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={dismiss}
-            className="-mr-1 -mt-1 rounded-md p-1 text-slate-500 transition hover:bg-white/10 hover:text-slate-300"
-            aria-label={t('setup.aviso.dispensar')}
-          >
-            <X size={14} />
-          </button>
         </div>
-      </div>
-    </NoticeStackItem>
+      </NoticeStackItem>
+    </ExitPresence>
   )
 }
 

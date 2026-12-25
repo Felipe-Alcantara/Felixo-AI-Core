@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Bot, Check, Copy, Maximize2, User, X } from 'lucide-react'
 import type { ChatMessage, ContextAttachment, Model } from '../types'
 import { DeferredMarkdownContent } from '../../shared/components/DeferredMarkdownContent'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type ExpandedImage = {
   id: string
@@ -154,12 +155,14 @@ export function ChatThread({ models, messages }: ChatThreadProps) {
         </div>
       </section>
 
-      {expandedImage && (
-        <ImageLightbox
-          image={expandedImage}
-          onClose={() => setExpandedImage(null)}
-        />
-      )}
+      <ExitPresence>
+        {expandedImage && (
+          <ImageLightbox
+            image={expandedImage}
+            onClose={() => setExpandedImage(null)}
+          />
+        )}
+      </ExitPresence>
     </>
   )
 }
@@ -285,11 +288,11 @@ function ImageLightbox({
           onClose()
         }
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+      className="felixo-anim-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
     >
       <section
         onMouseDown={(event) => event.stopPropagation()}
-        className="flex max-h-[92vh] w-full max-w-[min(96vw,1200px)] flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-950 shadow-shell"
+        className="felixo-anim-dialog-in flex max-h-[92vh] w-full max-w-[min(96vw,1200px)] flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-950 shadow-shell"
       >
         <header className="flex min-h-12 items-center justify-between gap-3 border-b border-white/8 px-3 py-2">
           <div className="min-w-0">

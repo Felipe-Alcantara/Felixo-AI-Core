@@ -21,6 +21,7 @@ import {
 } from '../services/canvas-screens'
 import { isContinuousEnabled, setContinuousEnabled, subscribeContinuous } from '../services/canvas-continuous'
 import { restoreFocusIfLost } from '../services/restore-focus'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type Lista = { targets: ScreenTarget[]; placement: boolean; motivo: string }
 
@@ -121,62 +122,66 @@ export function CanvasScreensButton() {
         {t('blocos.telas.telas')}{abertas.length > 0 ? ` · ${abertas.length + 1}` : ''}
       </button>
 
-      {open && anchor && createPortal(
-        <div
-          ref={panelRef}
-          id={panelId}
-          role="dialog"
-          data-felixo-tour-avoid
-          aria-label={t('blocos.telas.variasTelas')}
-          style={{ top: anchor.top, right: anchor.right }}
-          className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[26rem] max-w-[90vw] flex-col gap-2 felixo-flyout rounded-lg bg-zinc-800 p-3 classico:p-2 shadow-xl ring-1 ring-white/10"
-        >
-          <p className="px-1 text-xs text-zinc-400">
-            {continuo && !semPosicao ? t('blocos.telas.formamUm') : t('blocos.telas.cadaTela')}{' '}
-            {t('blocos.telas.paraLevar')}
-          </p>
-          {!lista ? (
-            <p className="px-1 text-xs text-zinc-400">{t('blocos.telas.lendo')}</p>
-          ) : lista.targets.length === 0 ? (
-            <p className="px-1 text-xs text-zinc-400">{t('blocos.telas.semMonitores')}</p>
-          ) : (
-            <ul className="flex flex-col gap-1" aria-label={t('blocos.telas.monitores')}>
-              {lista.targets.map((target) => (
-                <li key={target.display.id} className="flex items-center justify-between gap-2 rounded-sm px-1 py-1 text-xs text-zinc-200">
-                  <span className="min-w-0">
-                    {target.label}
-                    {target.main && <span className="ml-1 text-zinc-400">{t('blocos.telas.principal')}</span>}
-                    {target.openScreen !== null && <span className="ml-1 text-zinc-400">{t('blocos.telas.telaN', { n: target.openScreen })}</span>}
+      {anchor && createPortal(
+        <ExitPresence>
+          {open && (
+            <div
+              ref={panelRef}
+              id={panelId}
+              role="dialog"
+              data-felixo-tour-avoid
+              aria-label={t('blocos.telas.variasTelas')}
+              style={{ top: anchor.top, right: anchor.right }}
+              className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[26rem] max-w-[90vw] flex-col gap-2 felixo-flyout rounded-lg bg-zinc-800 p-3 classico:p-2 shadow-xl ring-1 ring-white/10"
+            >
+              <p className="px-1 text-xs text-zinc-400">
+                {continuo && !semPosicao ? t('blocos.telas.formamUm') : t('blocos.telas.cadaTela')}{' '}
+                {t('blocos.telas.paraLevar')}
+              </p>
+              {!lista ? (
+                <p className="px-1 text-xs text-zinc-400">{t('blocos.telas.lendo')}</p>
+              ) : lista.targets.length === 0 ? (
+                <p className="px-1 text-xs text-zinc-400">{t('blocos.telas.semMonitores')}</p>
+              ) : (
+                <ul className="flex flex-col gap-1" aria-label={t('blocos.telas.monitores')}>
+                  {lista.targets.map((target) => (
+                    <li key={target.display.id} className="flex items-center justify-between gap-2 rounded-sm px-1 py-1 text-xs text-zinc-200">
+                      <span className="min-w-0">
+                        {target.label}
+                        {target.main && <span className="ml-1 text-zinc-400">{t('blocos.telas.principal')}</span>}
+                        {target.openScreen !== null && <span className="ml-1 text-zinc-400">{t('blocos.telas.telaN', { n: target.openScreen })}</span>}
+                      </span>
+                      {target.openScreen !== null ? (
+                        <button type="button" className={ACTION} onClick={() => devolverSuperficie(screenSurfaceId(target.openScreen ?? 0))}>
+                          {t('blocos.telas.fechar')}
+                        </button>
+                      ) : (
+                        <button type="button" className={ACTION} onClick={() => abrirEm(target.display)}>
+                          {t('blocos.telas.abrirAqui')}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {lista && !lista.placement && <p className="px-1 text-xs text-amber-300/90">{lista.motivo}</p>}
+              {aviso && (
+                <p role="status" className="px-1 text-xs text-amber-300/90">
+                  {aviso}
+                </p>
+              )}
+              <div className="flex items-start justify-between gap-2 px-1 text-xs text-zinc-200">
+                <span>
+                  {t('blocos.telas.modoContinuo')}
+                  <span className="block text-zinc-400">
+                    {semPosicao ? t('blocos.telas.continuoWayland') : t('blocos.telas.continuoAjuda')}
                   </span>
-                  {target.openScreen !== null ? (
-                    <button type="button" className={ACTION} onClick={() => devolverSuperficie(screenSurfaceId(target.openScreen ?? 0))}>
-                      {t('blocos.telas.fechar')}
-                    </button>
-                  ) : (
-                    <button type="button" className={ACTION} onClick={() => abrirEm(target.display)}>
-                      {t('blocos.telas.abrirAqui')}
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
+                </span>
+                <FelixoToggle checked={continuo && !semPosicao} disabled={semPosicao} onChange={setContinuousEnabled} label={t('blocos.telas.modoContinuo')} />
+              </div>
+            </div>
           )}
-          {lista && !lista.placement && <p className="px-1 text-xs text-amber-300/90">{lista.motivo}</p>}
-          {aviso && (
-            <p role="status" className="px-1 text-xs text-amber-300/90">
-              {aviso}
-            </p>
-          )}
-          <div className="flex items-start justify-between gap-2 px-1 text-xs text-zinc-200">
-            <span>
-              {t('blocos.telas.modoContinuo')}
-              <span className="block text-zinc-400">
-                {semPosicao ? t('blocos.telas.continuoWayland') : t('blocos.telas.continuoAjuda')}
-              </span>
-            </span>
-            <FelixoToggle checked={continuo && !semPosicao} disabled={semPosicao} onChange={setContinuousEnabled} label={t('blocos.telas.modoContinuo')} />
-          </div>
-        </div>,
+        </ExitPresence>,
         document.body,
       )}
     </div>

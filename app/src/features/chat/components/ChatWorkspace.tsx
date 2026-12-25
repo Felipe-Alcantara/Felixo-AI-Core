@@ -111,6 +111,7 @@ import { OrchestrationDashboardPanel } from './OrchestrationDashboardPanel'
 import { QaLoggerPanel } from './QaLoggerPanel'
 import { SkillsModal } from './SkillsModal'
 import { TerminalPanel } from './TerminalPanel'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type ResetConversationThreadOptions = { resetProjectDiff?: boolean }
 
@@ -1544,28 +1545,32 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
         onClose={() => setIsCodePanelOpen(false)}
       />
 
-      {isNotesOpen && (
-        <NotesModal
-          isOpen={isNotesOpen}
-          notes={notes}
-          hasMessages={meaningfulMessagesCount > 0}
-          onClose={() => setIsNotesOpen(false)}
-          onSaveNote={saveNote}
-          onDeleteNote={deleteNote}
-          onUseAsContext={useNoteAsContext}
-          onCreateFromChat={createNoteFromCurrentChat}
-        />
-      )}
+      <ExitPresence>
+        {isNotesOpen && (
+          <NotesModal
+            isOpen={isNotesOpen}
+            notes={notes}
+            hasMessages={meaningfulMessagesCount > 0}
+            onClose={() => setIsNotesOpen(false)}
+            onSaveNote={saveNote}
+            onDeleteNote={deleteNote}
+            onUseAsContext={useNoteAsContext}
+            onCreateFromChat={createNoteFromCurrentChat}
+          />
+        )}
+      </ExitPresence>
 
-      {isExportOpen && (
-        <ChatExportModal
-          isOpen={isExportOpen}
-          messagesCount={meaningfulMessagesCount}
-          suggestedFileName={suggestedExportFileName}
-          onClose={() => setIsExportOpen(false)}
-          onExport={exportCurrentChat}
-        />
-      )}
+      <ExitPresence>
+        {isExportOpen && (
+          <ChatExportModal
+            isOpen={isExportOpen}
+            messagesCount={meaningfulMessagesCount}
+            suggestedFileName={suggestedExportFileName}
+            onClose={() => setIsExportOpen(false)}
+            onExport={exportCurrentChat}
+          />
+        )}
+      </ExitPresence>
 
       <ModelManagerModal
         isOpen={isModelManagerOpen}
@@ -1576,15 +1581,17 @@ export function ChatWorkspace({ onBack }: ChatWorkspaceProps) {
         onRemoveModel={removeModel}
       />
 
-      {modelConfigTargetId && (
-        <ModelConfigModal
-          isOpen={true}
-          model={models.find((m) => m.id === modelConfigTargetId) ?? models[0]}
-          onClose={() => setModelConfigTargetId(null)}
-          onUpdateModel={updateModel}
-          chatAccount={chatAccount}
-        />
-      )}
+      <ExitPresence>
+        {modelConfigTargetId && (
+          <ModelConfigModal
+            isOpen={true}
+            model={models.find((m) => m.id === modelConfigTargetId) ?? models[0]}
+            onClose={() => setModelConfigTargetId(null)}
+            onUpdateModel={updateModel}
+            chatAccount={chatAccount}
+          />
+        )}
+      </ExitPresence>
 
       <ProjectsModal
         isOpen={isProjectsOpen}

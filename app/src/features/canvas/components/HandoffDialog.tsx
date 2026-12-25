@@ -168,7 +168,7 @@ export function HandoffDialog({
   return (
     <div
       // `nokey`: Delete/Backspace no diálogo não apagam o bloco selecionado atrás.
-      className="nokey fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4"
+      className="nokey felixo-anim-backdrop-in fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4"
       // Aberto pela gaveta do terminal: clicar aqui não é "clicar fora" dela.
       data-felixo-floating-layer
       onMouseDown={(evento) => {

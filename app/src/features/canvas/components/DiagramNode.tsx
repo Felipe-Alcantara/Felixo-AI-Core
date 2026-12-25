@@ -17,6 +17,7 @@ import { DiagramaDesenho } from './diagrama/DiagramaDesenho'
 import { DiagramaEditor } from './diagrama/DiagramaEditor'
 import type { LinkableAgent } from './FileNode'
 import { NodeHeader } from './NodeHeader'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type DiagramNodeDataWithHandlers = DiagramNodeData & {
   onDataChange?: (nodeId: string, patch: Partial<DiagramNodeData>) => void
@@ -217,28 +218,30 @@ function DiagramNodeComponent({ id, data, selected }: NodeProps) {
         )}
 
         <div className="felixo-bloco-tela @container relative flex min-h-0 flex-1 flex-col">
-          {menuAberto && (
-            <div
-              ref={menu}
-              role="group"
-              aria-label={t('blocos.diagrama.pedirDesenho')}
-              className="nodrag nowheel nopan absolute top-1.5 right-1.5 z-10 max-h-[calc(100%-12px)] w-60 overflow-auto rounded-md border border-white/10 bg-(--f-surface-floating) py-1 text-xs shadow-xl"
-            >
-              <p className="px-2.5 py-1 text-[11px] text-(--f-core-secondary)">
-                {agents.length > 0 ? t('blocos.diagrama.quemDesenha') : t('blocos.diagrama.semAgente')}
-              </p>
-              {agents.map((agente) => (
-                <button key={agente.id} type="button" className="felixo-btn-flat flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-(--f-core-white) hover:bg-white/10" onClick={() => void pedir(agente)}>
-                  <Bot size={12} className="shrink-0 opacity-60" aria-hidden />
-                  <span className="min-w-0 truncate">{agente.label}</span>
+          <ExitPresence>
+            {menuAberto && (
+              <div
+                ref={menu}
+                role="group"
+                aria-label={t('blocos.diagrama.pedirDesenho')}
+                className="felixo-anim-menu-in nodrag nowheel nopan absolute top-1.5 right-1.5 z-10 max-h-[calc(100%-12px)] w-60 overflow-auto rounded-md border border-white/10 bg-(--f-surface-floating) py-1 text-xs shadow-xl"
+              >
+                <p className="px-2.5 py-1 text-[11px] text-(--f-core-secondary)">
+                  {agents.length > 0 ? t('blocos.diagrama.quemDesenha') : t('blocos.diagrama.semAgente')}
+                </p>
+                {agents.map((agente) => (
+                  <button key={agente.id} type="button" className="felixo-btn-flat flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-(--f-core-white) hover:bg-white/10" onClick={() => void pedir(agente)}>
+                    <Bot size={12} className="shrink-0 opacity-60" aria-hidden />
+                    <span className="min-w-0 truncate">{agente.label}</span>
+                  </button>
+                ))}
+                <button type="button" className="felixo-btn-flat flex w-full items-center gap-2 border-t border-white/10 px-2.5 py-1.5 text-left text-(--f-core-white) hover:bg-white/10" onClick={() => void pedir()}>
+                  <Copy size={12} className="shrink-0 opacity-60" aria-hidden />
+                  {t('blocos.diagrama.copiar')}
                 </button>
-              ))}
-              <button type="button" className="felixo-btn-flat flex w-full items-center gap-2 border-t border-white/10 px-2.5 py-1.5 text-left text-(--f-core-white) hover:bg-white/10" onClick={() => void pedir()}>
-                <Copy size={12} className="shrink-0 opacity-60" aria-hidden />
-                {t('blocos.diagrama.copiar')}
-              </button>
-            </div>
-          )}
+              </div>
+            )}
+          </ExitPresence>
 
           <div className="flex min-h-0 flex-1 flex-col @xl:flex-row">
             <div className="flex min-h-0 min-w-0 flex-[3] flex-col">

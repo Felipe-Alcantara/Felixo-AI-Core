@@ -5,6 +5,7 @@ import { ptySessionIdForNode } from '../services/account-chain-view'
 import { describeWorktreeStatus } from '../services/worktree'
 import type { TerminalWorktree } from '../types'
 import { useI18n } from '../../i18n/useI18n'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 /** De quanto em quanto tempo o estado é relido com a janela visível. */
 const RELEITURA_MS = 10_000
@@ -152,45 +153,52 @@ export function TerminalWorktreeStrip({ nodeId, worktree, activity, hasProcess, 
           {message.text}
         </span>
       )}
-      {diff && (
-        <dialog
-          ref={(element) => {
-            if (element && !element.open) element.showModal()
-          }}
-          onClose={() => setDiff(null)}
-          // Delete e atalhos digitados aqui dentro não podem agir no canvas por baixo.
-          onKeyDown={(event) => event.stopPropagation()}
-          onClick={(event) => event.stopPropagation()}
-          aria-label={t('agentes.worktree.diferencasDe', { branch: worktree.branch })}
-          className="nodrag nopan nowheel m-auto h-[80vh] w-[min(900px,92vw)] felixo-flyout rounded-lg border border-white/10 bg-(--f-core-black-surface) p-3 text-zinc-200 shadow-2xl backdrop:bg-black/60"
-        >
-          <div className="flex h-full flex-col gap-2 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate">
-                {t('agentes.worktree.emRelacao', { branch: worktree.branch, base: worktree.baseBranch })}
-              </span>
-              <button type="button" className={BOTAO} onClick={() => setDiff(null)}>
-                {t('agentes.troca.fechar')}
-              </button>
+      <ExitPresence>
+        {diff && (
+          <dialog
+            ref={(element) => {
+              if (element && !element.open) element.showModal()
+            }}
+            onClose={() => setDiff(null)}
+            // O Esc fecharia o <dialog> na hora, sem a animação de saída.
+            onCancel={(event) => {
+              event.preventDefault()
+              setDiff(null)
+            }}
+            // Delete e atalhos digitados aqui dentro não podem agir no canvas por baixo.
+            onKeyDown={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+            aria-label={t('agentes.worktree.diferencasDe', { branch: worktree.branch })}
+            className="felixo-anim-dialog-in nodrag nopan nowheel m-auto h-[80vh] w-[min(900px,92vw)] felixo-flyout rounded-lg border border-white/10 bg-(--f-core-black-surface) p-3 text-zinc-200 shadow-2xl backdrop:bg-black/60"
+          >
+            <div className="flex h-full flex-col gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate">
+                  {t('agentes.worktree.emRelacao', { branch: worktree.branch, base: worktree.baseBranch })}
+                </span>
+                <button type="button" className={BOTAO} onClick={() => setDiff(null)}>
+                  {t('agentes.troca.fechar')}
+                </button>
+              </div>
+              {diff.untracked.length > 0 && (
+                <p className="max-h-20 overflow-y-auto text-zinc-400">
+                  {t('agentes.worktree.novos', { arquivos: diff.untracked.join(', ') })}
+                </p>
+              )}
+              {diff.truncated && <p className="text-(--color-warning)">{t('agentes.worktree.grande')}</p>}
+              <div className="flex min-h-0 flex-1 flex-col">
+                <GitDiffView
+                  file={{ path: worktree.branch, untracked: false }}
+                  side={t('agentes.worktree.lado')}
+                  diff={diff.diff}
+                  loading={false}
+                  icone={null}
+                />
+              </div>
             </div>
-            {diff.untracked.length > 0 && (
-              <p className="max-h-20 overflow-y-auto text-zinc-400">
-                {t('agentes.worktree.novos', { arquivos: diff.untracked.join(', ') })}
-              </p>
-            )}
-            {diff.truncated && <p className="text-(--color-warning)">{t('agentes.worktree.grande')}</p>}
-            <div className="flex min-h-0 flex-1 flex-col">
-              <GitDiffView
-                file={{ path: worktree.branch, untracked: false }}
-                side={t('agentes.worktree.lado')}
-                diff={diff.diff}
-                loading={false}
-                icone={null}
-              />
-            </div>
-          </div>
-        </dialog>
-      )}
+          </dialog>
+        )}
+      </ExitPresence>
     </div>
   )
 }
