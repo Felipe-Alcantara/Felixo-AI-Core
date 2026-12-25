@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
+import { useClosing } from '../components/closing-context'
 import { isFelixoPopoverTarget } from '../components/felixo-popover-target'
 import { documentoDe, janelaDe } from '../janelas/multijanela'
 
@@ -66,6 +67,8 @@ export function useDismissOnOutside(
   onDismiss: () => void,
   { fecharAoSairDaJanela = true }: { fecharAoSairDaJanela?: boolean } = {},
 ): void {
+  // Saindo (ExitPresence), quem já fechou não pode engolir o Esc nem o clique fora.
+  const closing = useClosing()
   const onDismissRef = useRef(onDismiss)
   useEffect(() => {
     onDismissRef.current = onDismiss
@@ -79,7 +82,7 @@ export function useDismissOnOutside(
   })
 
   useEffect(() => {
-    if (!open) return
+    if (!open || closing) return
     const primeiro = Array.isArray(refsRef.current) ? refsRef.current[0] : (refsRef.current as RefObject<HTMLElement | null>)
     const no = primeiro?.current
     return instalarFechamentoAoClicarFora(
@@ -95,5 +98,5 @@ export function useDismissOnOutside(
         fecharAoSairDaJanela,
       },
     )
-  }, [open, fecharAoSairDaJanela])
+  }, [open, closing, fecharAoSairDaJanela])
 }

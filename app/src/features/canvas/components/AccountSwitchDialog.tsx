@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useClosing } from '../../shared/components/closing-context'
 import { ArrowRightLeft, X } from 'lucide-react'
 import { getFocusableElements, tabTrapTarget } from '../services/keyboard-focus'
 import {
@@ -51,6 +52,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
     )
   }
   const panelRef = useRef<HTMLDivElement>(null)
+  const closing = useClosing()
   const radiogroupRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const summaryId = useId()
@@ -88,7 +90,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
 
   useEffect(() => {
     const panel = panelRef.current
-    if (!panel) return
+    if (!panel || closing) return
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -117,7 +119,7 @@ export function AccountSwitchDialog({ binding }: { binding: AccountSwitchDialogB
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [busy, onLater])
+  }, [busy, onLater, closing])
 
   // Enter sobre o rádio não confirma nada: só as setas escolhem e só o botão
   // confirma. Sem isto um Enter apressado abriria o bloco na conta errada.

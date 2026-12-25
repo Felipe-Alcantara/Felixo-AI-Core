@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useClosing } from '../../shared/components/closing-context'
 import { X } from 'lucide-react'
 import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { useQuickQuestionSettings } from '../hooks/useQuickQuestionSettings'
@@ -57,6 +58,7 @@ export function TerminalShortcutsLayer({
 function ShortcutsSheet({ platform, dictationShortcut, onClose }: { platform: string; dictationShortcut: string; onClose: () => void }) {
   const { t } = useI18n()
   const painelRef = useRef<HTMLDivElement>(null)
+  const closing = useClosing()
   const tituloId = useId()
   const { shortcuts } = useSidebarShortcuts()
   const { shortcuts: agentShortcuts } = useAgentShortcuts()
@@ -83,7 +85,7 @@ function ShortcutsSheet({ platform, dictationShortcut, onClose }: { platform: st
 
   useEffect(() => {
     const dialog = painelRef.current
-    if (!dialog) return
+    if (!dialog || closing) return
     const previous = document.activeElement
     ;(getFocusableElements(dialog)[0] ?? dialog).focus()
     const aoTeclar = (evento: KeyboardEvent) => {
@@ -112,7 +114,7 @@ function ShortcutsSheet({ platform, dictationShortcut, onClose }: { platform: st
       document.removeEventListener('keydown', aoTeclar)
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
     }
-  }, [onClose])
+  }, [onClose, closing])
 
   return (
     <div

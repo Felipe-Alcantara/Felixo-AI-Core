@@ -1,5 +1,6 @@
 import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useMemo, useState } from 'react'
+import { useClosing } from '../../shared/components/closing-context'
 import { FilePlus, Save, Search, StickyNote, Trash2, X } from 'lucide-react'
 import type { ProjectNote } from '../types'
 import { createEmptyNote } from '../services/note-storage'
@@ -29,6 +30,7 @@ export function NotesModal({
   onCreateFromChat,
 }: NotesModalProps) {
   const { t } = useI18n()
+  const closing = useClosing()
   const dialog = useResizableDialog('notes')
   const [query, setQuery] = useState('')
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null)
@@ -55,13 +57,13 @@ export function NotesModal({
     : filteredNotes[0] ?? null
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || closing) return
     function handleKey(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', handleKey)
     return () => document.removeEventListener('keydown', handleKey)
-  }, [isOpen, onClose])
+  }, [closing, isOpen, onClose])
 
   if (!isOpen) {
     return <ExitPresence>{null}</ExitPresence>

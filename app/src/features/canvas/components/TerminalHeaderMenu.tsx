@@ -96,6 +96,7 @@ function Menu({
   // Antes do useDismissOnOutside, que também ouve o Esc na captura: quem para a tecla tem de ser o primeiro,
   // senão ela chega à gaveta e fecha o terminal junto com o menu.
   useEffect(() => {
+    if (closing) return
     const aoTeclar = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       event.preventDefault()
@@ -104,7 +105,7 @@ function Menu({
     }
     document.addEventListener('keydown', aoTeclar, true)
     return () => document.removeEventListener('keydown', aoTeclar, true)
-  }, [onClose])
+  }, [onClose, closing])
   useDismissOnOutside(true, [menuRef, triggerRef], onClose)
 
   useEffect(() => {

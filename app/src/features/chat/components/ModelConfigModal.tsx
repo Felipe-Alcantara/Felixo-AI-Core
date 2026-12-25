@@ -1,6 +1,7 @@
 import { translate } from '../../i18n/i18n-store'
 import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
+import { useClosing } from '../../shared/components/closing-context'
 import type { FormEvent } from 'react'
 import { BrainCircuit, Save, X } from 'lucide-react'
 import type { Model, ReasoningEffort } from '../types'
@@ -64,6 +65,7 @@ export function ModelConfigModal({
   chatAccount,
 }: ModelConfigModalProps) {
   const { t } = useI18n()
+  const closing = useClosing()
   const dialog = useResizableDialog('model-config')
   const agentId = CHAT_MODEL_AGENT[model.cliType]
   const selection = chatAccount?.providerId === agentId ? chatAccount?.selection : undefined
@@ -80,13 +82,13 @@ export function ModelConfigModal({
   const [fastMode, setFastMode] = useState(model.fastMode === true)
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || closing) return
     function handleKey(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', handleKey)
     return () => document.removeEventListener('keydown', handleKey)
-  }, [isOpen, onClose])
+  }, [closing, isOpen, onClose])
 
   if (!isOpen) {
     return <ExitPresence>{null}</ExitPresence>

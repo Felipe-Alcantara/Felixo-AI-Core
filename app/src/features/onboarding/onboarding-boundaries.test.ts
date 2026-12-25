@@ -39,6 +39,8 @@ const ALLOWED_EXTERNAL = new Map<string, readonly string[] | 'todos'>([
   ['react', 'todos'],
   // Só o menu Ajuda usa a superfície de popover do Felixo.
   ['../shared/components/FelixoPopoverSurface', ['OnboardingHelpMenu.tsx']],
+  // Um booleano: o menu Ajuda para de ouvir o teclado enquanto anima a saída.
+  ['../shared/components/closing-context', ['OnboardingHelpMenu.tsx']],
   ['../canvas/services/keyboard-focus', 'todos'],
   ['../shared/accessibility/reduced-motion-preference', 'todos'],
 ])
