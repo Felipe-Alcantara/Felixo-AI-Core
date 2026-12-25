@@ -2,6 +2,7 @@ import {
   defaultOnboardingCatalog,
   type FeatureDef,
   type OnboardingCatalog,
+  type Perfil,
   type StepDef,
   type TourDef,
 } from './onboarding-catalog'
@@ -68,6 +69,8 @@ export type OnboardingState = {
   /** Ids já anunciados ou assumidos como linha de base; só cresce. */
   knownFeatures: readonly string[]
   resetAt: string | null
+  /** Quem a pessoa disse que é; texto cru, para um perfil de build mais novo não ser apagado. */
+  perfil: string | null
   /** Registros dos tours deste catálogo. */
   tours: Readonly<Record<string, TourRecord>>
   /** Tours de ids fora deste catálogo (build mais novo), guardados crus. */
@@ -105,6 +108,7 @@ const TOP_LEVEL_KEYS = new Set([
   'catalogRevision',
   'knownFeatures',
   'resetAt',
+  'perfil',
   'tours',
 ])
 const RECORD_KEYS = new Set([
@@ -201,13 +205,22 @@ export function firstUseTour(catalog: OnboardingCatalog): TourDef | undefined {
   return Object.values(catalog.tours).find((tour) => tour.kind === 'primeiro-uso' && !tour.retired)
 }
 
+/** O roteiro do perfil respondido; sem resposta, ou com uma que este build não conhece, o atual. */
+function scriptFor(tour: TourDef, perfil: string | null | undefined): readonly StepDef[] {
+  return (perfil ? own<readonly StepDef[]>(tour.perfil?.roteiros, perfil) : undefined) ?? tour.steps
+}
+
 /**
  * Passos visíveis de um tour. Um passo com `requires` só aparece com a capability
  * `disponivel`: com `desconhecido` ou `indisponivel` ele é omitido, para nunca
  * descrever o que pode não existir neste ambiente (aceite T2.g).
  */
-export function visibleSteps(tour: TourDef, availability: (capability: string) => Availability): StepDef[] {
-  return tour.steps.filter((step) => !step.requires || availability(step.requires) === 'disponivel')
+export function visibleSteps(
+  tour: TourDef,
+  availability: (capability: string) => Availability,
+  perfil?: string | null,
+): StepDef[] {
+  return scriptFor(tour, perfil).filter((step) => !step.requires || availability(step.requires) === 'disponivel')
 }
 
 // ---------------------------------------------------------------------------
@@ -343,6 +356,7 @@ function readStateV1(value: Record<string, unknown>, catalog: OnboardingCatalog,
     catalogRevision: readCount(value.catalogRevision ?? 0, repairs),
     knownFeatures: readStringList(value.knownFeatures, (item) => FEATURE_ID_PATTERN.test(item), 512, repairs),
     resetAt: readIsoOrNull(value.resetAt, repairs),
+    perfil: readShortText(value.perfil, MAX_STEP_ID, repairs),
     tours,
     toursDesconhecidos,
     extras,
@@ -434,6 +448,7 @@ export function serializeOnboardingState(state: OnboardingState): Record<string,
     catalogRevision: state.catalogRevision,
     knownFeatures: [...state.knownFeatures],
     resetAt: state.resetAt,
+    ...(state.perfil !== null && { perfil: state.perfil }),
     tours,
   }
 }
@@ -461,6 +476,7 @@ export type OnboardingEvent =
   | { tipo: 'ANUNCIAR'; featureId: string }
   | { tipo: 'ABRIR'; tourId: string; origem: Exclude<TourTrigger, 'retomada'>; stepId?: string | null }
   | { tipo: 'PASSO'; tourId: string; stepId: string | null }
+  | { tipo: 'PERFIL'; tourId: string; perfil: Perfil | null }
   | { tipo: 'PULAR'; tourId: string; via: 'botao' | 'esc'; stepId: string | null; anchorFallbacks?: readonly string[] }
   | { tipo: 'CONCLUIR'; tourId: string; stepId: string | null; anchorFallbacks?: readonly string[] }
   | { tipo: 'REDEFINIR' }
@@ -524,6 +540,7 @@ export function createBaselineState(origin: OnboardingOrigin, rawCtx: EventConte
     catalogRevision: catalog.revision,
     knownFeatures: baselineFeatures(origin, catalog),
     resetAt: null,
+    perfil: null,
     tours: {},
     toursDesconhecidos: {},
     extras: {},
@@ -593,7 +610,7 @@ export function applyOnboardingEvent(
         ...emptyTourRecord(ctx),
         status: 'ativo',
         tourVersion: tour.version,
-        step: tour.steps[0]?.id ?? null,
+        step: (tour.perfil?.pergunta ?? tour.steps[0])?.id ?? null,
         seenAt: iso,
         lastShownAt: iso,
         timesShown: 1,
@@ -648,6 +665,15 @@ export function applyOnboardingEvent(
       return stamp(state, { tours: withTour(state, event.tourId, { ...record, step }) }, ctx)
     }
 
+    case 'PERFIL': {
+      const tour = findTour(catalog, event.tourId)
+      const record = state ? own(state.tours, event.tourId) : undefined
+      if (!state || !record || !tour?.perfil) return state
+      const step = scriptFor(tour, event.perfil)[0]?.id ?? null
+      if (state.perfil === event.perfil && record.step === step) return state
+      return stamp(state, { perfil: event.perfil, tours: withTour(state, tour.id, { ...record, step }) }, ctx)
+    }
+
     case 'PULAR': {
       const record = state ? own(state.tours, event.tourId) : undefined
       if (!state || !record || !findTour(catalog, event.tourId)) return state
@@ -682,7 +708,7 @@ export function applyOnboardingEvent(
       // Apaga os registros dos tours deste catálogo; `knownFeatures` e ids
       // desconhecidos ficam, para o reset não disparar uma rajada de novidades.
       const base = state ?? createBaselineState(ctx.origemPadrao ?? 'uso-anterior', ctx)
-      return stamp(base, { tours: {}, resetAt: iso }, ctx)
+      return stamp(base, { tours: {}, perfil: null, resetAt: iso }, ctx)
     }
   }
 }
@@ -940,7 +966,7 @@ export function describeHelpEntries(
   for (const tour of Object.values(catalog.tours)) {
     if (tour.retired || tour.kind === 'novidade') continue
     const record = own(state?.tours, tour.id)
-    const steps = visibleSteps(tour, options.availability)
+    const steps = visibleSteps(tour, options.availability, state?.perfil)
     entries.push({
       tourId: tour.id,
       tipo: tour.kind === 'assunto' ? 'assunto' : 'tutorial',
@@ -986,7 +1012,16 @@ export function countNovelties(entries: readonly HelpEntry[]): number {
 
 export const SESSION_STORAGE_KEY = 'felixo:onboarding:sessao'
 
-export type SessionRecord = { v: 1; tourId: string; stepIndex: number; trigger: TourTrigger }
+export type SessionRecord = {
+  v: 1
+  tourId: string
+  stepIndex: number
+  trigger: TourTrigger
+  /** A pergunta do perfil está na tela. */
+  pergunta?: boolean
+  /** Roteiro em andamento: sobrevive ao reload mesmo sem persistência. */
+  perfil?: string | null
+}
 
 /** Lê a sessão salva; qualquer forma inválida é ignorada (`null`). */
 export function parseSessionRecord(
@@ -1001,12 +1036,26 @@ export function parseSessionRecord(
     if (typeof tourId !== 'string' || !findTour(catalog, tourId)) return null
     if (typeof stepIndex !== 'number' || !Number.isInteger(stepIndex) || stepIndex < 0) return null
     if (typeof trigger !== 'string' || !TRIGGERS.has(trigger)) return null
-    return { v: 1, tourId, stepIndex, trigger: trigger as TourTrigger }
+    return {
+      v: 1,
+      tourId,
+      stepIndex,
+      trigger: trigger as TourTrigger,
+      ...(value.pergunta === true && { pergunta: true }),
+      ...(typeof value.perfil === 'string' && { perfil: value.perfil }),
+    }
   } catch {
     return null
   }
 }
 
 export function serializeSessionRecord(record: Omit<SessionRecord, 'v'>): string {
-  return JSON.stringify({ v: 1, tourId: record.tourId, stepIndex: record.stepIndex, trigger: record.trigger })
+  return JSON.stringify({
+    v: 1,
+    tourId: record.tourId,
+    stepIndex: record.stepIndex,
+    trigger: record.trigger,
+    ...(record.pergunta && { pergunta: true }),
+    ...(record.perfil && { perfil: record.perfil }),
+  })
 }

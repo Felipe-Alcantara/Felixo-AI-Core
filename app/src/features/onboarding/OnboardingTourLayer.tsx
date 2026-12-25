@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
-import { ONBOARDING_ANCHORS, type StepTarget } from './onboarding-catalog'
+import { ONBOARDING_ANCHORS, type Perfil, type StepTarget } from './onboarding-catalog'
 import {
   LAYOUT_MARGIN,
   NOT_YIELDED,
@@ -456,7 +456,8 @@ function TourSurface({ store, tour }: { store: OnboardingStore; tour: TourSessio
   const bodyRef = useRef<HTMLDivElement>(null)
   const holdRef = useRef<HTMLDivElement>(null)
   const openedInstance = useRef<number | null>(null)
-  const shownStep = useRef<{ instancia: number; stepIndex: number } | null>(null)
+  const shownStep = useRef<{ instancia: number; stepIndex: number; pergunta: boolean } | null>(null)
+  const refocus = useRef(false)
   const model = describeTourCard(tour)
   const step = tour.passos[tour.stepIndex]
 
@@ -471,8 +472,8 @@ function TourSurface({ store, tour }: { store: OnboardingStore; tour: TourSessio
     surfaceRef: cardRef,
     ringRef,
     targets: step?.targets ?? [],
-    trackKey: `${tour.instancia}:${tour.stepIndex}:${tour.ancora ?? ''}`,
-    revealKey: `${tour.instancia}:${tour.stepIndex}`,
+    trackKey: `${tour.instancia}:${tour.pergunta}:${tour.stepIndex}:${tour.ancora ?? ''}`,
+    revealKey: `${tour.instancia}:${tour.pergunta}:${tour.stepIndex}`,
     frozen: cedido,
     onPlaced: (resolution) => {
       const body = bodyRef.current
@@ -511,11 +512,19 @@ function TourSurface({ store, tour }: { store: OnboardingStore; tour: TourSessio
 
   const onStepShown = useEffectEvent(() => {
     const previous = shownStep.current
-    shownStep.current = { instancia: tour.instancia, stepIndex: tour.stepIndex }
-    if (!previous || previous.instancia !== tour.instancia || previous.stepIndex === tour.stepIndex) return
+    shownStep.current = { instancia: tour.instancia, stepIndex: tour.stepIndex, pergunta: tour.pergunta }
+    if (!previous || previous.instancia !== tour.instancia) return
+    if (previous.stepIndex === tour.stepIndex && previous.pergunta === tour.pergunta) return
     if (!hasOpenModal(document)) announce('passo')
   })
-  useEffect(() => onStepShown(), [tour.instancia, tour.stepIndex])
+  useEffect(() => onStepShown(), [tour.instancia, tour.stepIndex, tour.pergunta])
+
+  // O botão respondido sai do DOM: o foco volta ao card, não ao body.
+  useLayoutEffect(() => {
+    if (tour.pergunta || !refocus.current) return
+    refocus.current = false
+    cardRef.current?.focus({ preventScroll: true })
+  }, [tour.pergunta])
 
   const close = (kind: 'botao' | 'esc' | 'concluir') => {
     const focusWasInside = Boolean(cardRef.current?.contains(document.activeElement))
@@ -548,6 +557,12 @@ function TourSurface({ store, tour }: { store: OnboardingStore; tour: TourSessio
     else store.next()
   }
 
+  const answer = (perfil: Perfil | null) => {
+    if (hasOpenModal(document)) return
+    refocus.current = Boolean(cardRef.current?.contains(document.activeElement))
+    store.answer(perfil)
+  }
+
   return (
     <>
       <OnboardingFocusHold holdRef={holdRef} />
@@ -560,6 +575,7 @@ function TourSurface({ store, tour }: { store: OnboardingStore; tour: TourSessio
           onSkip={skip}
           onBack={back}
           onNext={next}
+          onAnswer={answer}
           onKeyDown={onKeyDown}
           inert={cedido}
         />

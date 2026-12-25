@@ -34,6 +34,8 @@ function tourAt(stepIndex: number, lang = 'pt-BR', overrides: Partial<TourSessio
     lang,
     stepIndex,
     passos: INITIAL_STEPS,
+    pergunta: false,
+    perfil: null,
     trigger: 'ajuda',
     foco: 'mover',
     ancora: null,

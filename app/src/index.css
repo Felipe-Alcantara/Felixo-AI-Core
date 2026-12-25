@@ -5859,6 +5859,19 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   margin: 0.5rem 0 0;
 }
 
+.felixo-onboarding-card__options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  /* Folga para o contorno de foco não ser cortado pela rolagem do corpo. */
+  margin-top: 0.75rem;
+  padding: 4px;
+}
+
+.felixo-onboarding-card__options [aria-current='true'] {
+  border-color: var(--color-accent);
+}
+
 .felixo-onboarding-help__footer {
   display: flex;
   flex-direction: column;

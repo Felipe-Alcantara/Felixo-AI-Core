@@ -357,7 +357,7 @@ describe('applyOnboardingEvent', () => {
     })
     expect(state?.tours.inicial).toMatchObject({
       status: 'ativo',
-      step: 'projeto',
+      step: 'perfil',
       seenAt: ISO,
       lastShownAt: ISO,
       timesShown: 1,

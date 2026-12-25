@@ -1,7 +1,7 @@
 import type { CanvasTool } from '../canvas/components/tools/CanvasToolsMenu'
 import type { CanvasTriggerNodeType } from './onboarding-canvas-triggers'
 import type { MessageKey } from './onboarding-messages'
-import { TOPIC_TOURS, type TopicTourId } from './onboarding-topic-tours'
+import { TOPIC_TOURS, criar, elementos, ferramentas, organizar, type TopicTourId } from './onboarding-topic-tours'
 
 /**
  * Catálogo versionado do tutorial e das novidades.
@@ -110,8 +110,13 @@ export type TourDef = {
   kind: TourKind
   title: MessageKey
   steps: readonly StepDef[]
+  /** O tour começa perguntando quem é a pessoa; sem resposta vale `steps`. */
+  perfil?: { pergunta: StepDef; roteiros: Readonly<Record<Perfil, readonly StepDef[]>> }
   retired?: boolean
 }
+
+export const PERFIS = ['programador', 'fora-da-area', 'curioso', 'hobby', 'aprender'] as const
+export type Perfil = (typeof PERFIS)[number]
 
 export type FeatureTrigger =
   | { tipo: 'capability'; requires?: string }
@@ -250,61 +255,106 @@ const PASSO_MENU_AGENTE = {
   side: 'direita',
 } as const satisfies StepTarget
 
+const PASSO_PROJETO: StepDef = {
+  id: 'projeto',
+  title: 'passo.projeto.titulo',
+  targets: [{ anchor: 'rail-projetos', body: 'passo.projeto.corpo', label: 'Projetos', side: 'direita' }],
+}
+const PASSO_AGENTE: StepDef = {
+  id: 'agente',
+  title: 'passo.agente.titulo',
+  targets: [
+    // A moldura das duas metades, nunca a metade "Agente" que lança a CLI.
+    { anchor: 'criar-agente', body: 'passo.agente.corpo', label: 'Agente', side: 'direita' },
+    { anchor: 'secao-criar', body: 'passo.agente.corpo-secao', label: 'Criar', side: 'direita' },
+    PASSO_MENU_AGENTE,
+  ],
+}
+const PASSO_CONTEXTO: StepDef = {
+  id: 'contexto',
+  title: 'passo.contexto.titulo',
+  targets: [
+    { anchor: 'criar-bloco', body: 'passo.contexto.corpo', label: 'Novo bloco', side: 'direita' },
+    { anchor: 'secao-criar', body: 'passo.contexto.corpo-secao', label: 'Criar', side: 'direita' },
+    { anchor: 'rail-menu', body: 'passo.contexto.corpo-menu', label: 'menu do canvas', side: 'direita' },
+  ],
+}
+const PASSO_ORGANIZAR: StepDef = {
+  id: 'organizar',
+  title: 'passo.organizar.titulo',
+  // O cabeçalho da seção (sempre à vista com a sidebar aberta); o tour não clica em Organizar.
+  targets: [
+    { anchor: 'secao-organizar', body: 'passo.organizar.corpo', label: 'Organizar', side: 'direita' },
+    { anchor: 'rail-menu', body: 'passo.organizar.corpo-menu', label: 'menu do canvas', side: 'direita' },
+  ],
+}
+const PASSO_TERMINAL: StepDef = {
+  id: 'terminal',
+  title: 'passo.terminal.titulo',
+  targets: [
+    { anchor: 'inspector-elementos', body: 'passo.terminal.corpo', label: 'Elementos', side: 'esquerda' },
+    { anchor: 'inspector-puck', body: 'passo.terminal.corpo-puck', label: 'elementos', side: 'esquerda' },
+    { anchor: 'canvas', body: 'passo.terminal.corpo-canvas', label: 'canvas' },
+  ],
+}
+const PASSO_AJUDA: StepDef = {
+  id: 'ajuda',
+  title: 'passo.ajuda.titulo',
+  targets: [{ anchor: 'rail-ajuda', body: 'passo.ajuda.corpo', label: 'Ajuda', side: 'direita' }],
+}
+
+/** Variantes de texto por perfil: mesmo passo e mesma âncora, outra explicação. */
+const agente = (body: MessageKey): StepDef => ({ ...PASSO_AGENTE, targets: criar('criar-agente', 'Agente', body) })
+const projeto = (body: MessageKey): StepDef => ({ ...PASSO_PROJETO, targets: [{ ...PASSO_PROJETO.targets[0], body }] })
+const contexto = (body: MessageKey): StepDef => ({ ...PASSO_CONTEXTO, targets: criar('criar-bloco', 'Novo bloco', body) })
+
+const AGENTE_SIMPLES = agente('passo.simples-agente.corpo')
+const PROJETO_SIMPLES = projeto('passo.simples-projeto.corpo')
+const CONTEXTO_SIMPLES = contexto('passo.simples-contexto.corpo')
+
+const ROTEIROS: Readonly<Record<Perfil, readonly StepDef[]>> = {
+  // Terminal cedo e o que o agente mudou no código; organizar o canvas fica na Ajuda.
+  programador: [
+    PASSO_PROJETO,
+    PASSO_AGENTE,
+    PASSO_TERMINAL,
+    { id: 'mudancas', title: 'passo.git-mudancas.titulo', targets: ferramentas('tool-git', 'Source Control', 'passo.git-mudancas.corpo') },
+    PASSO_CONTEXTO,
+    PASSO_AJUDA,
+  ],
+  'fora-da-area': [AGENTE_SIMPLES, PROJETO_SIMPLES, CONTEXTO_SIMPLES, PASSO_AJUDA],
+  curioso: [AGENTE_SIMPLES, CONTEXTO_SIMPLES, PASSO_AJUDA],
+  hobby: [
+    AGENTE_SIMPLES,
+    PROJETO_SIMPLES,
+    CONTEXTO_SIMPLES,
+    { ...PASSO_ORGANIZAR, targets: organizar('passo.simples-organizar.corpo') },
+    PASSO_AJUDA,
+  ],
+  aprender: [
+    agente('passo.conceito-agente.corpo'),
+    { id: 'terminal', title: 'passo.terminal.titulo', targets: elementos('passo.conceito-terminal.corpo') },
+    contexto('passo.conceito-contexto.corpo'),
+    projeto('passo.conceito-projeto.corpo'),
+    PASSO_AJUDA,
+  ],
+}
+
+/** A pergunta aponta a Ajuda, que é onde dá para trocar a resposta. */
+const PERGUNTA_PERFIL: StepDef = {
+  id: 'perfil',
+  title: 'perfil.pergunta.titulo',
+  targets: [{ anchor: 'rail-ajuda', body: 'perfil.pergunta.corpo', label: 'Ajuda', side: 'direita' }],
+}
+
 export const ONBOARDING_TOURS = {
   inicial: {
     id: 'inicial',
-    version: 3,
+    version: 4,
     kind: 'primeiro-uso',
     title: 'tour.inicial.titulo',
-    steps: [
-      {
-        id: 'projeto',
-        title: 'passo.projeto.titulo',
-        targets: [{ anchor: 'rail-projetos', body: 'passo.projeto.corpo', label: 'Projetos', side: 'direita' }],
-      },
-      {
-        id: 'agente',
-        title: 'passo.agente.titulo',
-        targets: [
-          // A moldura das duas metades, nunca a metade "Agente" que lança a CLI.
-          { anchor: 'criar-agente', body: 'passo.agente.corpo', label: 'Agente', side: 'direita' },
-          { anchor: 'secao-criar', body: 'passo.agente.corpo-secao', label: 'Criar', side: 'direita' },
-          PASSO_MENU_AGENTE,
-        ],
-      },
-      {
-        id: 'contexto',
-        title: 'passo.contexto.titulo',
-        targets: [
-          { anchor: 'criar-bloco', body: 'passo.contexto.corpo', label: 'Novo bloco', side: 'direita' },
-          { anchor: 'secao-criar', body: 'passo.contexto.corpo-secao', label: 'Criar', side: 'direita' },
-          { anchor: 'rail-menu', body: 'passo.contexto.corpo-menu', label: 'menu do canvas', side: 'direita' },
-        ],
-      },
-      {
-        id: 'organizar',
-        title: 'passo.organizar.titulo',
-        // O cabeçalho da seção (sempre à vista com a sidebar aberta); o tour não clica em Organizar.
-        targets: [
-          { anchor: 'secao-organizar', body: 'passo.organizar.corpo', label: 'Organizar', side: 'direita' },
-          { anchor: 'rail-menu', body: 'passo.organizar.corpo-menu', label: 'menu do canvas', side: 'direita' },
-        ],
-      },
-      {
-        id: 'terminal',
-        title: 'passo.terminal.titulo',
-        targets: [
-          { anchor: 'inspector-elementos', body: 'passo.terminal.corpo', label: 'Elementos', side: 'esquerda' },
-          { anchor: 'inspector-puck', body: 'passo.terminal.corpo-puck', label: 'elementos', side: 'esquerda' },
-          { anchor: 'canvas', body: 'passo.terminal.corpo-canvas', label: 'canvas' },
-        ],
-      },
-      {
-        id: 'ajuda',
-        title: 'passo.ajuda.titulo',
-        targets: [{ anchor: 'rail-ajuda', body: 'passo.ajuda.corpo', label: 'Ajuda', side: 'direita' }],
-      },
-    ],
+    steps: [PASSO_PROJETO, PASSO_AGENTE, PASSO_CONTEXTO, PASSO_ORGANIZAR, PASSO_TERMINAL, PASSO_AJUDA],
+    perfil: { pergunta: PERGUNTA_PERFIL, roteiros: ROTEIROS },
   },
   'novidade-ajuda': {
     id: 'novidade-ajuda',
