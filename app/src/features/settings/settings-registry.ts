@@ -141,6 +141,14 @@ const ENTRADAS = [
     dono: `${SHARED}/performance/PerformanceModeSection.tsx`,
   },
   {
+    id: 'modo-texto',
+    topico: 'desempenho',
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'ModoTextoField',
+    dono: 'src/features/modo-texto/ModoTextoField.tsx',
+  },
+  {
     id: 'renderizacao',
     topico: 'desempenho',
     quandoVale: 'reabrir-app',

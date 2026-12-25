@@ -871,6 +871,14 @@ test('pty:list-sessions entrega as conversas do gerenciador e confere os tipos d
   assert.deepEqual(manager.listed, { command: 'codex', cwd: '/repo', accountId: undefined, providerId: undefined })
 })
 
+test('pty:live-sessions diz quem está de pé e só com o id e a última saída', async () => {
+  assert.deepEqual(await setup().invoke('pty:live-sessions'), { ok: true, sessions: [] })
+
+  const { invoke, manager } = setup()
+  manager.listarSessoesVivas = () => [{ sessionId: 'canvas:a', lastOutputAt: 7, cwd: '/repo', accountId: 'conta' }]
+  assert.deepEqual(await invoke('pty:live-sessions'), { ok: true, sessions: [{ sessionId: 'canvas:a', lastOutputAt: 7 }] })
+})
+
 test('pty:list-sessions sem suporte do gerenciador responde vazio, e erro vira resultado de erro', async () => {
   assert.deepEqual(await setup().invoke('pty:list-sessions', {}), { ok: true, folder: [], account: [] })
 

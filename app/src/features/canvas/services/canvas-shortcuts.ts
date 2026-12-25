@@ -231,6 +231,7 @@ export const CANVAS_SHORTCUTS: readonly ShortcutEntry[] = [
   { id: 'undo', keys: 'Mod+Z', get description() { return translate('blocos.atalhos.undo.descricao') }, get context() { return translate('blocos.atalhos.onde.16') } },
   { id: 'redo', keys: 'Mod+Y', macKeys: 'Mod+Shift+Z', get description() { return translate('blocos.atalhos.redo.descricao') }, get context() { return translate('blocos.atalhos.onde.16') } },
   { id: 'zoom', keys: 'Mod+= / Mod+- / Mod+0', get name() { return translate('blocos.atalhos.zoom.nome') }, get description() { return translate('blocos.atalhos.zoom.descricao') }, get context() { return translate('blocos.atalhos.onde.2') } },
+  { id: 'text-mode', keys: 'Mod+Shift+T', get name() { return translate('blocos.atalhos.text-mode.nome') }, get description() { return translate('blocos.atalhos.text-mode.descricao') }, get context() { return translate('blocos.atalhos.onde.2') } },
   { id: 'reload', keys: 'Mod+R / Mod+Shift+R', get name() { return translate('blocos.atalhos.reload.nome') }, get description() { return translate('blocos.atalhos.reload.descricao') }, get context() { return translate('blocos.atalhos.onde.8') } },
   { id: 'fullscreen', keys: 'F11', macKeys: '⌃+Mod+F', get description() { return translate('blocos.atalhos.fullscreen.descricao') }, get context() { return translate('blocos.atalhos.onde.8') } },
   { id: 'devtools', keys: 'Mod+Shift+I', macKeys: 'Mod+Alt+I', get description() { return translate('blocos.atalhos.devtools.descricao') }, get context() { return translate('blocos.atalhos.onde.8') } },

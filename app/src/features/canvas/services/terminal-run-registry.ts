@@ -234,3 +234,9 @@ export function createTerminalRunRegistry(
     },
   }
 }
+
+/**
+ * O registro desta janela. Um só para o canvas e o modo texto: cada registro lê o
+ * `sessionStorage` uma vez e confia na memória, então dois divergiriam sobre quem já subiu.
+ */
+export const terminalRunRegistry = createTerminalRunRegistry(() => window.sessionStorage)
