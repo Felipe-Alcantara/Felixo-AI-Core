@@ -6,6 +6,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Novidades
 
+- **Modo texto:** o app inteiro numa linha de comando, sem botões nem canvas, para gastar menos memória e processador. Dá para ver tudo, criar e configurar agentes, abrir o terminal deles e mudar as principais configurações digitando. Os blocos são os mesmos e os agentes continuam rodando quando você troca de modo. Ligue em Configurações → Desempenho, ou com Ctrl+Shift+T; digite `ajuda` para ver os comandos. Nesta primeira versão, algumas ferramentas ainda só existem no modo gráfico.
 - **Clonar repositório:** no Source Control ou em Projetos, escolha um repositório seu do GitHub (ou de um projeto que o app já conhece, ou cole o endereço), escolha a pasta e ele já abre e entra nos seus projetos.
 
 ### Correções

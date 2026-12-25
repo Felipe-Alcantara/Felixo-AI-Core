@@ -822,7 +822,7 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 |---|---|
 | **Geral** | iniciar com o sistema, rotinas, ajustes do sistema, o que o X da janela faz (no GNOME, esconder na bandeja pede a extensão de ícones na bandeja; sem ela o X pergunta antes de encerrar), idioma (português ou inglês; quem abre o app pela primeira vez escolhe antes de tudo. O que já foi gravado, como notas e conversas, fica como foi escrito, e o que o app manda aos agentes segue em português, com o pedido para responderem em inglês), tutorial, atualizações e instalação automática das CLIs |
 | **Aparência** | estilo (a cara do app), tema (claro ou escuro, inclusive o do sistema) e zoom da interface |
-| **Desempenho** | Modo Performance e, nas opções avançadas, modo gráfico e placa de vídeo |
+| **Desempenho** | Modo Performance, Modo texto e, nas opções avançadas, modo gráfico e placa de vídeo |
 | **Notificações** | volume, testar o som e aviso pelo sistema |
 | **Atalhos** | os atalhos que você escolhe, com aviso de conflito, e a lista dos fixos |
 | **Voz** | ditado: motor, chave, microfone e custo |
@@ -913,6 +913,24 @@ Performance na próxima abertura e explica o motivo em um aviso. Nenhum bloco ou
 sessão é removido pelo modo; você pode desligá-lo nas Configurações. Uma
 interrupção repentina ainda pode impedir que alterações pendentes sejam salvas.
 Instalar uma versão nova com o app aberto não conta como interrupção.
+
+### Modo texto (linha de comando)
+
+Para gastar ainda menos, **Configurações → Desempenho → Modo texto** (ou `Ctrl+Shift+T`) troca os
+botões e o canvas por uma linha de comando na mesma janela. Os blocos, as contas e as configurações
+são os mesmos, e os agentes continuam rodando na troca. O app lembra o modo escolhido.
+
+Digite `ajuda` para ver tudo. Os principais:
+
+- `inicio` mostra agentes, blocos, projetos e contas numa tela;
+- `agente novo` abre o formulário: digite o número do campo para mudar e `criar` para abrir;
+- `abrir 1` mostra o terminal do agente 1, e `Ctrl+Shift+L` volta à linha de comando;
+- `agente 1 configurar` muda nome, modelo, esforço e acesso (os três últimos valem ao reiniciar);
+- `parar 1` encerra o processo e `remover 1` apaga o bloco; os dois pedem que você escreva `sim`;
+- `grafico` volta ao modo gráfico.
+
+Ao abrir o app já no modo texto, os agentes salvos ficam parados até você abrir cada um. O que ainda
+não existe em texto está em [`PARIDADE-MODO-TEXTO.md`](../projeto/PARIDADE-MODO-TEXTO.md).
 
 ### Placa de vídeo (opção avançada)
 
