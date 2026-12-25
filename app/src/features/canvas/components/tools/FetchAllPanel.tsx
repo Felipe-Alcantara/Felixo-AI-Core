@@ -38,6 +38,7 @@ import type {
 } from '../../types'
 import { useI18n } from '../../../i18n/useI18n'
 import { translate } from '../../../i18n/i18n-store'
+import { ExitPresence } from '../../../shared/components/ExitPresence'
 
 type FetchAllPanelProps = {
   onClose: () => void
@@ -359,55 +360,57 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
       size="md"
       toolsMenuOpen={toolsMenuOpen}
     >
-      {pendingRequest && (
-        <div className="mb-3 rounded-sm border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] p-2.5">
-          <div className="flex items-start gap-2">
-            <AlertTriangle size={14} className="mt-0.5 shrink-0 text-(--color-warning)" />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs leading-relaxed text-(--color-warning)">
-                {describeAgentRequest(pendingRequest)}
-              </p>
-              <p className="mt-1 text-[11px] text-(--color-warning)">
-                {t('fetch.pedidoAs')}{formatRequestTime(pendingRequest)}
-              </p>
+      <ExitPresence>
+        {pendingRequest && (
+          <div className="felixo-anim-menu-in mb-3 rounded-sm border border-[color-mix(in_srgb,var(--color-warning)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] p-2.5">
+            <div className="flex items-start gap-2">
+              <AlertTriangle size={14} className="mt-0.5 shrink-0 text-(--color-warning)" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs leading-relaxed text-(--color-warning)">
+                  {describeAgentRequest(pendingRequest)}
+                </p>
+                <p className="mt-1 text-[11px] text-(--color-warning)">
+                  {t('fetch.pedidoAs')}{formatRequestTime(pendingRequest)}
+                </p>
+              </div>
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              {agentRequestAction(plan, busy) === 'aplicar' ? (
+                <button
+                  type="button"
+                  onClick={() => void resolveRequest(pendingRequest.id, true)}
+                  className="felixo-btn flex-1 rounded-sm bg-(--color-warning) px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-[color-mix(in_srgb,var(--color-warning)_24%,transparent)]"
+                  title={t('fetch.aplicarDica')}
+                >
+                  {t('fetch.aplicarPlano')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void scan(false)}
+                  disabled={busy || !scanAllowed}
+                  className="felixo-btn flex-1 rounded-sm bg-zinc-700 px-3 py-1.5 text-sm text-zinc-100 hover:bg-zinc-600 disabled:opacity-50"
+                  title={
+                    scanAllowed
+                      ? t('fetch.varrerDica')
+                      : t(SCAN_BLOCKED_HINT)
+                  }
+                >
+                  {busy ? t('fetch.varrendo') : t('fetch.varrerRevisar')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void resolveRequest(pendingRequest.id, false)}
+                disabled={busy}
+                className="felixo-btn rounded-sm bg-zinc-800 px-3 py-1.5 text-sm text-zinc-300 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
+              >
+                {t('fetch.recusar')}
+              </button>
             </div>
           </div>
-          <div className="mt-2 flex items-center gap-2">
-            {agentRequestAction(plan, busy) === 'aplicar' ? (
-              <button
-                type="button"
-                onClick={() => void resolveRequest(pendingRequest.id, true)}
-                className="felixo-btn flex-1 rounded-sm bg-(--color-warning) px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-[color-mix(in_srgb,var(--color-warning)_24%,transparent)]"
-                title={t('fetch.aplicarDica')}
-              >
-                {t('fetch.aplicarPlano')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void scan(false)}
-                disabled={busy || !scanAllowed}
-                className="felixo-btn flex-1 rounded-sm bg-zinc-700 px-3 py-1.5 text-sm text-zinc-100 hover:bg-zinc-600 disabled:opacity-50"
-                title={
-                  scanAllowed
-                    ? t('fetch.varrerDica')
-                    : t(SCAN_BLOCKED_HINT)
-                }
-              >
-                {busy ? t('fetch.varrendo') : t('fetch.varrerRevisar')}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => void resolveRequest(pendingRequest.id, false)}
-              disabled={busy}
-              className="felixo-btn rounded-sm bg-zinc-800 px-3 py-1.5 text-sm text-zinc-300 ring-1 ring-white/10 hover:bg-zinc-700 disabled:opacity-50"
-            >
-              {t('fetch.recusar')}
-            </button>
-          </div>
-        </div>
-      )}
+        )}
+      </ExitPresence>
 
       {scopeLoading && (
         <p className="mb-3 rounded-sm bg-zinc-800/60 p-2 text-xs text-zinc-400">
@@ -719,37 +722,39 @@ export function FetchAllPanel({ onClose, toolsMenuOpen }: FetchAllPanelProps) {
           {t('fetch.ignoradas')}{settings?.ignoredPaths.length ?? 0})
         </button>
 
-        {showIgnored && (
-          <ul className="mt-2 rounded-sm bg-zinc-800/40">
-            {settings?.ignoredPaths.length ? (
-              settings.ignoredPaths.map((ignoredPath) => (
-                <li
-                  key={ignoredPath}
-                  className="flex items-center gap-2 border-b border-white/5 px-2 py-1.5 last:border-b-0"
-                >
-                  <span
-                    className="min-w-0 flex-1 truncate text-[11px] text-zinc-400"
-                    title={ignoredPath}
+        <ExitPresence>
+          {showIgnored && (
+            <ul className="felixo-anim-menu-in mt-2 rounded-sm bg-zinc-800/40">
+              {settings?.ignoredPaths.length ? (
+                settings.ignoredPaths.map((ignoredPath) => (
+                  <li
+                    key={ignoredPath}
+                    className="flex items-center gap-2 border-b border-white/5 px-2 py-1.5 last:border-b-0"
                   >
-                    {ignoredPath}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void unignorePath(ignoredPath)}
-                    className="felixo-btn-icon rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
-                    title={t('fetch.designorar')}
-                  >
-                    <X size={12} />
-                  </button>
+                    <span
+                      className="min-w-0 flex-1 truncate text-[11px] text-zinc-400"
+                      title={ignoredPath}
+                    >
+                      {ignoredPath}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void unignorePath(ignoredPath)}
+                      className="felixo-btn-icon rounded-sm p-1 text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
+                      title={t('fetch.designorar')}
+                    >
+                      <X size={12} />
+                    </button>
+                  </li>
+                ))
+              ) : (
+                <li className="px-2 py-1.5 text-[11px] text-zinc-500">
+                  {t('fetch.semIgnoradas')}
                 </li>
-              ))
-            ) : (
-              <li className="px-2 py-1.5 text-[11px] text-zinc-500">
-                {t('fetch.semIgnoradas')}
-              </li>
-            )}
-          </ul>
-        )}
+              )}
+            </ul>
+          )}
+        </ExitPresence>
       </div>
     </CanvasPanel>
   )

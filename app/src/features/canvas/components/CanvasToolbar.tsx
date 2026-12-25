@@ -72,6 +72,7 @@ import { helpButtonLabel, helpMenuControls } from '../../onboarding/onboarding-h
 import { OnboardingErrorBoundary } from '../../onboarding/OnboardingErrorBoundary'
 import { loadOnboardingUi, onboardingStore, useOnboardingNovelties } from '../../onboarding/onboarding-store-proxy'
 import type { HelpMenuCloseReason } from '../../onboarding/OnboardingHelpMenu'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 /** O menu Ajuda vem do chunk preguiçoso da interface do tutorial, só quando é aberto, com a store já ligada. */
 const LazyOnboardingHelpMenu = lazy(() =>
@@ -299,18 +300,20 @@ export function CanvasToolbar({
           <CircleHelp size={18} />
           {help.novidades > 0 && <span className="felixo-onboarding-help-dot" aria-hidden="true" />}
         </ActivityRailButton>
-        {help.open && (
-          <OnboardingErrorBoundary store={onboardingStore} resetKey={help.session} onFailure={() => help.close('fora')}>
-            <Suspense fallback={null}>
-              <LazyOnboardingHelpMenu
-                id={help.menuId}
-                triggerRef={help.triggerRef}
-                onClose={help.close}
-                onOpenShortcuts={onOpenShortcutsSheet}
-              />
-            </Suspense>
-          </OnboardingErrorBoundary>
-        )}
+        <ExitPresence>
+          {help.open && (
+            <OnboardingErrorBoundary store={onboardingStore} resetKey={help.session} onFailure={() => help.close('fora')}>
+              <Suspense fallback={null}>
+                <LazyOnboardingHelpMenu
+                  id={help.menuId}
+                  triggerRef={help.triggerRef}
+                  onClose={help.close}
+                  onOpenShortcuts={onOpenShortcutsSheet}
+                />
+              </Suspense>
+            </OnboardingErrorBoundary>
+          )}
+        </ExitPresence>
         <div className="mt-auto">
           {/* Atalhos fica no grupo de baixo, junto de Configurações: a Ajuda
               continua onde estava. Com a janela baixa o trilho rola em vez de
@@ -725,46 +728,48 @@ function OrganizeButton({
         </button>
       </div>
 
-      {open && (
-        <div
-          ref={panelRef}
-          id="canvas-organize-modes"
-          role="group"
-          aria-label={t('blocos.toolbar.modosCanvas')}
-          className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
-        >
-          <button
-            type="button"
-            onClick={() => organize('single')}
-            className="felixo-btn w-full rounded-sm px-2 py-1.5 text-left text-sm text-(--f-core-white-soft) hover:bg-white/6"
+      <ExitPresence>
+        {open && (
+          <div
+            ref={panelRef}
+            id="canvas-organize-modes"
+            role="group"
+            aria-label={t('blocos.toolbar.modosCanvas')}
+            className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
           >
-            {t('blocos.toolbar.matrizUnica')}
-            <span className="mt-0.5 block text-[11px] text-zinc-400">
-              {t('blocos.toolbar.matrizUnicaDica')}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => organize('by-repository')}
-            className="felixo-btn mt-1 w-full rounded-sm px-2 py-1.5 text-left text-sm text-(--f-core-white-soft) hover:bg-white/6"
-          >
-            {t('blocos.toolbar.porRepositorio')}
-            <span className="mt-0.5 block text-[11px] text-zinc-400">
-              {t('blocos.toolbar.porRepositorioDica')}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => organize('by-repository-row')}
-            className="felixo-btn mt-1 w-full rounded-sm px-2 py-1.5 text-left text-sm text-(--f-core-white-soft) hover:bg-white/6"
-          >
-            {t('blocos.toolbar.porPasta')}
-            <span className="mt-0.5 block text-[11px] text-zinc-400">
-              {t('blocos.toolbar.porPastaDica')}
-            </span>
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => organize('single')}
+              className="felixo-btn w-full rounded-sm px-2 py-1.5 text-left text-sm text-(--f-core-white-soft) hover:bg-white/6"
+            >
+              {t('blocos.toolbar.matrizUnica')}
+              <span className="mt-0.5 block text-[11px] text-zinc-400">
+                {t('blocos.toolbar.matrizUnicaDica')}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => organize('by-repository')}
+              className="felixo-btn mt-1 w-full rounded-sm px-2 py-1.5 text-left text-sm text-(--f-core-white-soft) hover:bg-white/6"
+            >
+              {t('blocos.toolbar.porRepositorio')}
+              <span className="mt-0.5 block text-[11px] text-zinc-400">
+                {t('blocos.toolbar.porRepositorioDica')}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => organize('by-repository-row')}
+              className="felixo-btn mt-1 w-full rounded-sm px-2 py-1.5 text-left text-sm text-(--f-core-white-soft) hover:bg-white/6"
+            >
+              {t('blocos.toolbar.porPasta')}
+              <span className="mt-0.5 block text-[11px] text-zinc-400">
+                {t('blocos.toolbar.porPastaDica')}
+              </span>
+            </button>
+          </div>
+        )}
+      </ExitPresence>
     </div>
   )
 }
@@ -881,67 +886,69 @@ function NamedCreateButton({
         />
       </button>
 
-      {open && (
-        <div
-          ref={panelRef}
-          id={popoverId}
-          role="group"
-          aria-label={t('blocos.toolbar.criarBloco', { nome: buttonLabel })}
-          className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
-        >
-          <input
-            autoFocus
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                create()
-              } else if (event.key === 'Escape') {
-                event.preventDefault()
-                event.stopPropagation()
-                setOpen(false)
-                window.requestAnimationFrame(() => triggerRef.current?.focus())
-              }
-            }}
-            placeholder={placeholder}
-            aria-label={placeholder}
-            className="mb-2 felixo-field w-full px-2 py-1.5 text-sm outline-hidden"
-          />
-          <button
-            type="button"
-            onClick={create}
-            className="felixo-btn felixo-primary-action w-full px-3 py-1.5 text-sm"
+      <ExitPresence>
+        {open && (
+          <div
+            ref={panelRef}
+            id={popoverId}
+            role="group"
+            aria-label={t('blocos.toolbar.criarBloco', { nome: buttonLabel })}
+            className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
           >
-            {t('blocos.criar')}
-          </button>
-
-          {secondaryLabel && onSecondary && (
+            <input
+              autoFocus
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  create()
+                } else if (event.key === 'Escape') {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setOpen(false)
+                  window.requestAnimationFrame(() => triggerRef.current?.focus())
+                }
+              }}
+              placeholder={placeholder}
+              aria-label={placeholder}
+              className="mb-2 felixo-field w-full px-2 py-1.5 text-sm outline-hidden"
+            />
             <button
               type="button"
-              onClick={() => {
-                setOpen(false)
-                onSecondary()
-                window.requestAnimationFrame(() => triggerRef.current?.focus())
-              }}
-              title={secondaryTitle}
-              className="felixo-btn mt-1 w-full px-3 py-1.5 classico:mt-2 classico:rounded-sm classico:border-t classico:border-white/10 classico:pt-2.5 text-sm text-(--f-core-secondary) hover:bg-white/6 hover:text-(--f-core-white)"
+              onClick={create}
+              className="felixo-btn felixo-primary-action w-full px-3 py-1.5 text-sm"
             >
-              {secondaryLabel}
+              {t('blocos.criar')}
             </button>
-          )}
 
-          {reopen && (
-            <ReopenCanvasFiles
-              namesInUse={reopen.namesInUse}
-              onReopen={(fileName, label) => {
-                close()
-                reopen.onReopen(fileName, label)
-              }}
-            />
-          )}
-        </div>
-      )}
+            {secondaryLabel && onSecondary && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  onSecondary()
+                  window.requestAnimationFrame(() => triggerRef.current?.focus())
+                }}
+                title={secondaryTitle}
+                className="felixo-btn mt-1 w-full px-3 py-1.5 classico:mt-2 classico:rounded-sm classico:border-t classico:border-white/10 classico:pt-2.5 text-sm text-(--f-core-secondary) hover:bg-white/6 hover:text-(--f-core-white)"
+              >
+                {secondaryLabel}
+              </button>
+            )}
+
+            {reopen && (
+              <ReopenCanvasFiles
+                namesInUse={reopen.namesInUse}
+                onReopen={(fileName, label) => {
+                  close()
+                  reopen.onReopen(fileName, label)
+                }}
+              />
+            )}
+          </div>
+        )}
+      </ExitPresence>
     </div>
   )
 }
@@ -1046,85 +1053,87 @@ function UrlCreateButton({ icon, tipo, buttonLabel, tourAnchor, onCreate }: UrlC
         />
       </button>
 
-      {open && (
-        <div
-          ref={panelRef}
-          id={popoverId}
-          role="group"
-          aria-label={t('blocos.toolbar.criarBloco', { nome: buttonLabel })}
-          className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
-        >
-          <input
-            ref={urlInputRef}
-            autoFocus
-            value={url}
-            onChange={(event) => {
-              setUrl(event.target.value)
-              setUrlError(undefined)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                create()
-              } else if (event.key === 'Escape') {
-                event.preventDefault()
-                event.stopPropagation()
-                setOpen(false)
-                window.requestAnimationFrame(() => triggerRef.current?.focus())
-              }
-            }}
-            placeholder={t('blocos.toolbar.urlExemplo')}
-            aria-label={t('blocos.toolbar.enderecoSite')}
-            aria-invalid={urlError ? true : undefined}
-            aria-describedby={urlError ? `${popoverId}-error` : undefined}
-            className="mb-1.5 felixo-field w-full px-2 py-1.5 text-sm outline-hidden"
-          />
-          {urlError && (
-            <p id={`${popoverId}-error`} role="alert" className="mb-2 text-xs text-red-300">
-              {urlError}
-            </p>
-          )}
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                create()
-              } else if (event.key === 'Escape') {
-                event.preventDefault()
-                event.stopPropagation()
-                setOpen(false)
-                window.requestAnimationFrame(() => triggerRef.current?.focus())
-              }
-            }}
-            placeholder={t('blocos.toolbar.nomeOpcional')}
-            aria-label={t('blocos.toolbar.nomeBlocoOpcional')}
-            className="mb-2 felixo-field w-full px-2 py-1.5 text-sm outline-hidden"
-          />
-          {profiles.length > 0 && (
-            <div className="mb-2">
-              <FelixoSelect
-                value={profileId}
-                onChange={setProfileId}
-                options={[
-                  { value: '', label: t('blocos.toolbar.perfilPadrao') },
-                  ...profiles.map((profile) => ({ value: profile.id, label: t('blocos.toolbar.perfil', { nome: profile.name }) })),
-                ]}
-                menuLabel={t('blocos.toolbar.perfilNavegador')}
-                aria-label={t('blocos.toolbar.perfilNavegador')}
-              />
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={create}
-            className="felixo-btn felixo-primary-action w-full px-3 py-1.5 text-sm"
+      <ExitPresence>
+        {open && (
+          <div
+            ref={panelRef}
+            id={popoverId}
+            role="group"
+            aria-label={t('blocos.toolbar.criarBloco', { nome: buttonLabel })}
+            className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
           >
-            {t('blocos.criar')}
-          </button>
-        </div>
-      )}
+            <input
+              ref={urlInputRef}
+              autoFocus
+              value={url}
+              onChange={(event) => {
+                setUrl(event.target.value)
+                setUrlError(undefined)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  create()
+                } else if (event.key === 'Escape') {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setOpen(false)
+                  window.requestAnimationFrame(() => triggerRef.current?.focus())
+                }
+              }}
+              placeholder={t('blocos.toolbar.urlExemplo')}
+              aria-label={t('blocos.toolbar.enderecoSite')}
+              aria-invalid={urlError ? true : undefined}
+              aria-describedby={urlError ? `${popoverId}-error` : undefined}
+              className="mb-1.5 felixo-field w-full px-2 py-1.5 text-sm outline-hidden"
+            />
+            {urlError && (
+              <p id={`${popoverId}-error`} role="alert" className="mb-2 text-xs text-red-300">
+                {urlError}
+              </p>
+            )}
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  create()
+                } else if (event.key === 'Escape') {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setOpen(false)
+                  window.requestAnimationFrame(() => triggerRef.current?.focus())
+                }
+              }}
+              placeholder={t('blocos.toolbar.nomeOpcional')}
+              aria-label={t('blocos.toolbar.nomeBlocoOpcional')}
+              className="mb-2 felixo-field w-full px-2 py-1.5 text-sm outline-hidden"
+            />
+            {profiles.length > 0 && (
+              <div className="mb-2">
+                <FelixoSelect
+                  value={profileId}
+                  onChange={setProfileId}
+                  options={[
+                    { value: '', label: t('blocos.toolbar.perfilPadrao') },
+                    ...profiles.map((profile) => ({ value: profile.id, label: t('blocos.toolbar.perfil', { nome: profile.name }) })),
+                  ]}
+                  menuLabel={t('blocos.toolbar.perfilNavegador')}
+                  aria-label={t('blocos.toolbar.perfilNavegador')}
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={create}
+              className="felixo-btn felixo-primary-action w-full px-3 py-1.5 text-sm"
+            >
+              {t('blocos.criar')}
+            </button>
+          </div>
+        )}
+      </ExitPresence>
     </div>
   )
 }

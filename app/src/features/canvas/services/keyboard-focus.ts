@@ -93,9 +93,10 @@ export function focusReturnTarget<T extends { isConnected: boolean }>(
   return target?.isConnected ? target : null
 }
 
-/** O foco se perdeu: saiu de todo controle e caiu no `body` (ou em nada). */
+/** O foco se perdeu: caiu no `body` (ou em nada), ou ficou numa superfície que está saindo (`ExitPresence`). */
 export function focusWasLost<T>(active: T | null, body: T | null): boolean {
-  return active === null || active === body
+  if (active === null || active === body) return true
+  return Boolean((active as unknown as Partial<Element>).closest?.('[data-felixo-closing]'))
 }
 
 /** Seletor do bloco do canvas (o nó do React Flow é focável). */

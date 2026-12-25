@@ -231,6 +231,8 @@ import {
 } from '../services/terminal-node-data'
 import { HandoffDialog } from './HandoffDialog'
 import { PresetLaunchDialog } from './PresetLaunchDialog'
+import { ExitPresence } from '../../shared/components/ExitPresence'
+import { presetLaunchBlocks } from '../services/preset-launch-blocks'
 import { ClearCanvasDialog } from './ClearCanvasDialog'
 import { MiniMapaDestacavel } from './MiniMapaDestacavel'
 import { restoreDrawerPanes, saveDrawerPanes } from './drawer-panes-memory'
@@ -3390,7 +3392,7 @@ function CanvasInner({
         <ApprovalPanel onOpenAgents={openOrchestratedAgents} nodes={nodes} onOpenTerminal={showBlockedTerminal}>
           <AgentReviewsPanel />
         </ApprovalPanel>
-        {colorMenu && renderNodeMenu(colorMenu, MAIN_VIEW_ID, closeColorMenu)}
+        <ExitPresence>{colorMenu && renderNodeMenu(colorMenu, MAIN_VIEW_ID, closeColorMenu)}</ExitPresence>
         <CanvasStatusBar
           nodeCount={nodes.length}
           edgeCount={edges.length}
@@ -3430,45 +3432,38 @@ function CanvasInner({
         />
       )}
 
-      {isConfirmingClear && (
-        <ClearCanvasDialog onCancel={cancelClear} onConfirm={(deleteHistory) => void clearAll(deleteHistory)} />
-      )}
+      <ExitPresence>
+        {isConfirmingClear && (
+          <ClearCanvasDialog onCancel={cancelClear} onConfirm={(deleteHistory) => void clearAll(deleteHistory)} />
+        )}
+      </ExitPresence>
 
-      {pendingPreset && (
-        <PresetLaunchDialog
-          key={pendingPreset.key}
-          launch={pendingPreset}
-          blocks={nodes.flatMap((node) =>
-            node.type && node.type !== 'group'
-              ? [{
-                  id: node.id,
-                  type: node.type,
-                  label: String(node.data.label || node.data.fileLabel || node.data.fileName || node.type),
-                  ...(node.type === 'file' ? { fileName: node.data.fileName as string | undefined, filePath: node.data.filePath as string | undefined } : {}),
-                }]
-              : [],
-          )}
-        />
-      )}
-      {handoff && (
-        <HandoffDialog
-          sourceLabel={
-            nodes.find((node) => node.id === handoff.sourceId)?.data.label || t('blocos.view.agenteAnterior')
-          }
-          projects={projects}
-          onAddFolder={addProjectFolder}
-          sourceSessionId={ptySessionIdForNode(handoff.sourceId)}
-          reason={handoff.reason}
-          screenOnly={handoff.screenOnly}
-          reading={handoff.reading}
-          fromSessionFile={handoff.fromSessionFile}
-          truncated={handoff.truncated}
-          onConfirm={(options) =>
-            passResponsibility(handoff.sourceId, handoff.transcript, options, handoff.reason, handoff)
-          }
-          onClose={closeHandoff}
-        />
-      )}
+      <ExitPresence>
+        {pendingPreset && (
+          <PresetLaunchDialog key={pendingPreset.key} launch={pendingPreset} blocks={presetLaunchBlocks(nodes)} />
+        )}
+      </ExitPresence>
+      <ExitPresence>
+        {handoff && (
+          <HandoffDialog
+            sourceLabel={
+              nodes.find((node) => node.id === handoff.sourceId)?.data.label || t('blocos.view.agenteAnterior')
+            }
+            projects={projects}
+            onAddFolder={addProjectFolder}
+            sourceSessionId={ptySessionIdForNode(handoff.sourceId)}
+            reason={handoff.reason}
+            screenOnly={handoff.screenOnly}
+            reading={handoff.reading}
+            fromSessionFile={handoff.fromSessionFile}
+            truncated={handoff.truncated}
+            onConfirm={(options) =>
+              passResponsibility(handoff.sourceId, handoff.transcript, options, handoff.reason, handoff)
+            }
+            onClose={closeHandoff}
+          />
+        )}
+      </ExitPresence>
       <TerminalShortcutsLayer
         terminalIds={terminalIds}
         numbersVisible={terminalShortcuts.numbersVisible}
@@ -3477,9 +3472,9 @@ function CanvasInner({
         onCloseSheet={terminalShortcuts.closeSheet}
         dictationShortcut={dictationShortcut}
       />
-      {accountContinuation.dialog && (
-        <AccountSwitchDialog binding={accountContinuation.dialog} />
-      )}
+      <ExitPresence>
+        {accountContinuation.dialog && <AccountSwitchDialog binding={accountContinuation.dialog} />}
+      </ExitPresence>
       {/* Cuida do proprio estado: o avanco da instalacao nao precisa passar
           pelo canvas para chegar na tela. */}
       <CliSetupToast />

@@ -5,6 +5,7 @@ import { describeGpuFallback } from '../graphics/gpu-preference'
 import { acknowledgeGpuFallback, useGpuStatus } from '../graphics/gpu-status-store'
 import { NoticeStackItem } from '../notices/NoticeStack'
 import { usePerformanceMode } from '../performance/performance-mode-context'
+import { ExitPresence } from '../components/ExitPresence'
 import {
   describeLowCpuSuggestion,
   answerPerformanceSuggestion,
@@ -96,6 +97,11 @@ export function NoticeToast({
  * sugestão de Modo Performance em máquina com poucas CPUs.
  */
 export function HardwareNotices() {
+  const notice = useHardwareNotice()
+  return <ExitPresence>{notice}</ExitPresence>
+}
+
+function useHardwareNotice() {
   const { t } = useI18n()
   const gpu = useGpuStatus()
   const { performanceMode, setPerformanceMode, recoveryNotice, dismissRecoveryNotice } = usePerformanceMode()

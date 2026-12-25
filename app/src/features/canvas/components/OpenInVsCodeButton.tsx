@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { SquareCode } from 'lucide-react'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
 import { NoticeStackItem } from '../../shared/notices/NoticeStack'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type OpenInVsCodeButtonProps = {
   /** Arquivo ou pasta; o processo principal só abre o que é de um projeto registrado ou já escolhido. */
@@ -52,13 +53,15 @@ export function OpenInVsCodeButton({ path, label: rotuloDado, getLine, className
         <SquareCode size={size} />
         {children}
       </button>
-      {falha && (
-        <NoticeStackItem documento={falha.documento}>
-          <p role="alert" className="felixo-flyout rounded-xl border border-white/10 bg-slate-900/95 p-3 text-xs text-theme-error! shadow-xl">
-            {falha.texto}
-          </p>
-        </NoticeStackItem>
-      )}
+      <ExitPresence>
+        {falha && (
+          <NoticeStackItem documento={falha.documento}>
+            <p role="alert" className="felixo-flyout rounded-xl border border-white/10 bg-slate-900/95 p-3 text-xs text-theme-error! shadow-xl">
+              {falha.texto}
+            </p>
+          </NoticeStackItem>
+        )}
+      </ExitPresence>
     </>
   )
 }

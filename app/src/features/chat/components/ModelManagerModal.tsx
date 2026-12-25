@@ -42,6 +42,7 @@ import {
 } from '../../setup/CliDiagnosisView'
 import { useCliDiagnosis } from '../../setup/useCliDiagnosis'
 import { OpeniaOutdatedNotice } from '../../setup/OpeniaOutdatedNotice'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type ModelManagerModalProps = {
   isOpen: boolean
@@ -182,7 +183,7 @@ export function ModelManagerModal({
   }, [isOpen, closeManager])
 
   if (!isOpen) {
-    return null
+    return <ExitPresence>{null}</ExitPresence>
   }
 
   const cliDiagnosesById = indexCliDiagnoses(cliDiagnosis.state.report)
@@ -546,445 +547,447 @@ export function ModelManagerModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs"
-      onClick={closeManager}
-    >
-      <section
-        {...dialog.frameProps}
-        className="relative flex max-h-[85vh] w-full max-w-[480px] flex-col rounded-3xl border border-white/10 bg-(--color-panel) shadow-shell"
-        onClick={(event) => event.stopPropagation()}
+    <ExitPresence>
+      <div
+        className="felixo-anim-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs"
+        onClick={closeManager}
       >
-        <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
-          <div>
-            <h2 className="text-sm font-semibold text-zinc-100">
-              {translate('cli.gerenciar')}
-            </h2>
-            <p className="mt-1 text-xs text-zinc-500">
-              {translate('cli.ajuda')}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            title={translate('comum.fechar')}
-            onClick={closeManager}
-            className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
-          >
-            <X size={16} aria-hidden="true" />
-            <span className="sr-only">{translate('comum.fechar')}</span>
-          </button>
-        </header>
-
-        <div className="min-h-0 space-y-4 overflow-y-auto px-5 py-5">
-          <div>
-            <div className="mb-2 flex items-center justify-between gap-3 text-xs font-medium text-zinc-300">
-              <span className="flex items-center gap-2">
-                <FilePlus size={14} aria-hidden="true" />
-                {translate('cli.importados')}
-              </span>
-              {models.length > 0 && (
-                <button
-                  type="button"
-                  onClick={clearModels}
-                  className="felixo-btn rounded-full border border-theme-error/20 px-3 py-1 text-[11px] text-theme-error hover:bg-theme-error/10"
-                >
-                  {translate('cli.limparTodos')}
-                </button>
-              )}
+        <section
+          {...dialog.frameProps}
+          className="felixo-anim-dialog-in relative flex max-h-[85vh] w-full max-w-[480px] flex-col rounded-3xl border border-white/10 bg-(--color-panel) shadow-shell"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <header className="flex items-center justify-between border-b border-white/8 px-5 py-4">
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {translate('cli.gerenciar')}
+              </h2>
+              <p className="mt-1 text-xs text-zinc-500">
+                {translate('cli.ajuda')}
+              </p>
             </div>
-            <div className="max-h-48 space-y-1 overflow-y-auto rounded-2xl border border-white/8 bg-black/15 p-2">
-              {models.length === 0 ? (
-                <p className="px-2 py-4 text-center text-xs text-zinc-500">
-                  {translate('cli.nenhumModelo')}
-                </p>
-              ) : (
-                models.map((model) => (
-                  <div
-                    key={model.id}
-                    className="flex items-center gap-3 rounded-xl px-3 py-2 text-xs text-zinc-300"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="truncate font-medium text-zinc-100">
-                          {model.name}
-                        </span>
-                        <span className="shrink-0 rounded-full border border-white/8 px-2 py-0.5 font-mono text-[10px] text-zinc-500">
-                          {model.cliType}
-                        </span>
-                      </div>
-                      <code className="mt-1 block truncate font-mono text-[11px] text-zinc-500">
-                        {model.command}
-                      </code>
-                    </div>
-                    <button
-                      type="button"
-                      title={translate('chat.remover')}
-                      onClick={() => removeModel(model)}
-                      className="felixo-btn-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-theme-error/10 hover:text-theme-error"
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
 
-          <div>
-            <div className="mb-2 flex items-center justify-between gap-3 text-xs font-medium text-zinc-300">
-              <span className="flex items-center gap-2">
-                <Terminal size={14} aria-hidden="true" />
-                {translate('cli.oficiais')}
-              </span>
-              <div className="flex items-center gap-1">
-                {cliDiagnosis.available && (
+            <button
+              type="button"
+              title={translate('comum.fechar')}
+              onClick={closeManager}
+              className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
+            >
+              <X size={16} aria-hidden="true" />
+              <span className="sr-only">{translate('comum.fechar')}</span>
+            </button>
+          </header>
+
+          <div className="min-h-0 space-y-4 overflow-y-auto px-5 py-5">
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-3 text-xs font-medium text-zinc-300">
+                <span className="flex items-center gap-2">
+                  <FilePlus size={14} aria-hidden="true" />
+                  {translate('cli.importados')}
+                </span>
+                {models.length > 0 && (
                   <button
                     type="button"
-                    title={translate('cli.diagnosticarAjuda')}
-                    onClick={cliDiagnosis.run}
-                    disabled={cliDiagnosis.state.running}
-                    className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={clearModels}
+                    className="felixo-btn rounded-full border border-theme-error/20 px-3 py-1 text-[11px] text-theme-error hover:bg-theme-error/10"
                   >
-                    {cliDiagnosis.state.running ? (
-                      <Loader2 size={14} aria-hidden="true" className="animate-spin" />
-                    ) : (
-                      <Stethoscope size={14} aria-hidden="true" />
-                    )}
-                    <span className="sr-only">{translate('cli.diagnosticar')}</span>
+                    {translate('cli.limparTodos')}
                   </button>
                 )}
-                <button
-                  type="button"
-                  title={translate('cli.atualizarDeteccao')}
-                  onClick={() => void refreshOfficialDetection()}
-                  disabled={isLoadingOfficialClis}
-                  className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <RefreshCw
-                    size={14}
-                    aria-hidden="true"
-                    className={isLoadingOfficialClis ? 'animate-spin' : ''}
-                  />
-                  <span className="sr-only">{translate('cli.atualizarDeteccao')}</span>
-                </button>
+              </div>
+              <div className="max-h-48 space-y-1 overflow-y-auto rounded-2xl border border-white/8 bg-black/15 p-2">
+                {models.length === 0 ? (
+                  <p className="px-2 py-4 text-center text-xs text-zinc-500">
+                    {translate('cli.nenhumModelo')}
+                  </p>
+                ) : (
+                  models.map((model) => (
+                    <div
+                      key={model.id}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2 text-xs text-zinc-300"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="truncate font-medium text-zinc-100">
+                            {model.name}
+                          </span>
+                          <span className="shrink-0 rounded-full border border-white/8 px-2 py-0.5 font-mono text-[10px] text-zinc-500">
+                            {model.cliType}
+                          </span>
+                        </div>
+                        <code className="mt-1 block truncate font-mono text-[11px] text-zinc-500">
+                          {model.command}
+                        </code>
+                      </div>
+                      <button
+                        type="button"
+                        title={translate('chat.remover')}
+                        onClick={() => removeModel(model)}
+                        className="felixo-btn-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-theme-error/10 hover:text-theme-error"
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
-            {pendingSwitch && (
-              <div className="mb-2 space-y-2 rounded-2xl border border-theme-error/30 bg-theme-error/6 p-3 text-[11px] text-zinc-300">
-                <p className="text-xs font-medium text-zinc-100">
-                  {translate('cli.trocarContaDe')} {pendingSwitch.cli.name}?
-                </p>
-
-                <p>
-                  {formatAccountIdentity(
-                    pendingSwitch.cli.name,
-                    pendingSwitch.status,
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-3 text-xs font-medium text-zinc-300">
+                <span className="flex items-center gap-2">
+                  <Terminal size={14} aria-hidden="true" />
+                  {translate('cli.oficiais')}
+                </span>
+                <div className="flex items-center gap-1">
+                  {cliDiagnosis.available && (
+                    <button
+                      type="button"
+                      title={translate('cli.diagnosticarAjuda')}
+                      onClick={cliDiagnosis.run}
+                      disabled={cliDiagnosis.state.running}
+                      className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {cliDiagnosis.state.running ? (
+                        <Loader2 size={14} aria-hidden="true" className="animate-spin" />
+                      ) : (
+                        <Stethoscope size={14} aria-hidden="true" />
+                      )}
+                      <span className="sr-only">{translate('cli.diagnosticar')}</span>
+                    </button>
                   )}
-                </p>
-
-                {describeSwitchImpact(
-                  pendingSwitch.cli.name,
-                  pendingSwitch.sessions,
-                ).map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-
-                {pendingSwitch.sessions.length > 0 && (
-                  <ul className="space-y-1 rounded-xl border border-white/8 bg-black/20 p-2 font-mono text-[10px] text-zinc-400">
-                    {pendingSwitch.sessions.map((session) => (
-                      <li key={session.sessionId} className="truncate">
-                        {formatSessionLabel(session)}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                <div className="flex justify-end gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => setPendingSwitch(null)}
-                    disabled={busyOfficialCliId !== null}
-                    className="felixo-btn-icon h-8 rounded-lg px-3 text-xs text-zinc-300 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    title={translate('cli.atualizarDeteccao')}
+                    onClick={() => void refreshOfficialDetection()}
+                    disabled={isLoadingOfficialClis}
+                    className="felixo-btn-icon flex h-7 w-7 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {translate('config.cancelar')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void confirmOfficialAccountSwitch(pendingSwitch)
-                    }
-                    disabled={busyOfficialCliId !== null}
-                    className="felixo-btn-icon h-8 rounded-lg border border-theme-error/40 px-3 text-xs text-theme-error hover:bg-theme-error/10 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {translate('cli.desconectarAbrir')}
+                    <RefreshCw
+                      size={14}
+                      aria-hidden="true"
+                      className={isLoadingOfficialClis ? 'animate-spin' : ''}
+                    />
+                    <span className="sr-only">{translate('cli.atualizarDeteccao')}</span>
                   </button>
                 </div>
               </div>
-            )}
 
-            <div className="space-y-2 rounded-2xl border border-white/8 bg-black/10 p-2">
-              {officialClis.length === 0 ? (
-                // Sem a lista de CLIs (a detecção falhou) o diagnóstico não
-                // tem cartão onde entrar, mas continua sendo a explicação.
-                cliDiagnosis.state.report ? (
-                  <CliDiagnosisList diagnoses={cliDiagnosis.state.report.diagnoses} />
-                ) : (
-                  <p className="px-2 py-4 text-center text-xs text-zinc-500">
-                    {translate('cli.nenhumaDetectada')}
+              {pendingSwitch && (
+                <div className="mb-2 space-y-2 rounded-2xl border border-theme-error/30 bg-theme-error/6 p-3 text-[11px] text-zinc-300">
+                  <p className="text-xs font-medium text-zinc-100">
+                    {translate('cli.trocarContaDe')} {pendingSwitch.cli.name}?
                   </p>
-                )
-              ) : (
-                officialClis.map((cli) => {
-                  const missingModels = getMissingOfficialModels(cli.models, models)
-                  const isImported = !cli.isLauncher && missingModels.length === 0
-                  const isAnyOfficialCliBusy = busyOfficialCliId !== null
-                  const diagnosis = cliDiagnosesById[cli.id]
-                  const offerInstall = shouldOfferCliInstall({
-                    detected: cli.detected,
-                    diagnosis,
-                  })
 
-                  return (
-                    <div
-                      key={cli.id}
-                      className="rounded-xl border border-white/6 bg-white/3 p-3"
+                  <p>
+                    {formatAccountIdentity(
+                      pendingSwitch.cli.name,
+                      pendingSwitch.status,
+                    )}
+                  </p>
+
+                  {describeSwitchImpact(
+                    pendingSwitch.cli.name,
+                    pendingSwitch.sessions,
+                  ).map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+
+                  {pendingSwitch.sessions.length > 0 && (
+                    <ul className="space-y-1 rounded-xl border border-white/8 bg-black/20 p-2 font-mono text-[10px] text-zinc-400">
+                      {pendingSwitch.sessions.map((session) => (
+                        <li key={session.sessionId} className="truncate">
+                          {formatSessionLabel(session)}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setPendingSwitch(null)}
+                      disabled={busyOfficialCliId !== null}
+                      className="felixo-btn-icon h-8 rounded-lg px-3 text-xs text-zinc-300 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      <div className="flex items-start gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="truncate text-xs font-medium text-zinc-100">
-                              {cli.name}
-                            </span>
-                            {cli.detected && (
-                              <CheckCircle2
-                                size={14}
-                                aria-hidden="true"
-                                className="shrink-0 text-theme-success"
+                      {translate('config.cancelar')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void confirmOfficialAccountSwitch(pendingSwitch)
+                      }
+                      disabled={busyOfficialCliId !== null}
+                      className="felixo-btn-icon h-8 rounded-lg border border-theme-error/40 px-3 text-xs text-theme-error hover:bg-theme-error/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {translate('cli.desconectarAbrir')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2 rounded-2xl border border-white/8 bg-black/10 p-2">
+                {officialClis.length === 0 ? (
+                  // Sem a lista de CLIs (a detecção falhou) o diagnóstico não
+                  // tem cartão onde entrar, mas continua sendo a explicação.
+                  cliDiagnosis.state.report ? (
+                    <CliDiagnosisList diagnoses={cliDiagnosis.state.report.diagnoses} />
+                  ) : (
+                    <p className="px-2 py-4 text-center text-xs text-zinc-500">
+                      {translate('cli.nenhumaDetectada')}
+                    </p>
+                  )
+                ) : (
+                  officialClis.map((cli) => {
+                    const missingModels = getMissingOfficialModels(cli.models, models)
+                    const isImported = !cli.isLauncher && missingModels.length === 0
+                    const isAnyOfficialCliBusy = busyOfficialCliId !== null
+                    const diagnosis = cliDiagnosesById[cli.id]
+                    const offerInstall = shouldOfferCliInstall({
+                      detected: cli.detected,
+                      diagnosis,
+                    })
+
+                    return (
+                      <div
+                        key={cli.id}
+                        className="rounded-xl border border-white/6 bg-white/3 p-3"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="truncate text-xs font-medium text-zinc-100">
+                                {cli.name}
+                              </span>
+                              {cli.detected && (
+                                <CheckCircle2
+                                  size={14}
+                                  aria-hidden="true"
+                                  className="shrink-0 text-theme-success"
+                                />
+                              )}
+                            </div>
+                            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2 text-[11px] text-zinc-500">
+                              <code className="font-mono">{cli.command}</code>
+                              {cli.version && <span>v{cli.version}</span>}
+                              <span>{cli.provider}</span>
+                            </div>
+                            {cli.isLauncher && (
+                              <p className="mt-1 text-[11px] text-zinc-400">
+                                {translate('cli.launcher')}
+                              </p>
+                            )}
+                            {cli.id === 'openia' && cli.outdated && (
+                              <OpeniaOutdatedNotice
+                                outdated
+                                minimumVersion={cli.minimumVersion}
+                                onUpdated={() => void refreshOfficialDetection()}
                               />
                             )}
+                            {accountStatuses[cli.id] && (
+                              <p className="mt-1 text-[11px] text-zinc-400">
+                                {formatAccountIdentity(
+                                  cli.name,
+                                  accountStatuses[cli.id],
+                                )}
+                              </p>
+                            )}
+                            {diagnosis && <CliDiagnosisLine diagnosis={diagnosis} />}
                           </div>
-                          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2 text-[11px] text-zinc-500">
-                            <code className="font-mono">{cli.command}</code>
-                            {cli.version && <span>v{cli.version}</span>}
-                            <span>{cli.provider}</span>
-                          </div>
-                          {cli.isLauncher && (
-                            <p className="mt-1 text-[11px] text-zinc-400">
-                              {translate('cli.launcher')}
-                            </p>
-                          )}
-                          {cli.id === 'openia' && cli.outdated && (
-                            <OpeniaOutdatedNotice
-                              outdated
-                              minimumVersion={cli.minimumVersion}
-                              onUpdated={() => void refreshOfficialDetection()}
-                            />
-                          )}
-                          {accountStatuses[cli.id] && (
-                            <p className="mt-1 text-[11px] text-zinc-400">
-                              {formatAccountIdentity(
-                                cli.name,
-                                accountStatuses[cli.id],
-                              )}
-                            </p>
-                          )}
-                          {diagnosis && <CliDiagnosisLine diagnosis={diagnosis} />}
-                        </div>
 
-                        <div className="flex shrink-0 items-center gap-1">
-                          {installingCliId === cli.id ? (
-                            <button
-                              type="button"
-                              title={translate('cli.cancelarInstalacao', { nome: cli.name })}
-                              aria-label={translate('cli.cancelarInstalacao', { nome: cli.name })}
-                              onClick={() => void cancelOfficialCliInstall(cli)}
-                              className="felixo-btn-icon h-8 rounded-lg px-3 text-xs text-zinc-300 hover:bg-white/8 hover:text-zinc-100"
-                            >
-                              {translate('config.cancelar')}
-                            </button>
-                          ) : cli.detected && cli.isLauncher ? (
-                            <button
-                              type="button"
-                              title={translate('cli.menuOpenia')}
-                              onClick={() => void openOfficialLogin(cli)}
-                              disabled={isAnyOfficialCliBusy}
-                              className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              <Terminal size={14} aria-hidden="true" />
-                              <span className="sr-only">{translate('cli.menuOpenia')}</span>
-                            </button>
-                          ) : cli.detected ? (
-                            <button
-                              type="button"
-                              title={
-                                isImported
-                                  ? translate('cli.jaImportada')
-                                  : translate('cli.importarOficial')
-                              }
-                              onClick={() => importOfficialModels(cli.models)}
-                              disabled={isImported || isAnyOfficialCliBusy}
-                              className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              <Plus size={14} aria-hidden="true" />
-                              <span className="sr-only">
-                                {isImported
-                                  ? translate('cli.jaImportada')
-                                  : translate('cli.importarOficial')}
-                              </span>
-                            </button>
-                          ) : offerInstall ? (
-                            <button
-                              type="button"
-                              title={
-                                isImported
-                                  ? translate('cli.jaImportada')
-                                  : translate('cli.instalarNome', { nome: cli.name })
-                              }
-                              onClick={() => void installOfficialCli(cli)}
-                              disabled={isImported || isAnyOfficialCliBusy}
-                              className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              <Download size={14} aria-hidden="true" />
-                              <span className="sr-only">
-                                {translate('cli.instalar')} {cli.name}
-                              </span>
-                            </button>
-                          ) : null}
-
-                          {!cli.isLauncher && <button
-                            type="button"
-                            title={`Login ${cli.name}`}
-                            onClick={() => void openOfficialLogin(cli)}
-                            disabled={!cli.detected || isAnyOfficialCliBusy}
-                            className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            <LogIn size={14} aria-hidden="true" />
-                            <span className="sr-only">Login {cli.name}</span>
-                          </button>}
-
-                          {cli.supportsAccountSwitch && (
-                            <>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {installingCliId === cli.id ? (
                               <button
                                 type="button"
-                                title={translate('cli.statusContaDe', { nome: cli.name })}
-                                onClick={() =>
-                                  void checkOfficialAccountStatus(cli)
-                                }
-                                disabled={!cli.detected || isAnyOfficialCliBusy}
+                                title={translate('cli.cancelarInstalacao', { nome: cli.name })}
+                                aria-label={translate('cli.cancelarInstalacao', { nome: cli.name })}
+                                onClick={() => void cancelOfficialCliInstall(cli)}
+                                className="felixo-btn-icon h-8 rounded-lg px-3 text-xs text-zinc-300 hover:bg-white/8 hover:text-zinc-100"
+                              >
+                                {translate('config.cancelar')}
+                              </button>
+                            ) : cli.detected && cli.isLauncher ? (
+                              <button
+                                type="button"
+                                title={translate('cli.menuOpenia')}
+                                onClick={() => void openOfficialLogin(cli)}
+                                disabled={isAnyOfficialCliBusy}
                                 className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
                               >
-                                <KeyRound size={14} aria-hidden="true" />
-                                <span className="sr-only">
-                                  {translate('cli.statusConta')} {cli.name}
-                                </span>
+                                <Terminal size={14} aria-hidden="true" />
+                                <span className="sr-only">{translate('cli.menuOpenia')}</span>
                               </button>
-
+                            ) : cli.detected ? (
                               <button
                                 type="button"
-                                title={translate('cli.trocarContaNome', { nome: cli.name })}
-                                onClick={() =>
-                                  void requestOfficialAccountSwitch(cli)
+                                title={
+                                  isImported
+                                    ? translate('cli.jaImportada')
+                                    : translate('cli.importarOficial')
                                 }
-                                disabled={!cli.detected || isAnyOfficialCliBusy}
-                                className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-theme-error/10 hover:text-theme-error disabled:cursor-not-allowed disabled:opacity-40"
+                                onClick={() => importOfficialModels(cli.models)}
+                                disabled={isImported || isAnyOfficialCliBusy}
+                                className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
                               >
-                                <LogOut size={14} aria-hidden="true" />
+                                <Plus size={14} aria-hidden="true" />
                                 <span className="sr-only">
-                                  {translate('cli.trocarConta')} {cli.name}
+                                  {isImported
+                                    ? translate('cli.jaImportada')
+                                    : translate('cli.importarOficial')}
                                 </span>
                               </button>
-                            </>
-                          )}
+                            ) : offerInstall ? (
+                              <button
+                                type="button"
+                                title={
+                                  isImported
+                                    ? translate('cli.jaImportada')
+                                    : translate('cli.instalarNome', { nome: cli.name })
+                                }
+                                onClick={() => void installOfficialCli(cli)}
+                                disabled={isImported || isAnyOfficialCliBusy}
+                                className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <Download size={14} aria-hidden="true" />
+                                <span className="sr-only">
+                                  {translate('cli.instalar')} {cli.name}
+                                </span>
+                              </button>
+                            ) : null}
+
+                            {!cli.isLauncher && <button
+                              type="button"
+                              title={`Login ${cli.name}`}
+                              onClick={() => void openOfficialLogin(cli)}
+                              disabled={!cli.detected || isAnyOfficialCliBusy}
+                              className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              <LogIn size={14} aria-hidden="true" />
+                              <span className="sr-only">Login {cli.name}</span>
+                            </button>}
+
+                            {cli.supportsAccountSwitch && (
+                              <>
+                                <button
+                                  type="button"
+                                  title={translate('cli.statusContaDe', { nome: cli.name })}
+                                  onClick={() =>
+                                    void checkOfficialAccountStatus(cli)
+                                  }
+                                  disabled={!cli.detected || isAnyOfficialCliBusy}
+                                  className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/8 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                  <KeyRound size={14} aria-hidden="true" />
+                                  <span className="sr-only">
+                                    {translate('cli.statusConta')} {cli.name}
+                                  </span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  title={translate('cli.trocarContaNome', { nome: cli.name })}
+                                  onClick={() =>
+                                    void requestOfficialAccountSwitch(cli)
+                                  }
+                                  disabled={!cli.detected || isAnyOfficialCliBusy}
+                                  className="felixo-btn-icon flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-theme-error/10 hover:text-theme-error disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                  <LogOut size={14} aria-hidden="true" />
+                                  <span className="sr-only">
+                                    {translate('cli.trocarConta')} {cli.name}
+                                  </span>
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  )
-                })
+                    )
+                  })
+                )}
+              </div>
+
+              {cliDiagnosis.active && (
+                <div className="mt-2 space-y-2">
+                  <CliDiagnosisFooter state={cliDiagnosis.state} />
+                </div>
               )}
             </div>
 
-            {cliDiagnosis.active && (
-              <div className="mt-2 space-y-2">
-                <CliDiagnosisFooter state={cliDiagnosis.state} />
+            <form className="space-y-3 rounded-2xl border border-white/8 bg-black/10 p-3" onSubmit={handleSubmit}>
+              <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+                <Plus size={14} aria-hidden="true" />
+                {translate('cli.adicionar')}
               </div>
-            )}
-          </div>
 
-          <form className="space-y-3 rounded-2xl border border-white/8 bg-black/10 p-3" onSubmit={handleSubmit}>
-            <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-              <Plus size={14} aria-hidden="true" />
-              {translate('cli.adicionar')}
-            </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                className="hidden"
+                onChange={handleFileChange}
+              />
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              className="hidden"
-              onChange={handleFileChange}
-            />
+              <label className="block text-xs text-zinc-400">
+                {translate('cli.comando')}
+                <div className="mt-1 flex gap-2">
+                  <input
+                    ref={commandInputRef}
+                    placeholder={translate('cli.comandoExemplo')}
+                    value={formCommand}
+                    onChange={(event) => setFormCommand(event.target.value)}
+                    className="h-10 min-w-0 flex-1 rounded-2xl border border-white/8 bg-(--color-input) px-3 font-mono text-xs text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
+                  />
+                  <button
+                    type="button"
+                    title={translate('cli.escolherScript')}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="felixo-btn-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/8 text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
+                  >
+                    <FolderOpen size={16} aria-hidden="true" />
+                    <span className="sr-only">{translate('cli.escolherScript')}</span>
+                  </button>
+                </div>
+              </label>
 
-            <label className="block text-xs text-zinc-400">
-              {translate('cli.comando')}
-              <div className="mt-1 flex gap-2">
+              <label className="block text-xs text-zinc-400">
+                {translate('chat.nome')}
                 <input
-                  ref={commandInputRef}
-                  placeholder={translate('cli.comandoExemplo')}
-                  value={formCommand}
-                  onChange={(event) => setFormCommand(event.target.value)}
-                  className="h-10 min-w-0 flex-1 rounded-2xl border border-white/8 bg-(--color-input) px-3 font-mono text-xs text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
+                  placeholder="Codex CLI"
+                  value={formName}
+                  onChange={(event) => setFormName(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-2xl border border-white/8 bg-(--color-input) px-3 text-sm text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
                 />
-                <button
-                  type="button"
-                  title={translate('cli.escolherScript')}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="felixo-btn-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/8 text-zinc-400 hover:bg-white/8 hover:text-zinc-100"
-                >
-                  <FolderOpen size={16} aria-hidden="true" />
-                  <span className="sr-only">{translate('cli.escolherScript')}</span>
-                </button>
-              </div>
-            </label>
+              </label>
 
-            <label className="block text-xs text-zinc-400">
-              {translate('chat.nome')}
-              <input
-                placeholder="Codex CLI"
-                value={formName}
-                onChange={(event) => setFormName(event.target.value)}
-                className="mt-1 h-10 w-full rounded-2xl border border-white/8 bg-(--color-input) px-3 text-sm text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
-              />
-            </label>
+              <label className="block text-xs text-zinc-400">
+                {translate('cli.origem')}
+                <input
+                  placeholder={translate('cli.instaladaNoSistema')}
+                  value={formSource}
+                  onChange={(event) => setFormSource(event.target.value)}
+                  className="mt-1 h-10 w-full rounded-2xl border border-white/8 bg-(--color-input) px-3 text-sm text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
+                />
+              </label>
 
-            <label className="block text-xs text-zinc-400">
-              {translate('cli.origem')}
-              <input
-                placeholder={translate('cli.instaladaNoSistema')}
-                value={formSource}
-                onChange={(event) => setFormSource(event.target.value)}
-                className="mt-1 h-10 w-full rounded-2xl border border-white/8 bg-(--color-input) px-3 text-sm text-zinc-100 outline-hidden placeholder:text-zinc-600 focus:ring-2 focus:ring-white/25"
-              />
-            </label>
+              <button
+                type="submit"
+                className="felixo-btn flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-zinc-100 text-sm font-medium text-zinc-950 hover:bg-white focus:outline-hidden! focus:ring-2 focus:ring-zinc-100 focus:ring-offset-2 focus:ring-offset-(--color-panel)"
+              >
+                <Plus size={16} aria-hidden="true" />
+                {translate('cli.adicionar')}
+              </button>
 
-            <button
-              type="submit"
-              className="felixo-btn flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-zinc-100 text-sm font-medium text-zinc-950 hover:bg-white focus:outline-hidden! focus:ring-2 focus:ring-zinc-100 focus:ring-offset-2 focus:ring-offset-(--color-panel)"
-            >
-              <Plus size={16} aria-hidden="true" />
-              {translate('cli.adicionar')}
-            </button>
-
-            {status && (
-              <p className="rounded-2xl border border-white/8 bg-white/4 px-3 py-2 text-xs text-zinc-400">
-                {status}
-              </p>
-            )}
-          </form>
-        </div>
-        <DialogResizeHandles dialog={dialog} />
-      </section>
-    </div>
+              {status && (
+                <p className="rounded-2xl border border-white/8 bg-white/4 px-3 py-2 text-xs text-zinc-400">
+                  {status}
+                </p>
+              )}
+            </form>
+          </div>
+          <DialogResizeHandles dialog={dialog} />
+        </section>
+      </div>
+    </ExitPresence>
   )
 }
 

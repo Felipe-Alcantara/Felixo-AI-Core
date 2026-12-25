@@ -101,6 +101,13 @@ describe('focusWasLost', () => {
     expect(focusWasLost(null, body)).toBe(true)
     expect(focusWasLost({ tag: 'input' }, body)).toBe(false)
   })
+
+  it('controle dentro de uma superfície que está saindo também conta como perdido', () => {
+    document.body.innerHTML = '<div data-felixo-closing=""><button></button></div><input>'
+    expect(focusWasLost(document.querySelector('button'), document.body)).toBe(true)
+    expect(focusWasLost(document.querySelector('input'), document.body)).toBe(false)
+    document.body.innerHTML = ''
+  })
 })
 
 describe('canvasNodeSelector', () => {

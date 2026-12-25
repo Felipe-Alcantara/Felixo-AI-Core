@@ -43,6 +43,7 @@ import { useWebviewSitePermissions } from '../hooks/useWebviewSitePermissions'
 import { describeSitePermissionRequest } from '../services/webview-site-permissions'
 import { labelIsCustomized } from '../services/webpage-label'
 import type { WebpageNodeData } from '../types'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 /**
  * Data carried by a webpage node. `onDataChange` is injected by CanvasView so
@@ -498,36 +499,38 @@ function WebpageNodeComponent({ id, data, selected }: NodeProps) {
         </button>
       </div>
 
-      {permissionRequest && (
-        // A pergunta não toma o foco nem trava o app: sem resposta, o site fica
-        // sem a permissão (navegar ou fechar o bloco nega).
-        <div
-          role="region"
-          aria-label={t('blocos.pagina.permissao')}
-          aria-live="polite"
-          className="nodrag flex items-center gap-2 border-b border-white/10 bg-[color-mix(in_srgb,var(--color-warning)_14%,transparent)] px-2 py-1 text-[11px] text-(--f-core-white)"
-        >
-          <ShieldAlert size={12} aria-hidden className="shrink-0 text-(--color-warning)" />
-          <span className="min-w-0 flex-1">
-            {describeSitePermissionRequest(permissionRequest)}
-            {requestsHere.length > 1 ? ` (${t('blocos.pagina.naFila', { n: requestsHere.length - 1 })})` : ''}
-          </span>
-          <button
-            type="button"
-            onClick={() => void respondPermission(permissionRequest.id, true)}
-            className="felixo-btn rounded-sm bg-white/10 px-2 py-0.5 text-[11px] hover:bg-white/20"
+      <ExitPresence>
+        {permissionRequest && (
+          // A pergunta não toma o foco nem trava o app: sem resposta, o site fica
+          // sem a permissão (navegar ou fechar o bloco nega).
+          <div
+            role="region"
+            aria-label={t('blocos.pagina.permissao')}
+            aria-live="polite"
+            className="felixo-anim-menu-in nodrag flex items-center gap-2 border-b border-white/10 bg-[color-mix(in_srgb,var(--color-warning)_14%,transparent)] px-2 py-1 text-[11px] text-(--f-core-white)"
           >
-            {t('blocos.pagina.permitir')}
-          </button>
-          <button
-            type="button"
-            onClick={() => void respondPermission(permissionRequest.id, false)}
-            className="felixo-btn rounded-sm px-2 py-0.5 text-[11px] hover:bg-white/10"
-          >
-            {t('blocos.pagina.negar')}
-          </button>
-        </div>
-      )}
+            <ShieldAlert size={12} aria-hidden className="shrink-0 text-(--color-warning)" />
+            <span className="min-w-0 flex-1">
+              {describeSitePermissionRequest(permissionRequest)}
+              {requestsHere.length > 1 ? ` (${t('blocos.pagina.naFila', { n: requestsHere.length - 1 })})` : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => void respondPermission(permissionRequest.id, true)}
+              className="felixo-btn rounded-sm bg-white/10 px-2 py-0.5 text-[11px] hover:bg-white/20"
+            >
+              {t('blocos.pagina.permitir')}
+            </button>
+            <button
+              type="button"
+              onClick={() => void respondPermission(permissionRequest.id, false)}
+              className="felixo-btn rounded-sm px-2 py-0.5 text-[11px] hover:bg-white/10"
+            >
+              {t('blocos.pagina.negar')}
+            </button>
+          </div>
+        )}
+      </ExitPresence>
 
       {popupLimit !== null && (
         <div

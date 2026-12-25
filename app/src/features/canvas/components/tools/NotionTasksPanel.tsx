@@ -119,6 +119,7 @@ import {
 import { useNotionDetailsSource } from '../../hooks/useNotionDetailsSource'
 import { NotionRepoBoard } from './NotionRepoBoard'
 import { areaDeTransferencia } from '../../../shared/janelas/multijanela'
+import { ExitPresence } from '../../../shared/components/ExitPresence'
 
 type TaskDraft = {
   title: string
@@ -235,42 +236,44 @@ function ExportMenu({ disabled, onExport }: { disabled: boolean; onExport: (form
       >
         <Download size={14} />
       </button>
-      {open && !disabled && (
-        <div
-          role="menu"
-          aria-label={t('notion.exportar.botao')}
-          className="absolute right-0 top-[calc(100%+0.375rem)] z-20 w-44 rounded-lg border border-white/10 bg-zinc-900 p-1 shadow-xl"
-          onKeyDown={(event) => {
-            // Delete, setas e letras são teclas do canvas: não saem do menu.
-            event.stopPropagation()
-            if (event.key === 'Tab') {
-              setOpen(false)
-              return
-            }
-            const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role^=menuitem]')]
-            const next = proximoItemDoMenu(event.key, items.indexOf(event.currentTarget.ownerDocument.activeElement as HTMLElement), items.length)
-            if (next === null) return
-            event.preventDefault()
-            items[next]?.focus()
-          }}
-        >
-          {EXPORT_FORMATS.map((format) => (
-            <button
-              key={format.value}
-              type="button"
-              {...MENU_ITEM}
-              className="felixo-btn block w-full rounded-sm px-2 py-1.5 text-left text-[11px] text-zinc-300 hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
-              onClick={() => {
+      <ExitPresence>
+        {open && !disabled && (
+          <div
+            role="menu"
+            aria-label={t('notion.exportar.botao')}
+            className="felixo-anim-menu-in absolute right-0 top-[calc(100%+0.375rem)] z-20 w-44 rounded-lg border border-white/10 bg-zinc-900 p-1 shadow-xl"
+            onKeyDown={(event) => {
+              // Delete, setas e letras são teclas do canvas: não saem do menu.
+              event.stopPropagation()
+              if (event.key === 'Tab') {
                 setOpen(false)
-                buttonRef.current?.focus()
-                onExport(format.value)
-              }}
-            >
-              {format.label}
-            </button>
-          ))}
-        </div>
-      )}
+                return
+              }
+              const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role^=menuitem]')]
+              const next = proximoItemDoMenu(event.key, items.indexOf(event.currentTarget.ownerDocument.activeElement as HTMLElement), items.length)
+              if (next === null) return
+              event.preventDefault()
+              items[next]?.focus()
+            }}
+          >
+            {EXPORT_FORMATS.map((format) => (
+              <button
+                key={format.value}
+                type="button"
+                {...MENU_ITEM}
+                className="felixo-btn block w-full rounded-sm px-2 py-1.5 text-left text-[11px] text-zinc-300 hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-hidden"
+                onClick={() => {
+                  setOpen(false)
+                  buttonRef.current?.focus()
+                  onExport(format.value)
+                }}
+              >
+                {format.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </ExitPresence>
     </div>
   )
 }
@@ -1490,67 +1493,71 @@ export function NotionTasksPanel({
           </div>
         </header>
 
-        {showWorkspaceSettings && (
-          <section ref={settingsSectionRef} className="mt-3 grid gap-3 rounded-lg border border-white/10 bg-zinc-950/45 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]" aria-label={t('notion.configuracao.rotulo')}>
-            <div className="min-w-0 space-y-2">
-              <div className="flex items-center gap-2">
-                <KeyRound size={14} className="text-(--f-core-white-soft)" />
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-zinc-100">{t('notion.conexao.titulo')}</p>
-                  <p className="text-[11px] text-zinc-500">{t('notion.conexao.tokenCifrado')}</p>
-                </div>
-                <button type="button" className="felixo-btn flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/5" onClick={() => (showConnectionForm ? setShowConnectionForm(false) : openConnectionForm())}>
-                  {showConnectionForm ? <X size={12} /> : <Plus size={12} />}
-                  {showConnectionForm ? t('notion.fechar') : t('notion.adicionar')}
-                </button>
-              </div>
-              {connections.length > 0 ? (
-                <div className="flex items-center gap-1.5">
-                  <FelixoSelect
-                    className="min-w-0 flex-1"
-                    value={connectionId}
-                    options={connections.map((connection) => ({
-                      value: connection.id,
-                      label: connection.label,
-                      meta: connection.hasToken ? undefined : t('notion.conexao.semToken'),
-                    }))}
-                    onChange={selectConnection}
-                    aria-label={t('notion.conexao.rotulo')}
-                  />
-                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => void testConnection()} disabled={busy || !selectedConnection?.hasToken} aria-label={t('notion.conexao.testar')} title={t('notion.conexao.testar')}><Check size={14} /></button>
-                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => openConnectionForm(selectedConnection ?? undefined)} disabled={busy || !selectedConnection} aria-label={t('notion.conexao.editar')} title={t('notion.conexao.editarDica')}><Pencil size={14} /></button>
-                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-theme-error disabled:opacity-50" onClick={() => void removeConnection()} disabled={busy} aria-label={t('notion.conexao.remover')} title={t('notion.conexao.remover')}><Trash2 size={14} /></button>
-                </div>
-              ) : <p className="rounded-sm border border-dashed border-white/10 px-2 py-2 text-[11px] text-zinc-500">{t('notion.conexao.vazia')}</p>}
-            </div>
-
-            <div className="min-w-0 space-y-2">
-              <div className="flex items-center gap-2">
-                <Database size={14} className="text-(--f-core-white-soft)" />
-                <p className="font-medium text-zinc-100">{t('notion.database.compartilhada')}</p>
-              </div>
-              <div className="flex gap-1.5">
-                <input className={`${inputClass} h-8 min-w-0 flex-1`} value={databaseQuery} onChange={(event) => setDatabaseQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void loadDatabases() }} placeholder={t('notion.database.filtrar')} aria-label={t('notion.database.buscar')} />
-                <button type="button" className={`${buttonClass} h-8`} onClick={() => void loadDatabases()} disabled={busy}><RefreshCw size={13} /> {t('notion.buscar')}</button>
-              </div>
-              {selectedDatabase && <p className="truncate text-[11px] text-zinc-500">{t('notion.database.fonte')} {selectedDatabase.name} · {selectedDatabase.id}</p>}
-            </div>
-
-            {showConnectionForm && (
-              <div className="space-y-2 border-t border-white/10 pt-3 lg:col-span-2">
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  <input className={`${inputClass} h-8`} value={connectionLabel} onChange={(event) => setConnectionLabel(event.target.value)} placeholder={t('notion.conexao.nome')} aria-label={t('notion.conexao.nomeRotulo')} />
-                  <input className={`${inputClass} h-8`} value={profileId} onChange={(event) => setProfileId(event.target.value)} placeholder={t('notion.conexao.perfil')} aria-label={t('notion.conexao.perfilRotulo')} />
-                  <input className={`${inputClass} h-8`} type="password" value={token} onChange={(event) => setToken(event.target.value)} placeholder={editingConnectionId && selectedConnection?.hasToken ? t('notion.conexao.tokenMantem') : t('notion.conexao.token')} autoComplete="new-password" aria-label={t('notion.conexao.token')} />
-                </div>
+        <ExitPresence>
+          {showWorkspaceSettings && (
+            <section ref={settingsSectionRef} className="felixo-anim-menu-in mt-3 grid gap-3 rounded-lg border border-white/10 bg-zinc-950/45 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]" aria-label={t('notion.configuracao.rotulo')}>
+              <div className="min-w-0 space-y-2">
                 <div className="flex items-center gap-2">
-                  {secureStorage && !secureStorage.ok && <p className="min-w-0 flex-1 rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2 py-1.5 text-[11px] text-(--color-warning)">{secureStorage.reason}</p>}
-                  <button type="button" className="felixo-btn ml-auto flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50" onClick={() => void saveConnection()} disabled={busy || secureStorage?.ok === false}><Save size={13} /> {t('notion.conexao.guardar')}</button>
+                  <KeyRound size={14} className="text-(--f-core-white-soft)" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-zinc-100">{t('notion.conexao.titulo')}</p>
+                    <p className="text-[11px] text-zinc-500">{t('notion.conexao.tokenCifrado')}</p>
+                  </div>
+                  <button type="button" className="felixo-btn flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-zinc-300 hover:bg-white/5" onClick={() => (showConnectionForm ? setShowConnectionForm(false) : openConnectionForm())}>
+                    {showConnectionForm ? <X size={12} /> : <Plus size={12} />}
+                    {showConnectionForm ? t('notion.fechar') : t('notion.adicionar')}
+                  </button>
                 </div>
+                {connections.length > 0 ? (
+                  <div className="flex items-center gap-1.5">
+                    <FelixoSelect
+                      className="min-w-0 flex-1"
+                      value={connectionId}
+                      options={connections.map((connection) => ({
+                        value: connection.id,
+                        label: connection.label,
+                        meta: connection.hasToken ? undefined : t('notion.conexao.semToken'),
+                      }))}
+                      onChange={selectConnection}
+                      aria-label={t('notion.conexao.rotulo')}
+                    />
+                    <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => void testConnection()} disabled={busy || !selectedConnection?.hasToken} aria-label={t('notion.conexao.testar')} title={t('notion.conexao.testar')}><Check size={14} /></button>
+                    <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-(--f-core-white-soft) disabled:opacity-50" onClick={() => openConnectionForm(selectedConnection ?? undefined)} disabled={busy || !selectedConnection} aria-label={t('notion.conexao.editar')} title={t('notion.conexao.editarDica')}><Pencil size={14} /></button>
+                    <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-theme-error disabled:opacity-50" onClick={() => void removeConnection()} disabled={busy} aria-label={t('notion.conexao.remover')} title={t('notion.conexao.remover')}><Trash2 size={14} /></button>
+                  </div>
+                ) : <p className="rounded-sm border border-dashed border-white/10 px-2 py-2 text-[11px] text-zinc-500">{t('notion.conexao.vazia')}</p>}
               </div>
-            )}
-          </section>
-        )}
+
+              <div className="min-w-0 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Database size={14} className="text-(--f-core-white-soft)" />
+                  <p className="font-medium text-zinc-100">{t('notion.database.compartilhada')}</p>
+                </div>
+                <div className="flex gap-1.5">
+                  <input className={`${inputClass} h-8 min-w-0 flex-1`} value={databaseQuery} onChange={(event) => setDatabaseQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void loadDatabases() }} placeholder={t('notion.database.filtrar')} aria-label={t('notion.database.buscar')} />
+                  <button type="button" className={`${buttonClass} h-8`} onClick={() => void loadDatabases()} disabled={busy}><RefreshCw size={13} /> {t('notion.buscar')}</button>
+                </div>
+                {selectedDatabase && <p className="truncate text-[11px] text-zinc-500">{t('notion.database.fonte')} {selectedDatabase.name} · {selectedDatabase.id}</p>}
+              </div>
+
+              <ExitPresence>
+                {showConnectionForm && (
+                  <div className="felixo-anim-menu-in space-y-2 border-t border-white/10 pt-3 lg:col-span-2">
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      <input className={`${inputClass} h-8`} value={connectionLabel} onChange={(event) => setConnectionLabel(event.target.value)} placeholder={t('notion.conexao.nome')} aria-label={t('notion.conexao.nomeRotulo')} />
+                      <input className={`${inputClass} h-8`} value={profileId} onChange={(event) => setProfileId(event.target.value)} placeholder={t('notion.conexao.perfil')} aria-label={t('notion.conexao.perfilRotulo')} />
+                      <input className={`${inputClass} h-8`} type="password" value={token} onChange={(event) => setToken(event.target.value)} placeholder={editingConnectionId && selectedConnection?.hasToken ? t('notion.conexao.tokenMantem') : t('notion.conexao.token')} autoComplete="new-password" aria-label={t('notion.conexao.token')} />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {secureStorage && !secureStorage.ok && <p className="min-w-0 flex-1 rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2 py-1.5 text-[11px] text-(--color-warning)">{secureStorage.reason}</p>}
+                      <button type="button" className="felixo-btn ml-auto flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50" onClick={() => void saveConnection()} disabled={busy || secureStorage?.ok === false}><Save size={13} /> {t('notion.conexao.guardar')}</button>
+                    </div>
+                  </div>
+                )}
+              </ExitPresence>
+            </section>
+          )}
+        </ExitPresence>
 
         {secureStorage && !secureStorage.ok && !showWorkspaceSettings && (
           <p className="mt-3 rounded-sm bg-[color-mix(in_srgb,var(--color-warning)_16%,transparent)] px-2.5 py-2 text-[11px] text-(--color-warning)">{secureStorage.reason}</p>
@@ -1691,98 +1698,104 @@ export function NotionTasksPanel({
                 >
                   <Columns3 size={14} />
                 </button>
-                {showColumnPicker && (
-                  <div className="absolute right-0 top-[calc(100%+0.375rem)] z-20 w-64 rounded-lg border border-white/10 bg-zinc-900 p-2 shadow-xl">
-                    <p className="mb-1.5 px-1 text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.colunas.titulo')}</p>
-                    {columnableProperties.length === 0 ? (
-                      <p className="px-1 py-1 text-[11px] text-zinc-500">{t('notion.colunas.nenhuma')}</p>
-                    ) : (
-                      <div className="max-h-64 space-y-0.5 overflow-y-auto">
-                        {columnableProperties.map((name) => (
-                          <label key={name} className="flex items-center gap-2 rounded-sm px-1 py-1 text-[11px] text-zinc-300 hover:bg-white/5">
-                            <input type="checkbox" checked={visibleColumns.includes(name)} onChange={() => toggleColumn(name)} />
-                            <span className="truncate" title={name}>{name}</span>
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
+                <ExitPresence>
+                  {showColumnPicker && (
+                    <div className="felixo-anim-menu-in absolute right-0 top-[calc(100%+0.375rem)] z-20 w-64 rounded-lg border border-white/10 bg-zinc-900 p-2 shadow-xl">
+                      <p className="mb-1.5 px-1 text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.colunas.titulo')}</p>
+                      {columnableProperties.length === 0 ? (
+                        <p className="px-1 py-1 text-[11px] text-zinc-500">{t('notion.colunas.nenhuma')}</p>
+                      ) : (
+                        <div className="max-h-64 space-y-0.5 overflow-y-auto">
+                          {columnableProperties.map((name) => (
+                            <label key={name} className="flex items-center gap-2 rounded-sm px-1 py-1 text-[11px] text-zinc-300 hover:bg-white/5">
+                              <input type="checkbox" checked={visibleColumns.includes(name)} onChange={() => toggleColumn(name)} />
+                              <span className="truncate" title={name}>{name}</span>
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </ExitPresence>
               </div>
               {!isBoard && <ExportMenu disabled={visibleTasks.length === 0} onExport={(format) => void exportTable(format)} />}
             </div>
 
-            {showViewBuilder && (
-              <form className="mt-3 space-y-3 rounded-lg border border-white/10 bg-zinc-950/50 p-3" onSubmit={submitViewBuilder}>
-                <div className="flex items-center gap-2">
-                  <div className="min-w-0 flex-1"><p className="font-medium text-zinc-100">{editingViewId ? t('notion.visao.editar') : t('notion.visao.nova')}</p><p className="text-[11px] text-zinc-500">{t('notion.visao.explica')}</p></div>
-                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100" onClick={cancelViewBuilder} aria-label={t('notion.visao.fecharEditor')} title={t('notion.fechar')}><X size={14} /></button>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <input className={`${inputClass} h-9`} value={viewDraft.name} onChange={(event) => setViewDraft((current) => ({ ...current, name: event.target.value }))} placeholder={t('notion.visao.nome')} aria-label={t('notion.visao.nome')} required />
-                  <FelixoSelect
-                    value={viewDraft.statusFilter}
-                    options={STATUS_SCOPE_OPTIONS}
-                    onChange={(value) => setViewDraft((current) => ({ ...current, statusFilter: value as NotionStatusScope }))}
-                    aria-label={t('notion.visao.estado')}
-                  />
-                </div>
-                {filterableProperties.length > 0 ? (
-                  <div className="space-y-2">
-                    <FelixoSelect
-                      value={viewDraft.property}
-                      options={[
-                        { value: '', label: t('notion.visao.semFiltro') },
-                        ...filterableProperties.map((property) => ({ value: property.name, label: property.name })),
-                      ]}
-                      onChange={(value) => setViewDraft((current) => ({ ...current, property: value, values: [] }))}
-                      aria-label={t('notion.visao.propriedade')}
-                    />
-                    {viewDraft.property && (
-                      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('notion.visao.valores', { propriedade: viewDraft.property })}>
-                        {draftFilterChoices.map((choice) => {
-                          const checked = viewDraft.values.includes(choice.value)
-                          return (
-                            <button key={choice.value} type="button" aria-pressed={checked} className={`rounded-full border px-2.5 py-1 text-[11px] ${checked ? 'border-white/10 bg-(--f-core-white)/15 text-(--f-core-white)' : 'border-white/10 text-zinc-400 hover:bg-white/5'}`} onClick={() => toggleViewDraftValue(choice.value)}>{choice.label}</button>
-                          )
-                        })}
-                      </div>
-                    )}
+            <ExitPresence>
+              {showViewBuilder && (
+                <form className="felixo-anim-menu-in mt-3 space-y-3 rounded-lg border border-white/10 bg-zinc-950/50 p-3" onSubmit={submitViewBuilder}>
+                  <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1"><p className="font-medium text-zinc-100">{editingViewId ? t('notion.visao.editar') : t('notion.visao.nova')}</p><p className="text-[11px] text-zinc-500">{t('notion.visao.explica')}</p></div>
+                    <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100" onClick={cancelViewBuilder} aria-label={t('notion.visao.fecharEditor')} title={t('notion.fechar')}><X size={14} /></button>
                   </div>
-                ) : (
-                  <p className="rounded-sm border border-dashed border-white/10 px-2 py-2 text-[11px] text-zinc-500">{t('notion.visao.semPropriedades')}</p>
-                )}
-                <div className="flex justify-end gap-2"><button type="button" className="felixo-btn rounded-md px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100" onClick={cancelViewBuilder}>{t('notion.cancelar')}</button><button type="submit" className="felixo-btn flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50"><Save size={13} /> {editingViewId ? t('notion.salvarAlteracoes') : t('notion.visao.criar')}</button></div>
-              </form>
-            )}
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <input className={`${inputClass} h-9`} value={viewDraft.name} onChange={(event) => setViewDraft((current) => ({ ...current, name: event.target.value }))} placeholder={t('notion.visao.nome')} aria-label={t('notion.visao.nome')} required />
+                    <FelixoSelect
+                      value={viewDraft.statusFilter}
+                      options={STATUS_SCOPE_OPTIONS}
+                      onChange={(value) => setViewDraft((current) => ({ ...current, statusFilter: value as NotionStatusScope }))}
+                      aria-label={t('notion.visao.estado')}
+                    />
+                  </div>
+                  {filterableProperties.length > 0 ? (
+                    <div className="space-y-2">
+                      <FelixoSelect
+                        value={viewDraft.property}
+                        options={[
+                          { value: '', label: t('notion.visao.semFiltro') },
+                          ...filterableProperties.map((property) => ({ value: property.name, label: property.name })),
+                        ]}
+                        onChange={(value) => setViewDraft((current) => ({ ...current, property: value, values: [] }))}
+                        aria-label={t('notion.visao.propriedade')}
+                      />
+                      {viewDraft.property && (
+                        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('notion.visao.valores', { propriedade: viewDraft.property })}>
+                          {draftFilterChoices.map((choice) => {
+                            const checked = viewDraft.values.includes(choice.value)
+                            return (
+                              <button key={choice.value} type="button" aria-pressed={checked} className={`rounded-full border px-2.5 py-1 text-[11px] ${checked ? 'border-white/10 bg-(--f-core-white)/15 text-(--f-core-white)' : 'border-white/10 text-zinc-400 hover:bg-white/5'}`} onClick={() => toggleViewDraftValue(choice.value)}>{choice.label}</button>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="rounded-sm border border-dashed border-white/10 px-2 py-2 text-[11px] text-zinc-500">{t('notion.visao.semPropriedades')}</p>
+                  )}
+                  <div className="flex justify-end gap-2"><button type="button" className="felixo-btn rounded-md px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100" onClick={cancelViewBuilder}>{t('notion.cancelar')}</button><button type="submit" className="felixo-btn flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50"><Save size={13} /> {editingViewId ? t('notion.salvarAlteracoes') : t('notion.visao.criar')}</button></div>
+                </form>
+              )}
+            </ExitPresence>
 
-            {showTaskComposer && (
-              <form className="mt-3 space-y-3 rounded-lg border border-white/10 bg-zinc-950/50 p-3" onSubmit={(event) => void submitTask(event)}>
-                <div className="flex items-center gap-2">
-                  <div className="min-w-0 flex-1"><p className="font-medium text-zinc-100">{editingId ? t('notion.tarefa.editar') : t('notion.tarefa.nova')}</p><p className="text-[11px] text-zinc-500">{t('notion.tarefa.campos')}</p></div>
-                  <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100" onClick={cancelTaskComposer} aria-label={t('notion.fecharEditor')} title={t('notion.fecharEditor')}><X size={14} /></button>
-                </div>
-                <div className="grid gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(10rem,1fr)_minmax(9rem,1fr)_auto]">
-                  <input className={`${inputClass} h-9`} value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder={t('notion.tarefa.titulo')} aria-label={t('notion.tarefa.tituloRotulo')} required />
-                  <FelixoSelect
-                    value={draft.status}
-                    options={[
-                      { value: '', label: t('notion.tarefa.estadoAutomatico') },
-                      ...statusOptions.map((option) => ({ value: option, label: option })),
-                    ]}
-                    onChange={(value) => setDraft((current) => ({ ...current, status: value }))}
-                    aria-label={t('notion.tarefa.estadoRotulo')}
-                  />
-                  <input className={`${inputClass} h-9`} type="date" value={draft.dueDate} onChange={(event) => setDraft((current) => ({ ...current, dueDate: event.target.value }))} aria-label={t('notion.tarefa.prazoRotulo')} />
-                  <label className="flex h-9 items-center gap-2 rounded-sm border border-white/10 px-2 text-xs text-zinc-300"><input type="checkbox" checked={draft.completed} onChange={(event) => setDraft((current) => ({ ...current, completed: event.target.checked }))} /> {t('notion.concluida')}</label>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <input className={`${inputClass} h-9 min-w-48 flex-1`} value={draft.priority} onChange={(event) => setDraft((current) => ({ ...current, priority: event.target.value }))} placeholder={t('notion.tarefa.prioridade')} aria-label={t('notion.tarefa.prioridadeRotulo')} />
-                  <textarea className={`${inputClass} min-h-9 min-w-[18rem] flex-2 resize-y`} value={draft.text} onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))} placeholder={t('notion.tarefa.descricao')} aria-label={t('notion.tarefa.descricaoRotulo')} />
-                </div>
-                <div className="flex justify-end gap-2"><button type="button" className="felixo-btn rounded-md px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100" onClick={cancelTaskComposer}>{t('notion.cancelar')}</button><button type="submit" className="felixo-btn flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50" disabled={busy}><Save size={13} /> {editingId ? t('notion.salvarAlteracoes') : t('notion.tarefa.criar')}</button></div>
-              </form>
-            )}
+            <ExitPresence>
+              {showTaskComposer && (
+                <form className="felixo-anim-menu-in mt-3 space-y-3 rounded-lg border border-white/10 bg-zinc-950/50 p-3" onSubmit={(event) => void submitTask(event)}>
+                  <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1"><p className="font-medium text-zinc-100">{editingId ? t('notion.tarefa.editar') : t('notion.tarefa.nova')}</p><p className="text-[11px] text-zinc-500">{t('notion.tarefa.campos')}</p></div>
+                    <button type="button" className="felixo-btn-icon rounded-sm p-1.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100" onClick={cancelTaskComposer} aria-label={t('notion.fecharEditor')} title={t('notion.fecharEditor')}><X size={14} /></button>
+                  </div>
+                  <div className="grid gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(10rem,1fr)_minmax(9rem,1fr)_auto]">
+                    <input className={`${inputClass} h-9`} value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder={t('notion.tarefa.titulo')} aria-label={t('notion.tarefa.tituloRotulo')} required />
+                    <FelixoSelect
+                      value={draft.status}
+                      options={[
+                        { value: '', label: t('notion.tarefa.estadoAutomatico') },
+                        ...statusOptions.map((option) => ({ value: option, label: option })),
+                      ]}
+                      onChange={(value) => setDraft((current) => ({ ...current, status: value }))}
+                      aria-label={t('notion.tarefa.estadoRotulo')}
+                    />
+                    <input className={`${inputClass} h-9`} type="date" value={draft.dueDate} onChange={(event) => setDraft((current) => ({ ...current, dueDate: event.target.value }))} aria-label={t('notion.tarefa.prazoRotulo')} />
+                    <label className="flex h-9 items-center gap-2 rounded-sm border border-white/10 px-2 text-xs text-zinc-300"><input type="checkbox" checked={draft.completed} onChange={(event) => setDraft((current) => ({ ...current, completed: event.target.checked }))} /> {t('notion.concluida')}</label>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <input className={`${inputClass} h-9 min-w-48 flex-1`} value={draft.priority} onChange={(event) => setDraft((current) => ({ ...current, priority: event.target.value }))} placeholder={t('notion.tarefa.prioridade')} aria-label={t('notion.tarefa.prioridadeRotulo')} />
+                    <textarea className={`${inputClass} min-h-9 min-w-[18rem] flex-2 resize-y`} value={draft.text} onChange={(event) => setDraft((current) => ({ ...current, text: event.target.value }))} placeholder={t('notion.tarefa.descricao')} aria-label={t('notion.tarefa.descricaoRotulo')} />
+                  </div>
+                  <div className="flex justify-end gap-2"><button type="button" className="felixo-btn rounded-md px-3 py-1.5 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100" onClick={cancelTaskComposer}>{t('notion.cancelar')}</button><button type="submit" className="felixo-btn flex items-center gap-1.5 rounded-md felixo-primary-action px-3 py-1.5 text-xs font-medium text-white hover:bg-white/16 disabled:opacity-50" disabled={busy}><Save size={13} /> {editingId ? t('notion.salvarAlteracoes') : t('notion.tarefa.criar')}</button></div>
+                </form>
+              )}
+            </ExitPresence>
 
             {isBoard ? (
               <NotionRepoBoard

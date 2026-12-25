@@ -40,6 +40,7 @@ import { useProjectRoots } from '../hooks/project-roots-context'
 import { isSafeImagePreviewMimeType, resolveMediaKind, resolvePreviewKind } from './file-node-preview'
 import { MediaFilePreview } from './MediaFilePreview'
 import { useFileNodeDocument } from '../hooks/useFileNodeDocument'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 import type {
   CanvasImageMetadata,
   DiagnosisRequestStatus,
@@ -954,30 +955,32 @@ function LinkedAgentsPanel({
             {t('blocos.arquivo.ligar')}
           </button>
 
-          {menuOpen && (
-            <div
-              ref={limitarAoCartao}
-              className="nowheel absolute bottom-full left-0 z-10 mb-1 max-h-44 w-44 overflow-auto rounded-md border border-white/10 bg-(--f-core-graphite) py-1 shadow-xl"
-            >
-              {availableAgents.length > 0 ? (
-                availableAgents.map((agent) => (
-                  <button
-                    key={agent.id}
-                    type="button"
-                    onClick={() => onLink(agent.id)}
-                    className="felixo-btn flex w-full items-center gap-1 px-2 py-1 text-left text-(--f-core-white) hover:bg-white/16"
-                  >
-                    <Link2 size={11} className="shrink-0 opacity-60" />
-                    <span className="min-w-0 flex-1 truncate">{agent.label}</span>
-                  </button>
-                ))
-              ) : (
-                <p className="px-2 py-1 text-(--f-core-secondary)">
-                  {t('blocos.arquivo.semAgenteDisponivel')}
-                </p>
-              )}
-            </div>
-          )}
+          <ExitPresence>
+            {menuOpen && (
+              <div
+                ref={limitarAoCartao}
+                className="felixo-anim-menu-in nowheel absolute bottom-full left-0 z-10 mb-1 max-h-44 w-44 overflow-auto rounded-md border border-white/10 bg-(--f-core-graphite) py-1 shadow-xl"
+              >
+                {availableAgents.length > 0 ? (
+                  availableAgents.map((agent) => (
+                    <button
+                      key={agent.id}
+                      type="button"
+                      onClick={() => onLink(agent.id)}
+                      className="felixo-btn flex w-full items-center gap-1 px-2 py-1 text-left text-(--f-core-white) hover:bg-white/16"
+                    >
+                      <Link2 size={11} className="shrink-0 opacity-60" />
+                      <span className="min-w-0 flex-1 truncate">{agent.label}</span>
+                    </button>
+                  ))
+                ) : (
+                  <p className="px-2 py-1 text-(--f-core-secondary)">
+                    {t('blocos.arquivo.semAgenteDisponivel')}
+                  </p>
+                )}
+              </div>
+            )}
+          </ExitPresence>
         </div>
       )}
     </div>

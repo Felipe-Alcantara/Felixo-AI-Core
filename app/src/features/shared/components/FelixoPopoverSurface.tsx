@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom'
 import type { CSSProperties, PropsWithChildren, Ref } from 'react'
 import { useSuperficie } from '../janelas/superficie-contexto'
+import { useClosing } from './closing-context'
 
 type Props = PropsWithChildren<{
   surfaceRef?: Ref<HTMLDivElement>
@@ -28,6 +29,7 @@ export function FelixoPopoverSurface({
 }: Props) {
   // Numa janela destacada o menu abre nela, e não na principal.
   const documentoDaSuperficie = useSuperficie()?.documento
+  const closing = useClosing()
   if (typeof document === 'undefined') return null
 
   return createPortal(
@@ -39,6 +41,8 @@ export function FelixoPopoverSurface({
       lang={lang}
       data-placement={placement}
       data-felixo-popover-surface="true"
+      data-felixo-closing={closing ? '' : undefined}
+      inert={closing}
       className={`felixo-popover-surface ${className}`.trim()}
       style={style}
       // A portaled surface is logically inside the menu that opened it, even

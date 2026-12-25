@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { Check } from 'lucide-react'
 import { proximoItemDoMenu } from '../services/menu-keyboard'
 import { useDismissOnOutside } from '../../shared/focus/useDismissOnOutside'
+import { ExitPresence } from '../../shared/components/ExitPresence'
+import { useClosing } from '../../shared/components/closing-context'
 
 /** O item desligado continua no percurso das setas: quem usa leitor de tela precisa ouvir o motivo. */
 const ITENS = '[role^=menuitem]'
@@ -51,11 +53,13 @@ export function HeaderMenu({ id, label, menuLabel, title, icon, children }: Head
       >
         {icon}
       </button>
-      {open && (
-        <Menu label={menuLabel} triggerRef={triggerRef} onClose={fechar}>
-          {children}
-        </Menu>
-      )}
+      <ExitPresence>
+        {open && (
+          <Menu label={menuLabel} triggerRef={triggerRef} onClose={fechar}>
+            {children}
+          </Menu>
+        )}
+      </ExitPresence>
     </>
   )
 }
@@ -72,6 +76,7 @@ function Menu({
   children: ReactNode
 }) {
   const menuRef = useRef<HTMLDivElement>(null)
+  const closing = useClosing()
 
   // Direto no elemento, antes da pintura: escondê-lo até um segundo render impediria o foco de entrar nele.
   useLayoutEffect(() => {
@@ -122,6 +127,8 @@ function Menu({
       role="menu"
       aria-label={label}
       data-felixo-floating-layer
+      data-felixo-closing={closing ? '' : undefined}
+      inert={closing}
       className="felixo-anim-menu-in felixo-header-menu"
       onClick={(event) => {
         const item = (event.target as Element).closest(ITENS)

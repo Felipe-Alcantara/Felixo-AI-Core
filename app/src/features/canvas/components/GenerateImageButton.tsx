@@ -17,6 +17,7 @@ import {
 } from '../services/openia-update'
 
 import type { AnchorId } from '../../onboarding/onboarding-catalog'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type Props = {
   /** Mesma forma dos outros botões da sidebar (vem do CanvasToolbar). */
@@ -198,191 +199,193 @@ export function GenerateImageButton({ triggerClassName, tourAnchor }: Props) {
         />
       </button>
 
-      {open && (
-        <div
-          id={popoverId}
-          role="group"
-          aria-label={t('blocos.imagem.gerarOpenia')}
-          className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
-        >
-          <label htmlFor={promptId} className="felixo-field-label">
-            {t('blocos.imagem.descricao')}
-          </label>
-          <textarea
-            ref={promptRef}
-            id={promptId}
-            autoFocus
-            rows={4}
-            value={image.prompt}
-            maxLength={IMAGE_PROMPT_MAX_CHARS}
-            onChange={(event) => {
-              image.setPrompt(event.target.value)
-              if (promptError) setFieldError(null)
-            }}
-            onKeyDown={onPromptKeyDown}
-            placeholder={t('blocos.imagem.exemplo')}
-            aria-invalid={promptError ? true : undefined}
-            aria-describedby={`${promptId}-hint${promptError ? ` ${promptId}-error` : ''}`}
-            className="felixo-field w-full resize-y px-2 py-1.5 text-sm outline-hidden"
-          />
+      <ExitPresence>
+        {open && (
           <div
-            id={`${promptId}-hint`}
-            className="mb-2 mt-0.5 flex items-center justify-between gap-2 text-[11px] text-zinc-500"
+            id={popoverId}
+            role="group"
+            aria-label={t('blocos.imagem.gerarOpenia')}
+            className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-2 shadow-xl ring-1 ring-white/10"
           >
-            <span>{t('blocos.imagem.atalho')}</span>
-            <span>
-              {image.prompt.length}/{IMAGE_PROMPT_MAX_CHARS}
-            </span>
-          </div>
-          {promptError && (
-            <p id={`${promptId}-error`} role="alert" className={`-mt-1 mb-2 ${ERROR_TEXT}`}>
-              {promptError.message}
-            </p>
-          )}
-
-          <label htmlFor={modelId} className="felixo-field-label">
-            {t('blocos.imagem.modelo')}
-          </label>
-          <FelixoSelect
-            id={modelId}
-            value={image.model}
-            onChange={(value) => {
-              image.setModel(value)
-              if (modelError) setFieldError(null)
-            }}
-            options={modelOptions}
-            placeholder={modelPlaceholder}
-            loading={models.status === 'loading'}
-            disabled={modelOptions.length === 0}
-            invalid={Boolean(modelError)}
-            searchable={modelOptions.length > 8}
-            searchPlaceholder={t('blocos.imagem.buscarModelo')}
-            menuLabel={t('blocos.imagem.modelos')}
-            aria-label={t('blocos.imagem.modelo')}
-            className="mb-2"
-          />
-          {modelError && (
-            <p role="alert" className={`-mt-1 mb-2 ${ERROR_TEXT}`}>
-              {modelError.message}
-            </p>
-          )}
-          {models.status === 'error' && (
-            <div className="mb-2 flex items-start gap-2" role="alert">
-              <p className={`min-w-0 flex-1 ${ERROR_TEXT}`}>{models.message}</p>
-              <button
-                type="button"
-                onClick={() => void loadModels({ force: true })}
-                className="felixo-btn-icon inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] text-zinc-300 hover:bg-white/5 hover:text-zinc-100"
-                title={t('blocos.imagem.recarregarCatalogo')}
-              >
-                <RotateCw size={11} aria-hidden="true" />
-                {t('blocos.tentarDeNovo')}
-              </button>
-            </div>
-          )}
-
-          {/* Na confirmação o preço já está no quadro dela; aqui sairia repetido. */}
-          <p
-            className="mb-2 text-[11px] leading-relaxed text-zinc-500"
-            data-image-pricing={image.pricing.status}
-            hidden={confirmingCost}
-          >
-            {describeImagePricing(image.pricing)} {t('blocos.imagem.cobrado')}
-            {image.costRemembered && (
-              <>
-                {' '}{t('blocos.imagem.semConfirmacao')}{' '}
-                <button
-                  type="button"
-                  onClick={image.forgetCostChoice}
-                  className="underline decoration-dotted underline-offset-2 hover:text-zinc-300"
-                >
-                  {t('blocos.imagem.voltarPerguntar')}
-                </button>
-              </>
-            )}
-          </p>
-
-          <GenerationStatus generation={generation} extraError={generationError?.message} />
-          {(needsOpeniaUpdate(generation) || openiaUpdate.status !== 'idle') && (
-            <OpeniaUpdateAction
-              state={openiaUpdate}
-              onChange={setOpeniaUpdate}
-              // Atualizado, o erro de "Openia antigo" já não vale: fica só o aviso de pronto.
-              onUpdated={acknowledge}
+            <label htmlFor={promptId} className="felixo-field-label">
+              {t('blocos.imagem.descricao')}
+            </label>
+            <textarea
+              ref={promptRef}
+              id={promptId}
+              autoFocus
+              rows={4}
+              value={image.prompt}
+              maxLength={IMAGE_PROMPT_MAX_CHARS}
+              onChange={(event) => {
+                image.setPrompt(event.target.value)
+                if (promptError) setFieldError(null)
+              }}
+              onKeyDown={onPromptKeyDown}
+              placeholder={t('blocos.imagem.exemplo')}
+              aria-invalid={promptError ? true : undefined}
+              aria-describedby={`${promptId}-hint${promptError ? ` ${promptId}-error` : ''}`}
+              className="felixo-field w-full resize-y px-2 py-1.5 text-sm outline-hidden"
             />
-          )}
-
-          {/*
-            Dois botões fixos, e não um que troca de papel: com um só, o segundo
-            clique de um duplo clique em "Gerar" cancelava o pedido, e um clique
-            em "Cancelar" que chegasse junto com o fim da geração disparava outra
-            (paga). Cada um fica sempre no mesmo lugar e, quando não vale,
-            `aria-disabled` (não `disabled`): o foco não cai para o `<body>` no
-            meio da geração, e o Esc continua fechando o popover.
-          */}
-          {/*
-            A confirmação toma o lugar dos botões, com o texto do preço em cima:
-            o segundo clique de um duplo clique em "Gerar" cai no texto, não em
-            "Confirmar e gerar".
-          */}
-          {confirmingCost ? (
             <div
-              role="group"
-              aria-label={t('blocos.imagem.confirmarCusto')}
-              className="rounded-md bg-black/20 p-2 ring-1 ring-amber-300/30"
+              id={`${promptId}-hint`}
+              className="mb-2 mt-0.5 flex items-center justify-between gap-2 text-[11px] text-zinc-500"
             >
-              <p className="mb-1.5 text-xs leading-snug text-zinc-200">
-                {t('blocos.imagem.cobra')} {describeImagePricing(image.pricing)}
+              <span>{t('blocos.imagem.atalho')}</span>
+              <span>
+                {image.prompt.length}/{IMAGE_PROMPT_MAX_CHARS}
+              </span>
+            </div>
+            {promptError && (
+              <p id={`${promptId}-error`} role="alert" className={`-mt-1 mb-2 ${ERROR_TEXT}`}>
+                {promptError.message}
               </p>
-              <label className="mb-2 flex items-center gap-1.5 text-[11px] text-zinc-400">
-                <input
-                  type="checkbox"
-                  checked={rememberCost}
-                  onChange={(event) => setRememberCost(event.target.checked)}
-                />
-                {t('blocos.imagem.naoPerguntar')}
-              </label>
-              <div className="flex gap-1.5">
+            )}
+
+            <label htmlFor={modelId} className="felixo-field-label">
+              {t('blocos.imagem.modelo')}
+            </label>
+            <FelixoSelect
+              id={modelId}
+              value={image.model}
+              onChange={(value) => {
+                image.setModel(value)
+                if (modelError) setFieldError(null)
+              }}
+              options={modelOptions}
+              placeholder={modelPlaceholder}
+              loading={models.status === 'loading'}
+              disabled={modelOptions.length === 0}
+              invalid={Boolean(modelError)}
+              searchable={modelOptions.length > 8}
+              searchPlaceholder={t('blocos.imagem.buscarModelo')}
+              menuLabel={t('blocos.imagem.modelos')}
+              aria-label={t('blocos.imagem.modelo')}
+              className="mb-2"
+            />
+            {modelError && (
+              <p role="alert" className={`-mt-1 mb-2 ${ERROR_TEXT}`}>
+                {modelError.message}
+              </p>
+            )}
+            {models.status === 'error' && (
+              <div className="mb-2 flex items-start gap-2" role="alert">
+                <p className={`min-w-0 flex-1 ${ERROR_TEXT}`}>{models.message}</p>
                 <button
-                  ref={confirmRef}
                   type="button"
-                  onClick={() => submit({ confirmed: true, remember: rememberCost })}
-                  className="felixo-btn felixo-primary-action flex-1 px-3 py-1.5 text-sm"
+                  onClick={() => void loadModels({ force: true })}
+                  className="felixo-btn-icon inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] text-zinc-300 hover:bg-white/5 hover:text-zinc-100"
+                  title={t('blocos.imagem.recarregarCatalogo')}
                 >
-                  {t('blocos.imagem.confirmarGerar')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmingCost(false)}
-                  className="felixo-btn rounded-sm px-3 py-1.5 text-sm text-(--f-core-white-soft) ring-1 ring-white/15 hover:bg-white/6"
-                >
-                  {t('blocos.voltar')}
+                  <RotateCw size={11} aria-hidden="true" />
+                  {t('blocos.tentarDeNovo')}
                 </button>
               </div>
+            )}
+
+            {/* Na confirmação o preço já está no quadro dela; aqui sairia repetido. */}
+            <p
+              className="mb-2 text-[11px] leading-relaxed text-zinc-500"
+              data-image-pricing={image.pricing.status}
+              hidden={confirmingCost}
+            >
+              {describeImagePricing(image.pricing)} {t('blocos.imagem.cobrado')}
+              {image.costRemembered && (
+                <>
+                  {' '}{t('blocos.imagem.semConfirmacao')}{' '}
+                  <button
+                    type="button"
+                    onClick={image.forgetCostChoice}
+                    className="underline decoration-dotted underline-offset-2 hover:text-zinc-300"
+                  >
+                    {t('blocos.imagem.voltarPerguntar')}
+                  </button>
+                </>
+              )}
+            </p>
+
+            <GenerationStatus generation={generation} extraError={generationError?.message} />
+            {(needsOpeniaUpdate(generation) || openiaUpdate.status !== 'idle') && (
+              <OpeniaUpdateAction
+                state={openiaUpdate}
+                onChange={setOpeniaUpdate}
+                // Atualizado, o erro de "Openia antigo" já não vale: fica só o aviso de pronto.
+                onUpdated={acknowledge}
+              />
+            )}
+
+            {/*
+              Dois botões fixos, e não um que troca de papel: com um só, o segundo
+              clique de um duplo clique em "Gerar" cancelava o pedido, e um clique
+              em "Cancelar" que chegasse junto com o fim da geração disparava outra
+              (paga). Cada um fica sempre no mesmo lugar e, quando não vale,
+              `aria-disabled` (não `disabled`): o foco não cai para o `<body>` no
+              meio da geração, e o Esc continua fechando o popover.
+            */}
+            {/*
+              A confirmação toma o lugar dos botões, com o texto do preço em cima:
+              o segundo clique de um duplo clique em "Gerar" cai no texto, não em
+              "Confirmar e gerar".
+            */}
+            {confirmingCost ? (
+              <div
+                role="group"
+                aria-label={t('blocos.imagem.confirmarCusto')}
+                className="rounded-md bg-black/20 p-2 ring-1 ring-amber-300/30"
+              >
+                <p className="mb-1.5 text-xs leading-snug text-zinc-200">
+                  {t('blocos.imagem.cobra')} {describeImagePricing(image.pricing)}
+                </p>
+                <label className="mb-2 flex items-center gap-1.5 text-[11px] text-zinc-400">
+                  <input
+                    type="checkbox"
+                    checked={rememberCost}
+                    onChange={(event) => setRememberCost(event.target.checked)}
+                  />
+                  {t('blocos.imagem.naoPerguntar')}
+                </label>
+                <div className="flex gap-1.5">
+                  <button
+                    ref={confirmRef}
+                    type="button"
+                    onClick={() => submit({ confirmed: true, remember: rememberCost })}
+                    className="felixo-btn felixo-primary-action flex-1 px-3 py-1.5 text-sm"
+                  >
+                    {t('blocos.imagem.confirmarGerar')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingCost(false)}
+                    className="felixo-btn rounded-sm px-3 py-1.5 text-sm text-(--f-core-white-soft) ring-1 ring-white/15 hover:bg-white/6"
+                  >
+                    {t('blocos.voltar')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={pending ? undefined : () => submit()}
+                aria-disabled={pending || undefined}
+                className="felixo-btn felixo-primary-action flex-1 px-3 py-1.5 text-sm aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+              >
+                {t('blocos.imagem.gerarCurto')}
+              </button>
+              <button
+                type="button"
+                onClick={pending && !generation.cancelling ? () => void image.cancel() : undefined}
+                aria-disabled={!pending || generation.cancelling || undefined}
+                title={pending ? t('blocos.imagem.interromper') : t('blocos.imagem.nada')}
+                className="felixo-btn rounded-sm px-3 py-1.5 text-sm text-(--f-core-white-soft) ring-1 ring-white/15 hover:bg-white/6 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
+              >
+                {pending && generation.cancelling ? t('blocos.cancelando') : t('blocos.cancelar')}
+              </button>
             </div>
-          ) : (
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={pending ? undefined : () => submit()}
-              aria-disabled={pending || undefined}
-              className="felixo-btn felixo-primary-action flex-1 px-3 py-1.5 text-sm aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
-            >
-              {t('blocos.imagem.gerarCurto')}
-            </button>
-            <button
-              type="button"
-              onClick={pending && !generation.cancelling ? () => void image.cancel() : undefined}
-              aria-disabled={!pending || generation.cancelling || undefined}
-              title={pending ? t('blocos.imagem.interromper') : t('blocos.imagem.nada')}
-              className="felixo-btn rounded-sm px-3 py-1.5 text-sm text-(--f-core-white-soft) ring-1 ring-white/15 hover:bg-white/6 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
-            >
-              {pending && generation.cancelling ? t('blocos.cancelando') : t('blocos.cancelar')}
-            </button>
+            )}
           </div>
-          )}
-        </div>
-      )}
+        )}
+      </ExitPresence>
     </div>
   )
 }

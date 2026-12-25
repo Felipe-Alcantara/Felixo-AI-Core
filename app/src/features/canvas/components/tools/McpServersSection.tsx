@@ -12,6 +12,7 @@ import { McpImportList } from './McpImportList'
 import { McpServerSaude } from './McpServerSaude'
 import { translate } from '../../../i18n/i18n-store'
 import { useI18n } from '../../../i18n/useI18n'
+import { ExitPresence } from '../../../shared/components/ExitPresence'
 
 const CAMPO = 'felixo-control w-full text-xs'
 const BOTAO = 'felixo-btn felixo-settings-btn'
@@ -145,7 +146,9 @@ export function McpServersSection() {
         </div>
       )}
 
-      {form && <McpServerForm form={form} onChange={setForm} onCancel={close} onSave={() => void handleSave(form)} />}
+      <ExitPresence>
+        {form && <McpServerForm form={form} onChange={setForm} onCancel={close} onSave={() => void handleSave(form)} />}
+      </ExitPresence>
 
       <McpImportList onImported={refresh} />
 

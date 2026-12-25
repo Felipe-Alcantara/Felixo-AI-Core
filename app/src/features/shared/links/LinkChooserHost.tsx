@@ -17,6 +17,7 @@ import { NoticeStackItem } from '../notices/NoticeStack'
 import { Copy, ExternalLink, Globe, Mail, ShieldAlert, X } from 'lucide-react'
 
 import { revealHiddenUrlCharacters } from '../external-url-policy'
+import { ExitPresence } from '../components/ExitPresence'
 
 import {
   describeLinkDestination,
@@ -137,29 +138,33 @@ export function LinkChooserHost() {
           </div>,
           documentoVivo(copiedAt.onde).body,
         )}
-      {failure && (
-        <NoticeStackItem>
-          <LinkOpenFailureAlert
-            key={failure.key}
-            notice={failure.notice}
-            onClose={closeFailure}
-            onCopied={onCopied}
-            onCopyFailed={onCopyFailed}
-          />
-        </NoticeStackItem>
-      )}
-      {copyFailure && (
-        <NoticeStackItem documento={documentoVivo(copyFailure.onde)}>
-          <div
-            role="alert"
-            data-felixo-link-copy-failure
-            data-felixo-floating-layer
-            className="rounded-md border border-white/10 bg-(--f-surface-panel) px-2 py-1 text-xs text-theme-error shadow-xl"
-          >
-            {copyFailure.message}
-          </div>
-        </NoticeStackItem>
-      )}
+      <ExitPresence>
+        {failure && (
+          <NoticeStackItem>
+            <LinkOpenFailureAlert
+              key={failure.key}
+              notice={failure.notice}
+              onClose={closeFailure}
+              onCopied={onCopied}
+              onCopyFailed={onCopyFailed}
+            />
+          </NoticeStackItem>
+        )}
+      </ExitPresence>
+      <ExitPresence>
+        {copyFailure && (
+          <NoticeStackItem documento={documentoVivo(copyFailure.onde)}>
+            <div
+              role="alert"
+              data-felixo-link-copy-failure
+              data-felixo-floating-layer
+              className="rounded-md border border-white/10 bg-(--f-surface-panel) px-2 py-1 text-xs text-theme-error shadow-xl"
+            >
+              {copyFailure.message}
+            </div>
+          </NoticeStackItem>
+        )}
+      </ExitPresence>
       <div role="status" aria-live="polite" className="sr-only">
         {announceCopy && <span>{translate('link.copiado')}</span>}
       </div>

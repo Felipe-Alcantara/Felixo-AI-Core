@@ -15,6 +15,7 @@ import { useDismissOnOutside } from '../../shared/focus/useDismissOnOutside'
 import { janelaDe } from '../../shared/janelas/multijanela'
 import { useSuperficie } from '../../shared/janelas/superficie-contexto'
 import { FRAME_COLOR_SWATCHES } from './frame-colors'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type Props = {
   profileId: string | undefined
@@ -116,111 +117,114 @@ export function WebviewProfileMenu({ profileId, onChange }: Props) {
         <span className="truncate">{current.name}</span>
       </button>
 
-      {open &&
-        position &&
+      {position &&
         createPortal(
-          <div
-            ref={menuRef}
-            role="menu"
-            aria-label={t('blocos.toolbar.perfilNavegador')}
-            className="felixo-flyout fixed z-70 w-52 rounded-lg border border-white/10 bg-(--f-surface-panel) p-1.5 text-xs text-(--f-core-white-soft) shadow-2xl"
-            style={{ left: position.left, top: position.top }}
-          >
-            {items.map((item) => {
-              const active = (item.id ?? undefined) === (isCustomProfileId(profileId) ? profileId : undefined)
-              return (
-                <div key={item.id ?? 'default'} className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={active}
-                    onClick={() => {
-                      onChange(item.id)
-                      setOpen(false)
-                    }}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm px-2 py-1 text-left hover:bg-white/10"
-                  >
-                    {item.color ? (
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: FRAME_COLOR_SWATCHES[item.color] }} aria-hidden />
-                    ) : (
-                      <UserRound size={11} aria-hidden />
-                    )}
-                    <span className="truncate">{item.name}</span>
-                    {active && <Check size={11} className="ml-auto shrink-0" aria-hidden />}
-                  </button>
-                  {item.id && (
-                    <button
-                      type="button"
-                      onClick={() => void handleRemove(item.id as string, item.name)}
-                      aria-label={t('blocos.perfil.excluirNome', { nome: item.name })}
-                      title={t('blocos.perfil.excluirDica')}
-                      className="rounded-sm p-1 text-red-300 hover:bg-red-500/10"
-                    >
-                      <Trash2 size={11} aria-hidden />
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-
-            {sitesOfProfile.length > 0 && (
-              <div className="mt-1.5 border-t border-white/10 pt-1.5">
-                <p className="px-1 text-[10px] text-zinc-500">{t('blocos.perfil.permissoes')}</p>
-                <ul aria-label={t('blocos.perfil.permissoes')} className="mt-0.5 max-h-40 overflow-y-auto">
-                  {sitesOfProfile.map((site) => (
-                    <li key={site.origin} className="px-1 py-0.5">
-                      <div className="flex items-center gap-1">
-                        <span className="min-w-0 flex-1 truncate text-[11px]">{displayOrigin(site.origin)}</span>
+          <ExitPresence>
+            {open && (
+              <div
+                ref={menuRef}
+                role="menu"
+                aria-label={t('blocos.toolbar.perfilNavegador')}
+                className="felixo-anim-menu-in felixo-flyout fixed z-70 w-52 rounded-lg border border-white/10 bg-(--f-surface-panel) p-1.5 text-xs text-(--f-core-white-soft) shadow-2xl"
+                style={{ left: position.left, top: position.top }}
+              >
+                {items.map((item) => {
+                  const active = (item.id ?? undefined) === (isCustomProfileId(profileId) ? profileId : undefined)
+                  return (
+                    <div key={item.id ?? 'default'} className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        onClick={() => {
+                          onChange(item.id)
+                          setOpen(false)
+                        }}
+                        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm px-2 py-1 text-left hover:bg-white/10"
+                      >
+                        {item.color ? (
+                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: FRAME_COLOR_SWATCHES[item.color] }} aria-hidden />
+                        ) : (
+                          <UserRound size={11} aria-hidden />
+                        )}
+                        <span className="truncate">{item.name}</span>
+                        {active && <Check size={11} className="ml-auto shrink-0" aria-hidden />}
+                      </button>
+                      {item.id && (
                         <button
                           type="button"
-                          onClick={() =>
-                            void revoke({ profileId: currentProfileId, origin: site.origin }).then((message) => setError(message))
-                          }
-                          aria-label={t('blocos.perfil.revogarDe', { site: displayOrigin(site.origin) })}
-                          title={t('blocos.perfil.revogarDica')}
-                          className="rounded-sm px-1 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
+                          onClick={() => void handleRemove(item.id as string, item.name)}
+                          aria-label={t('blocos.perfil.excluirNome', { nome: item.name })}
+                          title={t('blocos.perfil.excluirDica')}
+                          className="rounded-sm p-1 text-red-300 hover:bg-red-500/10"
                         >
-                          {t('blocos.perfil.revogar')}
+                          <Trash2 size={11} aria-hidden />
                         </button>
-                      </div>
-                      <p className="text-[10px] leading-snug text-zinc-500">
-                        {site.items.map((item) => `${t(item.decision === 'granted' ? 'blocos.perfil.pode' : 'blocos.perfil.naoPode')} ${item.label}`).join('; ')}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
+                      )}
+                    </div>
+                  )
+                })}
+
+                {sitesOfProfile.length > 0 && (
+                  <div className="mt-1.5 border-t border-white/10 pt-1.5">
+                    <p className="px-1 text-[10px] text-zinc-500">{t('blocos.perfil.permissoes')}</p>
+                    <ul aria-label={t('blocos.perfil.permissoes')} className="mt-0.5 max-h-40 overflow-y-auto">
+                      {sitesOfProfile.map((site) => (
+                        <li key={site.origin} className="px-1 py-0.5">
+                          <div className="flex items-center gap-1">
+                            <span className="min-w-0 flex-1 truncate text-[11px]">{displayOrigin(site.origin)}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void revoke({ profileId: currentProfileId, origin: site.origin }).then((message) => setError(message))
+                              }
+                              aria-label={t('blocos.perfil.revogarDe', { site: displayOrigin(site.origin) })}
+                              title={t('blocos.perfil.revogarDica')}
+                              className="rounded-sm px-1 py-0.5 text-[10px] text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
+                            >
+                              {t('blocos.perfil.revogar')}
+                            </button>
+                          </div>
+                          <p className="text-[10px] leading-snug text-zinc-500">
+                            {site.items.map((item) => `${t(item.decision === 'granted' ? 'blocos.perfil.pode' : 'blocos.perfil.naoPode')} ${item.label}`).join('; ')}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="mt-1.5 flex items-center gap-1 border-t border-white/10 pt-1.5">
+                  <input
+                    value={newName}
+                    onChange={(event) => {
+                      setNewName(event.target.value)
+                      setError(null)
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        void handleCreate()
+                      }
+                    }}
+                    placeholder={t('blocos.perfil.novo')}
+                    aria-label={t('blocos.perfil.nomeNovo')}
+                    className="felixo-field min-w-0 flex-1 px-1.5 py-1 text-xs outline-hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleCreate()}
+                    disabled={!newName.trim()}
+                    aria-label={t('blocos.perfil.criar')}
+                    className="rounded-sm p-1 hover:bg-white/10 disabled:opacity-40"
+                  >
+                    <Plus size={12} aria-hidden />
+                  </button>
+                </div>
+                {error && <p role="alert" className="mt-1 px-1 text-[11px] text-red-300">{error}</p>}
               </div>
             )}
-
-            <div className="mt-1.5 flex items-center gap-1 border-t border-white/10 pt-1.5">
-              <input
-                value={newName}
-                onChange={(event) => {
-                  setNewName(event.target.value)
-                  setError(null)
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    void handleCreate()
-                  }
-                }}
-                placeholder={t('blocos.perfil.novo')}
-                aria-label={t('blocos.perfil.nomeNovo')}
-                className="felixo-field min-w-0 flex-1 px-1.5 py-1 text-xs outline-hidden"
-              />
-              <button
-                type="button"
-                onClick={() => void handleCreate()}
-                disabled={!newName.trim()}
-                aria-label={t('blocos.perfil.criar')}
-                className="rounded-sm p-1 hover:bg-white/10 disabled:opacity-40"
-              >
-                <Plus size={12} aria-hidden />
-              </button>
-            </div>
-            {error && <p role="alert" className="mt-1 px-1 text-[11px] text-red-300">{error}</p>}
-          </div>,
+          </ExitPresence>,
           (documentoDaJanela ?? document).body,
         )}
     </>

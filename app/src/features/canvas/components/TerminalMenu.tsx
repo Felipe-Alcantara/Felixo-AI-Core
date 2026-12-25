@@ -17,6 +17,7 @@ import { reportActionFailure } from '../services/canvas-persistence-status'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
 import { buildTeamLaunch, type TeamLaunch } from '../services/agent-team-template'
 import { useI18n } from '../../i18n/useI18n'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 export type { NewTerminalOptions } from '../services/new-terminal-options'
 
@@ -346,148 +347,150 @@ export function TerminalMenu({
         </button>
       </div>
 
-      {open && (
-        <div
-          id={`${fieldIdPrefix}-settings`}
-          role="group"
-          aria-label={t('agentes.menu.configurar')}
-          onPointerDown={(event) => event.stopPropagation()}
-          onMouseDown={(event) => event.stopPropagation()}
-          className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-3 shadow-xl ring-1 ring-white/10"
-        >
-          <AgentConfigFields
-            config={config}
-            projects={projects}
-            onAddFolder={onAddFolder}
-            autoFocus
-            allowCloud
-            allowWorktree
-          />
+      <ExitPresence>
+        {open && (
+          <div
+            id={`${fieldIdPrefix}-settings`}
+            role="group"
+            aria-label={t('agentes.menu.configurar')}
+            onPointerDown={(event) => event.stopPropagation()}
+            onMouseDown={(event) => event.stopPropagation()}
+            className="felixo-anim-sequential-panel felixo-sidebar-inline-panel mt-2 w-full rounded-lg bg-zinc-800 p-3 shadow-xl ring-1 ring-white/10"
+          >
+            <AgentConfigFields
+              config={config}
+              projects={projects}
+              onAddFolder={onAddFolder}
+              autoFocus
+              allowCloud
+              allowWorktree
+            />
 
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                // aria-disabled (não disabled): o botão continua focável e o leitor de tela lê o motivo.
-                if (config.accountSelectionIssue) return
-                void openTerminal()
-              }}
-              disabled={launching || (isCloud && !config.cloudReady) || Boolean(config.claudeApiIssue)}
-              aria-disabled={Boolean(config.accountSelectionIssue) || undefined}
-              title={config.accountSelectionIssue?.message ?? config.claudeApiIssue ?? undefined}
-              className={`felixo-btn flex-1 rounded-sm felixo-primary-action px-3 py-1.5 text-sm disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50${
-                isCloud ? ' flex items-center justify-center gap-2' : ''
-              }`}
-            >
-              {isCloud && <Cloud size={14} aria-hidden="true" />}
-              {isCloud ? t('agentes.menu.abrirNuvem') : config.isClaudeApi ? t('agentes.menu.abrirConversa') : t('agentes.menu.abrirAgente')}
-            </button>
-            {/* A fila inicia vários terminais de uma vez; a nuvem sempre passa
-                pela confirmação do próprio cartão, então não entra nela. */}
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  // aria-disabled (não disabled): o botão continua focável e o leitor de tela lê o motivo.
+                  if (config.accountSelectionIssue) return
+                  void openTerminal()
+                }}
+                disabled={launching || (isCloud && !config.cloudReady) || Boolean(config.claudeApiIssue)}
+                aria-disabled={Boolean(config.accountSelectionIssue) || undefined}
+                title={config.accountSelectionIssue?.message ?? config.claudeApiIssue ?? undefined}
+                className={`felixo-btn flex-1 rounded-sm felixo-primary-action px-3 py-1.5 text-sm disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50${
+                  isCloud ? ' flex items-center justify-center gap-2' : ''
+                }`}
+              >
+                {isCloud && <Cloud size={14} aria-hidden="true" />}
+                {isCloud ? t('agentes.menu.abrirNuvem') : config.isClaudeApi ? t('agentes.menu.abrirConversa') : t('agentes.menu.abrirAgente')}
+              </button>
+              {/* A fila inicia vários terminais de uma vez; a nuvem sempre passa
+                  pela confirmação do próprio cartão, então não entra nela. */}
+              {!isCloud && !config.isClaudeApi && (
+                <button
+                  type="button"
+                  onClick={() => void queueCurrent()}
+                  disabled={launching || Boolean(config.accountSelectionIssue)}
+                  title={t('agentes.menu.filaDica')}
+                  aria-label={t('agentes.menu.filaRotulo')}
+                  className="felixo-btn-icon flex items-center justify-center rounded-sm bg-zinc-700 px-2 text-zinc-100 hover:bg-zinc-600"
+                >
+                  <Plus size={14} />
+                </button>
+              )}
+            </div>
+
             {!isCloud && !config.isClaudeApi && (
               <button
                 type="button"
-                onClick={() => void queueCurrent()}
-                disabled={launching || Boolean(config.accountSelectionIssue)}
-                title={t('agentes.menu.filaDica')}
-                aria-label={t('agentes.menu.filaRotulo')}
-                className="felixo-btn-icon flex items-center justify-center rounded-sm bg-zinc-700 px-2 text-zinc-100 hover:bg-zinc-600"
+                onClick={() => void openTeam()}
+                disabled={
+                  launching ||
+                  Boolean(config.accountSelectionIssue) ||
+                  config.accountId === CHAIN_ACCOUNT_VALUE
+                }
+                title={
+                  config.accountId === CHAIN_ACCOUNT_VALUE
+                    ? t('agentes.menu.timeSemCadeia')
+                    : t('agentes.menu.timeDica')
+                }
+                className="felixo-btn mt-1.5 w-full rounded-sm bg-zinc-700 px-3 py-1.5 text-sm text-zinc-100 hover:bg-zinc-600 disabled:opacity-50"
               >
-                <Plus size={14} />
+                {t('agentes.menu.time')}
               </button>
             )}
-          </div>
 
-          {!isCloud && !config.isClaudeApi && (
-            <button
-              type="button"
-              onClick={() => void openTeam()}
-              disabled={
-                launching ||
-                Boolean(config.accountSelectionIssue) ||
-                config.accountId === CHAIN_ACCOUNT_VALUE
-              }
-              title={
-                config.accountId === CHAIN_ACCOUNT_VALUE
-                  ? t('agentes.menu.timeSemCadeia')
-                  : t('agentes.menu.timeDica')
-              }
-              className="felixo-btn mt-1.5 w-full rounded-sm bg-zinc-700 px-3 py-1.5 text-sm text-zinc-100 hover:bg-zinc-600 disabled:opacity-50"
-            >
-              {t('agentes.menu.time')}
-            </button>
-          )}
-
-          {queue.length > 0 && (
-            <div className="mt-3 border-t border-white/10 pt-3">
-              <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-zinc-400">
-                <span>{t('agentes.menu.fila', { total: queue.length })}</span>
+            {queue.length > 0 && (
+              <div className="mt-3 border-t border-white/10 pt-3">
+                <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-zinc-400">
+                  <span>{t('agentes.menu.fila', { total: queue.length })}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      discardQueued(queue)
+                      setQueue([])
+                    }}
+                    title={t('agentes.menu.esvaziar')}
+                    aria-label={t('agentes.menu.esvaziarRotulo')}
+                    className="felixo-btn-icon text-zinc-500 hover:text-zinc-300"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+                <ul className="mb-2 max-h-32 space-y-1 overflow-auto">
+                  {queue.map((item, index) => (
+                    <li
+                      key={index}
+                      className="rounded-sm bg-zinc-900 px-1.5 py-1"
+                    >
+                      <div className="flex items-center gap-1">
+                        <input
+                          value={item.options.label}
+                          onChange={(event) => renameQueued(index, event.target.value)}
+                          title={t('agentes.menu.renomear')}
+                          aria-label={t('agentes.menu.renomearNome', { nome: item.options.label ?? '' })}
+                          className="min-w-0 flex-1 rounded-sm bg-transparent px-1 py-0.5 text-xs text-zinc-200 outline-hidden ring-1 ring-transparent hover:ring-white/10 focus:bg-zinc-950 focus:ring-white/40"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeQueued(index)}
+                          aria-label={t('agentes.menu.removerFila', { nome: item.options.label ?? '' })}
+                          className="felixo-btn-icon shrink-0 text-zinc-500 hover:text-zinc-300"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                      {item.chain && (
+                        <p className="px-1 text-[11px] text-zinc-400">
+                          {t('agentes.menu.cadeiaResumo', { resumo: item.chain.summary })}
+                        </p>
+                      )}
+                      {item.chain?.message && (
+                        <p role="alert" className="px-1 text-[11px] text-amber-300">
+                          {t('agentes.menu.naoAbriu', { motivo: item.chain.message })}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
                 <button
                   type="button"
-                  onClick={() => {
-                    discardQueued(queue)
-                    setQueue([])
-                  }}
-                  title={t('agentes.menu.esvaziar')}
-                  aria-label={t('agentes.menu.esvaziarRotulo')}
-                  className="felixo-btn-icon text-zinc-500 hover:text-zinc-300"
+                  onClick={() => void startQueue()}
+                  disabled={launching}
+                  title={
+                    queue.some((item) => item.chain)
+                      ? t('agentes.menu.iniciarConfirma')
+                      : undefined
+                  }
+                  className="felixo-btn w-full rounded-sm felixo-primary-action px-3 py-1.5 text-sm disabled:opacity-50"
                 >
-                  <Trash2 size={12} />
+                  {t(queue.length === 1 ? 'agentes.menu.iniciar.um' : 'agentes.menu.iniciar.varios', { total: queue.length })}
                 </button>
               </div>
-              <ul className="mb-2 max-h-32 space-y-1 overflow-auto">
-                {queue.map((item, index) => (
-                  <li
-                    key={index}
-                    className="rounded-sm bg-zinc-900 px-1.5 py-1"
-                  >
-                    <div className="flex items-center gap-1">
-                      <input
-                        value={item.options.label}
-                        onChange={(event) => renameQueued(index, event.target.value)}
-                        title={t('agentes.menu.renomear')}
-                        aria-label={t('agentes.menu.renomearNome', { nome: item.options.label ?? '' })}
-                        className="min-w-0 flex-1 rounded-sm bg-transparent px-1 py-0.5 text-xs text-zinc-200 outline-hidden ring-1 ring-transparent hover:ring-white/10 focus:bg-zinc-950 focus:ring-white/40"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeQueued(index)}
-                        aria-label={t('agentes.menu.removerFila', { nome: item.options.label ?? '' })}
-                        className="felixo-btn-icon shrink-0 text-zinc-500 hover:text-zinc-300"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                    {item.chain && (
-                      <p className="px-1 text-[11px] text-zinc-400">
-                        {t('agentes.menu.cadeiaResumo', { resumo: item.chain.summary })}
-                      </p>
-                    )}
-                    {item.chain?.message && (
-                      <p role="alert" className="px-1 text-[11px] text-amber-300">
-                        {t('agentes.menu.naoAbriu', { motivo: item.chain.message })}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() => void startQueue()}
-                disabled={launching}
-                title={
-                  queue.some((item) => item.chain)
-                    ? t('agentes.menu.iniciarConfirma')
-                    : undefined
-                }
-                className="felixo-btn w-full rounded-sm felixo-primary-action px-3 py-1.5 text-sm disabled:opacity-50"
-              >
-                {t(queue.length === 1 ? 'agentes.menu.iniciar.um' : 'agentes.menu.iniciar.varios', { total: queue.length })}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </ExitPresence>
     </div>
   )
         }

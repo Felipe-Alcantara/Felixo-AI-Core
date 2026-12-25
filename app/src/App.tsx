@@ -85,11 +85,14 @@ function App() {
             />
           ) : (
             <Suspense fallback={<ScreenLoading />}>
-              {screen === 'canvas' ? (
-                <CanvasView onOpenChat={() => setScreen('chat')} />
-              ) : (
-                <ChatWorkspace onBack={() => setScreen('canvas')} />
-              )}
+              {/* A tela que entra clareia, em vez de cortar seco. */}
+              <div key={screen} className="felixo-anim-backdrop-in h-full w-full">
+                {screen === 'canvas' ? (
+                  <CanvasView onOpenChat={() => setScreen('chat')} />
+                ) : (
+                  <ChatWorkspace onBack={() => setScreen('canvas')} />
+                )}
+              </div>
             </Suspense>
           )}
           {/* Volta automática da placa de vídeo e sugestão do Modo Performance:

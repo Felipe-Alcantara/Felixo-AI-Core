@@ -5,6 +5,7 @@ import { getLocale } from '../../../i18n/i18n-store'
 import { useI18n } from '../../../i18n/useI18n'
 import type { DetailsSourceState } from '../../hooks/useNotionDetailsSource'
 import type { RepoBoardSettings, RepoCard } from '../../services/notion-repo-board'
+import { ExitPresence } from '../../../shared/components/ExitPresence'
 
 type NotionRepoBoardProps = {
   cards: RepoCard[]
@@ -91,50 +92,52 @@ export function NotionRepoBoard({
         </button>
       </div>
 
-      {showSettings && (
-        <div className="grid gap-3 rounded-lg border border-white/10 bg-zinc-950/45 p-3 sm:grid-cols-2" aria-label={t('notion.painel.configuracao')}>
-          <div className="min-w-0 space-y-1">
-            <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.painel.agruparPor')}</span>
-            <FelixoSelect
-              value={groupBy}
-              options={groupOptions}
-              onChange={(value) => onChangeSettings({ groupBy: value })}
-              placeholder={t('notion.painel.semColuna')}
-              disabled={groupOptions.length === 0}
-              aria-label={t('notion.painel.agrupar')}
-            />
+      <ExitPresence>
+        {showSettings && (
+          <div className="felixo-anim-menu-in grid gap-3 rounded-lg border border-white/10 bg-zinc-950/45 p-3 sm:grid-cols-2" aria-label={t('notion.painel.configuracao')}>
+            <div className="min-w-0 space-y-1">
+              <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.painel.agruparPor')}</span>
+              <FelixoSelect
+                value={groupBy}
+                options={groupOptions}
+                onChange={(value) => onChangeSettings({ groupBy: value })}
+                placeholder={t('notion.painel.semColuna')}
+                disabled={groupOptions.length === 0}
+                aria-label={t('notion.painel.agrupar')}
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.painel.detalhes')}</span>
+              <FelixoSelect
+                value={detailsVia}
+                options={detailsOptions}
+                onChange={(value) => onChangeSettings({ detailsVia: value })}
+                disabled={detailsLocked}
+                aria-label={t('notion.painel.ligacao')}
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.painel.etiquetas')}</span>
+              {tagCandidates.length === 0 ? (
+                <p className="text-[11px] text-zinc-500">{detailsVia ? t('notion.painel.semEscolha') : t('notion.painel.semDetalhes')}</p>
+              ) : (
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  {tagCandidates.map((name) => (
+                    <label key={name} className="flex items-center gap-1.5 text-[11px] text-zinc-300">
+                      <input type="checkbox" checked={tagProperties.includes(name)} onChange={() => toggleTag(name)} />
+                      <span className="truncate" title={name}>{name}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+            <label className="flex items-center gap-1.5 self-end text-[11px] text-zinc-300">
+              <input type="checkbox" checked={showEmpty} onChange={(event) => onChangeSettings({ showEmpty: event.target.checked })} disabled={!detailsVia} />
+              {t('notion.painel.semTarefas')}
+            </label>
           </div>
-          <div className="min-w-0 space-y-1">
-            <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.painel.detalhes')}</span>
-            <FelixoSelect
-              value={detailsVia}
-              options={detailsOptions}
-              onChange={(value) => onChangeSettings({ detailsVia: value })}
-              disabled={detailsLocked}
-              aria-label={t('notion.painel.ligacao')}
-            />
-          </div>
-          <div className="min-w-0 space-y-1">
-            <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">{t('notion.painel.etiquetas')}</span>
-            {tagCandidates.length === 0 ? (
-              <p className="text-[11px] text-zinc-500">{detailsVia ? t('notion.painel.semEscolha') : t('notion.painel.semDetalhes')}</p>
-            ) : (
-              <div className="flex flex-wrap gap-x-3 gap-y-1">
-                {tagCandidates.map((name) => (
-                  <label key={name} className="flex items-center gap-1.5 text-[11px] text-zinc-300">
-                    <input type="checkbox" checked={tagProperties.includes(name)} onChange={() => toggleTag(name)} />
-                    <span className="truncate" title={name}>{name}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-          <label className="flex items-center gap-1.5 self-end text-[11px] text-zinc-300">
-            <input type="checkbox" checked={showEmpty} onChange={(event) => onChangeSettings({ showEmpty: event.target.checked })} disabled={!detailsVia} />
-            {t('notion.painel.semTarefas')}
-          </label>
-        </div>
-      )}
+        )}
+      </ExitPresence>
 
       {!groupBy ? (
         <EmptyState text={t('notion.painel.semCartao')} />

@@ -18,6 +18,7 @@ import type { CloudSessionNodeData } from '../types'
 import { NodeHeader } from './NodeHeader'
 import { areaDeTransferencia } from '../../shared/janelas/multijanela'
 import { useI18n } from '../../i18n/useI18n'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type CloudSessionProject = { id: string; name: string; path: string }
 
@@ -351,71 +352,73 @@ function CloudSessionNodeComponent({ id, data, selected }: NodeProps) {
           </div>
         )}
 
-        {confirming && (
-          <div
-            role="group"
-            aria-label={t('agentes.nuvem.confirmacao')}
-            ref={confirmationRef}
-            tabIndex={-1}
-            className="rounded-sm border border-(--color-border) p-2 outline-none"
-            onKeyDown={(event) => {
-              // Esc cancela, como em qualquer diálogo; o React Flow não deve ver a tecla.
-              if (event.key !== 'Escape') return
-              event.stopPropagation()
-              closeConfirmation()
-            }}
-          >
-            {confirming === 'new-session' ? (
-              <p>
-                {t('agentes.nuvem.novoRascunhoAviso')}
-              </p>
-            ) : (
-              <>
-                <p className="font-medium">{t('agentes.nuvem.criarPergunta')}</p>
-                <ul className="mt-1 list-disc pl-4 text-[11px] text-(--f-core-secondary)">
-                  <li>{t('agentes.nuvem.confirmaConta', { conta: accountLabel })}</li>
-                  <li>{t('agentes.nuvem.confirmaPasta', { pasta: nodeData.cloudCwd ?? '' })}</li>
-                </ul>
-                {/* A tarefa inteira, não um trecho: o que se confirma é o que roda. */}
-                <p className="mt-1 text-[11px] text-(--f-core-secondary)">{t('agentes.nuvem.tarefaDoisPontos')}</p>
-                <div
-                  tabIndex={0}
-                  aria-label={t('agentes.nuvem.textoCompleto')}
-                  className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-black/20 p-1.5 text-[11px]"
-                >
-                  {nodeData.cloudTask}
-                </div>
-                <p className="mt-1 text-[11px] text-(--f-core-secondary)">
-                  {t('agentes.nuvem.semRemote')}
+        <ExitPresence>
+          {confirming && (
+            <div
+              role="group"
+              aria-label={t('agentes.nuvem.confirmacao')}
+              ref={confirmationRef}
+              tabIndex={-1}
+              className="felixo-anim-menu-in rounded-sm border border-(--color-border) p-2 outline-none"
+              onKeyDown={(event) => {
+                // Esc cancela, como em qualquer diálogo; o React Flow não deve ver a tecla.
+                if (event.key !== 'Escape') return
+                event.stopPropagation()
+                closeConfirmation()
+              }}
+            >
+              {confirming === 'new-session' ? (
+                <p>
+                  {t('agentes.nuvem.novoRascunhoAviso')}
                 </p>
-                {confirming === 'retry' && (
-                  <p className="mt-1 text-[11px] text-(--color-warning)">
-                    {t('agentes.nuvem.tentativaAnterior')}
+              ) : (
+                <>
+                  <p className="font-medium">{t('agentes.nuvem.criarPergunta')}</p>
+                  <ul className="mt-1 list-disc pl-4 text-[11px] text-(--f-core-secondary)">
+                    <li>{t('agentes.nuvem.confirmaConta', { conta: accountLabel })}</li>
+                    <li>{t('agentes.nuvem.confirmaPasta', { pasta: nodeData.cloudCwd ?? '' })}</li>
+                  </ul>
+                  {/* A tarefa inteira, não um trecho: o que se confirma é o que roda. */}
+                  <p className="mt-1 text-[11px] text-(--f-core-secondary)">{t('agentes.nuvem.tarefaDoisPontos')}</p>
+                  <div
+                    tabIndex={0}
+                    aria-label={t('agentes.nuvem.textoCompleto')}
+                    className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-black/20 p-1.5 text-[11px]"
+                  >
+                    {nodeData.cloudTask}
+                  </div>
+                  <p className="mt-1 text-[11px] text-(--f-core-secondary)">
+                    {t('agentes.nuvem.semRemote')}
                   </p>
-                )}
-              </>
-            )}
-            <div className="mt-2 flex gap-2">
-              <button
-                type="button"
-                className={PRIMARY}
-                onClick={() => {
-                  if (confirming === 'new-session') {
-                    change(startNewSession(dataRef.current))
-                    setConfirming(null)
-                    return
-                  }
-                  void launch()
-                }}
-              >
-                {confirming === 'new-session' ? t('agentes.nuvem.novoRascunho') : t('agentes.nuvem.confirmar')}
-              </button>
-              <button type="button" className={SECONDARY} onClick={closeConfirmation}>
-                {t('agentes.cancelar')}
-              </button>
+                  {confirming === 'retry' && (
+                    <p className="mt-1 text-[11px] text-(--color-warning)">
+                      {t('agentes.nuvem.tentativaAnterior')}
+                    </p>
+                  )}
+                </>
+              )}
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  className={PRIMARY}
+                  onClick={() => {
+                    if (confirming === 'new-session') {
+                      change(startNewSession(dataRef.current))
+                      setConfirming(null)
+                      return
+                    }
+                    void launch()
+                  }}
+                >
+                  {confirming === 'new-session' ? t('agentes.nuvem.novoRascunho') : t('agentes.nuvem.confirmar')}
+                </button>
+                <button type="button" className={SECONDARY} onClick={closeConfirmation}>
+                  {t('agentes.cancelar')}
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </ExitPresence>
 
         {editable && !confirming && (
           <button

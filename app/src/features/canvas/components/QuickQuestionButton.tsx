@@ -24,6 +24,7 @@ import {
   resolveQuickQuestionRun,
 } from '../services/quick-question'
 import { restoreFocusIfLost } from '../services/restore-focus'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 type Props = {
   open: boolean
@@ -134,146 +135,150 @@ export function QuickQuestionButton({ open, onOpenChange, presets, shortcutLabel
         {t('blocos.pergunta.perguntar')}
       </button>
 
-      {open && anchor && createPortal(
-        <div
-          ref={panelRef}
-          id={panelId}
-          role="dialog"
-          data-felixo-tour-avoid
-          aria-label={t('blocos.pergunta.rapida')}
-          style={{ top: anchor.top, right: anchor.right }}
-          className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[28rem] max-w-[90vw] flex-col gap-2 felixo-flyout rounded-lg bg-zinc-800 p-3 classico:p-2 shadow-xl ring-1 ring-white/10"
-        >
-          {!module ? (
-            <p className="text-xs text-zinc-400">{t('blocos.pergunta.semModulo')}</p>
-          ) : (
-            <>
-              <div className="flex gap-1.5">
-                <FelixoSelect
-                  value={module.id}
-                  onChange={(value) => {
-                    setModuleId(value)
-                    chat.reset()
-                  }}
-                  aria-label={t('blocos.pergunta.modulo')}
-                  menuLabel={t('blocos.pergunta.modulos')}
-                  className="min-w-0 flex-1"
-                  options={modules.map((item) => ({
-                    value: item.id,
-                    label: `${item.icon ? `${item.icon} ` : ''}${item.name}`,
-                    description: item.description || undefined,
-                  }))}
-                />
-                {account.providerId && (
-                  <FelixoSelect
-                    value={chatAccountToValue(account.selection)}
-                    onChange={(value) => account.setSelection(chatAccountFromValue(value))}
-                    aria-label={t('blocos.pergunta.conta')}
-                    menuLabel={t('blocos.pergunta.contaRoda')}
-                    className="min-w-0 flex-1"
-                    options={[
-                      { value: CHAT_SYSTEM_VALUE, label: t('blocos.pergunta.loginSistema'), description: t('blocos.pergunta.sessaoAtual') },
-                      ...(account.chainAvailable ? [{ value: CHAT_CHAIN_VALUE, label: t('blocos.pergunta.cadeia') }] : []),
-                      ...account.accounts.map((item) => ({ value: item.id, label: item.label, description: t('blocos.pergunta.contaFixa') })),
-                    ]}
-                  />
-                )}
-              </div>
-              <p className="text-[11px] text-zinc-500">
-                {run?.cli}{run?.model ? ` · ${run.model}` : ''}{run?.effort ? ` · ${run.effort}` : ''} · {t('blocos.pergunta.acesso')}
-              </p>
+      {anchor && createPortal(
+        <ExitPresence>
+          {open && (
+            <div
+              ref={panelRef}
+              id={panelId}
+              role="dialog"
+              data-felixo-tour-avoid
+              aria-label={t('blocos.pergunta.rapida')}
+              style={{ top: anchor.top, right: anchor.right }}
+              className="felixo-anim-sequential-panel fixed z-50 flex max-h-[70vh] w-[28rem] max-w-[90vw] flex-col gap-2 felixo-flyout rounded-lg bg-zinc-800 p-3 classico:p-2 shadow-xl ring-1 ring-white/10"
+            >
+              {!module ? (
+                <p className="text-xs text-zinc-400">{t('blocos.pergunta.semModulo')}</p>
+              ) : (
+                <>
+                  <div className="flex gap-1.5">
+                    <FelixoSelect
+                      value={module.id}
+                      onChange={(value) => {
+                        setModuleId(value)
+                        chat.reset()
+                      }}
+                      aria-label={t('blocos.pergunta.modulo')}
+                      menuLabel={t('blocos.pergunta.modulos')}
+                      className="min-w-0 flex-1"
+                      options={modules.map((item) => ({
+                        value: item.id,
+                        label: `${item.icon ? `${item.icon} ` : ''}${item.name}`,
+                        description: item.description || undefined,
+                      }))}
+                    />
+                    {account.providerId && (
+                      <FelixoSelect
+                        value={chatAccountToValue(account.selection)}
+                        onChange={(value) => account.setSelection(chatAccountFromValue(value))}
+                        aria-label={t('blocos.pergunta.conta')}
+                        menuLabel={t('blocos.pergunta.contaRoda')}
+                        className="min-w-0 flex-1"
+                        options={[
+                          { value: CHAT_SYSTEM_VALUE, label: t('blocos.pergunta.loginSistema'), description: t('blocos.pergunta.sessaoAtual') },
+                          ...(account.chainAvailable ? [{ value: CHAT_CHAIN_VALUE, label: t('blocos.pergunta.cadeia') }] : []),
+                          ...account.accounts.map((item) => ({ value: item.id, label: item.label, description: t('blocos.pergunta.contaFixa') })),
+                        ]}
+                      />
+                    )}
+                  </div>
+                  <p className="text-[11px] text-zinc-500">
+                    {run?.cli}{run?.model ? ` · ${run.model}` : ''}{run?.effort ? ` · ${run.effort}` : ''} · {t('blocos.pergunta.acesso')}
+                  </p>
 
-              {(hasTurns || chat.streaming) && (
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-md bg-black/20 p-2 text-sm" aria-live="polite">
-                  {chat.turns.map((turn, index) => (
-                    <div key={index}>
-                      <p className="text-xs font-medium text-zinc-400">{turn.question}</p>
-                      <p className="whitespace-pre-wrap text-zinc-100">{turn.answer}</p>
-                    </div>
-                  ))}
-                  {chat.streaming && (
-                    <div>
-                      <p className="text-xs font-medium text-zinc-400">{chat.streaming.question}</p>
-                      <p className="whitespace-pre-wrap text-zinc-100">{chat.streaming.text || t('blocos.pergunta.pensando')}</p>
+                  {(hasTurns || chat.streaming) && (
+                    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-md bg-black/20 p-2 text-sm" aria-live="polite">
+                      {chat.turns.map((turn, index) => (
+                        <div key={index}>
+                          <p className="text-xs font-medium text-zinc-400">{turn.question}</p>
+                          <p className="whitespace-pre-wrap text-zinc-100">{turn.answer}</p>
+                        </div>
+                      ))}
+                      {chat.streaming && (
+                        <div>
+                          <p className="text-xs font-medium text-zinc-400">{chat.streaming.question}</p>
+                          <p className="whitespace-pre-wrap text-zinc-100">{chat.streaming.text || t('blocos.pergunta.pensando')}</p>
+                        </div>
+                      )}
                     </div>
                   )}
-                </div>
+
+                  {chat.error && <p role="alert" className="text-xs text-theme-error">{chat.error}</p>}
+                  {account.notice && <p className="text-[11px] text-zinc-400">{account.notice}</p>}
+
+                  <textarea
+                    ref={inputRef}
+                    rows={2}
+                    value={question}
+                    onChange={(event) => setQuestion(event.target.value)}
+                    onKeyDown={onKeyDown}
+                    placeholder={hasTurns ? t('blocos.pergunta.continue') : t('blocos.pergunta.qualquer')}
+                    aria-label={t('blocos.pergunta.pergunta')}
+                    className="felixo-field w-full resize-y px-2 py-1.5 text-sm outline-hidden"
+                  />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {running ? (
+                      <button type="button" onClick={chat.stop} className={ACTION}>
+                        <Square size={11} aria-hidden /> {t('blocos.pergunta.parar')}
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => void submit()} className="felixo-btn felixo-primary-action px-3 py-1 text-xs">
+                        {t('blocos.pergunta.perguntar')}
+                      </button>
+                    )}
+                    <button type="button" onClick={hasTurns ? () => void copy() : undefined} aria-disabled={!hasTurns || undefined} className={ACTION}>
+                      <ClipboardCopy size={11} aria-hidden /> {t('blocos.pergunta.copiar')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={hasTurns ? () => { onSaveNote(text); setFeedback(t('blocos.pergunta.notaCriada')) } : undefined}
+                      aria-disabled={!hasTurns || undefined}
+                      className={ACTION}
+                    >
+                      <StickyNote size={11} aria-hidden /> {t('blocos.pergunta.salvarNota')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={hasTurns && !running ? () => { onContinueAsAgent(continueAsAgentPreset(module, settings, chat.turns)); close() } : undefined}
+                      aria-disabled={!hasTurns || running || undefined}
+                      className={ACTION}
+                    >
+                      <Terminal size={11} aria-hidden /> {t('blocos.pergunta.continuarAgente')}
+                    </button>
+                    <button type="button" onClick={running ? undefined : chat.reset} aria-disabled={running || undefined} title={t('blocos.pergunta.novaDica')} className={`${ACTION} ml-auto`}>
+                      <Plus size={11} aria-hidden /> {t('blocos.pergunta.nova')}
+                    </button>
+                  </div>
+                  {feedback && <p role="status" className="text-[11px] text-zinc-400">{feedback}</p>}
+
+                  {chat.recent.length > 0 && !hasTurns && !chat.streaming && (
+                    <div>
+                      <p className="felixo-field-label">{t('blocos.pergunta.recentes')}</p>
+                      <ul className="max-h-32 space-y-0.5 overflow-y-auto">
+                        {chat.recent.map((item) => (
+                          <li key={item.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const target = modules.find((m) => m.id === item.moduleId)
+                                if (target) setModuleId(target.id)
+                                chat.reopen(item)
+                              }}
+                              className="w-full truncate rounded-sm px-1.5 py-0.5 text-left text-xs text-zinc-300 hover:bg-white/6"
+                              title={item.turns[0]?.question}
+                            >
+                              {item.turns[0]?.question ?? t('blocos.pergunta.vazia')} <span className="text-zinc-500">· {item.moduleName}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
               )}
-
-              {chat.error && <p role="alert" className="text-xs text-theme-error">{chat.error}</p>}
-              {account.notice && <p className="text-[11px] text-zinc-400">{account.notice}</p>}
-
-              <textarea
-                ref={inputRef}
-                rows={2}
-                value={question}
-                onChange={(event) => setQuestion(event.target.value)}
-                onKeyDown={onKeyDown}
-                placeholder={hasTurns ? t('blocos.pergunta.continue') : t('blocos.pergunta.qualquer')}
-                aria-label={t('blocos.pergunta.pergunta')}
-                className="felixo-field w-full resize-y px-2 py-1.5 text-sm outline-hidden"
-              />
-              <div className="flex flex-wrap items-center gap-1.5">
-                {running ? (
-                  <button type="button" onClick={chat.stop} className={ACTION}>
-                    <Square size={11} aria-hidden /> {t('blocos.pergunta.parar')}
-                  </button>
-                ) : (
-                  <button type="button" onClick={() => void submit()} className="felixo-btn felixo-primary-action px-3 py-1 text-xs">
-                    {t('blocos.pergunta.perguntar')}
-                  </button>
-                )}
-                <button type="button" onClick={hasTurns ? () => void copy() : undefined} aria-disabled={!hasTurns || undefined} className={ACTION}>
-                  <ClipboardCopy size={11} aria-hidden /> {t('blocos.pergunta.copiar')}
-                </button>
-                <button
-                  type="button"
-                  onClick={hasTurns ? () => { onSaveNote(text); setFeedback(t('blocos.pergunta.notaCriada')) } : undefined}
-                  aria-disabled={!hasTurns || undefined}
-                  className={ACTION}
-                >
-                  <StickyNote size={11} aria-hidden /> {t('blocos.pergunta.salvarNota')}
-                </button>
-                <button
-                  type="button"
-                  onClick={hasTurns && !running ? () => { onContinueAsAgent(continueAsAgentPreset(module, settings, chat.turns)); close() } : undefined}
-                  aria-disabled={!hasTurns || running || undefined}
-                  className={ACTION}
-                >
-                  <Terminal size={11} aria-hidden /> {t('blocos.pergunta.continuarAgente')}
-                </button>
-                <button type="button" onClick={running ? undefined : chat.reset} aria-disabled={running || undefined} title={t('blocos.pergunta.novaDica')} className={`${ACTION} ml-auto`}>
-                  <Plus size={11} aria-hidden /> {t('blocos.pergunta.nova')}
-                </button>
-              </div>
-              {feedback && <p role="status" className="text-[11px] text-zinc-400">{feedback}</p>}
-
-              {chat.recent.length > 0 && !hasTurns && !chat.streaming && (
-                <div>
-                  <p className="felixo-field-label">{t('blocos.pergunta.recentes')}</p>
-                  <ul className="max-h-32 space-y-0.5 overflow-y-auto">
-                    {chat.recent.map((item) => (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const target = modules.find((m) => m.id === item.moduleId)
-                            if (target) setModuleId(target.id)
-                            chat.reopen(item)
-                          }}
-                          className="w-full truncate rounded-sm px-1.5 py-0.5 text-left text-xs text-zinc-300 hover:bg-white/6"
-                          title={item.turns[0]?.question}
-                        >
-                          {item.turns[0]?.question ?? t('blocos.pergunta.vazia')} <span className="text-zinc-500">· {item.moduleName}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </>
+            </div>
           )}
-        </div>,
+        </ExitPresence>,
         document.body,
       )}
     </div>

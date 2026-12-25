@@ -5,6 +5,7 @@ import { useAgentReviews } from '../hooks/useAgentReviews'
 import type { CanvasAgentReview } from '../types'
 import { useI18n } from '../../i18n/useI18n'
 import type { MessageKey } from '../../i18n/messages.pt-BR'
+import { ExitPresence } from '../../shared/components/ExitPresence'
 
 const STATE_LABEL: Record<CanvasAgentReview['estado'], MessageKey> = {
   pendente: 'agentes.revisoes.estado.pendente',
@@ -65,38 +66,40 @@ export function AgentReviewsPanel() {
         </span>
         {waiting > 0 && <span className="ml-auto text-[11px] text-(--color-warning)">{t('agentes.revisoes.esperandoVoce', { total: waiting })}</span>}
       </button>
-      {open && (
-        <ul className="flex max-h-[30vh] flex-col gap-3 overflow-y-auto border-t border-white/10 p-3">
-          {reviews.map((review) => (
-            <li key={review.id} className="flex flex-col gap-1">
-              <p className="break-all text-sm font-medium" title={review.arquivo}>
-                {review.nome}
-              </p>
-              <p className="text-[11px] opacity-70">
-                {t(STATE_LABEL[review.estado])} · {t('agentes.revisoes.rodada', { rodada: review.rodada })}
-                {review.papel ? ` · ${t('agentes.revisoes.de', { papel: review.papel })}` : ''}
-              </p>
-              {review.motivo && <p className="whitespace-pre-wrap text-xs opacity-70">{t('agentes.revisoes.motivo', { motivo: review.motivo })}</p>}
-              {review.estado === 'escalada' && (
-                // `aria-disabled`, não `disabled`: o botão focado que some do foco manda o Delete ao canvas.
-                <button
-                  type="button"
-                  aria-disabled={busyId !== null}
-                  onClick={() => void release(review.id)}
-                  className="felixo-btn self-start rounded-sm border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 text-xs hover:bg-emerald-400/20 aria-disabled:opacity-50"
-                >
-                  {t('agentes.revisoes.liberar')}
-                </button>
-              )}
-              {error?.id === review.id && (
-                <p role="alert" className="rounded-sm bg-red-500/10 p-2 text-xs text-red-400">
-                  {error.message}
+      <ExitPresence>
+        {open && (
+          <ul className="felixo-anim-menu-in flex max-h-[30vh] flex-col gap-3 overflow-y-auto border-t border-white/10 p-3">
+            {reviews.map((review) => (
+              <li key={review.id} className="flex flex-col gap-1">
+                <p className="break-all text-sm font-medium" title={review.arquivo}>
+                  {review.nome}
                 </p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+                <p className="text-[11px] opacity-70">
+                  {t(STATE_LABEL[review.estado])} · {t('agentes.revisoes.rodada', { rodada: review.rodada })}
+                  {review.papel ? ` · ${t('agentes.revisoes.de', { papel: review.papel })}` : ''}
+                </p>
+                {review.motivo && <p className="whitespace-pre-wrap text-xs opacity-70">{t('agentes.revisoes.motivo', { motivo: review.motivo })}</p>}
+                {review.estado === 'escalada' && (
+                  // `aria-disabled`, não `disabled`: o botão focado que some do foco manda o Delete ao canvas.
+                  <button
+                    type="button"
+                    aria-disabled={busyId !== null}
+                    onClick={() => void release(review.id)}
+                    className="felixo-btn self-start rounded-sm border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 text-xs hover:bg-emerald-400/20 aria-disabled:opacity-50"
+                  >
+                    {t('agentes.revisoes.liberar')}
+                  </button>
+                )}
+                {error?.id === review.id && (
+                  <p role="alert" className="rounded-sm bg-red-500/10 p-2 text-xs text-red-400">
+                    {error.message}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </ExitPresence>
     </section>
   )
 }

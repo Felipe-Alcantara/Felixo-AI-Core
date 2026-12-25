@@ -6,6 +6,7 @@ import { SettingsHeader } from '../../../settings/SettingsSection'
 import { useI18n } from '../../../i18n/useI18n'
 import { translate } from '../../../i18n/i18n-store'
 import type { GithubSession } from '../../../shared/types/github-sessions'
+import { ExitPresence } from '../../../shared/components/ExitPresence'
 
 const CAMPO = 'felixo-control w-full text-xs'
 const BOTAO = 'felixo-btn felixo-settings-btn'
@@ -226,7 +227,9 @@ export function GithubSessionsSection() {
         </p>
       )}
 
-      {login && <LoginDialog login={login} onCancel={cancelar} />}
+      <ExitPresence>
+        {login && <LoginDialog login={login} onCancel={cancelar} />}
+      </ExitPresence>
 
       {problem && (
         <p role="alert" data-tone="error" className="felixo-settings-notice mt-2">
@@ -279,48 +282,54 @@ export function GithubSessionsSection() {
                 >
                   <Ellipsis size={14} aria-hidden="true" />
                 </button>
-                {menuId === session.id && (
-                  <div
-                    ref={menuRef}
-                    id={`${session.id}-menu`}
-                    role="menu"
-                    aria-label={t('github.acoes', { nome })}
-                    onKeyDown={teclasDoMenu}
-                    className="felixo-anim-menu-in absolute right-2 top-full z-10 mt-1 flex flex-col rounded-xl border border-white/15 bg-(--color-panel) p-1 text-xs text-zinc-200 shadow-lg"
-                  >
-                    <button type="button" {...ITEM_DE_MENU} className={ITEM_MENU} onClick={() => { setEditing(session); setMenuId(null) }}>
-                      {t('github.identidade')}
-                    </button>
-                    {session.isGlobal && (
-                      <button type="button" {...ITEM_DE_MENU} className={ITEM_MENU} onClick={() => { setMenuId(null); void run(() => api()!.setGlobal(null), translate('github.erro.padrao')) }}>
-                        {t('github.semPadrao')}
+                <ExitPresence>
+                  {menuId === session.id && (
+                    <div
+                      ref={menuRef}
+                      id={`${session.id}-menu`}
+                      role="menu"
+                      aria-label={t('github.acoes', { nome })}
+                      onKeyDown={teclasDoMenu}
+                      className="felixo-anim-menu-in absolute right-2 top-full z-10 mt-1 flex flex-col rounded-xl border border-white/15 bg-(--color-panel) p-1 text-xs text-zinc-200 shadow-lg"
+                    >
+                      <button type="button" {...ITEM_DE_MENU} className={ITEM_MENU} onClick={() => { setEditing(session); setMenuId(null) }}>
+                        {t('github.identidade')}
                       </button>
-                    )}
-                    <button type="button" {...ITEM_DE_MENU} className={`${ITEM_MENU} text-(--color-error) hover:bg-red-500/10`} onClick={() => void sair(session)}>
-                      {t('github.sairDesta')}
-                    </button>
-                  </div>
-                )}
+                      {session.isGlobal && (
+                        <button type="button" {...ITEM_DE_MENU} className={ITEM_MENU} onClick={() => { setMenuId(null); void run(() => api()!.setGlobal(null), translate('github.erro.padrao')) }}>
+                          {t('github.semPadrao')}
+                        </button>
+                      )}
+                      <button type="button" {...ITEM_DE_MENU} className={`${ITEM_MENU} text-(--color-error) hover:bg-red-500/10`} onClick={() => void sair(session)}>
+                        {t('github.sairDesta')}
+                      </button>
+                    </div>
+                  )}
+                </ExitPresence>
               </li>
             )
           })}
         </ul>
       )}
 
-      {leaving && <ConfirmarSaida leaving={leaving} onConfirm={() => void confirmarSaida()} onCancel={() => setLeaving(null)} />}
+      <ExitPresence>
+        {leaving && <ConfirmarSaida leaving={leaving} onConfirm={() => void confirmarSaida()} onCancel={() => setLeaving(null)} />}
+      </ExitPresence>
 
-      {editing && (
-        <CommitIdentityForm
-          key={editing.id}
-          session={editing}
-          busy={busy}
-          onCancel={() => setEditing(null)}
-          onSave={async (value) => {
-            const result = await run(() => api()!.updateCommitIdentity(editing.id, value), translate('github.erro.salvar'))
-            if (result?.ok) setEditing(null)
-          }}
-        />
-      )}
+      <ExitPresence>
+        {editing && (
+          <CommitIdentityForm
+            key={editing.id}
+            session={editing}
+            busy={busy}
+            onCancel={() => setEditing(null)}
+            onSave={async (value) => {
+              const result = await run(() => api()!.updateCommitIdentity(editing.id, value), translate('github.erro.salvar'))
+              if (result?.ok) setEditing(null)
+            }}
+          />
+        )}
+      </ExitPresence>
 
       {tem && !login && <div className="mt-2 flex">{botaoEntrar}</div>}
 
