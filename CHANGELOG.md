@@ -10,6 +10,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
+- **Prompts por cima da tela cheia:** com os terminais maximizados ou em tela cheia, os Prompts e os outros painéis abrem por cima deles, e o atalho de abrir Prompts funciona também com o cursor dentro do terminal.
 - **Guias depois de reiniciar o terminal:** "Reiniciar terminal" volta a entregar ao agente os guias de abertura (padrão de qualidade, identidade, skills e preset), também quando ele retoma a conversa. O texto fica digitado, esperando o seu Enter.
 - **Contas sem reiniciar o app:** contas do GitHub e das CLIs que você adiciona, renomeia, remove ou define como padrão nas Configurações aparecem na hora nos seletores.
 - **Fotos das contas do GitHub:** em Configurações > GitHub elas voltam a aparecer no app instalado, em vez da imagem quebrada.
