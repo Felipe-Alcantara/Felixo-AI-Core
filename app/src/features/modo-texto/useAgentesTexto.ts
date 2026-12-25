@@ -58,7 +58,7 @@ type DadosProntos = TerminalNodeData & { initialTextReady?: boolean }
 export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) => void) {
   const store = useTerminalSessions()
   const { nodes, setNodes, hydrated, loadFailed, persistNode, removeNode } = useCanvasPersistence()
-  const estados = useEstadosLeves()
+  const { estados, esquecer } = useEstadosLeves()
   const prompts = useCanvasPrompts(SEM_BLOCOS)
   const { snapshot: github } = useGithubSessions()
   const [arestas, setArestas] = useState<Edge[] | null>(null)
@@ -70,6 +70,15 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
   useEffect(() => {
     agora.current = { nodes, estados, arestas, restaurados, prompts, github }
   })
+
+  // Trocar de modo no meio de um comando: nada mais sobe por aqui, o canvas já assumiu os blocos.
+  const montado = useRef(true)
+  useEffect(() => {
+    montado.current = true
+    return () => {
+      montado.current = false
+    }
+  }, [])
 
   useEffect(() => {
     let ativo = true
@@ -184,7 +193,7 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
   const relancar = useCallback(async (node: CanvasFlowNode, patch: Partial<CanvasNodeData>, reenviarContexto: boolean): Promise<boolean> => {
     const data = await preparar({ ...node, data: { ...node.data, ...patch } })
     const subida = resolveTerminalRelaunch(terminalRelaunchInput(data, reenviarContexto))
-    if (subida.kind === 'hold') return false
+    if (subida.kind === 'hold' || !montado.current) return false
     store.restart(node.id, {
       ...opcoesDaSessao(node.id, data),
       initialText: subida.initialText,
@@ -244,6 +253,7 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
   const abrir = useCallback(async (node: CanvasFlowNode) => {
     if (!store.getSnapshot(node.id)) {
       const data = await preparar(node)
+      if (!montado.current) return
       if (data.initialTextReady === false && !vivo(node.id)) {
         if (!(await decidirRetomada(node, data))) {
           avisar(translate('texto.agente.nadaIniciado'))
@@ -279,6 +289,7 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
     if (!options) return
     const { prompts } = agora.current
     await Promise.all([prompts.projectGuides.ensure([guidesFolder(options)]), prompts.reloadAvailableSkills()])
+    if (!montado.current) return
     const node = criarBloco('terminal', buildTerminalNodeData(options, {
       quality: prompts.qualityStandardRef.current,
       qualityPrompt: prompts.qualityPromptFor(guidesFolder(options)),
@@ -298,16 +309,14 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
     setAberto(node.id)
   }, [avisar, decidirRetomada, perguntas, preparar, relancar, vivo])
 
-  /** Encerra o processo. O store só conhece quem foi aberto aqui; os outros vão direto ao processo principal. */
+  /** Encerra o processo. O store só conhece quem foi aberto aqui, então o pedido vai também direto ao principal (repetido, não faz nada). */
   const encerrarProcesso = useCallback(async (id: string) => {
-    const snapshot = store.getSnapshot(id)
-    if (snapshot) store.remove(id)
-    // Em erro o store pode nem ter chegado ao processo: confere no principal também.
-    if (snapshot && snapshot.activity !== 'error') return
+    if (store.getSnapshot(id)) store.remove(id)
+    esquecer(id)
     const sessionId = ptySessionIdForNode(id)
     await window.felixo?.pty?.kill({ sessionId, force: true })
     await window.felixo?.contextFiles?.release({ sessionId })
-  }, [store])
+  }, [esquecer, store])
 
   const parar = useCallback(async (node: CanvasFlowNode, nome: string) => {
     if (!vivo(node.id)) {

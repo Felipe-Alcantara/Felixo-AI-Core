@@ -49,7 +49,7 @@ function Console() {
   const store = useTerminalSessions()
   // Repinta quando um terminal aberto muda de estado.
   useSyncExternalStore(useCallback((aviso) => store.subscribeAll(aviso), [store]), () => store.getSnapshots())
-  const { atual: pergunta, perguntas, responder, cancelar } = usePerguntas()
+  const { atual: pergunta, aviso: avisoDaPergunta, perguntas, responder, cancelar } = usePerguntas()
   const [visao, setVisao] = useState<Visao>({ tela: 'inicio' })
   const [mensagens, setMensagens] = useState<{ id: number; texto: string }[]>([])
   const proximaMensagem = useRef(0)
@@ -219,8 +219,7 @@ function Console() {
     const digitado = linha
     setLinha('')
     if (pergunta) {
-      const aviso = responder(digitado)
-      if (aviso) avisar(aviso)
+      responder(digitado)
       return
     }
     if (digitado.trim()) {
@@ -318,6 +317,7 @@ function Console() {
                   ...pergunta.titulo.split('\n').map((texto): Linha => ({ texto, tom: 'aviso' })),
                   ...(pergunta.tipo === 'escolher' ? numerada(pergunta.opcoes) : []),
                   { texto: t(`texto.pergunta.${pergunta.tipo}`), tom: 'fraco' },
+                  ...(avisoDaPergunta ? [{ texto: avisoDaPergunta, tom: 'aviso' } as const] : []),
                 ]}
               />
             )}

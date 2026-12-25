@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { onlyBackgroundCommandsRunning, parseProgramStatus, subjectFromTitle, titleSaysWorking } from '../canvas/terminal/program-status'
 import { ptySessionIdForNode } from '../canvas/terminal/pty-session-id'
 import { waitingLabel } from '../canvas/terminal/session-metadata'
@@ -23,10 +23,10 @@ const ANUNCIO = /\x1b\](7501|0|2);([^\x07\x1b]*)(?:\x07|\x1b\\)/g
 
 /** Atualiza o estado com um pedaço da saída; o mesmo objeto quando nada mudou. */
 export function lerSaida(estado: EstadoLeve, dados: string): EstadoLeve {
-  let novo: EstadoLeve = estado.vivo ? estado : { vivo: true }
-  if (dados.includes('\x1b]')) {
-    for (const [, codigo, corpo] of dados.matchAll(ANUNCIO)) novo = aplicarAnuncio(novo, codigo, corpo)
-  }
+  // O resto que chega depois do fim não ressuscita o processo.
+  if (!estado.vivo || !dados.includes('\x1b]')) return estado
+  let novo = estado
+  for (const [, codigo, corpo] of dados.matchAll(ANUNCIO)) novo = aplicarAnuncio(novo, codigo, corpo)
   return iguais(estado, novo) ? estado : novo
 }
 
@@ -83,22 +83,25 @@ export function estaVivo(snapshot: SessionSnapshot | undefined, leve: EstadoLeve
 
 const PREFIXO = ptySessionIdForNode('')
 
-/** Ouve a saída dos terminais do canvas e guarda o estado por bloco. Só renderiza quando um estado muda. */
-export function useEstadosLeves(): EstadosLeves {
+/**
+ * O estado dos terminais que já estavam de pé quando o modo texto abriu, ouvindo a saída deles. Quem é
+ * aberto aqui tem o snapshot do store. Só renderiza quando um estado muda.
+ */
+export function useEstadosLeves() {
   const [estados, setEstados] = useState<EstadosLeves>({})
   useEffect(() => {
     const pty = window.felixo?.pty
     if (!pty) return undefined
     let ativo = true
-    const mudar = (sessionId: string, proximo: (estado: EstadoLeve | undefined) => EstadoLeve) => {
+    const mudar = (sessionId: string, proximo: (estado: EstadoLeve | undefined) => EstadoLeve | undefined) => {
       if (!sessionId.startsWith(PREFIXO)) return
       const id = sessionId.slice(PREFIXO.length)
       setEstados((atuais) => {
         const novo = proximo(atuais[id])
-        return novo === atuais[id] ? atuais : { ...atuais, [id]: novo }
+        return !novo || novo === atuais[id] ? atuais : { ...atuais, [id]: novo }
       })
     }
-    const offData = pty.onData(({ sessionId, data }) => mudar(sessionId, (estado) => lerSaida(estado ?? { vivo: false }, data)))
+    const offData = pty.onData(({ sessionId, data }) => mudar(sessionId, (estado) => estado && lerSaida(estado, data)))
     const offExit = pty.onExit(({ sessionId, exitCode }) => mudar(sessionId, () => ({ vivo: false, codigo: exitCode })))
     void pty.liveSessions?.().then((resultado) => {
       if (!ativo) return
@@ -110,5 +113,11 @@ export function useEstadosLeves(): EstadosLeves {
       offExit()
     }
   }, [])
-  return estados
+  /** O processo foi encerrado por aqui: o fim forçado não avisa pelo `onExit`. */
+  const esquecer = useCallback((id: string) => setEstados((atuais) => {
+    const resto = { ...atuais }
+    delete resto[id]
+    return resto
+  }), [])
+  return { estados, esquecer }
 }
