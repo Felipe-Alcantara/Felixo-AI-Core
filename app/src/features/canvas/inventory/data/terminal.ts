@@ -73,7 +73,7 @@ export const terminalSurfaces: InventoryElement[] = [
         locator: 'label="Tela cheia"',
         kind: 'menu',
         trigger: 'menu "⋯" da barra da gaveta (2 ou mais painéis) ou do painel único, grupo Visualização',
-        effect: 'Tela cheia: a gaveta vira fixa cobrindo a janela inteira do app (felixo-terminal-drawer--fullscreen), com o mosaico ocupando tudo. Esc fora do terminal sai da tela cheia (o segundo Esc fecha a gaveta). Ligada, o Maximizar dá lugar a "Sair da tela cheia". A largura reportada às outras superfícies não muda.',
+        effect: 'Tela cheia: a gaveta vira fixa cobrindo a janela inteira do app (felixo-terminal-drawer--fullscreen), com o mosaico ocupando tudo. Esc fora do terminal sai da tela cheia (o segundo Esc fecha a gaveta). Ligada, o Maximizar dá lugar a "Sair da tela cheia". A largura reportada às outras superfícies não muda. Fica em z 35: painel de ferramenta (z 36), aprovações, avisos e diálogos abrem por cima.',
         failure: 'Sem falha própria; não é persistido (reabrir a gaveta volta ao tamanho normal).',
         test: { file: 'src/features/canvas/components/TerminalDrawer.test.tsx' },
       },
@@ -222,7 +222,7 @@ export const terminalSurfaces: InventoryElement[] = [
       {
         locator: 'aria-label="Fechar terminal"',
         kind: 'button',
-        trigger: 'clique, Esc fora do xterm ou mousedown fora da gaveta não fixada e com um painel só (exceto camada flutuante); com 2 ou mais painéis o clique fora não fecha',
+        trigger: 'clique, Esc fora do xterm ou mousedown fora da gaveta não fixada e com um painel só (exceto camada flutuante); com 2 ou mais painéis, maximizada ou em tela cheia o clique fora não fecha',
         effect: 'Animação de saída (DRAWER_EXIT_MS) e closeExpandedTerminal: a gaveta (todos os painéis) desmonta, reporta largura 0 e o foco volta ao gatilho do bloco; o PTY segue vivo.',
         failure: 'Sem falha própria: fechar nunca encerra o processo.',
         test: { file: SMOKE, check: 'checarInteracoes' },
@@ -300,7 +300,7 @@ export const terminalSurfaces: InventoryElement[] = [
         task: '3e791f95-497e-81bd-8e8c-de6f9e16cec5',
       },
     ],
-    overlap: 'Coluna encostada à direita, relative z-20 (focus-within z-30), altura total; a largura (mínimo 440, recolhida 44) é negociada com o painel e o inspector por splitHorizontalSpace, então empurra o canvas em vez de cobri-lo. Fica abaixo do cartão de pedido de página e dos toasts (z 50) e dos modais (z 60); clicar numa camada flutuante (data-felixo-floating-layer) não conta como clique fora.',
+    overlap: 'Coluna encostada à direita, relative z-20 (focus-within z-30), altura total; a largura (mínimo 440, recolhida 44) é negociada com o painel e o inspector por splitHorizontalSpace, então empurra o canvas em vez de cobri-lo (maximizada ou em tela cheia, z 35, cobre; o painel de ferramenta sobe para z 36, por cima dela). Fica abaixo do cartão de pedido de página e dos toasts (z 50) e dos modais (z 60); clicar numa camada flutuante (data-felixo-floating-layer) não conta como clique fora.',
   },
   {
     id: 'mesa-painel',
