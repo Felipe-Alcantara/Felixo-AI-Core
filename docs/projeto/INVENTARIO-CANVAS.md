@@ -30,7 +30,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 ## Números
 
 - **Elementos:** 190 (12 blocos, 19 ferramentas, 159 outras superfícies)
-- **Controles:** 757, dos quais 174 com teste específico
+- **Controles:** 759, dos quais 176 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 90 (alto 2, médio 52, baixo 36), em 63 tasks
 
@@ -4383,6 +4383,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `data-felixo-onboarding-action="pular"` (button) | clique, Enter ou Espaço (Esc no card faz o mesmo) | store.skip: fecha o card na hora, apaga a sessão, anuncia "fechado" e enfileira PULAR (status pulado, passo e anchorFallbacks) para onboarding:write; o foco volta a quem o tinha na abertura ou ao botão Ajuda. (desabilitado: diálogo modal aberto (card inert)) | Escrita recusada ou estado de versão mais nova: a store degrada para "indisponivel"/"somente-leitura", segue em memória e registra warn no QA Logger; a tela fecha do mesmo jeito. | `scripts/canvas-smoke-onboarding.cjs` → `sb6` |
 | `data-felixo-onboarding-action="voltar"` (button) | clique, Enter ou Espaço | store.back: volta um passo (sessionStorage felixo:onboarding:sessao regravado, nada vai ao SQLite); o anel e o card migram para o alvo do passo anterior sem remontar, com o foco no botão. (desabilitado: passo 1 (aria-disabled) ou diálogo modal aberto) | Sem falha própria: no passo 1 o botão fica aria-disabled e o clique não faz nada (o foco não se perde). | `scripts/canvas-smoke-onboarding.cjs` → `sa8` |
 | `data-felixo-onboarding-action={model.nextAction}` (button) | clique, Enter ou Espaço | Próximo: store.next avança um passo (só sessionStorage). Concluir (último passo): store.complete apaga a sessão, anuncia a conclusão, enfileira CONCLUIR (status concluido, completedAt) e devolve o foco ao botão Ajuda. (desabilitado: diálogo modal aberto (card inert)) | Concluir com escrita recusada: segue concluído em memória, persistência "indisponivel" e warn no QA Logger; na próxima abertura o tutorial pode reaparecer como interrompido. | `scripts/canvas-smoke-onboarding.cjs` → `sa1` |
+| `data-felixo-onboarding-perfil={opcao.id}` (button) | clique, Enter ou Espaço, na pergunta que abre o tutorial | store.answer(perfil): troca para o roteiro daquele perfil no passo 1, devolve o foco ao card e enfileira PERFIL (chave perfil do estado) para onboarding:write; reabrir pela Ajuda marca a resposta atual com aria-current. (desabilitado: diálogo modal aberto (card inert)) | Escrita recusada ou estado de versão mais nova: o roteiro escolhido vale em memória e a próxima abertura pergunta de novo. | `scripts/canvas-smoke-onboarding.cjs` → `sb1` |
+| `data-felixo-onboarding-action="pular-pergunta"` (button) | clique, Enter ou Espaço, na pergunta que abre o tutorial | store.answer(null): segue no roteiro padrão, no passo 1. (desabilitado: diálogo modal aberto (card inert)) | Mesma da resposta: sem gravação, a próxima abertura pergunta de novo. | `scripts/canvas-smoke-onboarding.cjs` → `sa2` |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
