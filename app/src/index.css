@@ -1756,7 +1756,8 @@
 [data-felixo-canvas-ready]:has([data-felixo-terminal-drawer-maximized="true"]) .felixo-canvas-minimap,
 [data-felixo-canvas-ready]:has([data-felixo-terminal-drawer-maximized="true"]) .felixo-elements-inspector,
 [data-felixo-canvas-ready]:has([data-felixo-terminal-drawer-maximized="true"]) [data-felixo-tour-anchor="inspector-puck"],
-[data-felixo-canvas-ready]:has([data-felixo-terminal-drawer-maximized="true"]) [data-canvas-layout-warning] {
+[data-felixo-canvas-ready]:has([data-felixo-terminal-drawer-maximized="true"]) [data-canvas-layout-warning],
+[data-felixo-canvas-ready]:has(.felixo-terminal-drawer--fullscreen) [data-canvas-layout-warning] {
   display: none !important;
 }
 
@@ -2542,13 +2543,14 @@ body:has([data-felixo-terminal-drawer-maximized="true"], .felixo-terminal-drawer
 .felixo-terminal-drawer.felixo-terminal-drawer--fullscreen {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  /* Acima da moldura do canvas (barra lateral, z 26) e abaixo do que se pede ou se avisa (z 40 em diante):
+     aprovações, avisos, Pergunta rápida, números dos agentes e diálogos aparecem por cima sem regra própria. */
+  z-index: 35;
 }
 
-/* Os pedidos dos agentes e as aprovações (z 40 e 50) ficavam atrás da gaveta em tela cheia:
-   quem esperava resposta não aparecia. Abaixo da pergunta do agente (z 65) e dos menus de link. */
-body:has(.felixo-terminal-drawer--fullscreen) :is([data-felixo-pending-stack], div:has(> [data-felixo-agent-browser-request], > [data-felixo-agent-webpage-inspect], > [data-felixo-agent-webpage-act])) {
-  z-index: 61;
+/* Painel de ferramenta (z 20/30) pedido com a gaveta cobrindo o canvas: por cima dela, nunca atrás. */
+body:has(.felixo-terminal-drawer--fullscreen, [data-felixo-terminal-drawer-maximized="true"]) [data-felixo-canvas-panel] {
+  z-index: 36;
 }
 
 /* Arrastar um cabeçalho sobre outro painel: a metade onde ele vai ficar (borda) ou o painel

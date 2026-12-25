@@ -506,7 +506,8 @@ export function TerminalDrawer({
   // Click outside the drawer closes it, unless pinned. Com vários agentes
   // vivos a gaveta não fecha no clique fora: eles são um arranjo montado de
   // propósito, e o clique no canvas costuma ser para escolher o próximo.
-  const keepOpenOnOutsideClick = pinned || !solo
+  // Cobrindo o canvas, o que sobra para clicar (topo, barra de baixo, painel aberto por cima) não é "sair dela".
+  const keepOpenOnOutsideClick = pinned || !solo || maximized || fullscreen
   useEffect(() => {
     const fecharPorFora = (target: Node) => {
       if (shouldCloseOnOutsideClick(keepOpenOnOutsideClick, containerRef.current, target)) {
@@ -1436,8 +1437,13 @@ function TerminalPane({
     return () => window.clearTimeout(timer)
   }, [sessionId, temTerminal, pedidosDeJanela])
 
-  // Keep the terminal fitted as the drawer width changes. Expanding also
-  // returns focus to the terminal so the user can type right away — or to the
+  // Keep the terminal fitted as the drawer width changes. Só encaixa: largura que
+  // muda não é pedido de foco (abrir um painel estreita a gaveta e o tiraria dele).
+  useEffect(() => {
+    if (!collapsed) store.fit(sessionId)
+  }, [store, sessionId, effectiveWidth, collapsed])
+
+  // Expanding also returns focus to the terminal so the user can type right away — or to the
   // Leitura, when it is the tab showing (the terminal is inert behind it).
   // Só o painel em foco puxa o foco: os outros só refazem o encaixe.
   useEffect(() => {
@@ -1470,7 +1476,7 @@ function TerminalPane({
       else focusAskedFromRef.current = activeElement
       focusTerminalOnExpandRef.current = false
     }
-  }, [store, sessionId, temTerminal, effectiveWidth, collapsed, readingActive, focused])
+  }, [store, sessionId, temTerminal, collapsed, readingActive, focused])
 
   // Trocar de aba leva o foco junto: no Terminal, para digitar; na Leitura,
   // para rolar com o teclado.
