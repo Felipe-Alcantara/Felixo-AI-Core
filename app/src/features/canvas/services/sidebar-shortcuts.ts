@@ -6,7 +6,7 @@
  */
 import { translate } from '../../i18n/i18n-store'
 import type { ArrangeMode } from './canvas-matrix-layout'
-import { CANVAS_SHORTCUTS, DEFAULT_AGENT_SHORTCUTS } from './canvas-shortcuts'
+import { CANVAS_SHORTCUTS, DEFAULT_AGENT_SHORTCUTS, isCapturingShortcut } from './canvas-shortcuts'
 import { matchesShortcut, readShortcut } from './dictation'
 
 export type SidebarShortcutAction = 'arrange-single' | 'arrange-by-repository' | 'arrange-by-repository-row' | 'toggle-mode' | 'fit-view' | 'open-prompts'
@@ -54,6 +54,18 @@ type KeyEventLike = Parameters<typeof matchesShortcut>[0]
 /** Evento → ação definida pela pessoa, ou `null`. */
 export function sidebarActionFromEvent(event: KeyEventLike, shortcuts: SidebarShortcuts, platform: string): SidebarShortcutAction | null {
   return SIDEBAR_SHORTCUT_ACTIONS.find(({ id }) => shortcuts[id] && matchesShortcut(event, shortcuts[id], platform))?.id ?? null
+}
+
+/**
+ * O alvo deixa a ação agir? Abrir painel vale também dentro do terminal (quem está conversando com o agente
+ * tem o foco nele); as ações do canvas, não. Nenhuma age em campo de texto nem enquanto se grava uma tecla.
+ */
+export function sidebarActionAllowedOn(action: SidebarShortcutAction, target: EventTarget | null): boolean {
+  const element = target as { closest?: (selector: string) => unknown } | null
+  if (!element?.closest) return true
+  if (isCapturingShortcut(target)) return false
+  if (action === 'open-prompts' && element.closest('.xterm')) return true
+  return !element.closest('input, textarea, select, [contenteditable="true"], .xterm')
 }
 
 // ── Conflitos ──────────────────────────────────────────────────────────────

@@ -73,7 +73,7 @@ function ShortcutsSheet({ platform, dictationShortcut, onClose }: { platform: st
     ...SIDEBAR_SHORTCUT_ACTIONS.flatMap(({ id, label }) => {
       const shortcut = shortcuts[id]
       return shortcut
-        ? [{ id, keys: formatShortcutKeys(shortcut, platform), description: label, context: t('agentes.atalhos.definido') }]
+        ? [{ id, keys: formatShortcutKeys(shortcut, platform), description: label, context: t(id === 'open-prompts' ? 'agentes.atalhos.definidoPainel' : 'agentes.atalhos.definido') }]
         : []
     }),
   ]
