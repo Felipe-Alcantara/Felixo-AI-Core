@@ -475,3 +475,33 @@ test('o andamento, cada conta que responde e a mudança de lista chegam à tela 
   stopWatching()
   assert.equal(avisar, null)
 })
+
+test('usage-stats grava o registro próprio ao pedir e sozinho, depois que o app abre', async (t) => {
+  const fs = require('node:fs')
+  const os = require('node:os')
+  const path = require('node:path')
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-stats-ipc-'))
+  fs.mkdirSync(path.join(root, 'projects', 'p'), { recursive: true })
+  fs.writeFileSync(path.join(root, 'projects', 'p', 'a.jsonl'), JSON.stringify({ type: 'assistant', sessionId: 'a', cwd: '/a/projeto-x', timestamp: '2026-03-02T12:00:00.000Z', requestId: '1', message: { id: '1', model: 'm', usage: { input_tokens: 7, output_tokens: 1 } } }))
+  const usageStatsFile = path.join(root, 'usage-stats.json')
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+  const watching = registerAgentUsageIpcHandlers({
+    service: { list: async () => ({}), refresh: async () => ({}), refreshAccount: async () => ({}), refreshLocal: async () => ({}) },
+    createSessionCapture: semCaptura,
+    getClaudeRoots: () => [root],
+    usageStatsFile,
+  })
+  try {
+    t.mock.timers.tick(5 * 60 * 1000)
+    for (let turn = 0; turn < 500 && !fs.existsSync(usageStatsFile); turn += 1) await new Promise((resolve) => setImmediate(resolve))
+    assert.ok(fs.existsSync(usageStatsFile), 'a coleta em segundo plano gravou o registro')
+
+    const result = await handlers.get('agent-usage:usage-stats')()
+    assert.equal(result.ok, true)
+    assert.equal(result.warning, null)
+    assert.deepEqual(result.sessions.map((session) => session.project), ['projeto-x'])
+  } finally {
+    watching.stopWatching()
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
