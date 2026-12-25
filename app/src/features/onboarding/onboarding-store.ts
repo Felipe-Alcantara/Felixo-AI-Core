@@ -4,6 +4,7 @@ import {
   defaultOnboardingCatalog,
   type AnchorId,
   type OnboardingCatalog,
+  type Perfil,
   type StepDef,
   type TourKind,
 } from './onboarding-catalog'
@@ -114,6 +115,10 @@ export type TourSession = {
   lang: string
   stepIndex: number
   passos: readonly StepDef[]
+  /** A pergunta do perfil está na tela; `passos` é só ela. */
+  pergunta: boolean
+  /** Perfil do roteiro (na pergunta, a resposta atual). */
+  perfil: string | null
   trigger: TourTrigger
   /** `mover`: a interface leva o foco ao card (se puder); `manter`: nunca mexe no foco. */
   foco: FocusIntent
@@ -392,7 +397,13 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
     safeSet(
       deps.session(),
       SESSION_STORAGE_KEY,
-      serializeSessionRecord({ tourId: tour.tourId, stepIndex: tour.stepIndex, trigger: originalTrigger }),
+      serializeSessionRecord({
+        tourId: tour.tourId,
+        stepIndex: tour.stepIndex,
+        trigger: originalTrigger,
+        pergunta: tour.pergunta,
+        perfil: tour.perfil,
+      }),
     )
   }
 
@@ -403,9 +414,17 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
   /** Gatilho original da abertura (o que a sessão grava); a retomada o preserva entre reloads. */
   let sessionTrigger: TourTrigger = 'ajuda'
 
-  function showTour(tourId: string, trigger: TourTrigger, foco: FocusIntent, stepIndex: number, sessionOrigin: TourTrigger) {
+  function showTour(
+    tourId: string,
+    trigger: TourTrigger,
+    foco: FocusIntent,
+    stepIndex: number,
+    sessionOrigin: TourTrigger,
+    options: { pergunta: boolean; perfil: string | null },
+  ) {
     const tour = findTour(catalog, tourId)
-    const passos = tour ? visibleSteps(tour, availability) : []
+    const pergunta = options.pergunta && Boolean(tour?.perfil)
+    const passos = !tour ? [] : pergunta ? [tour.perfil!.pergunta] : visibleSteps(tour, availability, options.perfil)
     if (!tour || passos.length === 0) return false
     const next: TourSession = {
       tourId,
@@ -414,6 +433,8 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
       lang: deps.getLocale(),
       stepIndex: Math.min(Math.max(0, stepIndex), passos.length - 1),
       passos,
+      pergunta,
+      perfil: tour.perfil ? options.perfil : null,
       trigger,
       foco,
       ancora: null,
@@ -443,7 +464,10 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
 
   function resume(record: SessionRecord): boolean {
     focusBeforeOpen = null
-    return showTour(record.tourId, 'retomada', 'manter', record.stepIndex, record.trigger)
+    return showTour(record.tourId, 'retomada', 'manter', record.stepIndex, record.trigger, {
+      pergunta: record.pergunta ?? false,
+      perfil: record.perfil ?? null,
+    })
   }
 
   /** Pulado ou concluído depois da última abertura: foi outra janela, a sessão desta está velha. */
@@ -496,7 +520,7 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
           const idle = snapshot.fase === 'ocioso' || snapshot.fase === 'carregando'
           if (outcome === 'aplicado' && tour && idle) {
             focusBeforeOpen = deps.getActiveElement()
-            showTour(tour.id, 'primeiro-uso', 'mover', 0, 'primeiro-uso')
+            showTour(tour.id, 'primeiro-uso', 'mover', 0, 'primeiro-uso', { pergunta: true, perfil: null })
             update({ decisao: 'aberto' })
           } else {
             // Perdeu a corrida para outra instância (no-op) ou a escrita falhou.
@@ -646,12 +670,35 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
   function open(tourId: string, origem: 'ajuda' | 'novidade', options: { stepId?: string | null } = {}) {
     const tour = findTour(catalog, tourId)
     if (!tour) return
-    const passos = visibleSteps(tour, availability)
+    const perfil = current.state?.perfil ?? null
+    // Abrir do começo pergunta (é onde se troca a resposta); continuar de um passo usa a guardada.
+    const pergunta = !options.stepId
+    const passos = visibleSteps(tour, availability, perfil)
     const stepIndex = options.stepId ? Math.max(0, passos.findIndex((step) => step.id === options.stepId)) : 0
     focusBeforeOpen = deps.getActiveElement()
-    if (!showTour(tourId, origem, 'mover', stepIndex, origem)) return
+    if (!showTour(tourId, origem, 'mover', stepIndex, origem, { pergunta, perfil })) return
     void load()
-    void commit({ tipo: 'ABRIR', tourId, origem, stepId: passos[stepIndex]?.id ?? null })
+    const shown = snapshot.tour
+    void commit({ tipo: 'ABRIR', tourId, origem, stepId: shown?.passos[shown.stepIndex]?.id ?? null })
+  }
+
+  /** Resposta da pergunta do perfil; `null` é "pular", que segue no roteiro atual. */
+  function answer(perfil: Perfil | null) {
+    const tour = snapshot.tour
+    const def = tour && findTour(catalog, tour.tourId)
+    if (!tour?.pergunta || !def) return
+    const next: TourSession = {
+      ...tour,
+      pergunta: false,
+      perfil,
+      passos: visibleSteps(def, availability, perfil),
+      stepIndex: 0,
+      ancora: null,
+    }
+    anchorFallbacks = []
+    saveSession(next, sessionTrigger)
+    update({ tour: next })
+    void commit({ tipo: 'PERFIL', tourId: tour.tourId, perfil })
   }
 
   function moveStep(delta: number) {
@@ -702,9 +749,8 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
 
   function complete() {
     const fallbacks = anchorFallbacks
+    const last = snapshot.tour?.passos.at(-1)?.id ?? null
     closeTour((tourId) => {
-      const tour = findTour(catalog, tourId)
-      const last = tour ? visibleSteps(tour, availability).at(-1)?.id ?? null : null
       return { tipo: 'CONCLUIR', tourId, stepId: last, anchorFallbacks: fallbacks }
     })
   }
@@ -767,6 +813,7 @@ export function createOnboardingStore(deps: OnboardingStoreDeps) {
     canvasNodeTypes,
     setCapability,
     open,
+    answer,
     next,
     back,
     retarget,

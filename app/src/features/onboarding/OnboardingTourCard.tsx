@@ -1,4 +1,5 @@
 import { useId, type KeyboardEvent, type Ref, type SyntheticEvent } from 'react'
+import type { Perfil } from './onboarding-catalog'
 import type { TourCardModel } from './onboarding-ui-model'
 
 type Props = {
@@ -8,6 +9,8 @@ type Props = {
   onSkip?: () => void
   onBack?: () => void
   onNext?: () => void
+  /** Resposta da pergunta do perfil; `null` é "Pular pergunta". */
+  onAnswer?: (perfil: Perfil | null) => void
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void
   /**
    * Um diálogo modal está por cima: o card inteiro fica `inert` (fora do Tab e da
@@ -30,7 +33,7 @@ const stopAtBoundary = (event: SyntheticEvent) => event.stopPropagation()
  * com Delete/Backspace enquanto o foco está aqui. Sem X nem atalhos de letra ou
  * número (1–4 são do AgentQuestionDialog).
  */
-export function OnboardingTourCard({ model, cardRef, bodyRef, onSkip, onBack, onNext, onKeyDown, inert = false }: Props) {
+export function OnboardingTourCard({ model, cardRef, bodyRef, onSkip, onBack, onNext, onAnswer, onKeyDown, inert = false }: Props) {
   const id = useId()
   const ids = { tour: `${id}-tour`, title: `${id}-titulo`, counter: `${id}-contador`, body: `${id}-corpo` }
 
@@ -66,9 +69,28 @@ export function OnboardingTourCard({ model, cardRef, bodyRef, onSkip, onBack, on
       <h2 id={ids.title} className="felixo-onboarding-card__title">
         {model.stepTitle}
       </h2>
-      <div ref={bodyRef} id={ids.body} className="felixo-onboarding-card__body">
-        {model.body}
-        {model.hint && <p className="felixo-onboarding-card__hint">{model.hint}</p>}
+      <div ref={bodyRef} className="felixo-onboarding-card__body">
+        {/* A descrição do diálogo é só o texto: as opções não são lidas de uma vez na abertura. */}
+        <div id={ids.body}>
+          {model.body}
+          {model.hint && <p className="felixo-onboarding-card__hint">{model.hint}</p>}
+        </div>
+        {model.pergunta && (
+          <div className="felixo-onboarding-card__options" role="group" aria-labelledby={ids.title}>
+            {model.pergunta.opcoes.map((opcao) => (
+              <button
+                key={opcao.id}
+                type="button"
+                className="felixo-onboarding-button"
+                data-felixo-onboarding-perfil={opcao.id}
+                aria-current={opcao.atual ? 'true' : undefined}
+                onClick={() => onAnswer?.(opcao.id)}
+              >
+                {opcao.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {/* Ordem visual igual à de foco: Pular … Voltar, Próximo/Concluir. */}
       <div className="felixo-onboarding-card__footer">
@@ -81,24 +103,37 @@ export function OnboardingTourCard({ model, cardRef, bodyRef, onSkip, onBack, on
           {model.skipLabel}
         </button>
         <span className="felixo-onboarding-card__spacer" aria-hidden="true" />
-        <button
-          type="button"
-          className="felixo-onboarding-button"
-          data-felixo-onboarding-action="voltar"
-          // Nunca sai do DOM nem fica `disabled`: o foco não se perde no passo 1.
-          aria-disabled={model.isFirst ? 'true' : undefined}
-          onClick={model.isFirst ? undefined : onBack}
-        >
-          {model.backLabel}
-        </button>
-        <button
-          type="button"
-          className="felixo-onboarding-button felixo-onboarding-button--primary"
-          data-felixo-onboarding-action={model.nextAction}
-          onClick={onNext}
-        >
-          {model.nextLabel}
-        </button>
+        {model.pergunta ? (
+          <button
+            type="button"
+            className="felixo-onboarding-button"
+            data-felixo-onboarding-action="pular-pergunta"
+            onClick={() => onAnswer?.(null)}
+          >
+            {model.pergunta.skipLabel}
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="felixo-onboarding-button"
+              data-felixo-onboarding-action="voltar"
+              // Nunca sai do DOM nem fica `disabled`: o foco não se perde no passo 1.
+              aria-disabled={model.isFirst ? 'true' : undefined}
+              onClick={model.isFirst ? undefined : onBack}
+            >
+              {model.backLabel}
+            </button>
+            <button
+              type="button"
+              className="felixo-onboarding-button felixo-onboarding-button--primary"
+              data-felixo-onboarding-action={model.nextAction}
+              onClick={onNext}
+            >
+              {model.nextLabel}
+            </button>
+          </>
+        )}
       </div>
     </div>
   )

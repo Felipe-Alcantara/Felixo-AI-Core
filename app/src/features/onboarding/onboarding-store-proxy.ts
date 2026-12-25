@@ -171,6 +171,7 @@ export function createOnboardingStoreProxy(deps: OnboardingStoreProxyDeps): Onbo
     setCapability: (...args: Parameters<OnboardingStore['setCapability']>) =>
       forward((target) => target.setCapability(...args)),
     open: (...args: Parameters<OnboardingStore['open']>) => forward((target) => target.open(...args), { load: true }),
+    answer: (...args: Parameters<OnboardingStore['answer']>) => forward((target) => target.answer(...args)),
     next: () => forward((target) => target.next()),
     back: () => forward((target) => target.back()),
     retarget: (...args: Parameters<OnboardingStore['retarget']>) => forward((target) => target.retarget(...args)),
