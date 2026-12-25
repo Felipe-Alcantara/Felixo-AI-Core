@@ -36,8 +36,7 @@ describe('estado sem xterm', () => {
   const osc = (corpo: string) => `texto\x1b]7501;${corpo}\x1b\\mais`
 
   it('segue o anúncio do programa e o título', () => {
-    const vivo = lerSaida({ vivo: false }, 'olá')
-    expect(vivo).toEqual({ vivo: true })
+    const vivo = { vivo: true }
     expect(descreverEstado(undefined, vivo)).toBe('rodando')
     const trabalhando = lerSaida(vivo, osc('state=working'))
     expect(trabalhando.situacao).toBe('trabalhando')
@@ -50,6 +49,11 @@ describe('estado sem xterm', () => {
     expect(lerSaida(vivo, 'saída comum')).toBe(vivo)
     const trabalhando = lerSaida(vivo, osc('state=working'))
     expect(lerSaida(trabalhando, osc('state=working'))).toBe(trabalhando)
+  })
+
+  it('a saída que chega depois do fim não ressuscita o processo', () => {
+    const morto = { vivo: false, codigo: 0 }
+    expect(lerSaida(morto, osc('state=working'))).toBe(morto)
   })
 
   it('o terminal aberto vence, e quem saiu não está vivo', () => {

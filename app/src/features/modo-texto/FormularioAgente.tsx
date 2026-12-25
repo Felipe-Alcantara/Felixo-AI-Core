@@ -113,9 +113,9 @@ export function FormularioAgente({ projetos, adicionarPasta, perguntas, avisar, 
 
   if (agente) {
     campos.push({
-      chave: 'conta', rotulo: t('agentes.conta.rotulo'), detalhe: rotuloDe(contas, config.accountId),
+      chave: 'conta', rotulo: t('texto.campo.conta'), detalhe: rotuloDe(contas, config.accountId),
       mudar: async (direto, agora) => {
-        const valor = await escolher(t('agentes.conta.rotulo'), contas, direto)
+        const valor = await escolher(t('texto.campo.conta'), contas, direto)
         if (valor !== null) agora().setAccountId(valor)
       },
     })
@@ -218,7 +218,9 @@ export function FormularioAgente({ projetos, adicionarPasta, perguntas, avisar, 
   }
 
   const receber = (linha: string) => {
-    const [primeira, ...resto] = linha.trim().split(/\s+/)
+    // O nome do campo pode ter mais de uma palavra ("acesso total", "contexto inicial …").
+    const inteiro = campos.find((campo) => campo.rotulo.includes(' ') && normalizar(linha).startsWith(normalizar(campo.rotulo)))
+    const [primeira, ...resto] = inteiro ? [inteiro.chave, linha.trim().slice(inteiro.rotulo.length)] : linha.trim().split(/\s+/)
     const palavra = normalizar(primeira ?? '')
     if (!palavra) return
     if (/^(criar|abrir|ok|create|open)$/.test(palavra)) return void criar()
@@ -227,7 +229,7 @@ export function FormularioAgente({ projetos, adicionarPasta, perguntas, avisar, 
     if (config.modelOffer && /^(manter|keep)$/.test(palavra)) return config.keepModel()
     const indice = escolherOpcao(palavra, campos.map((campo) => campo.rotulo), campos.map((campo) => campo.chave))
     if (indice === null) return avisar(t('texto.novo.campoInvalido', { valor: primeira }))
-    void campos[indice].mudar(resto.join(' '), () => configRef.current)
+    void campos[indice].mudar(resto.join(' ').trim(), () => configRef.current)
   }
   useImperativeHandle(ref, () => ({ executar: receber }))
 

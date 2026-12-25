@@ -130,9 +130,9 @@ describe('AgentBrowserRequestCard (sonda do código)', () => {
     expect(source).toContain('Ir para o canvas')
   })
 
-  it('o App monta o cartão nas duas telas e só no chat passa o atalho ao canvas', () => {
+  it('o App monta o cartão em todas as telas e só fora do canvas (chat e modo texto) passa o atalho a ele', () => {
     const app = readFileSync(new URL('../../../App.tsx', import.meta.url), 'utf8')
-    expect(app).toMatch(/<AgentBrowserRequestCard onOpenCanvas=\{screen === 'chat' \? \(\) => setScreen\('canvas'\) : undefined\} \/>/)
+    expect(app).toMatch(/<AgentBrowserRequestCard onOpenCanvas=\{modoTexto \|\| screen === 'chat' \? \(\) => \{ trocarModoInterface\('grafico'\); setScreen\('canvas'\) \} : undefined\} \/>/)
     const canvas = readFileSync(new URL('./CanvasView.tsx', import.meta.url), 'utf8')
     expect(canvas).not.toContain('AgentBrowserRequestCard')
   })

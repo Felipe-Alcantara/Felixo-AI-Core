@@ -21,12 +21,15 @@ export type Perguntas = {
 /** Uma pergunta por vez, respondida na mesma linha de comando. Pergunta nova cancela a anterior. */
 export function usePerguntas() {
   const [atual, setAtual] = useState<Pergunta | null>(null)
+  /** Por que a última resposta não serviu; a pergunta continua aberta. */
+  const [aviso, setAviso] = useState<string | null>(null)
   const pendente = useRef<{ pergunta: Pergunta; resolver: (resposta: string | null) => void } | null>(null)
 
   const encerrar = useCallback((resposta: string | null) => {
     const anterior = pendente.current
     pendente.current = null
     setAtual(null)
+    setAviso(null)
     anterior?.resolver(resposta)
   }, [])
 
@@ -47,20 +50,18 @@ export function usePerguntas() {
     escolher: (titulo, opcoes) => fazer({ tipo: 'escolher', titulo, opcoes }),
   }), [fazer])
 
-  /** Responde a pergunta aberta. Devolve um aviso quando a resposta não serve (a pergunta continua). */
-  const responder = useCallback((linha: string): string | null => {
+  const responder = useCallback((linha: string) => {
     const pergunta = pendente.current?.pergunta
-    if (!pergunta) return null
+    if (!pergunta) return
     if (pergunta.tipo !== 'escolher') {
       encerrar(linha.trim())
-      return null
+      return
     }
     const indice = escolherOpcao(linha, pergunta.opcoes.map((opcao) => opcao.rotulo), pergunta.opcoes.map((opcao) => opcao.valor))
-    if (indice === null) return translate('texto.pergunta.opcaoInvalida', { total: pergunta.opcoes.length })
-    encerrar(pergunta.opcoes[indice].valor)
-    return null
+    if (indice === null) setAviso(translate('texto.pergunta.opcaoInvalida', { total: pergunta.opcoes.length }))
+    else encerrar(pergunta.opcoes[indice].valor)
   }, [encerrar])
 
   const cancelar = useCallback(() => encerrar(null), [encerrar])
-  return { atual, perguntas, responder, cancelar }
+  return { atual, aviso, perguntas, responder, cancelar }
 }

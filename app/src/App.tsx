@@ -118,7 +118,7 @@ function App() {
               existem no canvas e no chat. */}
           <LinkChooserHost />
           {/* Pedido de agente para abrir uma página (`felixo browser open`):
-              espera a pessoa nas duas telas. No chat, o bloco Página Web não
+              espera a pessoa nas duas telas. No chat e no modo texto, o bloco Página Web não
               existe, então o botão leva ao canvas. */}
           <AgentBrowserRequestCard onOpenCanvas={modoTexto || screen === 'chat' ? () => { trocarModoInterface('grafico'); setScreen('canvas') } : undefined} />
           {/* Pedido para olhar um bloco Página Web (`felixo browser capture`/`read`):

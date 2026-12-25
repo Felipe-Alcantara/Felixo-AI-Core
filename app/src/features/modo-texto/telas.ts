@@ -59,7 +59,7 @@ export function telaDeAgentes({ terminais, estados, store, contas }: DadosDaTela
   return [
     titulo('texto.tela.agentes', terminais.length),
     ...tabela(
-      ['#', translate('texto.coluna.estado'), translate('texto.campo.nome'), translate('texto.campo.agente'), translate('agentes.conta.rotulo'), translate('texto.campo.pasta')],
+      ['#', translate('texto.coluna.estado'), translate('texto.campo.nome'), translate('texto.campo.agente'), translate('texto.campo.conta'), translate('texto.campo.pasta')],
       terminais.map((node, indice) => [
         String(indice + 1),
         descreverEstado(store.getSnapshot(node.id), estados[node.id]),
@@ -143,7 +143,7 @@ export function telaDoAgente(node: CanvasFlowNode, numero: number, { store, esta
     [translate('texto.campo.agente'), agenteDe(node)],
     [translate('texto.campo.esforco'), esforco || undefined],
     [translate('texto.campo.acesso'), translate(acessoTotal ? 'texto.sim' : 'texto.nao')],
-    [translate('agentes.conta.rotulo'), contaDe(node, contas)],
+    [translate('texto.campo.conta'), contaDe(node, contas)],
     [translate('texto.campo.pasta'), data.cwd],
     [translate('texto.campo.worktree'), worktree?.branch],
     [translate('texto.campo.responsavel'), data.responsible],

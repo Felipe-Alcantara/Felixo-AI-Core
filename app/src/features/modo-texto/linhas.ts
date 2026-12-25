@@ -18,7 +18,7 @@ export function tabela(cabecalho: readonly string[], valores: readonly (readonly
 /** Lista numerada de opções ou campos: `1  modelo   opus`. */
 export function numerada(itens: readonly { rotulo: string; detalhe?: string }[]): Linha[] {
   const numeros = String(itens.length).length
-  const largura = Math.min(34, Math.max(0, ...itens.map((item) => item.rotulo.length)))
+  const largura = Math.min(44, Math.max(0, ...itens.map((item) => item.rotulo.length)))
   return itens.map((item, indice) => ({
     texto: `  ${String(indice + 1).padStart(numeros)}  ${item.detalhe ? `${item.rotulo.padEnd(largura)}  ${cortar(item.detalhe, 90)}` : item.rotulo}`,
   }))
