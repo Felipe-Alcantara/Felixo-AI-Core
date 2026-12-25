@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readSidebarShortcuts, shortcutConflicts, sidebarActionFromEvent } from './sidebar-shortcuts'
+import { readSidebarShortcuts, shortcutConflicts, sidebarActionAllowedOn, sidebarActionFromEvent } from './sidebar-shortcuts'
 
 const tecla = (key: string, mods: Partial<Record<'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey', boolean>> = {}) => ({
   key,
@@ -73,5 +73,22 @@ describe('shortcutConflicts', () => {
 
   it('combinação livre não tem aviso', () => {
     expect(shortcutConflicts('Mod+Shift+E', 'win32', { action: 'fit-view', shortcuts: { 'fit-view': 'Mod+Shift+E' } })).toEqual([])
+  })
+})
+
+describe('sidebarActionAllowedOn', () => {
+  // Alvo de teste: responde `closest` para o seletor que o contém.
+  const dentroDe = (marca: string) => ({ closest: (seletor: string) => (seletor.split(', ').includes(marca) ? {} : null) }) as unknown as EventTarget
+
+  it('abrir Prompts vale dentro do terminal e fora dele; as ações do canvas, só fora', () => {
+    expect(sidebarActionAllowedOn('open-prompts', dentroDe('.xterm'))).toBe(true)
+    expect(sidebarActionAllowedOn('open-prompts', dentroDe('footer'))).toBe(true)
+    expect(sidebarActionAllowedOn('fit-view', dentroDe('.xterm'))).toBe(false)
+    expect(sidebarActionAllowedOn('fit-view', dentroDe('footer'))).toBe(true)
+  })
+
+  it('nada age em campo de texto nem enquanto se grava uma tecla', () => {
+    expect(sidebarActionAllowedOn('open-prompts', dentroDe('textarea'))).toBe(false)
+    expect(sidebarActionAllowedOn('open-prompts', dentroDe('[data-capturing-shortcut]'))).toBe(false)
   })
 })
