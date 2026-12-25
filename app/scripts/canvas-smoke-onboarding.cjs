@@ -652,7 +652,13 @@ function criarCenariosDoTutorial(deps) {
     await abrirMenuAjuda(cenario)
     await clicarAcaoDoTutorial(cenario)
     await esperar(cenario, 'o card abrir pela Ajuda', (selector) => document.querySelector(selector) !== null, SEL.cartaoPosto)
+    await pularPergunta()
     return cartao()
+  }
+
+  /** O tutorial começa perguntando o perfil; os cenários seguem o roteiro atual, que é o "pular". */
+  async function pularPergunta() {
+    await page.evaluate((selector) => document.querySelector(selector)?.click(), `${SEL.cartao} ${acao('pular-pergunta')}`)
   }
 
   /** Clique pelo DOM num botão do tour (a faixa fantasma da dock não intercepta). */
@@ -964,7 +970,14 @@ function criarCenariosDoTutorial(deps) {
     await esperar(cenario, 'o foco entrar no menu', () => Boolean(document.activeElement?.closest('.felixo-onboarding-help-menu')))
     await page.keyboard.press('Enter')
     await esperar(cenario, 'o card abrir com o foco nele', () => document.activeElement?.getAttribute('data-felixo-onboarding') === 'card')
+    // A pergunta do perfil: Tab chega na primeira opção, e responder devolve o foco ao card.
+    await esperarPasso(cenario, 'perfil')
+    await page.keyboard.press('Tab')
+    await esperar(cenario, 'Tab chegar na primeira resposta', () => document.activeElement?.getAttribute('data-felixo-onboarding-perfil') === 'programador')
+    await page.locator(`${SEL.cartao} ${acao('pular-pergunta')}`).focus()
+    await page.keyboard.press('Enter')
     await esperarPasso(cenario, 'projeto')
+    await esperar(cenario, 'o foco voltar ao card depois da resposta', () => document.activeElement?.getAttribute('data-felixo-onboarding') === 'card')
 
     const ordem = []
     let atual = null
@@ -1984,10 +1997,12 @@ function criarCenariosDoTutorial(deps) {
   async function sb1() {
     const cenario = 'SB1'
     await esperar(cenario, 'o tutorial abrir sozinho depois da hidratação', (selector) => document.querySelector(selector) !== null, SEL.cartaoPosto)
-    await esperarPasso(cenario, 'projeto')
+    await esperarPasso(cenario, 'perfil')
     const card = await cartao()
     const atual = await foco()
-    exigir(card.total === 1 && card.contador === 'Passo 1 de 6' && card.lang === 'pt-BR', cenario, 'card do primeiro uso', card)
+    exigir(card.total === 1 && card.contador === 'Antes de começar' && card.lang === 'pt-BR', cenario, 'card do primeiro uso', card)
+    const opcoes = await page.locator(`${SEL.cartao} [role="group"] [data-felixo-onboarding-perfil]`).count()
+    exigir(opcoes === 5, cenario, 'a pergunta do perfil não tem as cinco opções', opcoes)
     exigir(atual.ehCartao || atual.noCartao, cenario, 'o primeiro uso não moveu o foco para o card', atual)
     exigir((await anuncio()).decisao === 'aberto', cenario, 'decisão do primeiro uso', await anuncio())
     const estado = await lerEstado()
@@ -1996,6 +2011,9 @@ function criarCenariosDoTutorial(deps) {
     const marcador = await page.evaluate((key) => window.localStorage.getItem(key), MARCADOR_PRIMEIRO_BOOT)
     exigir(marcador === null, cenario, 'o marcador de primeiro boot não foi removido', marcador)
     await conferirColunaLivreNosDoisTamanhos(cenario, SEL.cartao)
+    await pularPergunta()
+    await esperarPasso(cenario, 'projeto')
+    exigir((await cartao()).contador === 'Passo 1 de 6', cenario, 'pular a pergunta não seguiu no roteiro atual', await cartao())
 
     const perfil = await page.evaluate(() => window.felixo.hardware.getProfile())
     if (perfil?.lowCpu && perfil?.suggestPerformanceMode) {
@@ -2232,7 +2250,7 @@ function criarCenariosDoTutorial(deps) {
       document.activeElement?.getAttribute('data-felixo-onboarding-action') === 'cancelar-redefinir',
     )
     await page.locator(`${SEL.menuAjuda} ${acao('confirmar-redefinir')}`).click()
-    await esperarPasso(cenario, 'projeto')
+    await esperarPasso(cenario, 'perfil')
     await esperar(cenario, 'o foco entrar no card', () => Boolean(document.activeElement?.closest('[data-felixo-onboarding="card"]')))
     await page.keyboard.press('Escape')
     await esperarSemCartao(cenario)
