@@ -1106,14 +1106,14 @@
 }
 
 [data-felixo-closing]:is(.felixo-anim-sequential-panel, .felixo-anim-menu-in, .felixo-popover-surface, .felixo-header-menu, .felixo-flyout, .felixo-anim-settings-in, .felixo-anim-dialog-in),
-.felixo-notice-stack > [data-felixo-closing],
 [data-felixo-closing] :is(.felixo-anim-sequential-panel, .felixo-anim-menu-in, .felixo-popover-surface, .felixo-header-menu, .felixo-flyout, .felixo-anim-settings-in, .felixo-anim-dialog-in) {
   animation: felixo-menu-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
 }
 
 [data-felixo-closing].felixo-anim-backdrop-in,
 [data-felixo-closing] .felixo-anim-backdrop-in,
-[data-felixo-closing] dialog::backdrop {
+[data-felixo-closing] dialog::backdrop,
+.felixo-notice-stack > [data-felixo-closing] {
   animation: felixo-backdrop-out 140ms ease-in forwards !important;
 }
 
@@ -1122,10 +1122,11 @@
   to { opacity: 0; transform: translateY(-6px); }
 }
 
-/* Avisos de baixo: todos passam pela mesma pilha, então a entrada mora aqui. */
+/* Avisos de baixo: todos passam pela mesma pilha, então a entrada mora aqui. Só transparência: em tela
+   estreita o vão entre eles (4px) é menor que o deslocamento dos menus, e um cobriria o outro. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-performance-mode='on']) .felixo-notice-stack > * {
-    animation: felixo-menu-in 200ms var(--f-ease-fluid);
+    animation: felixo-backdrop-in 200ms var(--f-ease-fluid);
   }
 }
 
