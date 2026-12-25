@@ -885,7 +885,8 @@ function criarCenariosDoTutorial(deps) {
   async function conferirTecladoDoMenuAjuda(cenario) {
     const lerMenu = () =>
       page.evaluate(() => {
-        const menu = document.querySelector('.felixo-onboarding-help-menu')
+        // Saindo (`data-felixo-closing`), o menu já fechou: falta só a animação acabar.
+        const menu = [...document.querySelectorAll('.felixo-onboarding-help-menu')].find((el) => !el.closest('[data-felixo-closing]'))
         const active = document.activeElement
         return {
           aberto: Boolean(menu),
