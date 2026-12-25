@@ -20,6 +20,7 @@ const estado = vi.hoisted(() => ({
   snapshot: { activity: 'idle', generation: 1 } as Record<string, unknown> | undefined,
   reportDrawerWidth: vi.fn(),
   reportSurfaceDrag: vi.fn(),
+  larguraDaGaveta: undefined as number | undefined,
 }))
 
 // Sessão, superfícies e xterm vivem em outros arquivos: o teste olha só os controles da gaveta.
@@ -28,7 +29,7 @@ vi.mock('../terminal/terminal-session-context', () => ({
   useSessionSnapshot: () => estado.snapshot,
 }))
 vi.mock('../hooks/canvas-surfaces-context', () => ({
-  useCanvasSurfaces: () => ({ occupancy: { panel: 0, drawer: 480, toolbar: 288, inspector: 0 }, reportDrawerWidth: estado.reportDrawerWidth, reportSurfaceDrag: estado.reportSurfaceDrag, viewport: { width: 1280, height: 800 } }),
+  useCanvasSurfaces: () => ({ occupancy: { panel: 0, drawer: estado.larguraDaGaveta ?? 480, toolbar: 288, inspector: 0 }, reportDrawerWidth: estado.reportDrawerWidth, reportSurfaceDrag: estado.reportSurfaceDrag, viewport: { width: 1280, height: 800 } }),
 }))
 vi.mock('./terminal-fit-lifecycle', () => ({ attachTerminalFitLifecycle: () => () => {} }))
 vi.mock('./TerminalArchivePanel', () => ({
@@ -1177,5 +1178,40 @@ describe('clique fora e arraste da lista', () => {
     fireEvent.mouseDown(outro)
     expect(onOutsideClickClose).toHaveBeenCalledTimes(2)
     fora.remove()
+  })
+})
+
+// Painel de ferramenta (Prompts) aberto por cima da gaveta que cobre o canvas.
+describe('painel aberto por cima dos terminais', () => {
+  beforeEach(() => {
+    cleanup() // o bloco de cima deixa a gaveta dele montada
+    instalarLocalStorageEmMemoria()
+    estado.snapshot = { activity: 'idle', generation: 1 }
+  })
+  afterEach(() => cleanup())
+
+  it('gaveta cobrindo o canvas não fecha no clique fora, nem com um painel só', async () => {
+    const onOutsideClickClose = vi.fn()
+    render(<TerminalDrawer panes={[painel()]} focusedId="no-1" layout="colunas" zoomed={false} {...acoes()} onOutsideClickClose={onOutsideClickClose} />)
+    await clicar('Maximizar terminal')
+
+    fireEvent.mouseDown(document.body)
+
+    expect(onOutsideClickClose).not.toHaveBeenCalled()
+  })
+
+  it('a largura que muda (o painel que abre estreita a gaveta) não tira o foco de quem está fora dela', () => {
+    const gaveta = () => <TerminalDrawer panes={[painel()]} focusedId="no-1" layout="colunas" zoomed={false} {...acoes()} />
+    const { rerender } = render(gaveta())
+    const campo = document.body.appendChild(document.createElement('input'))
+    campo.focus()
+    estado.store.focus.mockClear()
+
+    estado.larguraDaGaveta = 400
+    rerender(gaveta())
+
+    expect(estado.store.focus).not.toHaveBeenCalled()
+    estado.larguraDaGaveta = undefined
+    campo.remove()
   })
 })
