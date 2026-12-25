@@ -137,6 +137,8 @@ function criarSessaoDoNotion(deps) {
 
   /** Abre uma opção de um FelixoSelect pelo rótulo. */
   async function escolherNoSelect(rotuloDoSelect, opcao) {
+    // A lista anterior sai com animação e, até sair do DOM, ainda conta como opção na busca.
+    await page.locator('[data-felixo-closing] [role="option"], [data-felixo-closing][role="option"]').first().waitFor({ state: 'detached' })
     await painel().getByRole('combobox', { name: rotuloDoSelect }).click()
     await page.getByRole('option', { name: opcao, exact: true }).click()
   }
