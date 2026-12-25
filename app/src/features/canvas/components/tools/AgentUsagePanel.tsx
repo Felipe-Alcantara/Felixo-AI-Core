@@ -10,6 +10,7 @@ import { AgentDailySummary } from './AgentDailySummary'
 import { AiPricingTab } from './AiPricingTab'
 import { CanvasPanel } from './CanvasPanel'
 import { ClaudeCostTab } from './ClaudeCostTab'
+import { UsageStatsTab } from './UsageStatsTab'
 import { translate } from '../../../i18n/i18n-store'
 
 type AgentUsagePanelProps = {
@@ -26,7 +27,7 @@ type AgentUsagePanelProps = {
   onAddTerminal: (options: NewTerminalOptions) => void
 }
 
-type UsageTab = 'uso' | 'trocas' | 'custo' | 'precos' | 'resumo'
+type UsageTab = 'uso' | 'trocas' | 'custo' | 'precos' | 'resumo' | 'estatisticas'
 
 const USAGE_TABS: ReadonlyArray<{ id: UsageTab; label: string }> = [
   { id: 'uso', get label() { return translate('painelUso.agora') } },
@@ -34,6 +35,7 @@ const USAGE_TABS: ReadonlyArray<{ id: UsageTab; label: string }> = [
   { id: 'custo', get label() { return translate('uso.custo') } },
   { id: 'precos', get label() { return translate('uso.precos') } },
   { id: 'resumo', get label() { return translate('uso.resumo') } },
+  { id: 'estatisticas', get label() { return translate('uso.estatisticas') } },
 ]
 
 /**
@@ -121,6 +123,7 @@ export function AgentUsagePanel({
         {tab === 'custo' && <ClaudeCostTab />}
         {tab === 'precos' && <AiPricingTab />}
         {tab === 'resumo' && <AgentDailySummary />}
+        {tab === 'estatisticas' && <UsageStatsTab />}
       </div>
     </CanvasPanel>
   )

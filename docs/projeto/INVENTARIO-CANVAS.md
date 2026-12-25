@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 189 (12 blocos, 19 ferramentas, 158 outras superfícies)
-- **Controles:** 755, dos quais 174 com teste específico
+- **Elementos:** 190 (12 blocos, 19 ferramentas, 159 outras superfícies)
+- **Controles:** 757, dos quais 174 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 90 (alto 2, médio 52, baixo 36), em 63 tasks
 
@@ -2134,21 +2134,21 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `tool-agent-usage` · **Dono:** `src/features/canvas/components/tools/AgentUsagePanel.tsx`
 - **Persistência:** processo principal: SQLite agent_usage_accounts (uma linha por login) e agent_usage_samples (amostras de uso; até 200 amostras por conta e sempre a última com métrica, podadas a cada gravação e no boot); ~/.claude/settings.json: statusLine do app ao ligar a coleta, com backup da anterior; script e captura em userData/claude-statusline (captura por terminal em sessions/<id>.json, apagada quando o terminal fecha); nenhuma preferência salva: timer, andamento e backoff vivem em memória no processo principal; aba e busca são estado do componente (a busca volta vazia ao reabrir)
-- **IPC:** `agent-usage:list`, `agent-usage:refresh`, `agent-usage:refresh-account`, `agent-usage:reconnect`, `agent-usage:progress`, `agent-usage:remove-account`, `agent-usage:consume-reset-credit`, `agent-usage:claude-cost-history`, `agent-usage:changed`, `agent-usage:account-changed`, `agent-usage:sessions`, `agent-usage:session-changed`, `agent-usage:scheduler-state`
+- **IPC:** `agent-usage:list`, `agent-usage:refresh`, `agent-usage:refresh-account`, `agent-usage:reconnect`, `agent-usage:progress`, `agent-usage:remove-account`, `agent-usage:consume-reset-credit`, `agent-usage:claude-cost-history`, `agent-usage:usage-stats`, `agent-usage:changed`, `agent-usage:account-changed`, `agent-usage:sessions`, `agent-usage:session-changed`, `agent-usage:scheduler-state`
 - **Depende de:** `window.felixo.agentUsage`, `CanvasPanel`, `rovingIndex`, `UsageLimits`, `openSettings`, `agent-usage-refresh-scheduler.cjs`, `agent-usage-accounts.cjs`, `AccountSwitchHistory`
 - **Sobreposição:** CanvasPanel: absolute z-20 (z-30 com foco dentro; z 36 com a gaveta maximizada ou em tela cheia), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc). Tamanho lg (o mais largo desta parte); o window.confirm do Remover é diálogo nativo, fora da escala de z
 - **Testes:** `electron/services/agent-usage-ipc-handlers.test.cjs`, `scripts/canvas-smoke-paineis.cjs` → `checarLimitesEUso`, `scripts/canvas-smoke-paineis.cjs` → `checarFiltroDasContas`, `src/features/shared/ipc/ipc-failures.test.ts`, `src/features/shared/agent-usage/agent-usage.test.ts`, `electron/services/agent-usage-accounts.test.cjs`, `electron/services/storage/backward-compatibility.test.cjs`, `electron/services/agent-usage-ipc-handlers.test.cjs`, `electron/services/agent-usage-service.test.cjs`, `electron/services/agent-usage-availability.test.cjs`, `electron/services/agent-usage-refresh-account.test.cjs`, `electron/services/agent-usage-refresh-scheduler.test.cjs`, `src/features/shared/agent-usage/useAgentUsageRefreshScheduler.test.ts`, `electron/services/claude-statusline-service.test.cjs`, `electron/services/codex-status-query.test.cjs`, `electron/services/codex-status-screen.test.cjs`, `scripts/canvas-smoke-contas.cjs` → `abrirLimitesEUso`
 
 | Estado | Quando |
 | --- | --- |
-| normal | Moldura da tela de limites no canvas: um trilho de abas (Uso agora, Trocas, Custo, Preços e Resumo) e o atalho para as contas nas Configurações. A aba "Uso agora" é a tela comum UsageLimits, a mesma do diálogo do Chat (ver "Limites de uso das contas"). |
+| normal | Moldura da tela de limites no canvas: um trilho de abas (Uso agora, Trocas, Custo, Preços, Resumo e Estatísticas) e o atalho para as contas nas Configurações. A aba "Uso agora" é a tela comum UsageLimits, a mesma do diálogo do Chat (ver "Limites de uso das contas"). |
 | loading | cada aba mostra a própria carga |
 | empty | cada aba diz o que falta |
 | error | cada aba mostra a própria falha |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `role="tab"` (button) | clique ou setas/Home/End no tablist (rovingIndex) | Troca a aba entre Uso agora, Trocas, Custo, Preços e Resumo (só a aba ativa monta) | sem falha própria | `scripts/canvas-smoke-contas.cjs` → `irParaAba` |
+| `role="tab"` (button) | clique ou setas/Home/End no tablist (rovingIndex) | Troca a aba entre Uso agora, Trocas, Custo, Preços, Resumo e Estatísticas (só a aba ativa monta) | sem falha própria | `scripts/canvas-smoke-contas.cjs` → `irParaAba` |
 | `onClick={manageAccounts}` (button) | clique | openSettings('contas-e-limites'): abre as Configurações no tópico Contas e limites, por cima do painel; nomes, chaves, remoção e a cadeia de troca só existem lá | só dispara um evento do renderer; não há chamada que falhe | — |
 
 | Lacuna | Risco | Task |
@@ -3089,6 +3089,28 @@ Sem controle próprio: as ações vêm de outros elementos.
 | `dias` (button) | clique | Muda o período lido (aria-pressed) e relê as conversas | sem falha própria; o erro da leitura aparece como mensagem | — |
 | `label: 'custo.porProjeto'` (button) | clique | Troca o agrupamento da tabela (aria-pressed), sem nova leitura | sem falha própria | — |
 | `Atualizar` (button) | clique | agent-usage:claude-cost-history com o período e redesenha a tabela (desabilitado: leitura em andamento) | Recusa ou exceção viram mensagem role=alert | — |
+
+### Estatísticas de uso por modelo e sessão (aba Estatísticas)
+
+- **ID:** `agent-usage-estatisticas` · **Dono:** `src/features/canvas/components/tools/UsageStatsTab.tsx`
+- **Persistência:** userData/usage-stats.json (processo principal): tokens e tempo por sessão, dia e modelo, mais o nome da pasta do projeto; também atualizado 5 minutos depois de abrir o app e a cada 6 horas. O arquivo corrompido é copiado para usage-stats.json.corrompido-<hora> antes de ser refeito
+- **IPC:** `agent-usage:usage-stats`
+- **Depende de:** `window.felixo.agentUsage.usageStats`, `summarizeUsage`, `formatDuration`, `AgentUsagePanel`, `usage-stats.cjs`
+- **Sobreposição:** Dentro do painel Limites e uso (z-20/30); sem camada própria
+- **Testes:** `src/features/canvas/components/tools/UsageStatsTab.test.tsx`, `src/features/shared/agent-usage/usage-stats.test.ts`, `electron/services/usage-stats.test.cjs`, `electron/services/agent-usage-ipc-handlers.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Visão geral (tokens, tempo trabalhando, sessões, dias ativos, sequências, maior sessão e modelo favorito), mapa de atividade por dia em CSS, tabela de modelos do mais usado ao menos com porcentagem, as 15 sessões mais recentes e a explicação do que o tempo e os tokens somam |
+| loading | "Lendo as conversas…" na primeira leitura; depois o ícone do Atualizar gira e os números anteriores continuam na tela |
+| empty | "Nenhum uso do Claude ou do Codex registrado no período." |
+| error | Mensagem role=alert: falha do main, "Disponível só no app instalado." sem ponte, registro corrompido recuperado ou registro que não pôde ser gravado |
+| disabled | Atualizar desabilitado durante a leitura |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `label: 'estat.tudo'` (button) | clique | Recorta tudo, 30 ou 7 dias (aria-pressed), sem nova leitura | sem falha própria | — |
+| `Atualizar` (button) | clique | agent-usage:usage-stats: relê as conversas, soma ao registro e redesenha (desabilitado: leitura em andamento) | Recusa ou exceção viram mensagem role=alert | — |
 
 ### Preços de modelos e assinaturas (aba Preços)
 
