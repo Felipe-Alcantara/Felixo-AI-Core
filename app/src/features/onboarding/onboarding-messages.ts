@@ -59,6 +59,35 @@ export const PT_BR = {
   'passo.ajuda.corpo':
     'Pronto. Em Ajuda, nesta barra, há um tour por assunto (agentes, notas, contas e outros) e dá para rever este. O tutorial não criou nada nem abriu agentes.',
 
+  // Pergunta de quem usa e textos dos roteiros por perfil (os demais reaproveitam os passos acima)
+  'perfil.antes': 'Antes de começar',
+  'perfil.pergunta.titulo': 'Qual é o seu caso?',
+  'perfil.pergunta.corpo':
+    'A resposta só muda este tutorial: os passos e o jeito de explicar. Nenhuma configuração muda. Para trocar depois, reabra o tutorial em Ajuda.',
+  'perfil.programador': 'Eu programo',
+  'perfil.fora-da-area': 'Não sou da área',
+  'perfil.curioso': 'Estou só conhecendo',
+  'perfil.hobby': 'Uso por hobby',
+  'perfil.aprender': 'Quero aprender sobre IA',
+  'perfil.atual': '{opcao} (atual)',
+  'perfil.pular': 'Pular pergunta',
+  'passo.simples-agente.corpo':
+    'Um agente é uma IA que faz tarefas no computador. O botão Agente abre um: escreva o pedido com as suas palavras, como numa conversa, e aperte Enter. O tutorial não abre nenhum.',
+  'passo.simples-projeto.corpo':
+    'Em Projetos você escolhe a pasta em que o agente pode trabalhar. Para experimentar, use uma pasta só de testes. Sem escolher nenhuma, ele abre no modo Local.',
+  'passo.simples-contexto.corpo':
+    'Novo bloco cria uma folha de anotações no canvas, o quadro onde tudo fica. Ligue a folha a um agente e ele lê o que você escreveu, sem precisar repetir.',
+  'passo.simples-organizar.corpo':
+    'Quando o quadro ficar cheio, o botão Organizar põe os blocos lado a lado, e Enquadrar mostra todos de uma vez. O tutorial não move nada.',
+  'passo.conceito-agente.corpo':
+    'Um modelo de IA gera texto. Um agente é um modelo com ferramentas: lê arquivos, roda comandos e repete até terminar a tarefa. O botão Agente abre um, e você acompanha o que ele faz.',
+  'passo.conceito-terminal.corpo':
+    'A CLI é o programa que dá ferramentas ao modelo, e ela roda num terminal, uma janela de texto. Em Elementos ficam os terminais: abra um para ver o agente ler, decidir e agir.',
+  'passo.conceito-contexto.corpo':
+    'Contexto é o que o modelo consegue ler ao responder: seu pedido, a conversa e os arquivos abertos. Novo bloco cria uma nota .md; ligue-a a um agente para ele poder ler.',
+  'passo.conceito-projeto.corpo':
+    'O agente trabalha dentro de uma pasta: é de lá que ele lê os arquivos que entram no contexto. Em Projetos você escolhe qual. Sem projeto, ele abre no modo Local.',
+
   // Mini-tour da novidade "Ajuda"
   'passo.ajuda-novidade.titulo': 'Ajuda',
   'passo.ajuda-novidade.corpo':
@@ -90,6 +119,7 @@ export const PT_BR = {
   'anuncio.passo': 'Passo {n} de {m}: {titulo}',
   'anuncio.aberto-sem-foco': 'Tutorial do canvas aberto ao lado da barra lateral. Passo 1 de {m}: {titulo}.',
   'anuncio.retomado': 'Tutorial retomado no passo {n} de {m}: {titulo}.',
+  'anuncio.pergunta': 'Tutorial do canvas aberto ao lado da barra lateral: {titulo}',
   'anuncio.concluido': 'Tutorial concluído. Reabra em Ajuda.',
   'anuncio.fechado': 'Tutorial fechado. Reabra em Ajuda.',
   'anuncio.novidade': 'Novidade em Ajuda: {titulo}.',
@@ -172,6 +202,33 @@ export const EN = {
   'passo.ajuda.titulo': 'Where to review',
   'passo.ajuda.corpo':
     'Done. In Help, on this bar, there is a tour for each subject (agents, notes, accounts and more), and you can replay this one. The tutorial created nothing and opened no agents.',
+  'perfil.antes': 'Before we start',
+  'perfil.pergunta.titulo': 'Which one is you?',
+  'perfil.pergunta.corpo':
+    'Your answer only changes this tutorial: the steps and how things are explained. No setting changes. To change it later, reopen the tutorial in Help.',
+  'perfil.programador': 'I write code',
+  'perfil.fora-da-area': 'This is not my field',
+  'perfil.curioso': 'Just looking around',
+  'perfil.hobby': 'I use it as a hobby',
+  'perfil.aprender': 'I want to learn about AI',
+  'perfil.atual': '{opcao} (current)',
+  'perfil.pular': 'Skip question',
+  'passo.simples-agente.corpo':
+    'An agent is an AI that does tasks on your computer. The Agent button opens one: write your request in your own words, as in a conversation, and press Enter. The tutorial opens none.',
+  'passo.simples-projeto.corpo':
+    'In Projects you pick the folder the agent may work in. To try it out, use a folder just for tests. If you pick none, it opens in Local mode.',
+  'passo.simples-contexto.corpo':
+    'New block creates a note sheet on the canvas, the board where everything sits. Link the sheet to an agent and it reads what you wrote, so you do not repeat yourself.',
+  'passo.simples-organizar.corpo':
+    'When the board gets crowded, the Organize button puts the blocks side by side, and Fit view shows them all at once. The tutorial moves nothing.',
+  'passo.conceito-agente.corpo':
+    'An AI model generates text. An agent is a model with tools: it reads files, runs commands and repeats until the task is done. The Agent button opens one, and you watch it work.',
+  'passo.conceito-terminal.corpo':
+    'The CLI is the program that gives the model tools, and it runs in a terminal, a text window. Elements lists the terminals: open one to watch the agent read, decide and act.',
+  'passo.conceito-contexto.corpo':
+    'Context is what the model can read while answering: your request, the conversation and the open files. New block creates an .md note; link it to an agent so it can read it.',
+  'passo.conceito-projeto.corpo':
+    'The agent works inside a folder: that is where it reads the files that go into context. In Projects you choose which one. Without a project, it opens in Local mode.',
   'passo.ajuda-novidade.titulo': 'Help',
   'passo.ajuda-novidade.corpo':
     'New: Help brings together the canvas tutorial and what is new. Reopen the tutorial whenever you want.',
@@ -194,6 +251,7 @@ export const EN = {
   'anuncio.passo': 'Step {n} of {m}: {titulo}',
   'anuncio.aberto-sem-foco': 'Canvas tutorial open next to the sidebar. Step 1 of {m}: {titulo}.',
   'anuncio.retomado': 'Tutorial resumed at step {n} of {m}: {titulo}.',
+  'anuncio.pergunta': 'Canvas tutorial open next to the sidebar: {titulo}',
   'anuncio.concluido': 'Tutorial completed. Reopen it in Help.',
   'anuncio.fechado': 'Tutorial closed. Reopen it in Help.',
   'anuncio.novidade': 'New in Help: {titulo}.',

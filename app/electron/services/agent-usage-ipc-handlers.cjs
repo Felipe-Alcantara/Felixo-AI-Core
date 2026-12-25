@@ -3,6 +3,7 @@
 const { ipcMain } = require('electron')
 const { toErrorResult } = require('./ipc-result.cjs')
 const { redactSecrets } = require('./official-cli-account-status.cjs')
+const fs = require('node:fs')
 const path = require('node:path')
 const { createAgentUsageService } = require('./agent-usage-service.cjs')
 const {
@@ -18,6 +19,7 @@ const {
 } = require('./agent-usage-session-capture.cjs')
 const { scanClaudeUsage, loadPricing, parsePricing } = require('./claude-usage-history.cjs')
 const { scanCodexUsage } = require('./codex-usage-history.cjs')
+const { collectUsageStats } = require('./usage-stats.cjs')
 const { createAiPricingCatalog, toCostPricing } = require('./ai-pricing.cjs')
 
 /**
@@ -52,6 +54,7 @@ function registerAgentUsageIpcHandlers({
   getCodexRoots = () => [],
   listExternalSessions = async () => [],
   claudePricingFile = path.join(getAppPaths().userData, 'claude-pricing.json'),
+  usageStatsFile = path.join(getAppPaths().userData, 'usage-stats.json'),
   aiPricing = createAiPricingCatalog({ rateCacheFile: path.join(getAppPaths().userData, 'ai-pricing-rate.json') }),
 } = {}) {
   const sendDashboard = (dashboard) => {
@@ -338,6 +341,32 @@ function registerAgentUsageIpcHandlers({
     }
   })
 
+  // Estatísticas de uso por sessão, dia e modelo, das mesmas conversas, somadas ao registro do app.
+  const readUsageStats = () => collectUsageStats({ claudeRoots: getClaudeRoots(), codexRoots: getCodexRoots(), storeFile: usageStatsFile })
+  ipcMain.handle('agent-usage:usage-stats', async () => {
+    try {
+      return { ok: true, ...(await readUsageStats()) }
+    } catch (error) {
+      return usageErrorResult(error, 'Não foi possível ler as estatísticas de uso.')
+    }
+  })
+  // O registro só preserva o histórico se for atualizado antes de a CLI apagar a conversa, com ou sem
+  // a aba aberta. Espera o app terminar de abrir e roda no máximo uma vez por dia: a primeira leitura
+  // de cada abertura é pesada, e as CLIs guardam as conversas por semanas.
+  const recordUsageStats = async () => {
+    try {
+      const last = fs.statSync(usageStatsFile, { throwIfNoEntry: false })?.mtimeMs ?? 0
+      if (Date.now() - last < 24 * 60 * 60 * 1000) return
+      await readUsageStats()
+      // Sem nada novo o registro não é regravado: a data diz quando foi a última coleta.
+      if (fs.existsSync(usageStatsFile)) fs.utimesSync(usageStatsFile, new Date(), new Date())
+    } catch (error) {
+      console.error('[felixo] falha ao registrar as estatísticas de uso:', error instanceof Error ? error.message : error)
+    }
+  }
+  const statsTimers = [setTimeout(recordUsageStats, 5 * 60 * 1000), setInterval(recordUsageStats, 6 * 60 * 60 * 1000)]
+  for (const timer of statsTimers) timer.unref?.()
+
   // Tabela de preços de modelos e assinaturas, com a cotação do dólar e do yuan; `force` ignora o cache de 1 hora.
   ipcMain.handle('agent-usage:ai-pricing', async (_event, params = {}) => {
     try {
@@ -355,6 +384,8 @@ function registerAgentUsageIpcHandlers({
     watcher.stop()
     sessionCapture.stop()
     scheduler.stop()
+    clearTimeout(statsTimers[0])
+    clearInterval(statsTimers[1])
     ipcMain.removeListener?.('agent-usage:scheduler-state', onSchedulerState)
     watchWindow(null)
     for (const [eventName, listener] of powerListeners) {

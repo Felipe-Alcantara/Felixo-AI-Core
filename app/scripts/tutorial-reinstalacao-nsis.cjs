@@ -144,6 +144,9 @@ async function exigirSemCard(page) {
 
 async function concluirTutorial(page) {
   const concluir = page.locator(`${CARD} [data-felixo-onboarding-action="concluir"]`)
+  // Só o build que pergunta o perfil tem este botão; o instalador base pode ser anterior.
+  const pergunta = page.locator(`${CARD} [data-felixo-onboarding-action="pular-pergunta"]`)
+  if (await pergunta.count()) await pergunta.click()
   for (let passo = 0; passo < 30 && (await concluir.count()) === 0; passo += 1) {
     await page.locator(`${CARD} [data-felixo-onboarding-action="proximo"]`).click()
   }

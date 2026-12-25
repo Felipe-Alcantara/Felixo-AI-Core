@@ -16,6 +16,11 @@ const readline = require('node:readline')
 const MAX_FILES = 5000
 const MILLION = 1e6
 const TOKEN_FIELDS = ['input', 'output', 'cacheRead', 'cacheWrite5m', 'cacheWrite1h']
+/** Intervalo sem registro conta no máximo isto: acima é computador dormindo ou pedido de permissão parado. */
+const MAX_GAP_MS = 10 * 60 * 1000
+/** Ferramentas que só esperam a pessoa responder. */
+const ASKS_PERSON = new Set(['AskUserQuestion', 'ExitPlanMode'])
+const ENDS_TURN = new Set(['end_turn', 'stop_sequence'])
 
 function toCount(value) {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
@@ -192,10 +197,50 @@ function createReadCache(read) {
   }
 }
 
-/** Um registro por resposta da conversa. */
+/**
+ * Tempo trabalhando: cada intervalo que termina numa resposta do modelo ou no resultado de uma
+ * ferramenta. O que termina num pedido é espera pela pessoa. Uma sequência por agente.
+ */
+function trackClaudeWork(work) {
+  const chains = new Map()
+  const waiting = new Set()
+  return (entry) => {
+    const reply = entry.type === 'assistant'
+    if (!reply && entry.type !== 'user') return
+    const time = Date.parse(entry.timestamp)
+    const message = entry.message
+    if (!Number.isFinite(time) || (reply && (typeof message?.model !== 'string' || message.model.startsWith('<')))) return
+    const agent = entry.agentId ?? Boolean(entry.isSidechain)
+    const chain = chains.get(agent) ?? {}
+    chains.set(agent, chain)
+    const blocks = Array.isArray(message?.content) ? message.content : []
+    let works
+    if (reply) {
+      for (const block of blocks) if (block?.type === 'tool_use' && ASKS_PERSON.has(block.name)) waiting.add(block.id)
+      // Resposta nova depois de uma encerrada, sem pedido registrado no meio: estava parado.
+      works = !chain.ended || chain.messageId === message.id
+    } else {
+      const results = blocks.filter((block) => block?.type === 'tool_result')
+      works = entry.isCompactSummary === true || (results.length > 0 && !results.some((block) => waiting.has(block.tool_use_id)))
+    }
+    const model = reply ? message.model : chain.model
+    if (works && model && time > chain.time) {
+      work.push({ id: entry.uuid ?? `${agent} ${time}`, model, start: Math.max(chain.time, time - MAX_GAP_MS), end: time })
+    }
+    chain.time = time
+    chain.ended = reply && ENDS_TURN.has(message.stop_reason)
+    if (reply) Object.assign(chain, { model, messageId: message.id })
+  }
+}
+
+/** Um registro por resposta da conversa; a sessão, o projeto e os intervalos de trabalho vão junto. */
 async function readClaudeFile(file, records) {
   const byKey = new Map()
   let project = null
+  records.session = path.basename(file, '.jsonl')
+  records.project = null
+  records.work = []
+  const trackWork = trackClaudeWork(records.work)
   const lines = readline.createInterface({ input: fs.createReadStream(file, { encoding: 'utf8' }), crlfDelay: Infinity })
   try {
     for await (const line of lines) {
@@ -206,7 +251,9 @@ async function readClaudeFile(file, records) {
       } catch {
         continue
       }
-      if (project === null && typeof entry.cwd === 'string' && entry.cwd) project = path.basename(entry.cwd.replace(/[\/]+$/, ''))
+      if (project === null && typeof entry.cwd === 'string' && entry.cwd) records.project = project = path.basename(entry.cwd.replace(/[\/]+$/, ''))
+      if (typeof entry.sessionId === 'string' && entry.sessionId) records.session = entry.sessionId
+      trackWork(entry)
       const message = entry.message
       if (entry.type !== 'assistant' || !message?.usage || typeof message.model !== 'string') continue
       const tokens = usageTokens(message.usage)
@@ -230,14 +277,34 @@ async function readClaudeFile(file, records) {
 
 const claudeCache = createReadCache(readClaudeFile)
 
+function listClaudeFiles(roots) {
+  const files = []
+  for (const root of roots) listFiles(path.join(root, 'projects'), files, (name) => name.endsWith('.jsonl'))
+  claudeCache.keepOnly(files)
+  return files
+}
+
+/** O que cada arquivo registra, para as estatísticas de uso (mesma leitura e mesmo cache do custo). */
+async function readActivity(files, cache) {
+  const out = []
+  for (const file of files) {
+    try {
+      out.push({ file, records: await cache.records(file, fs.statSync(file)) })
+    } catch {
+      // sumiu entre a listagem e a leitura
+    }
+  }
+  return { files: out, truncated: files.length >= MAX_FILES }
+}
+
+const readClaudeActivity = (roots) => readActivity(listClaudeFiles(roots), claudeCache)
+
 /**
  * @param {{ roots: string[], pricing?: ReturnType<typeof parsePricing>, sinceMs?: number }} params
  *   `roots`: pastas de configuração do Claude (`~/.claude` e a de cada perfil de conta).
  */
 async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
-  const files = []
-  for (const root of roots) listFiles(path.join(root, 'projects'), files, (name) => name.endsWith('.jsonl'))
-  claudeCache.keepOnly(files)
+  const files = listClaudeFiles(roots)
   const seen = new Map()
   const rows = createUsageRows(pricing, 'claude')
   let filesRead = 0
@@ -272,4 +339,4 @@ async function scanClaudeUsage({ roots, pricing = null, sinceMs = 0 }) {
   return rows.result({ filesRead, truncated: files.length >= MAX_FILES })
 }
 
-module.exports = { scanClaudeUsage, loadPricing, parsePricing, createUsageRows, createReadCache, listFiles, toCount, MAX_FILES }
+module.exports = { scanClaudeUsage, readClaudeActivity, readActivity, MAX_GAP_MS, loadPricing, parsePricing, createUsageRows, createReadCache, listFiles, toCount, MAX_FILES }

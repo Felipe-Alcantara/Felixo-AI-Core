@@ -179,6 +179,26 @@ export const overlaySurfaces: InventoryElement[] = [
         disabledWhen: 'diálogo modal aberto (card inert)',
         test: { file: SMOKE_TUTORIAL, check: 'sa1' },
       },
+      {
+        locator: 'data-felixo-onboarding-perfil={opcao.id}',
+        kind: 'button',
+        trigger: 'clique, Enter ou Espaço, na pergunta que abre o tutorial',
+        effect:
+          'store.answer(perfil): troca para o roteiro daquele perfil no passo 1, devolve o foco ao card e enfileira PERFIL (chave perfil do estado) para onboarding:write; reabrir pela Ajuda marca a resposta atual com aria-current.',
+        failure:
+          'Escrita recusada ou estado de versão mais nova: o roteiro escolhido vale em memória e a próxima abertura pergunta de novo.',
+        disabledWhen: 'diálogo modal aberto (card inert)',
+        test: { file: SMOKE_TUTORIAL, check: 'sb1' },
+      },
+      {
+        locator: 'data-felixo-onboarding-action="pular-pergunta"',
+        kind: 'button',
+        trigger: 'clique, Enter ou Espaço, na pergunta que abre o tutorial',
+        effect: 'store.answer(null): segue no roteiro padrão, no passo 1.',
+        failure: 'Mesma da resposta: sem gravação, a próxima abertura pergunta de novo.',
+        disabledWhen: 'diálogo modal aberto (card inert)',
+        test: { file: SMOKE_TUTORIAL, check: 'sa2' },
+      },
     ],
     persistence: [ONBOARDING_SQLITE, ONBOARDING_SESSAO],
     ipc: ['onboarding:write'],

@@ -5,7 +5,7 @@ const path = require('node:path')
 const readline = require('node:readline')
 const { pipeline } = require('node:stream')
 const zlib = require('node:zlib')
-const { createUsageRows, createReadCache, listFiles, toCount, MAX_FILES } = require('./claude-usage-history.cjs')
+const { createUsageRows, createReadCache, listFiles, readActivity, toCount, MAX_FILES, MAX_GAP_MS } = require('./claude-usage-history.cjs')
 
 /**
  * Custo equivalente do Codex, lido dos rollouts locais (`sessions` e `archived_sessions` de cada
@@ -20,7 +20,9 @@ const { createUsageRows, createReadCache, listFiles, toCount, MAX_FILES } = requ
  */
 
 const ROLLOUT = /^rollout-.*\.jsonl(\.zst)?$/
-const LINE_TYPES = ['"token_count"', '"token_usage_record"', '"turn_context"', '"session_meta"']
+const LINE_TYPES = ['"token_count"', '"token_usage_record"', '"turn_context"', '"session_meta"', '"task_started"', '"task_complete"', '"turn_aborted"']
+// Toda linha do rollout começa pelo carimbo: lê só ele, sem interpretar as linhas grandes.
+const TIMESTAMP = /^\{"timestamp":"([^"]+)"/
 
 function codexTokens(usage) {
   const cacheRead = toCount(usage?.cached_input_tokens)
@@ -37,16 +39,36 @@ function openLines(file) {
   return readline.createInterface({ input, crlfDelay: Infinity })
 }
 
-/** Um registro por pedido do rollout; `canBeCopy` diz se ele pode repetir o de outro arquivo. */
+/**
+ * Um registro por pedido do rollout; `canBeCopy` diz se ele pode repetir o de outro arquivo. A sessão,
+ * o projeto e os intervalos de trabalho (só dentro de um turno) vão junto.
+ */
 async function readCodexFile(file, records) {
   let project = null
   let forked = false
   let model = null
   let lastTotal = null
   let hasRecords = false
+  let turn = null
+  records.session = path.basename(file)
+  records.project = null
+  records.work = []
   const lines = openLines(file)
   try {
     for await (const line of lines) {
+      // O `turn_context` não move o relógio: o intervalo seguinte já sai com o modelo dele.
+      if (turn && !line.includes('"task_started"') && !line.includes('"turn_context"')) {
+        const time = Date.parse(TIMESTAMP.exec(line)?.[1])
+        // O que termina na resposta da pessoa a uma pergunta do agente é espera, não trabalho.
+        const answer = turn.asked && line.includes(turn.asked) && line.includes('"function_call_output"')
+        if (answer) turn.asked = null
+        else if (model && time > turn.time) {
+          records.work.push({ id: `${turn.id} ${time}`, model, start: Math.max(turn.time, time - MAX_GAP_MS), end: time })
+        }
+        // Sem modelo ainda, o relógio espera: o intervalo sai inteiro quando ele aparecer.
+        if (model && Number.isFinite(time)) turn.time = time
+        if (line.includes('"request_user_input"')) turn.asked = /"call_id":"([^"]+)"/.exec(line)?.[1] ?? turn.asked
+      }
       if (!LINE_TYPES.some((type) => line.includes(type))) continue
       let entry
       try {
@@ -60,11 +82,21 @@ async function readCodexFile(file, records) {
         if (project === null) {
           project = typeof payload?.cwd === 'string' && payload.cwd ? path.basename(payload.cwd) : 'sem projeto'
           forked = Boolean(payload?.forked_from_id)
+          records.session = payload?.session_id ?? payload?.id ?? records.session
+          if (project !== 'sem projeto') records.project = project
         }
         continue
       }
       if (entry.type === 'turn_context') {
         if (typeof payload?.model === 'string') model = payload.model
+        continue
+      }
+      if (payload?.type === 'task_started') {
+        turn = { id: payload.turn_id, time: Date.parse(entry.timestamp) }
+        continue
+      }
+      if (payload?.type === 'task_complete' || payload?.type === 'turn_aborted') {
+        turn = null
         continue
       }
       let usage
@@ -97,25 +129,35 @@ async function readCodexFile(file, records) {
 
 const codexCache = createReadCache(readCodexFile)
 
-/**
- * @param {{ roots: string[], pricing?: object | null, sinceMs?: number }} params
- *   `roots`: cada `CODEX_HOME` (`~/.codex` e o de cada perfil de conta).
- */
-async function scanCodexUsage({ roots, pricing = null, sinceMs = 0 }) {
+/** Os rollouts de cada `CODEX_HOME`, do mais antigo para o mais novo. */
+function listRollouts(roots) {
   const files = []
   for (const root of roots) {
     for (const dir of ['sessions', 'archived_sessions']) listFiles(path.join(root, dir), files, (name) => ROLLOUT.test(name))
   }
   // Do mais antigo para o mais novo (o nome começa pela data): o fork é lido depois da conversa que copia.
   files.sort((a, b) => path.basename(a).localeCompare(path.basename(b)))
-  const present = new Set(files)
   codexCache.keepOnly(files)
+  const present = new Set(files)
+  // Enquanto a CLI comprime ou reabre a conversa, os dois podem existir: vale o `.jsonl`.
+  return { files: files.filter((file) => !file.endsWith('.zst') || !present.has(file.slice(0, -'.zst'.length))), truncated: files.length >= MAX_FILES }
+}
+
+async function readCodexActivity(roots) {
+  const { files, truncated } = listRollouts(roots)
+  return { ...(await readActivity(files, codexCache)), truncated }
+}
+
+/**
+ * @param {{ roots: string[], pricing?: object | null, sinceMs?: number }} params
+ *   `roots`: cada `CODEX_HOME` (`~/.codex` e o de cada perfil de conta).
+ */
+async function scanCodexUsage({ roots, pricing = null, sinceMs = 0 }) {
+  const { files, truncated } = listRollouts(roots)
   const rows = createUsageRows(pricing, 'codex')
   const seen = new Set()
   let filesRead = 0
   for (const file of files) {
-    // Enquanto a CLI comprime ou reabre a conversa, os dois podem existir: vale o `.jsonl`.
-    if (file.endsWith('.zst') && present.has(file.slice(0, -'.zst'.length))) continue
     let stat
     try {
       stat = fs.statSync(file)
@@ -133,7 +175,7 @@ async function scanCodexUsage({ roots, pricing = null, sinceMs = 0 }) {
       rows.add(record)
     }
   }
-  return rows.result({ filesRead, truncated: files.length >= MAX_FILES })
+  return rows.result({ filesRead, truncated })
 }
 
-module.exports = { scanCodexUsage }
+module.exports = { scanCodexUsage, readCodexActivity }

@@ -108,7 +108,7 @@ describe('store do tutorial: primeiro boot', () => {
     const { fase, tour, decisao, persistencia } = h.snapshot()
     expect(fase).toBe('tour')
     expect(tour).toMatchObject({ tourId: 'inicial', stepIndex: 0, trigger: 'primeiro-uso', foco: 'mover', instancia: 1 })
-    expect(tour?.passos).toHaveLength(6)
+    expect(tour).toMatchObject({ pergunta: true })
     expect(decisao).toBe('aberto')
     expect(persistencia).toBe('ok')
     expect(h.disk.writes).toHaveLength(1)
@@ -286,6 +286,7 @@ describe('store do tutorial: uso anterior, updates e novidades', () => {
 
     h.store.canvasNodeTypes('terminal')
     h.store.open('inicial', 'ajuda')
+    h.store.answer(null)
     h.store.canvasNodeTypes('image,terminal')
     await h.store.settled()
     expect(h.snapshot().fase).toBe('tour')
@@ -320,6 +321,8 @@ describe('store do tutorial: várias instâncias, reload e restart (T3.d)', () =
     const first = createHarness({ disk, session })
     first.store.canvasReady(0)
     await first.store.settled()
+    first.store.answer(null)
+    await first.store.settled()
     first.store.next()
     first.store.next()
     expect(first.snapshot().tour?.stepIndex).toBe(2)
@@ -347,7 +350,8 @@ describe('store do tutorial: várias instâncias, reload e restart (T3.d)', () =
     h.store.canvasReady(0)
     await h.store.settled()
     expect(h.snapshot().fase).toBe('ocioso')
-    expect(h.snapshot().ajuda[0]).toMatchObject({ status: 'interrompido', passo: 1 })
+    // Reivindicado e parado na pergunta: sem passo para continuar, só recomeçar (que pergunta de novo).
+    expect(h.snapshot().ajuda[0]).toMatchObject({ status: 'interrompido', passo: null, passoId: null })
     expect(disk.writes).toHaveLength(0)
   })
 
@@ -355,6 +359,8 @@ describe('store do tutorial: várias instâncias, reload e restart (T3.d)', () =
     const disk = createDisk()
     const first = createHarness({ disk })
     first.store.canvasReady(0)
+    await first.store.settled()
+    first.store.answer(null)
     await first.store.settled()
     first.store.next()
     first.store.next()
@@ -380,6 +386,7 @@ describe('store do tutorial: várias instâncias, reload e restart (T3.d)', () =
     await outra.store.settled()
     outra.advance(1000)
     outra.store.open('inicial', 'ajuda')
+    outra.store.answer(null)
     await outra.store.settled()
     outra.advance(1000)
     if (fechar === 'skip') outra.store.skip('botao')
@@ -401,6 +408,7 @@ describe('store do tutorial: várias instâncias, reload e restart (T3.d)', () =
     await first.store.settled()
     first.advance(1000)
     first.store.open('inicial', 'ajuda')
+    first.store.answer(null)
     first.store.next()
     await first.store.settled()
 
@@ -413,6 +421,8 @@ describe('store do tutorial: várias instâncias, reload e restart (T3.d)', () =
   it('voltar do chat reaparece no mesmo passo, sem puxar o foco e sem nova instância', async () => {
     const h = createHarness()
     h.store.canvasReady(0)
+    await h.store.settled()
+    h.store.answer(null)
     await h.store.settled()
     h.store.next()
     h.store.canvasUnmounted()
@@ -470,6 +480,7 @@ describe('store do tutorial: storage inválido e falhas (T1.c, T2.f)', () => {
     expect(h.snapshot()).toMatchObject({ fase: 'ocioso', persistencia: 'indisponivel', decisao: 'indisponivel' })
 
     h.store.open('inicial', 'ajuda')
+    h.store.answer(null)
     expect(h.snapshot().tour?.foco).toBe('mover')
     h.store.complete()
     await h.store.settled()
@@ -497,6 +508,7 @@ describe('store do tutorial: storage inválido e falhas (T1.c, T2.f)', () => {
     expect(h.snapshot()).toMatchObject({ persistencia: 'somente-leitura', decisao: 'somente-leitura', tour: null })
 
     h.store.open('inicial', 'ajuda')
+    h.store.answer(null)
     h.store.complete()
     await h.store.settled()
     expect(disk.writes).toHaveLength(0)
@@ -529,6 +541,7 @@ describe('store do tutorial: storage inválido e falhas (T1.c, T2.f)', () => {
     expect(reloaded.snapshot().tour).toBeNull()
 
     h.store.open('inicial', 'ajuda')
+    h.store.answer(null)
     expect(h.snapshot().fase).toBe('tour')
   })
 })
@@ -544,8 +557,10 @@ describe('store do tutorial: ações da pessoa', () => {
     expect(h.marker.cleared).toBe(0)
 
     h.store.open('inicial', 'ajuda')
+    h.store.answer(null)
     await h.store.settled()
-    expect(h.disk.writes).toHaveLength(1)
+    // Abrir e pular a pergunta.
+    expect(h.disk.writes).toHaveLength(2)
     expect(diskValue(h.disk)?.origin).toBe('primeiro-uso')
   })
 
@@ -555,6 +570,7 @@ describe('store do tutorial: ações da pessoa', () => {
     await h.store.settled()
     expect(h.snapshot()).toMatchObject({ persistencia: 'sem-ponte', decisao: 'sem-ponte', tour: null })
     h.store.open('inicial', 'ajuda')
+    h.store.answer(null)
     expect(h.snapshot().ajuda[0].status).toBe('em-andamento')
     h.store.skip('esc')
     await h.store.settled()
@@ -567,13 +583,14 @@ describe('store do tutorial: ações da pessoa', () => {
     h.store.canvasReady(0)
     await h.store.settled()
     h.store.open('inicial', 'ajuda')
+    h.store.answer(null)
     h.store.next()
     expect(h.snapshot().tour?.stepIndex).toBe(1)
     h.store.skip('botao')
     expect(h.snapshot().fase).toBe('ocioso')
     release.resolve()
     await h.store.settled()
-    expect(h.disk.writes.map((write) => write.applied)).toEqual([true, true, true])
+    expect(h.disk.writes.map((write) => write.applied)).toEqual([true, true, true, true])
     expect(tourStatus(h.disk)).toBe('dispensado')
   })
 
@@ -581,6 +598,7 @@ describe('store do tutorial: ações da pessoa', () => {
     const h = createHarness({ automation: { autoOpen: false, reason: 'devtools' } })
     h.store.canvasReady(0)
     h.store.open('inicial', 'ajuda')
+    h.store.answer(null)
     await h.store.settled()
     const writes = h.disk.writes.length
     h.store.back()
@@ -649,6 +667,7 @@ describe('store do tutorial: ações da pessoa', () => {
     const h = createHarness({ automation: { autoOpen: false, reason: 'devtools' } })
     h.store.canvasReady(0)
     h.store.open('inicial', 'ajuda')
+    h.store.answer(null)
     h.store.next()
     h.store.retarget('rail-menu')
     expect(h.snapshot().tour?.ancora).toBe('rail-menu')
@@ -670,6 +689,7 @@ describe('store do tutorial: ações da pessoa', () => {
   it('a abertura captura o título do tour e o lang do documento (a camada não lê o DOM no render)', () => {
     const h = createHarness()
     h.store.open('inicial', 'ajuda')
+    h.store.answer(null)
     expect(h.snapshot().tour).toMatchObject({ titulo: 'tour.inicial.titulo', lang: 'pt-BR' })
   })
 
@@ -709,6 +729,7 @@ describe('store do tutorial: ações durante a leitura', () => {
     const h = createHarness({ signals: PREVIOUS_USE, readGate: gate })
     h.store.canvasReady(0)
     h.store.open('inicial', 'ajuda')
+    h.store.answer(null)
     gate.resolve()
     await h.store.settled()
     expect(h.snapshot().fase).toBe('tour')

@@ -1,4 +1,4 @@
-import type { AnchorId, StepDef, StepTarget } from './onboarding-catalog'
+import { PERFIS, type AnchorId, type Perfil, type StepDef, type StepTarget } from './onboarding-catalog'
 import {
   formatOnboardingMessage,
   resolveCardLocale,
@@ -38,6 +38,8 @@ export type TourCardModel = {
   passoId: string
   ancora: AnchorId | null
   instancia: number
+  /** A pergunta do perfil: opções no lugar de Voltar e Próximo. */
+  pergunta: { opcoes: Array<{ id: Perfil; label: string; atual: boolean }>; skipLabel: string } | null
 }
 
 export type NoticeModel = {
@@ -50,7 +52,10 @@ export type NoticeModel = {
 
 export type Announcement = { texto: string; lang: string }
 
-type TourView = Pick<TourSession, 'titulo' | 'tipo' | 'lang' | 'stepIndex' | 'passos' | 'ancora' | 'instancia'>
+type TourView = Pick<
+  TourSession,
+  'titulo' | 'tipo' | 'lang' | 'stepIndex' | 'passos' | 'ancora' | 'instancia' | 'pergunta' | 'perfil'
+>
 
 /** O alvo cujo texto o card mostra: o resolvido pela camada, ou o primário antes da primeira medição. */
 export function stepTargetFor(step: StepDef, ancora: AnchorId | null): StepTarget {
@@ -70,11 +75,13 @@ export function describeTourCard(tour: TourView): TourCardModel | null {
   const isLast = tour.stepIndex === tour.passos.length - 1
   const nextKey: MessageKey = isLast ? 'card.concluir' : 'card.proximo'
   const skipKey: MessageKey = tour.tipo === 'assunto' ? 'card.sair' : 'card.pular'
+  const opcaoKeys = tour.pergunta ? PERFIS.map((perfil): MessageKey => `perfil.${perfil}`) : []
   const { lang, format } = formatter(tour.lang, [
     tour.titulo,
     step.title,
     target.body,
     ...(target.hint ? [target.hint] : []),
+    ...(tour.pergunta ? [...opcaoKeys, 'perfil.antes' as const, 'perfil.atual' as const, 'perfil.pular' as const] : []),
     'card.contador',
     skipKey,
     'card.voltar',
@@ -84,7 +91,9 @@ export function describeTourCard(tour: TourView): TourCardModel | null {
     lang,
     tourTitle: format(tour.titulo),
     stepTitle: format(step.title),
-    counter: format('card.contador', { n: tour.stepIndex + 1, m: tour.passos.length }),
+    counter: tour.pergunta
+      ? format('perfil.antes')
+      : format('card.contador', { n: tour.stepIndex + 1, m: tour.passos.length }),
     body: format(target.body),
     hint: target.hint ? format(target.hint) : null,
     skipLabel: format(skipKey),
@@ -96,6 +105,16 @@ export function describeTourCard(tour: TourView): TourCardModel | null {
     passoId: step.id,
     ancora: tour.ancora,
     instancia: tour.instancia,
+    pergunta: tour.pergunta
+      ? {
+          opcoes: PERFIS.map((perfil) => {
+            const atual = tour.perfil === perfil
+            const label = format(`perfil.${perfil}`)
+            return { id: perfil, label: atual ? format('perfil.atual', { opcao: label }) : label, atual }
+          }),
+          skipLabel: format('perfil.pular'),
+        }
+      : null,
   }
 }
 
@@ -129,7 +148,8 @@ const ANNOUNCEMENT_KEYS: Record<TourAnnouncementKind, MessageKey> = {
 /** Frase da região live para uma mudança do tour. */
 export function describeTourAnnouncement(kind: TourAnnouncementKind, tour: TourView): Announcement {
   const step = tour.passos[tour.stepIndex]
-  const key = ANNOUNCEMENT_KEYS[kind]
+  const abertura = kind === 'aberto-sem-foco' || kind === 'retomado'
+  const key = tour.pergunta && abertura ? 'anuncio.pergunta' : ANNOUNCEMENT_KEYS[kind]
   // Na troca de passo o foco fica no botão: sem o corpo aqui, o leitor de tela não ouve o que fazer.
   const target = kind === 'passo' && step ? stepTargetFor(step, tour.ancora) : null
   const corpo = target ? [target.body, ...(target.hint ? [target.hint] : [])] : []

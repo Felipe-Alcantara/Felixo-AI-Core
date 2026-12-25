@@ -11,7 +11,7 @@ import type { MessageKey } from './onboarding-messages'
  */
 
 /** Um controle sempre à vista (trilho e barra de cima). */
-function fixo(anchor: AnchorId, label: string, body: MessageKey, side: CardSide = 'direita'): StepTarget[] {
+export function fixo(anchor: AnchorId, label: string, body: MessageKey, side: CardSide = 'direita'): StepTarget[] {
   return [{ anchor, body, label, side }]
 }
 
@@ -24,11 +24,11 @@ function naSecao(secao: 'secao-criar' | 'secao-ferramentas', secaoLabel: string,
   ]
 }
 
-const criar = naSecao('secao-criar', 'Criar', 'dica.criar')
-const ferramentas = naSecao('secao-ferramentas', 'Ferramentas', 'dica.ferramentas')
+export const criar = naSecao('secao-criar', 'Criar', 'dica.criar')
+export const ferramentas = naSecao('secao-ferramentas', 'Ferramentas', 'dica.ferramentas')
 
 /** O cabeçalho de Organizar (seção aberta de fábrica); com a sidebar recolhida, o menu. */
-function organizar(body: MessageKey): StepTarget[] {
+export function organizar(body: MessageKey): StepTarget[] {
   return [
     { anchor: 'secao-organizar', body, label: 'Organizar', side: 'direita' },
     { anchor: 'rail-menu', body, hint: 'dica.menu', label: 'menu do canvas', side: 'direita' },
@@ -36,7 +36,7 @@ function organizar(body: MessageKey): StepTarget[] {
 }
 
 /** A lista Elementos, o botão dela quando recolhida, ou o canvas. */
-function elementos(body: MessageKey): StepTarget[] {
+export function elementos(body: MessageKey): StepTarget[] {
   return [
     { anchor: 'inspector-elementos', body, label: 'Elementos', side: 'esquerda' },
     { anchor: 'inspector-puck', body, hint: 'dica.puck', label: 'elementos', side: 'esquerda' },
