@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useClosing } from '../../shared/components/closing-context'
 import { reportActionFailure } from '../services/canvas-persistence-status'
 import { ArrowRightLeft, X } from 'lucide-react'
 import { useAgentConfig, type AgentConfigProject } from '../hooks/useAgentConfig'
@@ -68,10 +69,11 @@ export function HandoffDialog({
   const [erro, setErro] = useState<string | undefined>()
   const painelRef = useRef<HTMLDivElement>(null)
   const tituloId = useId()
+  const closing = useClosing()
 
   useEffect(() => {
     const dialog = painelRef.current
-    if (!dialog) return
+    if (!dialog || closing) return
 
     const active = document.activeElement
     if (!(active instanceof HTMLElement) || !dialog.contains(active)) {
@@ -110,7 +112,7 @@ export function HandoffDialog({
     }
     document.addEventListener('keydown', aoTeclar)
     return () => document.removeEventListener('keydown', aoTeclar)
-  }, [onClose])
+  }, [onClose, closing])
 
   const confirmar = async () => {
     if (busy || reading) return

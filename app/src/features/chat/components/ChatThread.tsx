@@ -1,5 +1,6 @@
 import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useRef, useState } from 'react'
+import { useClosing } from '../../shared/components/closing-context'
 import { Bot, Check, Copy, Maximize2, User, X } from 'lucide-react'
 import type { ChatMessage, ContextAttachment, Model } from '../types'
 import { DeferredMarkdownContent } from '../../shared/components/DeferredMarkdownContent'
@@ -267,7 +268,9 @@ function ImageLightbox({
   onClose: () => void
 }) {
   const { t } = useI18n()
+  const closing = useClosing()
   useEffect(() => {
+    if (closing) return
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         onClose()
@@ -276,7 +279,7 @@ function ImageLightbox({
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  }, [closing, onClose])
 
   return (
     <div

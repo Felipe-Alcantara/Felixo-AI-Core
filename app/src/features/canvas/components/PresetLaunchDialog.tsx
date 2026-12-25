@@ -1,5 +1,6 @@
 import { useI18n } from '../../i18n/useI18n'
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useClosing } from '../../shared/components/closing-context'
 import { X } from 'lucide-react'
 import { FelixoSelect } from '../../shared/components/FelixoSelect'
 import type { PendingPresetLaunch } from '../hooks/usePresetLaunch'
@@ -32,6 +33,7 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
   // Entrada `notion`: o texto para o agente e a conexão que vira credencial do terminal.
   const [notionChoices, setNotionChoices] = useState<Record<string, NotionChoice>>({})
   const painelRef = useRef<HTMLDivElement>(null)
+  const closing = useClosing()
   const startedRef = useRef(false)
   const id = useId()
   const { submit, cancel } = launch
@@ -75,7 +77,7 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
 
   useEffect(() => {
     const dialog = painelRef.current
-    if (!dialog) return
+    if (!dialog || closing) return
     if (!dialog.contains(document.activeElement)) {
       const first = dialog.querySelector<HTMLElement>('textarea, input') ?? getFocusableElements(dialog)[0]
       ;(first ?? dialog).focus()
@@ -98,7 +100,7 @@ export function PresetLaunchDialog({ launch, blocks }: Props) {
     }
     document.addEventListener('keydown', aoTeclar)
     return () => document.removeEventListener('keydown', aoTeclar)
-  }, [cancel])
+  }, [cancel, closing])
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()

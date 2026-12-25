@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type Ref, type RefObject } from 'react'
+import { useClosing } from '../shared/components/closing-context'
 import { getFocusableElements } from '../canvas/services/keyboard-focus'
 import { FelixoPopoverSurface } from '../shared/components/FelixoPopoverSurface'
 import { helpMenuKeyAction } from './onboarding-layout'
@@ -203,6 +204,7 @@ const VIEWPORT_GAP = 8
 export function OnboardingHelpMenu({ id, triggerRef, onClose, onOpenShortcuts, store = onboardingStore }: Props) {
   const snapshot = useOnboardingSnapshot(store)
   const surfaceRef = useRef<HTMLDivElement>(null)
+  const closing = useClosing()
   const resetRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const [confirming, setConfirming] = useState(false)
@@ -242,6 +244,7 @@ export function OnboardingHelpMenu({ id, triggerRef, onClose, onOpenShortcuts, s
   }, [])
 
   useEffect(() => {
+    if (closing) return
     const inside = (target: EventTarget | null) =>
       target instanceof Node &&
       (Boolean(surfaceRef.current?.contains(target)) || Boolean(triggerRef.current?.contains(target)))
@@ -271,7 +274,7 @@ export function OnboardingHelpMenu({ id, triggerRef, onClose, onOpenShortcuts, s
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('mousedown', onMouseDown)
     }
-  }, [onClose, triggerRef])
+  }, [closing, onClose, triggerRef])
 
   const openTour = (action: HelpActionModel) => {
     onClose('acao')

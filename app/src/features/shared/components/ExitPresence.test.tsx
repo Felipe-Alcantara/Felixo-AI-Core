@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useDismissOnOutside } from '../focus/useDismissOnOutside'
 import { useClosing } from './closing-context'
 import { EXIT_PRESENCE_MS, ExitPresence } from './ExitPresence'
 
@@ -10,6 +12,12 @@ const Surface = ({ open }: { open: boolean }) => (
 
 function Portaled() {
   return <span data-testid="portaled">{useClosing() ? 'saindo' : 'aberta'}</span>
+}
+
+function Menu({ onDismiss }: { onDismiss: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useDismissOnOutside(true, ref, onDismiss)
+  return <div ref={ref}>menu</div>
 }
 
 afterEach(() => {
@@ -60,6 +68,18 @@ describe('ExitPresence', () => {
       expect(view.getByTestId('portaled')).toBe(open)
       expect(open.textContent).toBe('saindo')
       expect(open.parentElement?.hasAttribute('data-felixo-closing')).toBe(true)
+    })
+
+    it('saindo, o menu não engole mais o Esc de quem veio depois', () => {
+      const dismiss = vi.fn()
+      const reached = vi.fn()
+      document.addEventListener('keydown', reached)
+      const view = render(<ExitPresence>{<Menu onDismiss={dismiss} />}</ExitPresence>)
+      view.rerender(<ExitPresence>{false}</ExitPresence>)
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      document.removeEventListener('keydown', reached)
+      expect(dismiss).not.toHaveBeenCalled()
+      expect(reached).toHaveBeenCalledTimes(1)
     })
 
     it('no Modo Performance, remove na hora', () => {
