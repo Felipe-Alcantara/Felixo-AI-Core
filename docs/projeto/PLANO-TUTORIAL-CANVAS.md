@@ -188,6 +188,23 @@ As cinco decisões acima foram tomadas sem pergunta (pedido de 26/09: "não perg
 
 A troca de (e) foi **implementada em 17/11/2026**: o tour `inicial` passou a ter dez passos (`version` 2), com Página Web, Gerar imagem, Organizar e Tarefas Notion no meio do percurso (ver "Roteiro `inicial` v2" em "UX do tutorial"). A objeção original a um roteiro longo ("rede e crédito") vale para passos que agem nos alvos; o Felipe escolheu o roteiro longo, não passos interativos, então a regra "o tour nunca clica nem cria" segue valendo até nova decisão.
 
+### f) Tutorial por perfil (25/12/2026)
+
+**Pedido.** "O tutorial dinâmico no começo": perguntar se a pessoa é programadora, leiga, curiosa, usa por hobby ou quer aprender sobre IA.
+
+**Decisão.**
+- O tour `inicial` (`version` 4) começa numa pergunta dentro do próprio card, não modal, apontando a Ajuda: **Eu programo**, **Não sou da área**, **Estou só conhecendo**, **Uso por hobby** e **Quero aprender sobre IA**, mais **Pular pergunta** (roteiro atual) e **Pular tutorial**.
+- Cada resposta é um roteiro em `TourDef.perfil.roteiros`, feito de passos, âncoras e, onde o texto serve, mensagens que já existiam. Nenhum passo novo aciona nada.
+- A pergunta aparece em toda abertura do começo (primeiro uso, Iniciar, Rever, Recomeçar), com a resposta atual marcada. **Continuar do passo n** e a retomada depois de um reload não perguntam de novo.
+- A resposta é a chave de topo `perfil` do estado, no **mesmo `schemaVersion` 1**: um build anterior a guarda nos extras e a regrava intacta. Um valor que este build não conhece também é preservado e cai no roteiro atual. **Redefinir tutoriais** apaga a resposta.
+- O perfil não muda configuração nenhuma do app.
+- **Sem aviso de novidade.** Quem já usa o app continua sem tutorial automático (decisão a) e já conhece o básico que os roteiros ensinam; quem o concluiu vê **Atualizado** na Ajuda pelo `version` 4. Se for preciso anunciar, é uma feature e um mini-tour no catálogo, como as outras.
+
+**Descartado:**
+- diálogo modal antes do tour, como a pergunta de idioma (contraria a decisão b, não bloqueante);
+- schema v2 (um build anterior passaria a somente leitura sem precisar);
+- tour separado por perfil (cinco ids novos no histórico do catálogo e cinco entradas na Ajuda).
+
 ### Decisões técnicas registradas (alternativas descartadas)
 
 | Decisão | Motivo | Descartado |

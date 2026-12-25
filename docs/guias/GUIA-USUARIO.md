@@ -3352,9 +3352,25 @@ usa um PTY fake para não executar comandos externos.
 
 Na primeira vez que o app abre num computador, com o canvas vazio, um tutorial
 curto aparece sozinho ao lado da barra lateral, depois que o canvas termina de
-carregar. São seis passos, só o essencial para começar: **Projeto**, **Agente**,
-**Contexto**, **Organizar**, **Terminais** e **Onde rever**. Cada passo destaca um
-controle de verdade com um contorno e explica para que ele serve.
+carregar. Cada passo destaca um controle de verdade com um contorno e explica para
+que ele serve.
+
+Ele começa perguntando **qual é o seu caso**, e a resposta muda quais passos
+aparecem, a ordem e o jeito de explicar:
+
+| Resposta | Passos |
+|---|---|
+| **Eu programo** | Projeto, Agente, Terminais, Ver o que mudou (Source Control), Contexto e Onde rever |
+| **Não sou da área** | Agente, Projeto, Contexto e Onde rever, sem jargão |
+| **Estou só conhecendo** | Agente, Contexto e Onde rever, sem jargão |
+| **Uso por hobby** | Agente, Projeto, Contexto, Organizar e Onde rever, sem jargão |
+| **Quero aprender sobre IA** | Agente, Terminais, Contexto, Projeto e Onde rever, explicando modelo, agente, CLI e contexto |
+
+**Pular pergunta** segue no roteiro padrão de seis passos: **Projeto**, **Agente**,
+**Contexto**, **Organizar**, **Terminais** e **Onde rever**. A resposta só muda o
+tutorial (nenhuma configuração do app). Para trocar, abra o tutorial de novo pela
+**Ajuda** (Iniciar, Rever ou Recomeçar): a pergunta volta, com a resposta atual
+marcada. **Continuar do passo n** não pergunta de novo.
 
 Para que serve o resto fica nos **tours por assunto**, abertos pela **Ajuda**
 quando você quiser. Cada passo diz para que serve e dá um exemplo:
