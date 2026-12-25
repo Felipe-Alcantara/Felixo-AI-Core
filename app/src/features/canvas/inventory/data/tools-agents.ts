@@ -12,7 +12,7 @@ const USO = 'src/features/shared/agent-usage'
 
 /** Moldura comum: todos os painéis desta parte são um `CanvasPanel`. */
 const PAINEL =
-  'CanvasPanel: absolute z-20 (z-30 com foco dentro), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc)'
+  'CanvasPanel: absolute z-20 (z-30 com foco dentro; z 36 com a gaveta maximizada ou em tela cheia), top-16, à direita da barra lateral e deslocado quando o menu de ferramentas abre (toolsMenuOpen); largura limitada a viewport − barra − inspector Elementos (288 px) e altura a viewport − 112. Os menus do FelixoSelect abrem em portal z-1000 por cima; toasts (z 50) e AgentQuestionDialog/HandoffDialog (z 60) cobrem o painel. Em janela <768 px o painel passa da viewport (PANEL_MIN_WIDTH 260, task 3e691f95-497e-815c-a129-f4d2d6405cbc)'
 
 const SMOKE_CONTAS = 'scripts/canvas-smoke-contas.cjs'
 
@@ -737,7 +737,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
         locator: 'aria-pressed={capturing === row.id}',
         kind: 'button',
         trigger: 'clique liga a captura; a próxima combinação vira o atalho; Esc ou perder o foco cancela',
-        effect: 'Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal (CanvasView)',
+        effect: 'Grava o atalho da ação (localStorage felixo:sidebar-shortcuts); no canvas, a combinação executa a ação fora de campos de texto e do terminal; a de abrir Prompts vale também dentro do terminal (CanvasView)',
         failure: 'Sem Ctrl/Cmd ou Alt: recusado com aviso; em "Abrir o agente #N", tecla que não é número de 1 a 9 também, e em "Foco entre painéis da gaveta", tecla que não é seta. Conflito: gravado com aviso',
       },
       {
