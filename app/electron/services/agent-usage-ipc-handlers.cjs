@@ -3,6 +3,7 @@
 const { ipcMain } = require('electron')
 const { toErrorResult } = require('./ipc-result.cjs')
 const { redactSecrets } = require('./official-cli-account-status.cjs')
+const fs = require('node:fs')
 const path = require('node:path')
 const { createAgentUsageService } = require('./agent-usage-service.cjs')
 const {
@@ -350,11 +351,19 @@ function registerAgentUsageIpcHandlers({
     }
   })
   // O registro só preserva o histórico se for atualizado antes de a CLI apagar a conversa, com ou sem
-  // a aba aberta. Espera o app terminar de abrir, porque a primeira leitura é a mais pesada.
-  const recordUsageStats = () =>
-    void readUsageStats().catch((error) => {
+  // a aba aberta. Espera o app terminar de abrir e roda no máximo uma vez por dia: a primeira leitura
+  // de cada abertura é pesada, e as CLIs guardam as conversas por semanas.
+  const recordUsageStats = async () => {
+    try {
+      const last = fs.statSync(usageStatsFile, { throwIfNoEntry: false })?.mtimeMs ?? 0
+      if (Date.now() - last < 24 * 60 * 60 * 1000) return
+      await readUsageStats()
+      // Sem nada novo o registro não é regravado: a data diz quando foi a última coleta.
+      if (fs.existsSync(usageStatsFile)) fs.utimesSync(usageStatsFile, new Date(), new Date())
+    } catch (error) {
       console.error('[felixo] falha ao registrar as estatísticas de uso:', error instanceof Error ? error.message : error)
-    })
+    }
+  }
   const statsTimers = [setTimeout(recordUsageStats, 5 * 60 * 1000), setInterval(recordUsageStats, 6 * 60 * 60 * 1000)]
   for (const timer of statsTimers) timer.unref?.()
 
