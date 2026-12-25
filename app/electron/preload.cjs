@@ -860,6 +860,7 @@ contextBridge.exposeInMainWorld('felixo', {
     disableClaudeStatusline: () =>
       ipcRenderer.invoke('agent-usage:disable-claude-statusline'),
     claudeCostHistory: (params) => ipcRenderer.invoke('agent-usage:claude-cost-history', params),
+    usageStats: () => ipcRenderer.invoke('agent-usage:usage-stats'),
     aiPricing: (params) => ipcRenderer.invoke('agent-usage:ai-pricing', params),
     // Empurrado pelo processo principal: o painel inteiro depois de uma rodada agendada.
     onChanged: (callback) => {
