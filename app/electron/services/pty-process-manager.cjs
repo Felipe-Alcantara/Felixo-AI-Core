@@ -1117,6 +1117,7 @@ class PtyProcessManager {
         accountMode: entry.accountMode ?? DEFAULT_PTY_ACCOUNT_MODE,
         lastOutputAt: entry.lastOutputAt ?? null,
         lineageId: entry.lineageId ?? null,
+        ...(entry.agentSession ? { agentSession: entry.agentSession } : {}),
       })
     }
 

@@ -51,6 +51,7 @@ export const MODO_TEXTO_PT = {
 
   'texto.agente.nenhum': 'Nenhum ainda. Digite "agente novo" para criar o primeiro.',
   'texto.agente.nadaIniciado': 'Nada foi iniciado.',
+  'texto.agente.esperaEscolha': '{nome} não voltou sozinho: falta você escolher a conversa. Digite "abrir {n}".',
   'texto.agente.jaParado': '{nome} já está parado.',
   'texto.agente.confirmarParar': 'Encerrar o processo de {nome}? O que ele estiver fazendo é interrompido. O bloco continua na lista, e voltar ao modo gráfico o inicia de novo.',
   'texto.agente.parou': '{nome} foi encerrado.',
@@ -211,6 +212,7 @@ export const MODO_TEXTO_EN: Record<keyof typeof MODO_TEXTO_PT, string> = {
 
   'texto.agente.nenhum': 'None yet. Type "agent new" to create the first one.',
   'texto.agente.nadaIniciado': 'Nothing was started.',
+  'texto.agente.esperaEscolha': '{nome} did not come back on its own: you need to pick the conversation. Type "open {n}".',
   'texto.agente.jaParado': '{nome} is already stopped.',
   'texto.agente.confirmarParar': 'End the process of {nome}? Whatever it is doing is interrupted. The block stays in the list, and going back to graphic mode starts it again.',
   'texto.agente.parou': '{nome} was ended.',

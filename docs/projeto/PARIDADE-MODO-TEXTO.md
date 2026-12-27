@@ -86,10 +86,13 @@ de atualização do app.
 
 ## O que muda de comportamento
 
-- Abrir o app já no modo texto não sobe os agentes salvos: cada um sobe quando a pessoa o abre. No
-  gráfico, todos sobem na entrada, inclusive ao voltar do modo texto.
+- Abrir o app já no modo texto sobe os agentes salvos, como no gráfico (até a 0.1.739 cada um só subia
+  quando a pessoa o abria). A diferença: quem foi parado com `parar` continua parado até a próxima
+  abertura do app, e no gráfico ele sobe de novo na entrada.
+- A conversa de cada agente é acompanhada mesmo sem abrir o terminal dele aqui, para a próxima abertura
+  retomar a certa.
 - Trocar de modo não encerra processo nenhum: eles vivem no processo principal.
-- Um agente aberto no modo texto mantém o terminal dele na memória até sair do modo.
+- Um agente que subiu ou foi aberto no modo texto mantém o terminal dele na memória até sair do modo.
 
 ## Medida
 

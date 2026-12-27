@@ -723,8 +723,8 @@ declare global {
       pty?: {
         /** Sessões que continuaram vivas no serviço de terminais; só existe quando ele está em jogo. */
         survivors?: () => Promise<{ ok: boolean; sessionIds: string[] }>
-        /** Terminais com processo vivo (`canvas:<bloco>`), para o modo texto mostrar o estado sem xterm. */
-        liveSessions?: () => Promise<{ ok: boolean; sessions?: { sessionId: string; lastOutputAt: number | null }[] }>
+        /** Terminais com processo vivo (`canvas:<bloco>`) e a conversa conhecida de cada um, para o modo texto. */
+        liveSessions?: () => Promise<{ ok: boolean; sessions?: { sessionId: string; lastOutputAt: number | null; agentSession?: unknown }[] }>
         spawn: (params: {
           sessionId: string
           command?: string
