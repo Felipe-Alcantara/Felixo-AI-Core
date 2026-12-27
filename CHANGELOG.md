@@ -13,6 +13,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
+- **Agentes voltam sozinhos no modo texto:** ao abrir o app no modo texto, os agentes salvos voltam cada um na conversa dele, sem você passar pelo modo gráfico. E a conversa que você troca com `/resume` ou `/clear` fica guardada mesmo com o modo texto na tela, para a próxima abertura não começar uma vazia.
 - **Abrir e fechar com animação:** diálogos, menus, balões, seções dos painéis, cartões de pedido dos agentes e avisos do rodapé agora saem com uma animação curta em vez de sumir de uma vez, e os que também apareciam de uma vez ganharam a entrada. A troca entre canvas e chat clareia a tela. Com o Modo Performance ou "reduzir movimento", continua sem animação.
 - **Prompts por cima da tela cheia:** com os terminais maximizados ou em tela cheia, os Prompts e os outros painéis abrem por cima deles, e o atalho de abrir Prompts funciona também com o cursor dentro do terminal.
 - **Guias depois de reiniciar o terminal:** "Reiniciar terminal" volta a entregar ao agente os guias de abertura (padrão de qualidade, identidade, skills e preset), também quando ele retoma a conversa. O texto fica digitado, esperando o seu Enter.

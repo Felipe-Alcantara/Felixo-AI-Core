@@ -929,7 +929,8 @@ Digite `ajuda` para ver tudo. Os principais:
 - `parar 1` encerra o processo e `remover 1` apaga o bloco; os dois pedem que você escreva `sim`;
 - `grafico` volta ao modo gráfico.
 
-Ao abrir o app já no modo texto, os agentes salvos ficam parados até você abrir cada um. O que ainda
+Ao abrir o app já no modo texto, os agentes salvos voltam sozinhos, cada um na conversa dele, como no
+modo gráfico. Se algum precisar que você escolha a conversa, aparece um aviso com o comando. O que ainda
 não existe em texto está em [`PARIDADE-MODO-TEXTO.md`](../projeto/PARIDADE-MODO-TEXTO.md).
 
 ### Placa de vídeo (opção avançada)

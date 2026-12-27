@@ -117,7 +117,11 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
   // Modo texto: quem está de pé, sem abrir um xterm por agente para descobrir.
   ipcMain.handle('pty:live-sessions', afterAdoption(() => ({
     ok: true,
-    sessions: (manager.listarSessoesVivas?.() ?? []).map(({ sessionId, lastOutputAt }) => ({ sessionId, lastOutputAt })),
+    sessions: (manager.listarSessoesVivas?.() ?? []).map(({ sessionId, lastOutputAt, agentSession }) => ({
+      sessionId,
+      lastOutputAt,
+      ...(agentSession ? { agentSession } : {}),
+    })),
   })))
 
   ipcMain.handle('pty:spawn', afterAdoption((_event, received = {}) => {

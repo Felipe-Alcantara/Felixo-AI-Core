@@ -46,6 +46,7 @@ import type { Perguntas } from './perguntas'
 // Os guias de cada pasta são lidos ao abrir um agente, não todos na entrada.
 const SEM_BLOCOS: CanvasFlowNode[] = []
 const FIM = '@fim'
+const PREFIXO_PTY = ptySessionIdForNode('')
 
 /** `dados` de um terminal prontos para subir: o gravado mais o que o plano de retomada decide. */
 type DadosProntos = TerminalNodeData & { initialTextReady?: boolean }
@@ -53,7 +54,7 @@ type DadosProntos = TerminalNodeData & { initialTextReady?: boolean }
 /**
  * Os blocos e agentes do modo texto. Usa os mesmos dados, a mesma gravação, o mesmo plano de
  * retomada e o mesmo store de terminais do canvas (`CanvasView`), sem React Flow e sem montar
- * cartão: um terminal só sobe quando a pessoa o abre.
+ * cartão. Os agentes salvos sobem na abertura do app, como lá.
  */
 export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) => void) {
   const store = useTerminalSessions()
@@ -118,6 +119,18 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
     })
   }, [persistNode, setNodes])
 
+  const anotarConversa = useCallback((id: string, reference: AgentSessionReference) => {
+    if (!terminalRunRegistry.acceptAgentSession(id, reference.sessionId)) return
+    mudarDados(id, (atual) => agentSessionPatch(atual, reference, Date.now()))
+  }, [mudarDados])
+
+  // Vale para todos os blocos, abertos aqui ou não: o store só escuta os que ele tem.
+  useEffect(() => window.felixo?.pty?.onSession?.((evento) => {
+    if (evento.ptySessionId.startsWith(PREFIXO_PTY) && isAgentSessionReference(evento)) {
+      anotarConversa(evento.ptySessionId.slice(PREFIXO_PTY.length), evento)
+    }
+  }), [anotarConversa])
+
   const vivo = useCallback((id: string) => estaVivo(store.getSnapshot(id), agora.current.estados[id]), [store])
 
   /** Tudo que o canvas resolve aos poucos no render, resolvido de uma vez antes de subir. */
@@ -181,10 +194,6 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
     terminalCount: data.terminalCount,
     // Modo texto é econômico: o xterm guarda menos linhas (o resto fica no Histórico em disco).
     performanceMode: true,
-    onAgentSession: (reference: AgentSessionReference) => {
-      if (!terminalRunRegistry.acceptAgentSession(id, reference.sessionId)) return
-      mudarDados(id, (atual) => agentSessionPatch(atual, reference, Date.now()))
-    },
     onResumeFailure: (reason: AgentResumeFailure['reason'], tentada: AgentSessionReference) =>
       mudarDados(id, (atual) => resumeFailurePatch(atual, reason, Date.now(), tentada)),
   }), [mudarDados])
@@ -249,23 +258,60 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
     return relancar(node, patch, false)
   }, [avisar, mudarDados, perguntas, relancar])
 
+  /** Sobe (ou reanexa) o processo. Devolve os dados quando a retomada espera uma escolha da pessoa. */
+  const subir = useCallback(async (node: CanvasFlowNode): Promise<DadosProntos | null> => {
+    const data = await preparar(node)
+    if (!montado.current) return null
+    if (data.initialTextReady === false && !vivo(node.id)) return data
+    store.ensure(node.id, opcoesDaSessao(node.id, data))
+    terminalRunRegistry.markStarted(node.id)
+    return null
+  }, [opcoesDaSessao, preparar, store, vivo])
+
   /** Sobe (ou reanexa) o agente e mostra o terminal dele. */
   const abrir = useCallback(async (node: CanvasFlowNode) => {
     if (!store.getSnapshot(node.id)) {
-      const data = await preparar(node)
+      const pendente = await subir(node)
       if (!montado.current) return
-      if (data.initialTextReady === false && !vivo(node.id)) {
-        if (!(await decidirRetomada(node, data))) {
-          avisar(translate('texto.agente.nadaIniciado'))
-          return
-        }
-      } else {
-        store.ensure(node.id, opcoesDaSessao(node.id, data))
-        terminalRunRegistry.markStarted(node.id)
+      if (pendente && !(await decidirRetomada(node, pendente))) {
+        avisar(translate('texto.agente.nadaIniciado'))
+        return
       }
     }
     setAberto(node.id)
-  }, [avisar, decidirRetomada, opcoesDaSessao, preparar, store, vivo])
+  }, [avisar, decidirRetomada, store, subir])
+
+  // Uma vez por entrada no modo: acerta a conversa de quem está de pé (ela pode ter mudado durante a
+  // troca de modo) e sobe quem veio do disco. Quem já subiu nesta execução e parou continua parado.
+  const entrou = useRef(false)
+  useEffect(() => {
+    if (!pronto || entrou.current) return
+    entrou.current = true
+    void (async () => {
+      const vivas = await window.felixo?.pty?.liveSessions?.().catch(() => undefined)
+      const dePe = new Map((vivas?.sessions ?? []).map((sessao) => [sessao.sessionId, sessao.agentSession]))
+      const ids = agora.current.nodes.filter((node) => node.type === 'terminal').map((node) => node.id)
+      // Um por vez: cada subida pesa, e a pessoa pode remover um bloco no meio.
+      for (const [indice, id] of ids.entries()) {
+        const node = agora.current.nodes.find((item) => item.id === id)
+        if (!montado.current) return
+        if (!node) continue
+        const sessao = ptySessionIdForNode(id)
+        if (dePe.has(sessao)) {
+          const conversa = dePe.get(sessao)
+          const salva = node.data.agentSession as { sessionId?: string } | undefined
+          if (isAgentSessionReference(conversa) && conversa.sessionId !== salva?.sessionId) anotarConversa(id, conversa)
+          continue
+        }
+        if (terminalRunRegistry.hasStarted(id) || store.getSnapshot(id)) continue
+        try {
+          if (await subir(node)) avisar(translate('texto.agente.esperaEscolha', { nome: node.data.label || 'Terminal', n: indice + 1 }))
+        } catch (error) {
+          console.error('[felixo] falha ao subir o agente no modo texto:', error)
+        }
+      }
+    })()
+  }, [anotarConversa, avisar, pronto, store, subir])
 
   const criarBloco = useCallback((type: CanvasNodeType, data: Record<string, unknown>): CanvasFlowNode => {
     const { nodes } = agora.current
