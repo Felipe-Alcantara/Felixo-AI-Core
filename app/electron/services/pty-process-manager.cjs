@@ -47,6 +47,7 @@ const { juntarDisallowedTools } = require('./claude-disallowed-tools.cjs')
 const { ensureNodePtySpawnHelperExecutable } = require('./pty-native-assets.cjs')
 const { createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
 const { codexProfileKey } = require('./codex-launch-gate.cjs')
+const { CRACHA_ENV } = require('./agent-request-credential.cjs')
 
 const DEFAULT_COLS = 80
 /** Com a ponte do VS Code ligada o agente não lê `.env`; a regra também tira dele a seleção e o aviso de arquivo aberto. */
@@ -125,8 +126,9 @@ class PtyProcessManager {
    * @param {((entry: object) => void) | null} [dependencies.logDiagnostic] - Log de diagnóstico do app (`logQaEvent`).
    * @param {(() => PtyFactory | null) | null} [dependencies.resolveServiceSpawn] - Fábrica do serviço de terminais, quando ligado e conectado (`pty-host-keeper.cjs`).
    * @param {((sessionId: string) => void) | null} [dependencies.releaseSessionMcp] - Apaga os temporários de MCP de um terminal adotado.
+   * @param {((sessionId: string, command?: string) => string) | null} [dependencies.agentPass] - Crachá com que o `felixo` deste terminal assina os pedidos (`agent-request-credential.cjs`).
    */
-  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, afterUpdateLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null , resolveServiceSpawn = null, releaseSessionMcp = null } = {}) {
+  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, afterUpdateLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null , resolveServiceSpawn = null, releaseSessionMcp = null, agentPass = null } = {}) {
     this.sessions = new Map()
     // MCPs do registro central entram so no spawn (args, env, arquivo de sessao); nunca na config da CLI.
     this.buildMcpInjection = buildMcpInjection
@@ -134,6 +136,7 @@ class PtyProcessManager {
     // Sessão do GitHub do terminal (ver github-sessions.cjs): só variáveis de ambiente, nunca argumentos.
     this.buildGithubEnv = buildGithubEnv
     this.buildMediaDir = buildMediaDir
+    this.agentPass = agentPass
     this.injectedSpawnPty = spawnPty ?? null
     this.resolveServiceSpawn = resolveServiceSpawn
     this.releaseSessionMcp = releaseSessionMcp
@@ -455,8 +458,10 @@ class PtyProcessManager {
     if (options.classicScreen === true && isClaudeCommandName(options.command)) {
       env.CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN = '1'
     }
-    // shortcut: forjável por outro processo do mesmo usuário; o "liberar" de `felixo github pedir` só vale para quem sabe o id do terminal — aceitar até haver canal autenticado.
     env.FELIXO_TERMINAL_ID = sessionId
+    // O id é público (está nos pedidos e em `canvas listar`); quem prova de qual terminal veio um pedido é o crachá.
+    if (this.agentPass) env[CRACHA_ENV] = this.agentPass(sessionId, options.command)
+    else delete env[CRACHA_ENV]
     // Pasta vigiada deste bloco: áudio ou vídeo salvo nela vira um bloco que toca no canvas.
     const mediaDir = this.buildMediaDir?.(sessionId)
     if (mediaDir) env.FELIXO_MEDIA_DIR = mediaDir

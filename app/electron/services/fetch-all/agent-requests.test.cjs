@@ -387,3 +387,37 @@ test('github-comando recusa o que exporia a credencial da outra conta', () => {
   assert.equal(pede('gh', ['auth', 'status']).executavel, 'gh')
   assert.equal(pede('git', ['push', '--force-with-lease']).executavel, 'git')
 })
+
+test('pedir de novo o mesmo não vira outro aviso; a resposta que ninguém leu atende a repetição, uma vez', () => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-repetir-'))
+  let agora = Date.parse('2026-12-28T12:00:00Z')
+  const pedidos = criarRepositorioDePedidos({ pasta, agora: () => agora })
+  const pergunta = ['perguntar', { pergunta: 'Qual?', opcoes: ['a', 'b'], origem: '/p' }, { retomarResposta: true }]
+
+  const primeiro = pedidos.pedir(...pergunta)
+  assert.equal(pedidos.pedir(...pergunta).id, primeiro.id)
+  assert.equal(pedidos.listarPendentes().length, 1)
+  assert.notEqual(pedidos.pedir('perguntar', { ...pergunta[1], pergunta: 'Outra?' }).id, primeiro.id)
+
+  pedidos.resolver(primeiro.id, { aceito: true, resultado: { ok: true, label: 'a' } })
+  // Quem não fica esperando (sem `retomarResposta`) está mandando fazer de novo.
+  assert.notEqual(pedidos.pedir(pergunta[0], { ...pergunta[1] }).id, primeiro.id)
+  assert.equal(pedidos.ler(primeiro.id).entregueEm, undefined)
+  pedidos.marcarEntregue(primeiro.id)
+  assert.notEqual(pedidos.pedir(...pergunta).id, primeiro.id)
+
+  // Resposta velha não vale para um pedido de agora.
+  const velho = pedidos.pedir('perguntar', { pergunta: 'Velha?', opcoes: ['a', 'b'] }, { retomarResposta: true })
+  pedidos.resolver(velho.id, { aceito: true, resultado: { ok: true, label: 'a' } })
+  agora += 11 * 60 * 1000
+  assert.notEqual(pedidos.pedir('perguntar', { pergunta: 'Velha?', opcoes: ['a', 'b'] }, { retomarResposta: true }).id, velho.id)
+})
+
+test('o texto que o agente digita não fica no disco nem em resumo que dê para adivinhar', () => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-repetir-'))
+  const pedidos = criarRepositorioDePedidos({ pasta })
+  const pedido = pedidos.pedir('pagina-agir', { idDoElemento: 'w1', tipo: 'digitar', texto: 'senha' }, { retomarResposta: true })
+  const resolvido = pedidos.resolver(pedido.id, { aceito: true, resultado: { ok: true } })
+  assert.equal(resolvido.texto, undefined)
+  assert.equal(resolvido.repeticao, undefined)
+})

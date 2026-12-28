@@ -17,7 +17,9 @@
  * destino (`externo` ou `embutido`) que o app já conhece.
  */
 
+const { createHmac } = require('node:crypto')
 const fs = require('node:fs')
+const { assinarPedido } = require('../agent-request-credential.cjs')
 const { normalizarScript } = require('../agent-userscripts.cjs')
 const path = require('node:path')
 
@@ -55,7 +57,7 @@ const GITHUB_EXECUTAVEIS = ['git', 'gh']
 
 /**
  * Subcomandos que entregariam a credencial da outra conta ao agente ou
- * rodariam shell arbitrário com ela. Com "Liberar o agente" ativo nenhum
+ * rodariam shell arbitrário com ela. Com o agente já liberado, nenhum
  * clique os veria, então a recusa mora na entrada da fila.
  */
 function motivoDeBloqueioGithub(executavel, args) {
@@ -117,6 +119,9 @@ const ESTADOS = {
 
 /** Depois disto, um pedido é lixo de sessão antiga e não deve acender a tela. */
 const VALIDADE_MS = 60 * 60 * 1000
+
+/** Por quanto tempo uma resposta que o agente não leu ainda atende o mesmo pedido feito de novo. */
+const RESPOSTA_NAO_LIDA_MS = 10 * 60 * 1000
 
 /**
  * Nome de arquivo que não sai da pasta: o formato de todo id que `registrar`
@@ -537,10 +542,11 @@ function chaveDeOrdem(pedido) {
  * @param {string} opcoes.pasta - onde os pedidos ficam (`appPaths.agentRequests`).
  * @param {object} [opcoes.sistemaDeArquivos] - injeção para teste.
  * @param {() => number} [opcoes.agora] - injeção para teste.
+ * @param {{ terminalId: string, agente: string, chave: string } | null} [opcoes.credencial] - do terminal que pede (`lerCredencial`); assina os pedidos.
  * @returns {object}
  */
 function criarRepositorioDePedidos(opcoes) {
-  const { pasta, sistemaDeArquivos = fs, agora = () => Date.now() } = opcoes
+  const { pasta, sistemaDeArquivos = fs, agora = () => Date.now(), credencial = null } = opcoes
 
   /**
    * Registra um pedido novo e devolve o registro gravado.
@@ -550,15 +556,46 @@ function criarRepositorioDePedidos(opcoes) {
    * @returns {{ id: string, acao: string, comCommit: boolean, estado: string, pedidoEm: string, origem: string, url?: string, modo?: string }}
    */
   function registrar(acao, detalhes = {}) {
+    return gravarNovo(normalizarPedido(acao, detalhes), detalhes)
+  }
+
+  /**
+   * `registrar` para quem pode repetir o comando: o mesmo pedido, do mesmo terminal, que ainda espera a
+   * pessoa é devolvido em vez de virar outro aviso. Com `retomarResposta` (comandos que ficam esperando)
+   * vale também o que ela respondeu há pouco e o agente não leu, porque o comando dele foi cortado antes:
+   * ele recebe aquela resposta, e nada roda duas vezes.
+   *
+   * @param {string} acao
+   * @param {object} [detalhes] - como em `registrar`.
+   * @param {{ retomarResposta?: boolean }} [opcoes]
+   */
+  function pedir(acao, detalhes = {}, { retomarResposta = false } = {}) {
     const normalizado = normalizarPedido(acao, detalhes)
+    const repeticao = createHmac('sha256', credencial?.chave ?? '')
+      .update(JSON.stringify([normalizado, detalhes.origem ?? '']))
+      .digest('hex')
+    const instante = agora()
+    const anterior = lerTodos().find(
+      (pedido) =>
+        pedido.repeticao === repeticao &&
+        (pedido.estado === ESTADOS.pendente
+          ? pedidoAindaVale(pedido, instante)
+          : retomarResposta && !pedido.entregueEm && instante - Date.parse(pedido.resolvidoEm) < RESPOSTA_NAO_LIDA_MS),
+    )
+    return anterior ?? gravarNovo(normalizado, detalhes, repeticao)
+  }
+
+  function gravarNovo(normalizado, detalhes, repeticao) {
     const instante = new Date(agora()).toISOString()
-    const pedido = {
+    const semAutor = {
       id: `${instante.replace(/[:.]/g, '-')}-${Math.random().toString(36).slice(2, 8)}`,
       ...normalizado,
       estado: ESTADOS.pendente,
       pedidoEm: instante,
       origem: typeof detalhes.origem === 'string' ? detalhes.origem : '',
+      ...(repeticao ? { repeticao } : {}),
     }
+    const pedido = credencial ? assinarPedido(semAutor, credencial) : semAutor
 
     sistemaDeArquivos.mkdirSync(pasta, { recursive: true })
     sistemaDeArquivos.writeFileSync(
@@ -631,6 +668,8 @@ function criarRepositorioDePedidos(opcoes) {
     }
     // O que o agente digitou (pode ser senha) não fica no disco depois do desfecho.
     delete atualizado.texto
+    // Sem crachá a marca de repetição é um resumo simples, e dá para adivinhar um texto curto por ele.
+    if ('texto' in pedido && !pedido.autor) delete atualizado.repeticao
 
     sistemaDeArquivos.writeFileSync(
       arquivoDoPedido(pedido.id),
@@ -638,6 +677,21 @@ function criarRepositorioDePedidos(opcoes) {
       'utf8',
     )
     return atualizado
+  }
+
+  /** O agente leu o desfecho: repetir o comando depois disto é um pedido novo. */
+  function marcarEntregue(id) {
+    const pedido = ler(id)
+    if (!pedido?.repeticao || pedido.estado === ESTADOS.pendente || pedido.entregueEm) return
+    try {
+      sistemaDeArquivos.writeFileSync(
+        arquivoDoPedido(id),
+        `${JSON.stringify({ ...pedido, entregueEm: new Date(agora()).toISOString() }, null, 2)}\n`,
+        'utf8',
+      )
+    } catch {
+      // A resposta já está com o agente; no pior caso ela é entregue de novo.
+    }
   }
 
   /**
@@ -700,7 +754,7 @@ function criarRepositorioDePedidos(opcoes) {
     }
   }
 
-  return { registrar, listar, listarPendentes, resolver, ler }
+  return { registrar, pedir, listar, listarPendentes, resolver, marcarEntregue, ler }
 }
 
 module.exports = {
