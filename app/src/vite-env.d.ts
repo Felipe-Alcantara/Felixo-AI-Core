@@ -35,6 +35,8 @@ import type {
 } from './features/chat/types'
 import type { PromptInsertionMetadata } from './features/shared/types/prompt-insertion'
 import type {
+  AgentKind,
+  AgentPermissions,
   CanvasAgentBrowserRequest,
   CanvasAgentWebpageActRequest,
   CanvasAgentWebpageActSession,
@@ -1081,6 +1083,8 @@ declare global {
           destino: 'externo' | 'embutido' | null
           url: string
           perfil?: string
+          /** Sem clique, porque a pessoa já liberou: o main confere de novo antes de atender. */
+          automatico?: boolean
         }) => Promise<CliInvokeResult & { resolved?: { estado: string } | null }>
         onBrowserRequests: (
           callback: (data: { requests: CanvasAgentBrowserRequest[] }) => void,
@@ -1097,6 +1101,8 @@ declare global {
           webContentsId?: number
           /** O endereço que a pessoa leu no cartão: se a página mudou depois, o pedido não é atendido. */
           endereco?: string
+          /** Sem clique, porque a pessoa já liberou: o main confere de novo antes de atender. */
+          automatico?: boolean
         }) => Promise<CliInvokeResult & { resolved?: { estado: string } | null }>
         onWebpageInspectRequests: (
           callback: (data: { requests: CanvasAgentWebpageInspectRequest[] }) => void,
@@ -1114,6 +1120,8 @@ declare global {
           /** O endereço que a pessoa leu no cartão: se a página mudou depois, o pedido não é atendido. */
           endereco?: string
           confirmarCampo?: boolean
+          /** Sem clique, porque a pessoa já liberou: o main confere de novo antes de atender. */
+          automatico?: boolean
         }) => Promise<CliInvokeResult & { resolved?: { estado: string } | null }>
         onWebpageActRequests: (
           callback: (data: { requests: CanvasAgentWebpageActRequest[] }) => void,
@@ -1131,6 +1139,8 @@ declare global {
         resolveWriteRequest: (params: {
           id: string
           aceito: boolean
+          /** Sem clique, porque a pessoa já liberou: o main confere de novo antes de atender. */
+          automatico?: boolean
         }) => Promise<
           CliInvokeResult & {
             resolved?: CanvasAgentInputRequest | null
@@ -1148,6 +1158,8 @@ declare global {
         onWriteRequests: (
           callback: (data: { requests: CanvasAgentInputRequest[] }) => void,
         ) => () => void
+        /** A pessoa respondeu depois de o comando do agente desistir de esperar. */
+        onRequestAnswered: (callback: (answer: { id: string; nodeId: string; aceito: boolean }) => void) => () => void
         listQuestions: () => Promise<CliInvokeResult & { requests?: CanvasAgentQuestion[] }>
         answerQuestion: (params: {
           id: string
@@ -1172,6 +1184,8 @@ declare global {
           aceitar: boolean
           /** A pessoa mandou abrir mesmo com o "Teto de custo" atingido. */
           acimaDoTeto?: boolean
+          /** Sem clique, porque a pessoa já liberou: o main confere de novo antes de atender. */
+          automatico?: boolean
         }) => Promise<
           CliInvokeResult & {
             resolved?: CanvasAgentLaunchRequest | null
@@ -1360,6 +1374,12 @@ declare global {
         ) => Promise<CliInvokeResult & { run?: { nodeId: string; prompt: string } | null }>
         dismiss: (noticeId: string) => Promise<CliInvokeResult & { dismissed?: boolean }>
         onDue: (callback: (notice: AgentScheduleNotice) => void) => () => void
+      }
+      /** O que cada tipo de agente faz dentro do app sem perguntar. */
+      agentPermissions?: {
+        list: () => Promise<CliInvokeResult & { permissoes?: AgentPermissions }>
+        set: (params: { agente: AgentKind; acoes: string[]; liberar: boolean }) => Promise<CliInvokeResult & { permissoes?: AgentPermissions }>
+        onChanged: (callback: (permissoes: AgentPermissions) => void) => () => void
       }
       /** Janelas fixas de aprovação (12h e 18h): o main avisa quando uma abre. */
       approvalWindows?: {

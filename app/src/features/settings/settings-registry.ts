@@ -269,6 +269,14 @@ const ENTRADAS = [
     dono: `${TOOLS}/AgentsFullAccessSection.tsx`,
   },
   {
+    id: 'agentes-sem-perguntar',
+    topico: 'agentes',
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'AgentPermissionsSection',
+    dono: `${TOOLS}/AgentPermissionsSection.tsx`,
+  },
+  {
     id: 'agentes-sempre-vivos',
     topico: 'agentes',
     quandoVale: 'terminais-novos',

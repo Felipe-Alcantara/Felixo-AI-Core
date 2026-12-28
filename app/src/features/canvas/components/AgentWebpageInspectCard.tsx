@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouse
 import { Eye, X } from 'lucide-react'
 
 import { BROWSER_REQUEST_ARM_MS, isRepeatedClick } from './agent-browser-request'
-import { describeGuestAddress, useWebpageGuest, type WebpageGuestInfo } from '../services/webpage-guest-registry'
+import { describeGuestAddress, useWebpageGuest, waitForWebpageGuest, type WebpageGuestInfo } from '../services/webpage-guest-registry'
+import { AlwaysAllowButton } from './AlwaysAllowButton'
+import { useAutoAcceptGranted } from '../hooks/useAutoAcceptGranted'
 import type { CanvasAgentWebpageInspectRequest } from '../types'
 import { useI18n } from '../../i18n/useI18n'
 import { ExitPresence } from '../../shared/components/ExitPresence'
@@ -16,7 +18,7 @@ const BUTTON_CLASS =
  *
  * A página pode estar logada como a pessoa, e o que o agente vê vai ao
  * provedor dele: nada acontece sem o clique em "Permitir", e cada permissão
- * vale para um pedido. O cartão diz qual endereço (sem query nem hash) e qual
+ * vale para um pedido, a não ser que ela já tenha liberado esse tipo de agente. O cartão diz qual endereço (sem query nem hash) e qual
  * perfil, e se o bloco não está aberto só deixa recusar. Só olhar: o agente
  * não clica, não digita e não lê cookies nem senhas.
  *
@@ -48,20 +50,8 @@ export function AgentWebpageInspectCard() {
     return window.felixo?.canvas?.onWebpageInspectRequests?.((data) => setRequests(data.requests ?? []))
   }, [load])
 
-  const request = requests[0] ?? null
-  // O endereço de agora, não o de quando o bloco abriu: o cartão acompanha a página.
-  const guest = useWebpageGuest(request?.idDoElemento)
-  const endereco = guest?.getUrl() ?? ''
-  // O endereço entra na trava: um redirecionamento no instante do clique não herda a permissão da página anterior.
-  const armKey = request ? `${request.id} ${endereco}` : null
-  useEffect(() => {
-    if (armKey === null) return undefined
-    const timer = window.setTimeout(() => setArmedId(armKey), BROWSER_REQUEST_ARM_MS)
-    return () => window.clearTimeout(timer)
-  }, [armKey])
-
   const decide = useCallback(
-    async (target: CanvasAgentWebpageInspectRequest, aprovar: boolean, guest?: WebpageGuestInfo | null, endereco?: string) => {
+    async (target: CanvasAgentWebpageInspectRequest, aprovar: boolean, guest?: WebpageGuestInfo | null, endereco?: string, automatico = false) => {
       setBusy(true)
       setError(null)
       let restore: (() => void) | undefined
@@ -74,10 +64,12 @@ export function AgentWebpageInspectCard() {
           idDoElemento: target.idDoElemento,
           tipo: target.tipo,
           ...(webContentsId !== undefined ? { webContentsId, endereco } : {}),
+          ...(automatico ? { automatico } : {}),
         })
         if (!result?.ok && mountedRef.current) {
           setError({ requestId: target.id, message: result?.message ?? t('agentes.acao.falhaAtender') })
         }
+        return result?.ok === true
       } finally {
         restore?.()
         if (mountedRef.current) setBusy(false)
@@ -86,6 +78,22 @@ export function AgentWebpageInspectCard() {
     },
     [load, t],
   )
+
+  const waiting = useAutoAcceptGranted(requests, async (target) => {
+    const targetGuest = await waitForWebpageGuest(target.idDoElemento)
+    return targetGuest ? decide(target, true, targetGuest, targetGuest.getUrl(), true) : false
+  })
+  const request = waiting[0] ?? null
+  // O endereço de agora, não o de quando o bloco abriu: o cartão acompanha a página.
+  const guest = useWebpageGuest(request?.idDoElemento)
+  const endereco = guest?.getUrl() ?? ''
+  // O endereço entra na trava: um redirecionamento no instante do clique não herda a permissão da página anterior.
+  const armKey = request ? `${request.id} ${endereco}` : null
+  useEffect(() => {
+    if (armKey === null) return undefined
+    const timer = window.setTimeout(() => setArmedId(armKey), BROWSER_REQUEST_ARM_MS)
+    return () => window.clearTimeout(timer)
+  }, [armKey])
 
   if (!request) return <ExitPresence>{null}</ExitPresence>
 
@@ -121,9 +129,9 @@ export function AgentWebpageInspectCard() {
             <div className="min-w-0 flex-1">
               <h2 id="agent-webpage-inspect-title" className="text-sm font-medium text-(--f-core-white)">
                 {t('agentes.acao.titulo', { acao: what })}
-                {requests.length > 1 && (
+                {waiting.length > 1 && (
                   <span className="ml-2 text-xs font-normal text-(--f-core-secondary)">
-                    {t('agentes.cartoes.naFila', { total: requests.length - 1 })}
+                    {t('agentes.cartoes.naFila', { total: waiting.length - 1 })}
                   </span>
                 )}
               </h2>
@@ -171,6 +179,14 @@ export function AgentWebpageInspectCard() {
               >
                 <Eye size={12} aria-hidden /> {t('agentes.api.permitir')}
               </button>
+            )}
+            {guest && (
+              <AlwaysAllowButton
+                request={request}
+                acao="pagina-inspecionar"
+                disabled={disabled}
+                className={`${BUTTON_CLASS} border-white/10 bg-white/4 text-(--f-core-white-soft) hover:border-white/25 hover:bg-white/10`}
+              />
             )}
             <button
               type="button"

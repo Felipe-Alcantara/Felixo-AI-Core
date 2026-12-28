@@ -15,6 +15,7 @@ import { TerminalClaude } from './TerminalClaude'
 
 // As seções reais falam com o processo principal e têm teste próprio: aqui vale o que o tópico monta em volta delas.
 vi.mock('../../canvas/components/tools/AgentsFullAccessSection', () => ({ AgentsFullAccessSection: () => <SettingsHeader icon={Bot} title="Agentes nascem com acesso total" /> }))
+vi.mock('../../canvas/components/tools/AgentPermissionsSection', () => ({ AgentPermissionsSection: () => <SettingsHeader icon={Bot} title="O que os agentes fazem sem perguntar" /> }))
 vi.mock('../KeepAgentsAliveField', () => ({ KeepAgentsAliveField: () => <SettingsHeader icon={Bot} title="Manter os agentes vivos" /> }))
 vi.mock('../../canvas/components/tools/QuickQuestionSettingsSection', () => ({
   QuickQuestionSettingsSection: () => <SettingsHeader icon={Bot} title="Pergunta rápida" />,
@@ -147,7 +148,7 @@ describe('tópico Agentes', () => {
     const advanced = container.querySelector<HTMLElement>('[data-settings-advanced]')
     expect(advanced?.hidden).toBe(true)
     const visible = ids(container).filter((id) => !advanced?.contains(container.querySelector(`[data-settings-id="${id}"]`)))
-    expect(visible).toEqual(['agentes-acesso-total', 'pergunta-rapida', 'padrao-de-qualidade', 'workflow', 'system-design'])
+    expect(visible).toEqual(['agentes-acesso-total', 'agentes-sem-perguntar', 'pergunta-rapida', 'padrao-de-qualidade', 'workflow', 'system-design'])
     // O Workflow é subopção do padrão de qualidade: aparece dentro dele, logo depois, e não no bloco avançado.
     expect(screen.getByText('Workflow (subopção)')).toBeTruthy()
     expect(ids(advanced as HTMLElement)).toEqual(['agentes-sempre-vivos', 'pergunta-rapida-modelo', 'instrucao-arquivo', 'instrucao-bootstrap'])

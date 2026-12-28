@@ -2,6 +2,7 @@
 
 const { ipcMain } = require('electron')
 
+const { SEM_PERMISSAO, SEM_PERMISSOES, aceiteSemPermissao } = require('./agent-permissions.cjs')
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { criarRepositorioDePedidos } = require('./fetch-all/agent-requests.cjs')
 const { createCanvasRepository } = require('./storage/canvas-repository.cjs')
@@ -30,12 +31,11 @@ const NODE_UPDATED_CHANNEL = 'canvas:agent-node-updated'
  * Consome os pedidos de escrita do canvas pela mesma fila de intenções do
  * Fetch All/navegador/leitura (`agent-requests.cjs`).
  *
- * Ao contrário de `canvas-listar`/`canvas-ler`, `canvas-escrever` NUNCA é
- * auto-resolvido: é exatamente o risco que a task original nomeia (prompt
- * injection vindo de um terminal ou página lido por outro agente mandando
- * escrever em outro lugar). Fica pendente até `canvas:resolve-write-request`
- * ser chamado por um clique real da pessoa no painel — o mesmo padrão que o
- * Fetch All já usa para `executar-plano`.
+ * Ao contrário de `canvas-listar`/`canvas-ler`, `canvas-escrever` fica pendente: é
+ * exatamente o risco que a task original nomeia (prompt injection vindo de um
+ * terminal ou página lido por outro agente mandando escrever em outro lugar).
+ * Espera `canvas:resolve-write-request`, que vem de um clique da pessoa ou, se ela
+ * já liberou esse tipo de agente (`agent-permissions.cjs`), do painel sozinho.
  *
  * A auditoria não ganhou um log separado: cada pedido já fica persistido como
  * arquivo em `userData/agent-requests` com pedidoEm/resolvidoEm/estado/
@@ -47,6 +47,7 @@ const NODE_UPDATED_CHANNEL = 'canvas:agent-node-updated'
 function registerAgentCanvasWriteIpcHandlers({ getMainWindow, database, appPaths, dependencies = {} }) {
   const pedidos = (dependencies.createRequests ?? criarRepositorioDePedidos)({ pasta: appPaths.agentRequests })
   const canvasRepository = dependencies.canvasRepository ?? createCanvasRepository(database)
+  const permissoes = dependencies.permissoes ?? SEM_PERMISSOES
 
   function sendToWindow(channel, payload) {
     const window = getMainWindow?.()
@@ -73,18 +74,21 @@ function registerAgentCanvasWriteIpcHandlers({ getMainWindow, database, appPaths
   /** O que o painel mostra: escritas e envios pendentes, do mais antigo ao mais novo. */
   function listarParaOPainel() {
     const pendentes = pedidos.listarPendentes()
-    return [...pendentes.filter((pedido) => pedido.acao === ESCREVER_ACTION), ...triarEnvios(pendentes)].sort((a, b) =>
-      String(a.pedidoEm).localeCompare(String(b.pedidoEm)),
-    )
+    return [...pendentes.filter((pedido) => pedido.acao === ESCREVER_ACTION), ...triarEnvios(pendentes)]
+      .sort((a, b) => String(a.pedidoEm).localeCompare(String(b.pedidoEm)))
+      .map((pedido) => ({ ...pedido, ...permissoes.anotar(pedido) }))
   }
 
-  const watcher = observeAgentRequests(appPaths.agentRequests, () => {
+  function avisar() {
     try {
       sendToWindow(REQUESTS_CHANNEL, { requests: listarParaOPainel() })
     } catch {
       // Banco fechando: o painel relê a fila quando abrir.
     }
-  })
+  }
+
+  const watcher = observeAgentRequests(appPaths.agentRequests, avisar)
+  permissoes.aoMudar(avisar)
 
   ipcMain.handle('canvas:list-write-requests', () =>
     guard('Falha ao ler os pedidos de escrita dos agentes.', () => ({
@@ -132,6 +136,7 @@ function registerAgentCanvasWriteIpcHandlers({ getMainWindow, database, appPaths
       if (!pedido || pedido.estado !== 'pendente' || ![ESCREVER_ACTION, ENVIAR_ACTION].includes(pedido.acao)) {
         return { resolved: null, message: 'Esse pedido não está mais pendente.' }
       }
+      if (aceiteSemPermissao(permissoes, pedido, params)) return { resolved: null, message: SEM_PERMISSAO }
 
       if (params?.aceito !== true) {
         const resultado = pedido.acao === ENVIAR_ACTION ? { ok: false, recusadoPor: 'pessoa' } : undefined

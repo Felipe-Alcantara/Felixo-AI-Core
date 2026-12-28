@@ -5,6 +5,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
+const { montarPermissoes } = require('../__fixtures__/agent-permissions.cjs')
 const { criarRepositorioDePedidos } = require('./fetch-all/agent-requests.cjs')
 const { registerAgentWebpageActIpcHandlers } = require('./agent-webpage-act-ipc-handlers.cjs')
 const { classificarCampo } = require('./agent-webpage-field.cjs')
@@ -240,4 +241,35 @@ test('pagina-agir recusa tipo fora da lista, coordenada ruim e texto vazio', () 
   assert.throws(() => r.registrar('pagina-agir', { idDoElemento: 'w', tipo: 'clicar', x: 'abc', y: 2 }), /x e y/)
   assert.throws(() => r.registrar('pagina-agir', { idDoElemento: 'w', tipo: 'digitar', texto: '' }), /texto/)
   assert.equal(r.registrar('pagina-agir', { idDoElemento: 'w', tipo: 'clicar', x: '10.4', y: '20' }).x, 10)
+})
+
+test('agente liberado age sem cartão e sem abrir a página para os outros; senha continua perguntando', async () => {
+  const { permissoes, filaDoTerminal } = await montarPermissoes()
+  await permissoes.definir({ agente: 'claude', acoes: ['pagina-agir'], liberar: true })
+  const { controller, repositorio, relogio, appPaths } = montar({
+    permissoes,
+    agirNaPagina: async ({ tipo, confirmouCampoSensivel }) =>
+      tipo === 'digitar' && !confirmouCampoSensivel ? { ok: false, precisaConfirmar: 'senha' } : { ok: true, tipo },
+  })
+  const de = (terminalId, command) => filaDoTerminal(appPaths.agentRequests, terminalId, command, { agora: () => relogio.t })
+  const clique = { idDoElemento: 'w1', tipo: 'clicar', x: 1, y: 2 }
+
+  const doClaude = de('canvas:t1', 'claude').registrar('pagina-agir', clique)
+  assert.equal(controller.listRequests()[0].liberado, true)
+  await controller.decide(aprovar(doClaude, { automatico: true }))
+  assert.equal(repositorio.ler(doClaude.id).estado, 'aceito')
+  assert.deepEqual(controller.listSessions(), [], 'a sessão valeria para qualquer agente')
+
+  const doCodex = de('canvas:t2', 'codex').registrar('pagina-agir', clique)
+  assert.deepEqual([controller.listRequests()[0].agente, controller.listRequests()[0].liberado], ['codex', false])
+  assert.match((await controller.decide(aprovar(doCodex, { automatico: true }))).message, /não está liberado/)
+  assert.equal(repositorio.ler(doCodex.id).estado, 'pendente')
+  repositorio.resolver(doCodex.id, { aceito: false })
+
+  const senha = de('canvas:t1', 'claude').registrar('pagina-agir', { idDoElemento: 'w1', tipo: 'digitar', texto: 'segredo' })
+  await controller.decide(aprovar(senha, { automatico: true }))
+  assert.equal(repositorio.ler(senha.id).estado, 'pendente')
+  const [cartao] = controller.listRequests()
+  assert.deepEqual([cartao.campoSensivel, cartao.liberado, cartao.agente], ['senha', undefined, undefined])
+  controller.pararDeObservarPedidos()
 })

@@ -4,6 +4,7 @@ const electron = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 
+const { SEM_PERMISSAO, SEM_PERMISSOES, aceiteSemPermissao } = require('./agent-permissions.cjs')
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { MUDOU_DE_ENDERECO, NAO_E_BLOCO, guestValido, inspecionarPagina, mudouDeEndereco } = require('./agent-webpage-inspect.cjs')
 const { TIPOS_INSPECAO_PAGINA, criarRepositorioDePedidos, pedidoAindaVale } = require('./fetch-all/agent-requests.cjs')
@@ -21,10 +22,11 @@ const EXPIROU = 'O pedido expirou sem resposta da pessoa.'
  * Pedidos de agente para olhar um bloco Página Web (`felixo browser capture` e
  * `felixo browser read`), pela mesma fila de intenções.
  *
- * Nunca atende sozinho: a página pode estar logada como a pessoa, e o que ela
+ * Pergunta por padrão: a página pode estar logada como a pessoa, e o que ela
  * mostra (mensagens, dados pessoais) iria ao provedor do agente. O pedido
- * fica pendente até a pessoa permitir no cartão; permitir vale para esse
- * pedido, uma vez. O renderer manda o id do webContents do bloco (só ele sabe
+ * fica pendente até a pessoa permitir no cartão, e permitir vale para esse
+ * pedido, uma vez; ou até o app ver que ela já liberou esse tipo de agente
+ * (`agent-permissions.cjs`). O renderer manda o id do webContents do bloco (só ele sabe
  * qual bloco é qual), e o main confere que é um <webview> da janela principal
  * antes de olhar. O resultado fica no arquivo do pedido: é também o registro
  * de quem pediu o quê, em qual bloco e quando.
@@ -38,6 +40,7 @@ function registerAgentWebpageInspectIpcHandlers({ getMainWindow, appPaths, depen
   const fromId = dependencies.fromId ?? ((id) => electron.webContents.fromId(id))
   const inspecionar = dependencies.inspecionarPagina ?? inspecionarPagina
   const pastaCapturas = dependencies.pastaCapturas ?? path.join(path.dirname(appPaths.agentRequests), 'agent-captures')
+  const permissoes = dependencies.permissoes ?? SEM_PERMISSOES
   const emAndamento = new Set()
   varrerCapturasVelhas(pastaCapturas, agora())
 
@@ -46,7 +49,7 @@ function registerAgentWebpageInspectIpcHandlers({ getMainWindow, appPaths, depen
     return pedidos
       .listarPendentes({ acao: INSPECIONAR_ACTION })
       .filter((pedido) => pedidoAindaVale(pedido, agora()) && formatoBom(pedido))
-      .map(paraOCartao)
+      .map((pedido) => ({ ...paraOCartao(pedido), ...permissoes.anotar(pedido) }))
   }
 
   function avisar() {
@@ -88,6 +91,7 @@ function registerAgentWebpageInspectIpcHandlers({ getMainWindow, appPaths, depen
       return { resolved: recusar(pedido, { expirou: true, message: EXPIROU }), message: EXPIROU }
     }
 
+    if (aceiteSemPermissao(permissoes, pedido, params)) return { ok: false, message: SEM_PERMISSAO }
     if (params?.aprovar !== true) {
       return {
         resolved: recusar(pedido, { recusadoPor: 'pessoa', message: 'A pessoa recusou o pedido.' }),
@@ -118,6 +122,7 @@ function registerAgentWebpageInspectIpcHandlers({ getMainWindow, appPaths, depen
   ipcMain?.handle?.('agent-webpage:decide', (_event, params) => guardAsync(() => decide(params)))
 
   const watcher = (dependencies.observeRequests ?? observeAgentRequests)(appPaths.agentRequests, avisar)
+  permissoes.aoMudar(avisar)
   return { pedidos, listRequests, decide, pararDeObservarPedidos: () => watcher?.close() }
 }
 

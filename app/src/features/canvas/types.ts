@@ -636,7 +636,25 @@ export type FetchAllAgentRequest = {
  * painel — é o risco de segurança que a própria task nomeia (prompt
  * injection tentando mandar escrever em outro lugar).
  */
-export type CanvasWriteAgentRequest = {
+/** Tipos de agente que as permissões distinguem; `outro` é o terminal comum (`agent-permissions.cjs`). */
+export type AgentKind = 'claude' | 'codex' | 'gemini' | 'antigravity' | 'opencode' | 'hermes' | 'openia' | 'outro'
+
+/**
+ * O que o main anota num pedido: quem pediu, só quando a assinatura confere e a ação pode ser liberada, e se a
+ * pessoa já liberou.
+ */
+export type AgentGrantNote = { agente?: AgentKind; liberado?: boolean }
+
+/** O que cada tipo de agente faz sem perguntar. */
+export type AgentPermissions = {
+  /** Tudo o que dá para liberar. */
+  acoes: string[]
+  agentes: { agente: AgentKind; liberadas: string[] }[]
+  /** `false`: o sistema não cifrou o arquivo, e a escolha vale só até fechar o app. */
+  persistente: boolean
+}
+
+export type CanvasWriteAgentRequest = AgentGrantNote & {
   id: string
   acao: 'canvas-escrever'
   idDoElemento: string
@@ -648,7 +666,7 @@ export type CanvasWriteAgentRequest = {
 }
 
 /** Texto que um agente pediu para digitar em outro terminal (`felixo canvas enviar`). */
-export type CanvasSendAgentRequest = {
+export type CanvasSendAgentRequest = AgentGrantNote & {
   id: string
   acao: 'canvas-enviar'
   /** Terminal de destino. */
@@ -780,7 +798,7 @@ export type UserScriptRun = { id: string; nome: string; falhou: boolean }
  * Comando `git`/`gh` que um agente pede para rodar com OUTRA sessão do GitHub
  * (`felixo github pedir`), à espera da pessoa. O resultado nunca passa pela tela.
  */
-export type CanvasGithubRequest = {
+export type CanvasGithubRequest = AgentGrantNote & {
   id: string
   /** O que o agente escreveu em `--conta` (login ou id da sessão). */
   conta: string
@@ -790,8 +808,6 @@ export type CanvasGithubRequest = {
   args: string[]
   cwd: string
   motivo: string
-  /** Terminal do agente; sem ele não há "Liberar o agente". */
-  terminalId: string | null
   estado: 'pendente'
   pedidoEm: string
   origem: string
@@ -814,7 +830,7 @@ export type CanvasAgentLaunchTask = {
  * (`felixo canvas abrir-agentes`), à espera da pessoa. O app abre os
  * terminais só depois do aceite e dentro dos tetos do orquestrador.
  */
-export type CanvasAgentLaunchRequest = {
+export type CanvasAgentLaunchRequest = AgentGrantNote & {
   id: string
   acao: 'abrir-agentes'
   tarefas: CanvasAgentLaunchTask[]
@@ -831,7 +847,7 @@ export type CanvasAgentLaunchRequest = {
  * espera da pessoa. `modo` é o destino que o agente sugeriu; quem decide é o
  * cartão de confirmação.
  */
-export type CanvasAgentBrowserRequest = {
+export type CanvasAgentBrowserRequest = AgentGrantNote & {
   id: string
   /** Já serializada pela política de URL web. */
   url: string
@@ -847,7 +863,7 @@ export type CanvasAgentBrowserRequest = {
  * Pedido de um agente para olhar um bloco Página Web (`felixo browser capture`
  * ou `read`), à espera da pessoa. Só olhar: nada que clique, digite ou leia login.
  */
-export type CanvasAgentWebpageInspectRequest = {
+export type CanvasAgentWebpageInspectRequest = AgentGrantNote & {
   id: string
   idDoElemento: string
   tipo: 'captura' | 'dom' | 'logs' | 'estrutura' | 'rede'
@@ -855,7 +871,7 @@ export type CanvasAgentWebpageInspectRequest = {
   pedidoEm: string
 }
 
-export type CanvasAgentWebpageActRequest = {
+export type CanvasAgentWebpageActRequest = AgentGrantNote & {
   id: string
   idDoElemento: string
   tipo: 'clicar' | 'digitar' | 'rolar' | 'tecla'

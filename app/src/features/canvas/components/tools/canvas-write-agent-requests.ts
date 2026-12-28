@@ -1,4 +1,4 @@
-import type { CanvasSendAgentRequest, CanvasWriteAgentRequest } from '../../types'
+import type { CanvasAgentInputRequest, CanvasSendAgentRequest, CanvasWriteAgentRequest } from '../../types'
 import { createPromptInsertion } from '../../../shared/types/prompt-insertion'
 import { toSubmittedTerminalText } from '../../terminal/terminal-input'
 import type { SendTextResult, SessionActivity, TerminalSessionStoreApi } from '../../terminal/terminal-session-api'
@@ -105,6 +105,22 @@ export function deliverAgentSend(
   return store.sendText(request.idDoElemento, texto, { kind: 'collaboration', insertion })
 }
 
+/** Conta ao agente que a resposta do pedido dele chegou. O texto é todo do app: nada do pedido volta por aqui. */
+export function deliverLateAnswer(
+  store: Pick<TerminalSessionStoreApi, 'pasteText'>,
+  { id, nodeId, aceito }: { id: string; nodeId: string; aceito: boolean },
+): Promise<SendTextResult> {
+  const texto = translate(aceito ? 'pedidos.respostaAceita' : 'pedidos.respostaRecusada', { id })
+  const insertion = createPromptInsertion({
+    id: `resposta-${id}`,
+    name: translate('pedidos.respostaNome'),
+    source: 'collaboration',
+    content: texto,
+    autoSubmit: true,
+  })
+  return store.pasteText(nodeId, texto, { submit: true, insertion })
+}
+
 /** Hora do pedido no formato curto, para a pessoa saber se é de agora. */
 export function formatWriteRequestTime(request: { pedidoEm: string }): string {
   const instante = new Date(request.pedidoEm)
@@ -146,4 +162,25 @@ export function applyWriteRequestResult(
     return { error: result.resultado?.message ?? translate('pedidos.falhaEscrever'), applied: false }
   }
   return { error: null, applied: true }
+}
+
+/**
+ * Responde um pedido de escrita ou de envio, pelo painel "Pedidos de escrita", pelo painel de aprovações ou
+ * sozinho (`automatico`, o que a pessoa já liberou). No envio aceito, digita e conta ao main se chegou.
+ */
+export async function answerInputRequest(
+  store: Pick<TerminalSessionStoreApi, 'pasteText' | 'sendText'>,
+  request: CanvasAgentInputRequest,
+  aceito: boolean,
+  automatico = false,
+): Promise<WriteRequestUiUpdate> {
+  const result = await window.felixo?.canvas?.resolveWriteRequest({ id: request.id, aceito, ...(automatico ? { automatico } : {}) })
+  if (request.acao !== 'canvas-enviar' || !aceito || !result?.ok || !result.resultado?.ok) {
+    return applyWriteRequestResult(result, aceito)
+  }
+  // O main libera o envio uma vez só; o que se digita é o texto que a pessoa leu no cartão.
+  const entrega = await deliverAgentSend(store, request, result.remetente ?? translate('escrita.doCanvas'))
+  const message = entrega.delivered ? undefined : (entrega.message ?? translate('escrita.naoChegou'))
+  await window.felixo?.canvas?.reportSendDelivery({ id: request.id, entregue: entrega.delivered, message })
+  return { error: message ?? null, applied: entrega.delivered }
 }

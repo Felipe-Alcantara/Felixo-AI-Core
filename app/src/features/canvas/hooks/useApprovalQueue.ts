@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Node } from '@xyflow/react'
 
+import { answerInputRequest, deliverLateAnswer, sendBlocker } from '../components/tools/canvas-write-agent-requests'
+import { setAgentPermission } from '../services/agent-permissions'
+import { useAutoAcceptGranted } from './useAutoAcceptGranted'
+
 import { useProviderSwitchRequests } from '../../chat/hooks/useProviderSwitchRequests'
 import type { ProviderSwitchRespondResult } from '../../chat/types'
 import {
@@ -19,6 +23,7 @@ import { orchestratedAgentReportsCost } from '../services/orchestrated-agents'
 import { toSubmittedTerminalText } from '../terminal/terminal-input'
 import { useSessionSnapshotsSelector, useTerminalSessions } from '../terminal/terminal-session-context'
 import type {
+  CanvasAgentInputRequest,
   CanvasAgentLaunchRequest,
   CanvasAgentLaunchTask,
   CanvasAgentQuestion,
@@ -35,7 +40,8 @@ const NO_SCHEDULER = { ok: false, get message() {
 } }
 
 /** O que só precisa do preload; o que depende do terminal entra dentro do hook. */
-const transport: Omit<ApprovalTransport, 'showTerminal' | 'terminalActivity' | 'sendPrompt'> = {
+const transport: Omit<ApprovalTransport, 'showTerminal' | 'terminalActivity' | 'sendPrompt' | 'decideWrite'> = {
+  grant: ({ agente, acao }) => setAgentPermission(agente, [acao], true),
   respondDecision: (params) =>
     window.felixo?.cli?.respondProviderSwitch?.(params) ??
     Promise.resolve<ProviderSwitchRespondResult>({
@@ -79,9 +85,10 @@ const transport: Omit<ApprovalTransport, 'showTerminal' | 'terminalActivity' | '
 /**
  * Fila única do que espera a pessoa: decisões do orquestrador e das CLIs
  * (troca de provedor, teto de custo, permissão), perguntas de agente, pedidos
- * dos agentes, permissões anunciadas pelo terminal e avisos do agendador. Só
- * consome as fontes que já existem; quem decide é o processo principal (ou a
- * própria CLI, na tela do terminal).
+ * dos agentes (inclusive escrever numa nota e digitar em outro terminal),
+ * permissões anunciadas pelo terminal e avisos do agendador. Só consome as fontes
+ * que já existem; quem decide é o processo principal (ou a própria CLI, na tela do
+ * terminal). O que a pessoa já liberou é atendido aqui sem virar aviso.
  */
 export function useApprovalQueue({
   onOpenAgents,
@@ -98,6 +105,7 @@ export function useApprovalQueue({
   const switches = useProviderSwitchRequests()
   const [questions, setQuestions] = useState<CanvasAgentQuestion[]>([])
   const [launches, setLaunches] = useState<CanvasAgentLaunchRequest[]>([])
+  const [writes, setWrites] = useState<CanvasAgentInputRequest[]>([])
   const [scripts, setScripts] = useState<CanvasAgentScriptRequest[]>([])
   const [routines, setRoutines] = useState<CanvasRoutineRequest[]>([])
   const [systemChanges, setSystemChanges] = useState<CanvasSystemRequest[]>([])
@@ -115,6 +123,11 @@ export function useApprovalQueue({
   const loadLaunches = useCallback(async () => {
     const result = await window.felixo?.canvas?.listAgentLaunches?.()
     if (mountedRef.current && result?.ok) setLaunches(result.requests ?? [])
+  }, [])
+
+  const loadWrites = useCallback(async () => {
+    const result = await window.felixo?.canvas?.listWriteRequests?.()
+    if (mountedRef.current && result?.ok) setWrites(result.requests ?? [])
   }, [])
 
   const loadRoutines = useCallback(async () => {
@@ -146,6 +159,7 @@ export function useApprovalQueue({
     mountedRef.current = true
     void loadQuestions().catch(() => {})
     void loadLaunches().catch(() => {})
+    void loadWrites().catch(() => {})
     void loadScripts().catch(() => {})
     void loadRoutines().catch(() => {})
     void loadSystemChanges().catch(() => {})
@@ -160,11 +174,13 @@ export function useApprovalQueue({
     const unsubscribeRoutines = window.felixo?.canvas?.onRoutineRequests?.((data) => setRoutines(data.requests ?? []))
     const unsubscribeSystem = window.felixo?.canvas?.onSystemRequests?.((data) => setSystemChanges(data.requests ?? []))
     const unsubscribe = window.felixo?.canvas?.onQuestions?.((data) => setQuestions(data.requests ?? []))
+    const unsubscribeWrites = window.felixo?.canvas?.onWriteRequests?.((data) => setWrites(data.requests ?? []))
     const unsubscribeLaunches = window.felixo?.canvas?.onAgentLaunches?.((data) => setLaunches(data.requests ?? []))
     return () => {
       mountedRef.current = false
       unsubscribe?.()
       unsubscribeLaunches?.()
+      unsubscribeWrites?.()
       unsubscribeScripts?.()
       unsubscribeRoutines?.()
       unsubscribeSystem?.()
@@ -172,7 +188,33 @@ export function useApprovalQueue({
       unsubscribeSchedules?.()
       window.removeEventListener(AGENT_SCHEDULE_CHANGED, refreshSchedules)
     }
-  }, [loadQuestions, loadLaunches, loadScripts, loadRoutines, loadSystemChanges, loadGithub, loadSchedules])
+  }, [loadQuestions, loadLaunches, loadWrites, loadScripts, loadRoutines, loadSystemChanges, loadGithub, loadSchedules])
+
+  // O comando do agente já tinha desistido de esperar: sem isto ele só saberia da resposta se perguntasse de novo.
+  useEffect(
+    () =>
+      window.felixo?.canvas?.onRequestAnswered?.((answer) => {
+        if (sendBlocker(store.getSnapshot(answer.nodeId)?.activity)) return
+        void deliverLateAnswer(store, answer).catch(() => {})
+      }),
+    [store],
+  )
+
+  const pendingLaunches = useAutoAcceptGranted(launches, async (request) => {
+    if (!onOpenAgents) return false
+    const result = await window.felixo?.canvas?.decideAgentLaunch?.({ id: request.id, aceitar: true, automatico: true })
+    if (!result?.ok || !result.abrir?.length) return false
+    // O main já resolveu o pedido: sem os terminais, só a barra de status pode contar.
+    await onOpenAgents(result.abrir, request.origem).catch(() =>
+      reportActionFailure(`agentes:${request.id}`, translate('agentes.aprov.aceitoSemTerminais')),
+    )
+    return true
+  })
+  const pendingWrites = useAutoAcceptGranted(writes, async (request) => {
+    // Digitar por cima de uma permissão ou de um terminal parado: aí é a pessoa quem vê.
+    if (request.acao === 'canvas-enviar' && sendBlocker(store.getSnapshot(request.idDoElemento)?.activity)) return false
+    return (await answerInputRequest(store, request, true, true)).error === null
+  })
 
   const items = useMemo(() => {
     const labels = new Map(
@@ -183,7 +225,9 @@ export function useApprovalQueue({
     return buildApprovalQueue({
       decisions: switches.requests,
       questions,
-      launches,
+      launches: pendingLaunches,
+      writes: pendingWrites,
+      nodes,
       agentReportsCost: orchestratedAgentReportsCost(readAgentLaunchPreferences()),
       scripts,
       routines,
@@ -196,7 +240,7 @@ export function useApprovalQueue({
       }),
       schedules: schedules.map((notice) => ({ ...notice, label: labels.get(notice.nodeId) })),
     })
-  }, [switches.requests, questions, launches, scripts, routines, systemChanges, githubRequests, nodes, blocked, schedules])
+  }, [switches.requests, questions, pendingLaunches, pendingWrites, scripts, routines, systemChanges, githubRequests, nodes, blocked, schedules])
 
   const { dismiss } = switches
   const act = useCallback(
@@ -204,6 +248,10 @@ export function useApprovalQueue({
       const result = await runApprovalAction(item, actionId, {
         ...transport,
         showTerminal: (nodeId) => onOpenTerminal?.(nodeId),
+        decideWrite: async (request, aceito) => {
+          const blocker = aceito && request.acao === 'canvas-enviar' ? sendBlocker(store.getSnapshot(request.idDoElemento)?.activity) : null
+          return blocker ? { error: blocker } : answerInputRequest(store, request, aceito)
+        },
         terminalActivity: (nodeId) => store.getSnapshot(nodeId)?.activity,
         sendPrompt: async (nodeId, prompt) => {
           const sent = await store
@@ -219,6 +267,7 @@ export function useApprovalQueue({
       }))
       if (item.source === 'question') void loadQuestions().catch(() => {})
       else if (item.source === 'launch') void loadLaunches().catch(() => {})
+      else if (item.source === 'write') void loadWrites().catch(() => {})
       else if (item.source === 'script') void loadScripts().catch(() => {})
       else if (item.source === 'routine') void loadRoutines().catch(() => {})
       else if (item.source === 'system') void loadSystemChanges().catch(() => {})
@@ -235,7 +284,7 @@ export function useApprovalQueue({
       }
       return result
     },
-    [dismiss, loadQuestions, loadLaunches, loadScripts, loadRoutines, loadSystemChanges, loadGithub, loadSchedules, onOpenAgents, onOpenTerminal, store],
+    [dismiss, loadQuestions, loadLaunches, loadWrites, loadScripts, loadRoutines, loadSystemChanges, loadGithub, loadSchedules, onOpenAgents, onOpenTerminal, store],
   )
 
   return { items, act }

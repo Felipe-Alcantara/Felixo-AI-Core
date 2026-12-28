@@ -2,6 +2,7 @@
 
 const electron = require('electron')
 
+const { SEM_PERMISSAO, SEM_PERMISSOES, aceiteSemPermissao } = require('./agent-permissions.cjs')
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { openExternalUrl } = require('./external-links.cjs')
 const { EXTERNAL_WEB_SCHEMES, classifyExternalUrl } = require('./external-url-policy.cjs')
@@ -35,7 +36,8 @@ const EXPIROU = 'O pedido expirou sem resposta da pessoa.'
  * Pedidos de agente para abrir uma página (`felixo browser open`), pela mesma
  * fila de intenções do Fetch All.
  *
- * Nenhum pedido abre sozinho: uma URL que um agente pede — talvez depois de
+ * Sem a pessoa ter liberado esse tipo de agente (`agent-permissions.cjs`),
+ * nenhum pedido abre sozinho: uma URL que um agente pede — talvez depois de
  * ler uma página que o enganou — iria direto para o navegador logado da
  * pessoa. O pedido válido fica pendente até a pessoa escolher no cartão do
  * canvas: navegador, Página Web ou recusar. O destino que o agente sugeriu
@@ -71,6 +73,7 @@ function registerAgentBrowserIpcHandlers(getMainWindow, appPaths, dependencies =
     ((url) => openExternalUrl(url, dependencies.shell))
   const ipcMain = dependencies.ipcMain ?? electron.ipcMain
   const logger = dependencies.logger ?? console
+  const permissoes = dependencies.permissoes ?? SEM_PERMISSOES
   /** Ids com uma decisão em curso (ver `decide`). */
   const emAndamento = new Set()
   /**
@@ -112,7 +115,7 @@ function registerAgentBrowserIpcHandlers(getMainWindow, appPaths, dependencies =
         esperando.push(pedido)
       }
       admitidos = vistos
-      avisarRenderer(paraOCartao(esperando, instante))
+      avisarRenderer(paraOCartao(esperando, instante, permissoes.anotar))
       agendarVencimento(esperando)
     } catch (error) {
       avisarFalha('a fila de pedidos', error)
@@ -216,7 +219,7 @@ function registerAgentBrowserIpcHandlers(getMainWindow, appPaths, dependencies =
    * pasta na hora — o `list-requests` não espera a próxima rodada.
    */
   function listRequests() {
-    return paraOCartao(pedidos.listarPendentes({ acao: BROWSER_REQUEST_ACTION }), agora())
+    return paraOCartao(pedidos.listarPendentes({ acao: BROWSER_REQUEST_ACTION }), agora(), permissoes.anotar)
   }
 
   /** Manda a lista ao renderer só quando ela mudou desde o último aviso. */
@@ -264,6 +267,7 @@ function registerAgentBrowserIpcHandlers(getMainWindow, appPaths, dependencies =
     if (!pedido || pedido.id !== id || pedido.estado !== 'pendente' || pedido.acao !== BROWSER_REQUEST_ACTION) {
       return { resolved: null, message: NAO_PENDENTE }
     }
+    if (aceiteSemPermissao(permissoes, pedido, params)) return { ok: false, message: SEM_PERMISSAO }
 
     const destino = params?.destino ?? null
     if (destino !== null && !DESTINOS.includes(destino)) {
@@ -360,6 +364,7 @@ function registerAgentBrowserIpcHandlers(getMainWindow, appPaths, dependencies =
   )
 
   const watcher = (dependencies.observeRequests ?? observeAgentRequests)(appPaths.agentRequests, agendarRodada)
+  permissoes.aoMudar(agendarRodada)
   // O main registra os handlers em sequência, sem try/catch em volta: o que
   // lançasse aqui levaria junto tudo o que é registrado depois no boot.
   try {
@@ -390,12 +395,12 @@ function registerAgentBrowserIpcHandlers(getMainWindow, appPaths, dependencies =
  * têm formato bom. É o mesmo para `listRequests` e para o aviso de uma rodada,
  * para o cartão nunca ver duas listas diferentes da mesma pasta.
  */
-function paraOCartao(pendentes, instante) {
+function paraOCartao(pendentes, instante, anotar) {
   return pendentes
     .filter((pedido) => pedidoAindaVale(pedido, instante))
-    .map(lerParaOCartao)
-    .filter((leitura) => leitura.ok)
-    .map((leitura) => leitura.item)
+    .map((pedido) => ({ pedido, leitura: lerParaOCartao(pedido) }))
+    .filter(({ leitura }) => leitura.ok)
+    .map(({ pedido, leitura }) => ({ ...leitura.item, ...anotar(pedido) }))
 }
 
 /** Quando o pedido deixa de valer (ver `pedidoAindaVale`), ou NaN sem data. */

@@ -18,6 +18,7 @@ Module._load = function patchedLoad(request, parent, isMain) {
 }
 const { ENVIAR_ACTION, ESCREVER_ACTION, NODE_UPDATED_CHANNEL, registerAgentCanvasWriteIpcHandlers } = require('./agent-canvas-write-ipc-handlers.cjs')
 const { criarRepositorioDePedidos } = require('./fetch-all/agent-requests.cjs')
+const { montarPermissoes } = require('../__fixtures__/agent-permissions.cjs')
 Module._load = originalLoad
 
 function appPaths() {
@@ -268,6 +269,42 @@ test('lista só os pedidos de escrita pendentes, sem misturar com outras ações
 
     assert.equal(result.ok, true)
     assert.deepEqual(result.requests.map((item) => item.id), [escrever.id])
+  } finally {
+    controller.pararDeObservarPedidos()
+    fs.rmSync(paths.root, { recursive: true, force: true })
+  }
+})
+
+test('liberado: o painel pode aceitar sozinho; sem permissão, ou com o arquivo trocado, o main recusa o aceite sem clique', async () => {
+  handlers.clear()
+  const paths = appPaths()
+  const repo = fakeCanvasRepository([{ id: 'n1', type: 'note', data: { text: 'antigo' } }])
+  const { permissoes, filaDoTerminal } = await montarPermissoes()
+  const controller = registerAgentCanvasWriteIpcHandlers({
+    getMainWindow: () => undefined,
+    database: {},
+    appPaths: paths,
+    dependencies: { canvasRepository: repo, permissoes },
+  })
+  const terminal = filaDoTerminal(paths.agentRequests, 'canvas:t1', 'claude')
+  const pedido = terminal.registrar(ESCREVER_ACTION, { idDoElemento: 'n1', conteudo: 'novo' })
+  const aceitarSozinho = (id) => handlers.get('canvas:resolve-write-request')(null, { id, aceito: true, automatico: true })
+
+  try {
+    assert.match((await aceitarSozinho(pedido.id)).message, /não está liberado/)
+    assert.deepEqual(repo.saved, [])
+
+    await permissoes.definir({ agente: 'claude', acoes: [ESCREVER_ACTION], liberar: true })
+    const { requests } = await handlers.get('canvas:list-write-requests')()
+    assert.deepEqual([requests[0].agente, requests[0].liberado], ['claude', true])
+
+    const trocado = terminal.registrar(ESCREVER_ACTION, { idDoElemento: 'n1', conteudo: 'combinado' })
+    fs.writeFileSync(path.join(paths.agentRequests, `${trocado.id}.json`), JSON.stringify({ ...trocado, conteudo: 'outra coisa' }))
+    assert.match((await aceitarSozinho(trocado.id)).message, /não está liberado/)
+    assert.deepEqual(repo.saved, [])
+
+    assert.equal((await aceitarSozinho(pedido.id)).resolved.estado, 'aceito')
+    assert.equal(repo.saved.length, 1)
   } finally {
     controller.pararDeObservarPedidos()
     fs.rmSync(paths.root, { recursive: true, force: true })

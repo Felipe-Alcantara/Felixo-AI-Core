@@ -3,8 +3,7 @@ import { AlertTriangle, PenLine } from 'lucide-react'
 import type { Node } from '@xyflow/react'
 import { CanvasPanel } from './CanvasPanel'
 import {
-  applyWriteRequestResult,
-  deliverAgentSend,
+  answerInputRequest,
   describeSendRequest,
   describeWriteRequest,
   formatWriteRequestTime,
@@ -82,27 +81,14 @@ export function AgentCanvasWriteRequestsPanel({
       setLastApplied(null)
 
       try {
-        const result = await window.felixo?.canvas?.resolveWriteRequest({ id: request.id, aceito })
-        // O main libera o envio uma vez só; o que se digita é o texto que a pessoa leu no cartão.
         // Sem checar se o painel segue aberto: o que foi aceito precisa chegar.
-        if (request.acao === 'canvas-enviar' && aceito && result?.ok && result.resultado?.ok) {
-          const entrega = await deliverAgentSend(store, request, result.remetente ?? translate('escrita.doCanvas'))
-          const message = entrega.delivered
-            ? undefined
-            : (entrega.message ?? translate('escrita.naoChegou'))
-          await window.felixo?.canvas?.reportSendDelivery({ id: request.id, entregue: entrega.delivered, message })
-          if (!mountedRef.current) return
-          if (message) setError(message)
-          else setLastApplied(translate('escrita.textoEnviado'))
-          return
-        }
+        const uiUpdate = await answerInputRequest(store, request, aceito)
         if (!mountedRef.current) return
-        const uiUpdate = applyWriteRequestResult(result, aceito)
         if (uiUpdate.error) {
           setError(uiUpdate.error)
           return
         }
-        if (uiUpdate.applied) setLastApplied(translate('escrita.aplicada'))
+        if (uiUpdate.applied) setLastApplied(translate(request.acao === 'canvas-enviar' ? 'escrita.textoEnviado' : 'escrita.aplicada'))
       } finally {
         if (mountedRef.current) setBusy(false)
         void loadRequests()

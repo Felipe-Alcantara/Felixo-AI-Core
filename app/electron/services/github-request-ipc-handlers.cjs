@@ -3,6 +3,7 @@
 const electron = require('electron')
 const { execFile } = require('node:child_process')
 
+const { SEM_PERMISSOES } = require('./agent-permissions.cjs')
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { gitEnvironment } = require('../core/git-failure.cjs')
 const { redactSensitiveText } = require('./git-secret-redaction.cjs')
@@ -29,9 +30,9 @@ const EXPIROU = 'O pedido expirou sem resposta da pessoa.'
  * e no diretório do agente; o terminal do agente nunca recebe a outra sessão,
  * só o resultado, que sai redigido (tokens mascarados) e cortado.
  *
- * "Liberar" guarda a concessão `terminal + sessão` na memória do app: os
- * próximos pedidos do mesmo par rodam sem clique até o terminal fechar
- * (`onSessionExit`). Pedido sem `terminalId` nunca é auto-aprovado.
+ * "Sempre permitir" guarda em `agent-permissions.cjs` que aquele tipo de agente usa
+ * aquela conta sem perguntar; vale depois de reiniciar, até a pessoa desfazer nas
+ * Configurações. Pedido sem a assinatura do terminal nunca é auto-aprovado.
  *
  * @param {{
  *   getMainWindow: () => import('electron').BrowserWindow | undefined,
@@ -47,11 +48,8 @@ function registerGithubRequestIpcHandlers({ getMainWindow, appPaths, githubSessi
   const ipcMain = dependencies.ipcMain ?? electron.ipcMain
   const rodar = dependencies.execFile ?? execFile
   const baseEnv = dependencies.baseEnv ?? (() => gitEnvironment({ baseEnv: createCliEnv() }))
+  const permissoes = dependencies.permissoes ?? SEM_PERMISSOES
   const emAndamento = new Set()
-  /** `terminalId\0sessionId` das concessões de "Liberar o agente". */
-  const concessoes = new Set()
-
-  const chaveDe = (terminalId, sessionId) => `${terminalId}\0${sessionId}`
 
   /** A sessão pedida por login ou id; `null` se não existe. */
   function sessaoDaConta(conta) {
@@ -76,10 +74,10 @@ function registerGithubRequestIpcHandlers({ getMainWindow, appPaths, githubSessi
     return pedidos.listarPendentes({ acao: GITHUB_ACTION }).filter((pedido) => pedidoAindaVale(pedido, agora()) && formatoBom(pedido))
   }
 
+  /** Conta que saiu do GitHub não roda sozinha: vira cartão, e a pessoa lê o motivo. */
   function concedido(pedido) {
-    if (!pedido.terminalId) return false
     const sessao = sessaoDaConta(pedido.conta)
-    return Boolean(sessao) && concessoes.has(chaveDe(pedido.terminalId, sessao.id))
+    return Boolean(sessao?.loggedIn) && permissoes.liberado(pedido, sessao.login)
   }
 
   /** O que o painel mostra: o que ainda precisa da pessoa. */
@@ -94,7 +92,7 @@ function registerGithubRequestIpcHandlers({ getMainWindow, appPaths, githubSessi
         args: pedido.args,
         cwd: pedido.cwd,
         motivo: typeof pedido.motivo === 'string' ? pedido.motivo : '',
-        terminalId: pedido.terminalId ?? null,
+        ...permissoes.anotar(pedido),
         estado: 'pendente',
         origem: typeof pedido.origem === 'string' ? pedido.origem : '',
         pedidoEm: pedido.pedidoEm,
@@ -192,7 +190,8 @@ function registerGithubRequestIpcHandlers({ getMainWindow, appPaths, githubSessi
         const message = sessao ? `A conta "${pedido.conta}" saiu do GitHub neste app; entre de novo em Configurações.` : `Não existe uma sessão do GitHub chamada "${pedido.conta}".`
         return { resolved: recusar(pedido, { recusadoPor: 'app', message }) }
       }
-      if (params.decisao === 'liberar' && pedido.terminalId) concessoes.add(chaveDe(pedido.terminalId, sessao.id))
+      // Sem login não há como liberar só esta conta, e liberar todas não foi o que a pessoa escolheu.
+      if (params.decisao === 'liberar' && sessao.login) await permissoes.liberarPedido(pedido, sessao.login)
       const resolved = await executar(pedido, sessao)
       // Os próximos do mesmo par que já esperavam entram agora, sem clique.
       void atenderDaSessao().catch(() => avisar())
@@ -203,30 +202,26 @@ function registerGithubRequestIpcHandlers({ getMainWindow, appPaths, githubSessi
     }
   }
 
-  /** O terminal fechou: as concessões dele acabam junto. */
-  function onSessionExit(sessionId) {
-    for (const chave of [...concessoes]) {
-      if (chave.startsWith(`${sessionId}\0`)) concessoes.delete(chave)
-    }
-  }
-
-  ipcMain?.handle?.('github:list-requests', () => guard(() => ({ requests: listRequests() })))
-  ipcMain?.handle?.('github:decide-request', (_event, params) => guardAsync(() => decide(params)))
-
-  const watcher = (dependencies.observeRequests ?? observeAgentRequests)(appPaths.agentRequests, () => {
+  function aoMudarAFila() {
     void atenderDaSessao().catch(() => avisar())
     avisar()
+  }
+
+  // A interface pede a lista ao abrir: é quando o que já está liberado e ficou de antes pode rodar.
+  ipcMain?.handle?.('github:list-requests', () => {
+    void atenderDaSessao().catch(() => {})
+    return guard(() => ({ requests: listRequests() }))
   })
+  ipcMain?.handle?.('github:decide-request', (_event, params) => guardAsync(() => decide(params)))
+
+  const watcher = (dependencies.observeRequests ?? observeAgentRequests)(appPaths.agentRequests, aoMudarAFila)
+  permissoes.aoMudar(aoMudarAFila)
   return {
     pedidos,
     listRequests,
     decide,
-    onSessionExit,
     aoMudarAFila: atenderDaSessao,
-    pararDeObservarPedidos: () => {
-      concessoes.clear()
-      watcher?.close()
-    },
+    pararDeObservarPedidos: () => watcher?.close(),
   }
 }
 

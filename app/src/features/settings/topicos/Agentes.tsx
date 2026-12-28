@@ -1,3 +1,4 @@
+import { AgentPermissionsSection } from '../../canvas/components/tools/AgentPermissionsSection'
 import { AgentsFullAccessSection } from '../../canvas/components/tools/AgentsFullAccessSection'
 import {
   QuickQuestionModelFields,
@@ -15,7 +16,7 @@ import { announceSettingsPromptSaved, useSettingsProjectDirectories } from '../s
 import { AdvancedOptions, TopicSection } from './comum'
 
 /**
- * Tópico Agentes: como os agentes nascem (acesso total), a pergunta rápida, o que o canvas entrega a eles
+ * Tópico Agentes: como os agentes nascem (acesso total), o que fazem no app sem perguntar, a pergunta rápida, o que o canvas entrega a eles
  * (padrão de qualidade com o Workflow como subopção, guias do System Design) e, nas opções avançadas, manter
  * os agentes vivos, o modelo e o esforço da pergunta rápida e as duas instruções de arquivo ligado a terminal. O Orquestrador
  * do Chat entra na Fase 3.
@@ -28,6 +29,10 @@ export function Agentes() {
     <div className="flex flex-col gap-3">
       <TopicSection id="agentes-acesso-total">
         <AgentsFullAccessSection />
+      </TopicSection>
+
+      <TopicSection id="agentes-sem-perguntar">
+        <AgentPermissionsSection />
       </TopicSection>
 
       <TopicSection id="pergunta-rapida">

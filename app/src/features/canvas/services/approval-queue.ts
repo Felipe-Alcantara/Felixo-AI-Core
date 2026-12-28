@@ -16,9 +16,13 @@ import {
 } from '../../chat/services/provider-switch'
 import type { ProviderSwitchRequest, ProviderSwitchRespondResult } from '../../chat/types'
 import type { SessionActivity, SessionSnapshot } from '../terminal/terminal-session-api'
+import { agentKindName } from './agent-permissions'
 import type { AgentScheduleNotice } from './agent-schedule'
 import { formatUsd } from './claude-api-conversation'
 import type {
+  AgentGrantNote,
+  AgentKind,
+  CanvasAgentInputRequest,
   CanvasAgentLaunchRequest,
   CanvasAgentLaunchTask,
   CanvasAgentQuestion,
@@ -27,10 +31,11 @@ import type {
   CanvasRoutineRequest,
   CanvasSystemRequest,
 } from '../types'
+import { describeSendRequest, describeWriteRequest } from '../components/tools/canvas-write-agent-requests'
 import { getLocale, translate } from '../../i18n/i18n-store'
 
 export type ApprovalAction = {
-  /** `accept`/`refuse`/`session` (decisão), `option:<índice>`/`dismiss` (pergunta) ou `open` (terminal). */
+  /** `accept`/`refuse`/`session` (decisão), `grant` (sempre permitir), `option:<índice>`/`dismiss` (pergunta) ou `open` (terminal). */
   id: string
   label: string
   tone: 'accept' | 'refuse' | 'neutral'
@@ -40,13 +45,17 @@ export type ApprovalAction = {
 
 export type ApprovalItem = {
   key: string
-  source: 'decision' | 'question' | 'launch' | 'script' | 'routine' | 'system' | 'github' | 'terminal' | 'schedule'
+  source: 'decision' | 'question' | 'launch' | 'write' | 'script' | 'routine' | 'system' | 'github' | 'terminal' | 'schedule'
   /** Id do pedido no processo principal (decisionId ou id do arquivo de pedido); em `terminal`, o bloco. */
   requestId: string
   /** Só em `schedule`: o bloco que recebe o prompt. */
   nodeId?: string
   /** Só em `launch`: as tasks do pedido e a pasta do coordenador (onde os agentes abrem). */
   launch?: { tasks: CanvasAgentLaunchTask[]; cwd: string; acimaDoTeto?: true }
+  /** Só em `write`: o pedido inteiro, que quem aceita um envio digita no terminal. */
+  write?: CanvasAgentInputRequest
+  /** O que "Sempre permitir" libera, quando dá para provar qual agente pediu. */
+  grant?: { agente: AgentKind; acao: string }
   title: string
   details: string[]
   /** Texto literal (um comando) mostrado à parte, em fonte monoespaçada. */
@@ -164,6 +173,47 @@ function fromScript(request: CanvasAgentScriptRequest): ApprovalItem {
   }
 }
 
+/** O botão "Sempre permitir" e o que ele libera; nada quando o app não pode provar qual agente pediu. */
+function grantOf({ agente, liberado }: AgentGrantNote, acao: string): { grant?: ApprovalItem['grant']; actions: ApprovalAction[] } {
+  if (!agente || liberado) return { actions: [] }
+  const nome = agentKindName(agente)
+  return {
+    grant: { agente, acao },
+    actions: [
+      {
+        id: 'grant',
+        label: translate('permissoes.sempre', { agente: nome }),
+        tone: 'neutral',
+        hint: translate('permissoes.sempreDica', { agente: nome }),
+      },
+    ],
+  }
+}
+
+/** Escrever numa nota ou digitar em outro terminal: o texto aparece inteiro, ninguém confirma o que não leu. */
+function fromWrite(request: CanvasAgentInputRequest, nodes: Array<{ id: string; data?: { label?: unknown; text?: unknown } }>): ApprovalItem {
+  const envio = request.acao === 'canvas-enviar'
+  const { grant, actions } = grantOf(request, request.acao)
+  return {
+    key: `write:${request.id}`,
+    source: 'write',
+    requestId: request.id,
+    write: request,
+    grant,
+    title: envio ? describeSendRequest(request, nodes) : describeWriteRequest(request, nodes),
+    details: [],
+    code: envio ? request.texto : request.conteudo || translate('escrita.vazio'),
+    origin: request.origem ? translate('agentes.aprov.agenteEm', { origem: request.origem }) : translate('agentes.acao.agente'),
+    requestedAt: toMs(request.pedidoEm),
+    timeoutNote: translate('agentes.aprov.nadaEscreve'),
+    actions: [
+      { id: 'accept', label: translate(envio ? 'escrita.aceitarEnviar' : 'escrita.aceitarEscrever'), tone: 'accept' },
+      ...actions,
+      { id: 'refuse', label: translate('agentes.cartoes.recusar'), tone: 'refuse' },
+    ],
+  }
+}
+
 const GITHUB_COMANDO_MAX = 600
 
 /** O comando como a pessoa o leria, sem deixar um argumento enorme tomar a tela. */
@@ -183,7 +233,7 @@ function fromGithub(request: CanvasGithubRequest): ApprovalItem {
       ...(request.contaLogin ? [] : [translate('agentes.aprov.contaInexistente')]),
       translate('agentes.aprov.pasta', { cwd: request.cwd }),
       translate('agentes.aprov.motivoLinha', { motivo: request.motivo || translate('agentes.aprov.semMotivo') }),
-      ...(request.terminalId ? [translate('agentes.aprov.liberarVale')] : []),
+      ...(request.agente ? [translate('agentes.aprov.liberarVale')] : []),
     ],
     code: describeGithubCommand(request),
     origin: request.origem ? translate('agentes.aprov.agenteEm', { origem: request.origem }) : translate('agentes.acao.agente'),
@@ -191,8 +241,8 @@ function fromGithub(request: CanvasGithubRequest): ApprovalItem {
     timeoutNote: translate('agentes.aprov.nadaRoda'),
     actions: [
       { id: 'accept', label: translate('agentes.aprov.aprovarAcao'), tone: 'accept', hint: translate('agentes.aprov.soEsteComando') },
-      ...(request.terminalId
-        ? [{ id: 'grant', label: translate('agentes.aprov.liberarAgente'), tone: 'neutral' as const, hint: translate('agentes.aprov.liberarDica') }]
+      ...(request.agente
+        ? [{ id: 'grant', label: translate('agentes.aprov.liberarAgente', { agente: agentKindName(request.agente) }), tone: 'neutral' as const, hint: translate('agentes.aprov.liberarDica') }]
         : []),
       { id: 'refuse', label: translate('agentes.cartoes.recusar'), tone: 'refuse' },
     ],
@@ -205,6 +255,8 @@ function fromLaunch(request: CanvasAgentLaunchRequest, reportsCost: boolean): Ap
   const { gastoUsd = 0, tetoUsd = 0 } = request.custo ?? {}
   const acimaDoTeto = tetoUsd > 0 && gastoUsd >= tetoUsd
   const custo: string[] = []
+  // No teto de custo a pergunta volta sempre, liberado ou não: "Sempre permitir" não a responderia.
+  const { grant, actions } = acimaDoTeto ? { grant: undefined, actions: [] } : grantOf(request, request.acao)
   if (tetoUsd > 0) {
     const gasto = translate('agentes.aprov.informaram', { gastoUsd: formatUsd(gastoUsd), tetoUsd: formatUsd(tetoUsd) })
     if (acimaDoTeto) custo.push(translate('agentes.aprov.tetoAtingido', { gasto }))
@@ -216,6 +268,7 @@ function fromLaunch(request: CanvasAgentLaunchRequest, reportsCost: boolean): Ap
     source: 'launch',
     requestId: request.id,
     launch: { tasks: request.tarefas, cwd: request.origem, ...(acimaDoTeto ? { acimaDoTeto } : {}) },
+    grant,
     title: translate('agentes.aprov.coordPede', { count, plural }),
     details: [...custo, ...request.tarefas.map((tarefa, indice) => `${indice + 1}. ${tarefa.titulo}`)],
     origin: request.origem ? translate('agentes.aprov.coordEm', { origem: request.origem }) : translate('agentes.aprov.coord'),
@@ -228,6 +281,7 @@ function fromLaunch(request: CanvasAgentLaunchRequest, reportsCost: boolean): Ap
         tone: 'accept',
         hint: translate('agentes.aprov.respeita'),
       },
+      ...actions,
       { id: 'refuse', label: translate('agentes.cartoes.recusar'), tone: 'refuse' },
     ],
   }
@@ -314,6 +368,10 @@ export function buildApprovalQueue(input: {
   decisions?: ProviderSwitchRequest[] | null
   questions?: CanvasAgentQuestion[] | null
   launches?: CanvasAgentLaunchRequest[] | null
+  /** Escritas em nota e envios a terminal. */
+  writes?: CanvasAgentInputRequest[] | null
+  /** Blocos do canvas: dizem o nome da nota e do terminal de um pedido de escrita. */
+  nodes?: Array<{ id: string; data?: { label?: unknown; text?: unknown } }>
   /** Se a CLI que os pedidos vão abrir informa custo (ver `orchestratedAgentReportsCost`). */
   agentReportsCost?: boolean
   scripts?: CanvasAgentScriptRequest[] | null
@@ -329,6 +387,7 @@ export function buildApprovalQueue(input: {
     ...(input.launches ?? [])
       .filter((launch) => launch.estado === 'pendente')
       .map((launch) => fromLaunch(launch, input.agentReportsCost !== false)),
+    ...(input.writes ?? []).filter((pedido) => pedido.estado === 'pendente').map((pedido) => fromWrite(pedido, input.nodes ?? [])),
     ...(input.scripts ?? []).filter((script) => script.estado === 'pendente').map(fromScript),
     ...(input.routines ?? []).map((request) => fromAppRequest('routine', request)),
     ...(input.systemChanges ?? []).map((request) => fromAppRequest('system', request)),
@@ -356,6 +415,10 @@ export type ApprovalTransport = {
     message?: string
     abrir?: CanvasAgentLaunchTask[]
   }>
+  /** Responde a escrita ou o envio; no envio aceito, também digita. */
+  decideWrite: (request: CanvasAgentInputRequest, aceito: boolean) => Promise<{ error: string | null }>
+  /** "Sempre permitir": o pedido segue sozinho em seguida (`useAutoAcceptGranted`). */
+  grant: (grant: NonNullable<ApprovalItem['grant']>) => Promise<{ ok: boolean; message?: string }>
   showTerminal: (nodeId: string) => void
   terminalActivity: (nodeId: string) => SessionActivity | undefined
   confirmSchedule: (noticeId: string) => Promise<{
@@ -402,6 +465,16 @@ export async function runApprovalAction(
     // O main já não tem o pedido: só resta tirá-lo da fila.
     const stale = result.code === 'DECISION_NOT_PENDING' || result.code === 'RUN_FINISHED'
     return { ok: false, message: describeProviderSwitchError(result), stale }
+  }
+
+  if (actionId === 'grant' && item.grant) {
+    const result = await transport.grant(item.grant)
+    return result.ok ? { ok: true } : { ok: false, message: result.message }
+  }
+
+  if (item.source === 'write' && item.write) {
+    const { error } = await transport.decideWrite(item.write, actionId === 'accept')
+    return error ? { ok: false, message: error } : { ok: true }
   }
 
   if (item.source === 'terminal') {
