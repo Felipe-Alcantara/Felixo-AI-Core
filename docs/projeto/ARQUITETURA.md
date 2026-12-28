@@ -379,13 +379,14 @@ A CLI expoe `felixo canvas listar` e `felixo canvas ler <id>`, com o mesmo
 padrao de espera curta (poll ate ~4s) e "ver-pedido" para conferir depois que
 o Fetch All e o navegador ja usam.
 
-### Fatia 2: escrita numa nota, sempre com confirmacao humana
+### Fatia 2: escrita numa nota, com confirmacao humana
 
 `agent-canvas-write-ipc-handlers.cjs` cuida da acao `canvas-escrever` na
-mesma fila. Ao contrario da leitura, ela **nunca** e auto-resolvida: fica
-pendente ate `canvas:resolve-write-request` ser chamado por um clique real
-no painel "Pedidos de escrita" (`AgentCanvasWriteRequestsPanel.tsx`) — o
-mesmo padrao que o Fetch All ja usa para `executar-plano`. Nesta fatia so o
+mesma fila. Ao contrario da leitura, ela fica pendente ate
+`canvas:resolve-write-request`, chamado por um clique no painel de aprovacoes ou
+no "Pedidos de escrita" (`AgentCanvasWriteRequestsPanel.tsx`), ou pelo proprio
+painel quando a pessoa ja liberou aquele tipo de agente (ver "Permissoes por
+agente"). Nesta fatia so o
 tipo `note` aceita escrita (`canvas-agent-write.cjs`); qualquer outro tipo
 devolve `ok:false` sem tentar escrever.
 
@@ -403,9 +404,9 @@ resultado — o mesmo arquivo que serve de fila e o registro do que foi
 pedido, quando, e o que a pessoa decidiu.
 
 A CLI expoe `felixo canvas escrever <id> <conteudo>`. Ao contrario de
-listar/ler, este comando NAO espera resposta — o pedido pode ficar minutos
-esperando um clique — so registra e devolve na hora, apontando pra
-`felixo canvas ver-pedido <id>`.
+listar/ler, este comando NAO espera a pessoa — o pedido pode ficar minutos
+esperando um clique — so da ao app 3 s para atender o que ja esta liberado e
+devolve, apontando pra `felixo canvas ver-pedido <id>`.
 
 ### Fatia 3: esperar outro terminal e enviar texto a ele
 
@@ -419,8 +420,8 @@ mesma tela redigida do `canvas ler`, com teto de tempo (a regex vem de um
 agente e roda no processo principal). A CLI sai com 0 (atingida), 2 (ainda
 nao) ou 1 (erro).
 
-`canvas-enviar` segue a regra da escrita: so anda com o clique no painel
-"Pedidos de escrita". `canvas-agent-send.cjs` recusa controle e formatacao
+`canvas-enviar` segue a regra da escrita: so anda com o clique da pessoa ou com
+a permissao que ela deu. `canvas-agent-send.cjs` recusa controle e formatacao
 invisivel (o processo principal confere de novo, porque o arquivo do pedido
 pode ser gravado sem a CLI), destino que nao e terminal, o proprio bloco, mais
 de 10 envios por hora entre o par e o laco de respostas. Aceito, o main marca
@@ -430,7 +431,42 @@ parte; acima de 2000 caracteres vai por `sendText` como artefato de contexto.
 A insercao fica marcada no destino como "Enviado pelo agente X", e
 `canvas:report-send-delivery` grava se chegou. O remetente vem do
 `FELIXO_TERMINAL_ID`, que outro processo do mesmo usuario pode forjar: os
-limites sao contra laco acidental, e a barreira de seguranca e o clique.
+limites sao contra laco acidental, e a barreira de seguranca e o clique ou a
+assinatura do pedido (abaixo).
+
+## Permissoes por agente e o ciclo de um pedido
+
+Vale para todas as acoes da fila `agent-requests`.
+
+- **Quem pediu.** `pty-process-manager.cjs` poe `FELIXO_AGENT_PASS` no ambiente de
+  cada terminal: o tipo do agente (`agenteDoComando`) e uma chave derivada do
+  segredo do app para aquele terminal e aquele tipo. O `felixo` assina o pedido
+  inteiro com ela (`agent-request-credential.cjs`, HMAC); a chave nunca vai para o
+  arquivo. Assinatura que nao confere (outro agente, arquivo mexido, terminal de
+  antes desta versao) = pedido sem autor, que so a pessoa responde.
+- **O que esta liberado.** `agent-permissions.cjs` guarda acoes por tipo de agente em
+  `config/agent-permissions.bin`, cifrado pelo sistema, junto com o segredo. Editar
+  ou apagar o arquivo so faz voltar a perguntar. Muda por `agent-permissions:set`,
+  que so a janela principal alcanca. "Liberar tudo" grava a lista, nao um curinga.
+  Fora da lista, sempre perguntam: `pagina-script`, `rotina-*`, `sistema-*`,
+  `executar-plano`, `perguntar`, campo sensivel e teto de custo.
+- **Como anda sozinho.** Cada handler anota `agente` e `liberado` no que manda ao
+  renderer (`permissoes.anotar`), e `useAutoAcceptGranted` aceita pelo mesmo caminho do
+  clique, com `automatico: true`; o main confere a permissao de novo antes de
+  atender (`aceiteSemPermissao`). O que falha (bloco fechado, destino parado, teto)
+  vira aviso comum. O GitHub roda no main, sem passar pelo renderer. Numa Pagina
+  Web, agir liberado nao abre a sessao de 5 min, que valeria para qualquer agente.
+- **Espera e repeticao.** Os comandos que bloqueiam esperam 90 s, abaixo dos 2 min em
+  que o Bash do Claude Code corta. `pedidos.pedir` devolve o pedido igual que ainda
+  espera (ou, nesses comandos, o respondido ha menos de 10 min que ninguem leu) em
+  vez de criar outro; `entregueEm` marca o que o agente leu.
+- **Depois.** `agent-request-followup.cjs` da desfecho ao que venceu e ao que era de um
+  terminal fechado, e, se ninguem leu a resposta em 5 s, manda
+  `agent-requests:answered` para o canvas escrever no terminal que pediu.
+
+Limite: tudo roda como o mesmo usuario do sistema. Isto segura um agente que edita
+arquivos, usa o CLI ou se passa por outro; nao segura um programa escrito para ler a
+memoria do app ou abrir o chaveiro, nem quem controla o mouse da pessoa.
 
 ## Painel de aprovacoes pendentes (ApprovalPanel)
 
@@ -618,8 +654,8 @@ dialogo nao pode depender de um painel aberto nem da tela em que a pessoa esta).
 O renderer manda apenas o INDICE da opcao; o texto
 devolvido ao agente vem do pedido gravado, nunca do que chega do renderer.
 De 2 a 4 opcoes, limites de tamanho em `agent-requests.cjs`. A CLI ao
-contrario de `canvas escrever`, BLOQUEIA ate responderem (5 min): codigo 0 =
-escolha no stdout, 3 = dispensada, 1 = sem resposta no prazo.
+contrario de `canvas escrever`, BLOQUEIA ate responderem (90 s por vez): codigo 0 =
+escolha no stdout, 3 = dispensada, 1 = sem resposta ainda (repetir continua o mesmo pedido).
 
 O `AgentQuestionDialog` e modal de verdade (`aria-modal`), e o teclado respeita
 isso: ao abrir pega o foco no painel (`tabIndex=-1`, nome = a pergunta; nunca
@@ -2286,7 +2322,7 @@ volta o pedido ao cartão. Capturar e ler continuam com permissão por pedido.
 
 #### Pedido de agente para abrir página
 
-`felixo browser open` não abre nada sozinho. O pedido válido fica pendente na
+`felixo browser open` não abre nada sozinho, a não ser para o agente que a pessoa liberou. O pedido válido fica pendente na
 fila `agent-requests`, e o cartão `AgentBrowserRequestCard` mostra à pessoa:
 
 - de onde o pedido veio;

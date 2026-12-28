@@ -755,6 +755,43 @@ segundo aparece quando vence o horário de um agente agendado: **Rodar** envia o
 mostrado ao terminal dele, com Enter, e **Dispensar** descarta o aviso. Com o terminal
 fechado ou esperando uma resposta, **Rodar** não envia nada, diz o motivo e o aviso fica.
 
+Também entram os pedidos para **escrever numa nota** e para **digitar em outro terminal**, com o texto
+inteiro. Um pedido some da lista quando é respondido, quando passa uma hora sem resposta ou quando
+você fecha o terminal que pediu.
+
+**Se você demorar a responder.** A resposta não se perde. O comando do agente espera cerca de um
+minuto e meio por vez; se ele pedir a mesma coisa de novo, continua no mesmo pedido, sem outro aviso,
+e recebe o que você já respondeu, sem fazer a ação duas vezes. Se o agente já tinha parado de esperar,
+o app escreve no terminal dele que o pedido foi respondido.
+
+**O que os agentes fazem sem perguntar.** Em **Configurações → Agentes → O que os agentes fazem sem
+perguntar** há uma linha por agente (Claude, Codex, Gemini e os outros) que diz se ele pergunta sempre,
+o que já está liberado ou se está tudo liberado. Abra a linha para escolher:
+
+- escrever em notas e diagramas do canvas;
+- digitar em outros terminais;
+- abrir outros agentes, dentro dos limites do orquestrador;
+- abrir páginas, no navegador ou no canvas;
+- olhar as páginas abertas no canvas;
+- clicar e digitar nelas;
+- rodar `git` e `gh` com outra conta do GitHub conectada.
+
+**Liberar tudo** liga a lista inteira para aquele agente. Para desfazer, desligue a chave ou use
+**Voltar a perguntar tudo**, no alto. O botão **Sempre permitir**, nos próprios avisos, liga só aquele
+tipo de pedido (no GitHub, só aquela conta). A escolha vale na hora, para todos os terminais daquele
+agente, e continua valendo depois de reiniciar o app e o agente. Quem não mexer em nada continua sendo
+perguntado.
+
+Mesmo com tudo liberado, o app sempre pergunta antes de: digitar em campo de senha ou de pagamento,
+instalar script em páginas, criar ou remover rotinas, mudar ajustes do computador, aplicar pull, push e
+commit em lote pelo Fetch All e passar do teto de custo. Só você muda essas permissões, pela tela: o
+agente não tem comando para isso, e mexer no arquivo delas só faz o app voltar a perguntar.
+
+Isto é separado do **acesso total**, que cuida do que a própria CLI pergunta (rodar comandos, mexer em
+arquivos). Terminais abertos antes da atualização precisam ser reiniciados para o app reconhecer o
+agente; até lá, eles continuam perguntando, sem o botão **Sempre permitir**. Se o chaveiro do sistema
+estiver indisponível, a tela avisa que a escolha vale só até fechar o app.
+
 **Agente coordenador abrindo outros agentes.** Para o coordenador saber usar o comando, ligue no
 terminal dele a skill **Abrir um agente por task (coordenador)**. Um agente que coordena o trabalho
 pode pedir um agente por task com `felixo canvas abrir-agentes --arquivo=<tasks.json>` (até 20 por
@@ -826,7 +863,7 @@ A janela tem os tópicos à esquerda e uma busca no topo; cada opção diz quand
 | **Notificações** | volume, testar o som e aviso pelo sistema |
 | **Atalhos** | os atalhos que você escolhe, com aviso de conflito, e a lista dos fixos |
 | **Voz** | ditado: motor, chave, microfone e custo |
-| **Agentes** | acesso total, pergunta rápida, padrão de qualidade, Workflow (com o complemento do Notion), System Design e, nas opções avançadas, manter os agentes vivos quando o app atualiza ou trava |
+| **Agentes** | acesso total, o que cada agente faz sem perguntar, pergunta rápida, padrão de qualidade, Workflow (com o complemento do Notion), System Design e, nas opções avançadas, manter os agentes vivos quando o app atualiza ou trava |
 | **Orquestrador** | modo, limites, acesso dos agentes, modelos, workflow padrão, contexto fixo e memórias |
 | **Terminal do Claude** | modo clássico e os padrões com que os terminais do Claude nascem |
 | **Contas e limites** | renomear, trocar chave e remover contas; cadeia de contas |
@@ -3040,7 +3077,7 @@ Se o app recusar um link, o menu diz por quê e oferece só **Copiar link**. O m
 
 No texto (notas, arquivos, chat), o link recusado vira texto comum, com o motivo na dica, e um botão pequeno ao lado (**Por que este link não abre**) abre o menu. Isso vale também para o link cujo endereço tem caracteres invisíveis: a dica e o menu mostram o endereço com cada invisível pelo código (`exa⟨U+200B⟩mple.com`), e nunca o endereço disfarçado. No terminal, a dica sobre um link recusado também traz o motivo. A barra de endereço da Página Web faz o mesmo: um endereço recusado mostra o motivo em vez de simplesmente não abrir, e o texto fica na barra para você corrigir.
 
-Quando um agente pede para abrir uma página (`felixo browser open`), nada abre sozinho. Um cartão aparece no alto do canvas com três informações:
+Quando um agente pede para abrir uma página (`felixo browser open`), nada abre sozinho, a não ser que você tenha liberado esse agente em Configurações → Agentes. Um cartão aparece no alto do canvas com três informações:
 
 - o endereço inteiro (se for longo, dá para rolar);
 - de onde veio o pedido;
@@ -3055,9 +3092,9 @@ Você escolhe **Abrir no navegador**, **Abrir como Página Web** ou **Recusar**,
 - Ele aparece no canvas. Com a tela do chat aberta, o pedido fica esperando até você voltar.
 - Um pedido sem resposta por uma hora expira e sai do cartão, e o agente vê que ele expirou.
 
-Quando um agente pede para **olhar** uma Página Web já aberta (`felixo browser capture` para uma captura de tela, `felixo browser read` para o texto visível e a lista de botões e links), outro cartão aparece na parte de baixo da tela. Ele mostra o endereço da página (sem o que vem depois do `?`), o perfil do bloco e o que o agente vai receber. Você escolhe **Permitir** ou **Recusar**, e a permissão vale para esse pedido só. O agente não clica, não digita e não recebe cookies, senhas nem o que você digitou nos campos. Se o bloco não está aberto no canvas, só dá para recusar. A captura fica numa pasta do app e some depois de um dia. Se a página mudar de endereço com o cartão na tela, o cartão passa a mostrar o novo. Com o canvas afastado, o conteúdo do bloco aproxima por um instante enquanto a captura é feita, para a imagem sair legível.
+Quando um agente pede para **olhar** uma Página Web já aberta (`felixo browser capture` para uma captura de tela, `felixo browser read` para o texto visível e a lista de botões e links), outro cartão aparece na parte de baixo da tela. Ele mostra o endereço da página (sem o que vem depois do `?`), o perfil do bloco e o que o agente vai receber. Você escolhe **Permitir** ou **Recusar**, e a permissão vale para esse pedido só (**Sempre permitir** vale para os próximos do mesmo agente). O agente não clica, não digita e não recebe cookies, senhas nem o que você digitou nos campos. Se o bloco não está aberto no canvas, só dá para recusar. A captura fica numa pasta do app e some depois de um dia. Se a página mudar de endereço com o cartão na tela, o cartão passa a mostrar o novo. Com o canvas afastado, o conteúdo do bloco aproxima por um instante enquanto a captura é feita, para a imagem sair legível.
 
-Quando um agente pede para **clicar ou digitar** (`felixo browser click` e `felixo browser type`), o cartão oferece **Permitir por 5 min**. Isso abre uma sessão curta só naquele bloco: durante ela o agente age sem perguntar de novo, e uma faixa por cima do rodapé da página avisa "Um agente pode clicar e digitar aqui por 4:30", com o botão **Encerrar agora** (a página não muda de tamanho, para o clique do agente continuar no mesmo lugar). Passados os 5 minutos, ele precisa pedir outra vez. Campos de senha e de pagamento (cartão, CVV e parecidos) nunca entram na sessão: a cada digitação neles o cartão pergunta de novo, e o texto digitado não aparece no cartão nem fica registrado, mesmo quando o pedido expira sem resposta. Um site em que você está logado segue a mesma regra de qualquer outro.
+Quando um agente pede para **clicar ou digitar** (`felixo browser click` e `felixo browser type`), o cartão oferece **Permitir por 5 min**. Isso abre uma sessão curta só naquele bloco: durante ela o agente age sem perguntar de novo, e uma faixa por cima do rodapé da página avisa "Um agente pode clicar e digitar aqui por 4:30", com o botão **Encerrar agora** (a página não muda de tamanho, para o clique do agente continuar no mesmo lugar). Passados os 5 minutos, ele precisa pedir outra vez. Campos de senha e de pagamento (cartão, CVV e parecidos) nunca entram na sessão nem no **Sempre permitir**: a cada digitação neles o cartão pergunta de novo, e o texto digitado não aparece no cartão nem fica registrado, mesmo quando o pedido expira sem resposta. Um site em que você está logado segue a mesma regra de qualquer outro.
 
 **Qualquer modelo controla o navegador interno.** Os comandos `felixo browser` são texto de terminal, então
 funcionam com Claude, Codex, Gemini ou qualquer agente que rode comandos, sem MCP nem extensão. Ligue no
@@ -3227,7 +3264,7 @@ Ao arrastar uma conexão entre dois blocos de agentes, ambos recebem uma instru�
 Um agente pode coordenar outros terminais pelo comando `felixo`, sem você copiar e colar entre blocos:
 
 - **Esperar:** `felixo canvas esperar <id> --ate=ocioso` (o outro imprimiu algo e está em silêncio há 30 s), `--ate=saiu` (o processo terminou) ou `--ate=texto:<regex>` (apareceu na tela). É só observação, então não pede confirmação. Silêncio não prova que o trabalho acabou.
-- **Enviar:** `felixo canvas enviar <id> "<texto>"` só registra um pedido. Ele aparece em **Ferramentas → Operação → Pedidos de escrita** com quem pede, o terminal de destino e o texto inteiro. Nada é digitado antes do seu **Aceitar e enviar**; aceito, o texto é colado no destino, com um único Enter, e o bloco mostra “Enviado pelo agente …” como última inserção. **Recusar** não digita nada. O painel não abre sozinho: peça ao agente para avisar quando deixar um pedido.
+- **Enviar:** `felixo canvas enviar <id> "<texto>"` só registra um pedido. Ele aparece nas **aprovações pendentes**, no alto do canvas, e em **Ferramentas → Operação → Pedidos de escrita**, com quem pede, o terminal de destino e o texto inteiro. Nada é digitado antes do seu **Aceitar e enviar**; aceito, o texto é colado no destino, com um único Enter, e o bloco mostra “Enviado pelo agente …” como última inserção. **Recusar** não digita nada. Se você liberou esse agente para digitar em outros terminais, o texto segue sem perguntar.
 
 O envio aceita só texto e quebra de linha (até 20 mil caracteres; acima de 2 mil o destino recebe um artefato de contexto), tem limite de 10 envios por hora entre dois blocos e corta agentes respondendo um ao outro sem parar. Cada envio aceito é um prompt a mais no destino e gasta cota como qualquer outro. Os agentes aprendem os dois comandos pela skill **Esperar e enviar a outro terminal**.
 
