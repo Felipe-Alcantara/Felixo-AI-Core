@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
+import { useCanvasNotifications } from '../canvas/hooks/useCanvasNotifications'
 import { useCanvasProjects } from '../canvas/hooks/useCanvasProjects'
 import type { CanvasFlowNode } from '../canvas/hooks/useCanvasPersistence'
 import { removeAccountWithConfirmation } from '../canvas/services/account-removal'
+import { isSchedulableAgent } from '../canvas/services/agent-schedule'
 import { AGENTS } from '../canvas/services/agent-launch-options'
 import { usePersistenceFailures } from '../canvas/services/canvas-persistence-status'
 import { formatShortcutKeys } from '../canvas/services/canvas-shortcuts'
+import { markCanvasNotificationsReadForNode } from '../canvas/terminal/canvas-notifications'
 import { TerminalSessionProvider } from '../canvas/terminal/TerminalSessionProvider'
 import { useTerminalSessions } from '../canvas/terminal/terminal-session-context'
 import { openSettings } from '../settings/settings-events'
@@ -12,22 +15,26 @@ import { mensagemDeFalha } from '../shared/ipc/ipc-result'
 import { useI18n } from '../i18n/useI18n'
 import { ATALHO_VOLTAR, useAtalhoGlobal } from './atalhos'
 import { escolherOpcao, lerComando, lerNumero, type Comando, type Tela } from './comandos'
+import { ConversaTexto } from './ConversaTexto'
+import { descreverEstado } from './estado-dos-agentes'
 import { FormularioAgente, type FormularioAberto } from './FormularioAgente'
 import { numerada, type Linha } from './linhas'
 import { Linhas } from './LinhasDeTexto'
 import { ATALHO_MODO_TEXTO, trocarModoInterface } from './modo-interface'
 import { usePerguntas } from './perguntas'
+import { linhasDaRetomada } from './retomada'
 import {
   nomeDoBloco, telaDeAgentes, telaDeAjuda, telaDeBlocos, telaDeConfig, telaDeContas, telaDeInicio, telaDeProjetos, telaDoAgente, telaDoBloco,
   type DadosDaTela,
 } from './telas'
+import { TelaDeUso } from './TelaDeUso'
 import { TerminalTexto } from './TerminalTexto'
 import { useAgentesTexto } from './useAgentesTexto'
 import { useConfigTexto } from './useConfigTexto'
 import { useContas } from './useContas'
 
-/** O que a área principal mostra: uma lista, um item ou o formulário de agente novo. */
-type Visao = { tela: Tela } | { bloco: string; comoAgente: boolean } | { novo: true }
+/** O que a área principal mostra: uma lista, um item, a conversa de um agente ou o formulário de agente novo. */
+type Visao = { tela: Tela } | { conversa: string } | { bloco: string; comoAgente: boolean } | { novo: true }
 
 const MAX_MENSAGENS = 6
 const MAX_HISTORICO = 100
@@ -60,6 +67,15 @@ function Console() {
   }, [])
 
   const agentes = useAgentesTexto(perguntas, avisar)
+  const { nodes, terminais, aberto, voltar, retomada } = agentes
+  // O mesmo histórico, som e aviso do sistema do canvas, com as mesmas preferências.
+  const { acknowledgeNodeNotifications, markAllNotificationsRead, notificationHistory, setNotificationHistory } = useCanvasNotifications({
+    hydrated: agentes.pronto, loadFailed: agentes.loadFailed, nodes, store,
+  })
+  const marcarVisto = useCallback((id: string) => {
+    acknowledgeNodeNotifications(id)
+    setNotificationHistory((atual) => markCanvasNotificationsReadForNode(atual, id))
+  }, [acknowledgeNodeNotifications, setNotificationHistory])
   const { projects, addProjectFolder, removeProjectFolder } = useCanvasProjects()
   const { contas, falhou: contasFalharam, carregar: recarregarContas } = useContas()
   const configuracoes = useConfigTexto()
@@ -71,7 +87,7 @@ function Console() {
   const entrada = useRef<HTMLInputElement>(null)
   const rolagem = useRef<HTMLDivElement>(null)
   const formulario = useRef<FormularioAberto>(null)
-  const { nodes, terminais, aberto, voltar } = agentes
+  const conversando = 'conversa' in visao ? terminais.find((node) => node.id === visao.conversa) : undefined
   const numeroDe = (id: string) => terminais.findIndex((node) => node.id === id) + 1
   const plataforma = window.felixo?.platform ?? 'linux'
   const teclas = { alternar: formatShortcutKeys(ATALHO_MODO_TEXTO, plataforma), voltar: formatShortcutKeys(ATALHO_VOLTAR, plataforma) }
@@ -85,7 +101,8 @@ function Console() {
     entrada.current?.focus()
   })
   useEffect(() => {
-    rolagem.current?.scrollTo({ top: 0 })
+    // A conversa rola sozinha até o fim.
+    if (!('conversa' in visao)) rolagem.current?.scrollTo({ top: 0 })
   }, [visao])
   // Arquivo que o sistema mandou abrir: fica guardado até o canvas voltar.
   useEffect(() => window.felixo?.fileOpen?.onOpened(() => avisar(t('texto.arquivoAberto'))), [avisar, t])
@@ -97,7 +114,9 @@ function Console() {
       case 'falta-numero': return avisar(t('texto.erro.faltaNumero', { objeto: comando.objeto }))
       case 'tela': return setVisao({ tela: comando.tela })
       case 'grafico': return trocarModoInterface('grafico')
-      case 'limpar': return setMensagens([])
+      case 'limpar':
+        markAllNotificationsRead()
+        return setMensagens([])
       case 'config-completas': return openSettings()
       case 'config': return mudarConfig(comando.alvo, comando.valor)
       case 'projeto-novo': {
@@ -119,6 +138,11 @@ function Console() {
     // Daqui em diante é sobre blocos: sem a leitura do disco, "vazio" não é verdade e nada pode ser mudado.
     if (agentes.loadFailed) return avisar(t('texto.erro.semLeitura'))
     if (!agentes.pronto) return avisar(t('texto.carregando'))
+    if (comando.tipo === 'continuar' || comando.tipo === 'dispensar') {
+      const semConversa = comando.tipo === 'dispensar' ? (retomada?.unlinked.length ?? 0) : 0
+      if (!retomada || retomada.run || retomada.interrupted.length + semConversa === 0) return avisar(t('texto.retomada.nada'))
+      return comando.tipo === 'continuar' ? retomada.resume() : retomada.dismiss()
+    }
     if (comando.tipo === 'agente-novo') return setVisao({ novo: true })
     if (comando.tipo === 'nota-nova') {
       agentes.criarBloco('note', { text: comando.texto })
@@ -135,9 +159,16 @@ function Console() {
     switch (acao) {
       case 'ver': return setVisao({ bloco: node.id, comoAgente: true })
       case 'abrir': return agentes.abrir(node)
+      case 'conversar':
+        // Num shell não há conversa: a mensagem seria executada como comando.
+        if (!isSchedulableAgent(node.data.command, node.data.args)) return agentes.abrir(node)
+        if (await agentes.garantir(node)) setVisao({ conversa: node.id })
+        return
       case 'configurar': return agentes.configurar(node.id)
       case 'renomear': return renomear(node, texto)
-      case 'dizer': return agentes.dizer(node, texto)
+      case 'dizer':
+        await agentes.dizer(node, texto)
+        return
       case 'reiniciar': return agentes.reiniciar(node)
       case 'parar': return agentes.parar(node, nome)
       case 'remover': return agentes.remover(node, nome)
@@ -215,11 +246,24 @@ function Console() {
     await recarregarContas()
   }
 
+  const falhou = (error: unknown) => avisar(mensagemDeFalha(error, t('texto.erro.falhou')))
+
+  /** Na conversa a linha é a mensagem. Sem texto, abre o terminal (é nele que se responde uma permissão). */
+  const enviarNaConversa = async (node: CanvasFlowNode, digitado: string) => {
+    if (!digitado.trim()) return agentes.abrir(node)
+    // Não saiu: o texto volta para a linha, se a pessoa ainda não começou outro.
+    if (!(await agentes.dizer(node, digitado.trim()))) setLinha((atual) => atual || digitado)
+  }
+
   const enviar = () => {
     const digitado = linha
     setLinha('')
     if (pergunta) {
       responder(digitado)
+      return
+    }
+    if (conversando) {
+      enviarNaConversa(conversando, digitado).catch(falhou)
       return
     }
     if (digitado.trim()) {
@@ -228,7 +272,7 @@ function Console() {
       avisar(`> ${digitado.trim()}`)
     }
     if (formulario.current) return formulario.current.executar(digitado)
-    executar(lerComando(digitado)).catch((error: unknown) => avisar(mensagemDeFalha(error, t('texto.erro.falhou'))))
+    executar(lerComando(digitado)).catch(falhou)
   }
 
   const aoTeclar = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -241,7 +285,7 @@ function Console() {
       if (pergunta) cancelar()
       else if (linha) setLinha('')
       else setVisao({ tela: 'inicio' })
-    } else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && !pergunta) {
+    } else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && !pergunta && !conversando) {
       event.preventDefault()
       posicao.current = Math.min(historico.current.length, Math.max(0, posicao.current + (event.key === 'ArrowUp' ? -1 : 1)))
       setLinha(historico.current[posicao.current] ?? '')
@@ -271,6 +315,19 @@ function Console() {
     return 'comoAgente' in visao && visao.comoAgente ? telaDoAgente(mostrado, numeroDe(mostrado.id), dados) : telaDoBloco(mostrado, nodes.indexOf(mostrado) + 1)
   }
 
+  const vendo = aberto ?? conversando?.id
+  const chamando = notificationHistory
+    .filter((aviso) => aviso.readAt === null && aviso.nodeId !== vendo)
+    .flatMap(({ nodeId, snapshot }) => {
+      const n = numeroDe(nodeId)
+      return n > 0 ? [`${n} ${nomeDoBloco(terminais[n - 1])} (${descreverEstado(snapshot, undefined)})`] : []
+    })
+  const fixas: Linha[] = [
+    ...falhas.map((texto): Linha => ({ texto, tom: 'aviso' })),
+    ...(retomada ? linhasDaRetomada(retomada) : []),
+    ...(chamando.length > 0 ? [{ texto: t('texto.aviso.agentes', { lista: chamando.join(' · ') }), tom: 'aviso' } as const] : []),
+  ]
+
   const terminalAberto = aberto ? nodes.find((node) => node.id === aberto) : undefined
 
   return (
@@ -289,27 +346,45 @@ function Console() {
           id={terminalAberto.id}
           cabecalho={t('texto.terminal.cabecalho', { n: numeroDe(terminalAberto.id), nome: nomeDoBloco(terminalAberto), teclas: teclas.voltar })}
           aoComecar={agentes.registrarInicio}
+          aoVer={marcarVisto}
         />
       ) : (
         <>
-          <div ref={rolagem} className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words px-3 pt-2" data-modo-texto-tela>
-            <Linhas linhas={[{ texto: t('texto.cabecalho', teclas), tom: 'fraco' }, { texto: '' }]} />
-            {'novo' in visao ? (
-              <FormularioAgente
-                projetos={projects}
-                adicionarPasta={addProjectFolder}
-                perguntas={perguntas}
-                avisar={avisar}
-                aoCriar={agentes.criarAgente}
-                aoSair={() => setVisao({ tela: 'inicio' })}
-                ref={formulario}
-              />
-            ) : (
-              <Linhas linhas={linhasDaTela()} />
-            )}
-          </div>
+          {conversando ? (
+            <ConversaTexto
+              key={conversando.id}
+              id={conversando.id}
+              cabecalho={t('texto.conversa.cabecalho', {
+                n: numeroDe(conversando.id), nome: nomeDoBloco(conversando), estado: descreverEstado(store.getSnapshot(conversando.id), agentes.estados[conversando.id]),
+              })}
+              providerId={conversando.data.providerId}
+              comando={conversando.data.command}
+              atividade={store.getSnapshot(conversando.id)?.activity}
+              caixaRef={rolagem}
+              aoVer={marcarVisto}
+            />
+          ) : (
+            <div ref={rolagem} className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words px-3 pt-2" data-modo-texto-tela>
+              <Linhas linhas={[{ texto: t('texto.cabecalho', teclas), tom: 'fraco' }, { texto: '' }]} />
+              {'novo' in visao ? (
+                <FormularioAgente
+                  projetos={projects}
+                  adicionarPasta={addProjectFolder}
+                  perguntas={perguntas}
+                  avisar={avisar}
+                  aoCriar={agentes.criarAgente}
+                  aoSair={() => setVisao({ tela: 'inicio' })}
+                  ref={formulario}
+                />
+              ) : 'tela' in visao && visao.tela === 'uso' ? (
+                <TelaDeUso />
+              ) : (
+                <Linhas linhas={linhasDaTela()} />
+              )}
+            </div>
+          )}
           <div role="log" aria-live="polite" className="max-h-[45%] shrink-0 overflow-auto whitespace-pre-wrap break-words border-t border-white/10 px-3 pt-1" data-modo-texto-avisos>
-            <Linhas linhas={falhas.map((texto): Linha => ({ texto, tom: 'aviso' }))} />
+            <Linhas linhas={fixas} />
             {!pergunta && mensagens.map((mensagem) => <div key={mensagem.id}>{mensagem.texto}</div>)}
             {pergunta && (
               <Linhas
@@ -329,7 +404,7 @@ function Console() {
               value={linha}
               onChange={(event) => setLinha(event.target.value)}
               onKeyDown={aoTeclar}
-              aria-label={t('texto.entrada')}
+              aria-label={conversando && !pergunta ? t('texto.conversa.entrada', { nome: nomeDoBloco(conversando) }) : t('texto.entrada')}
               autoComplete="off"
               spellCheck={false}
               className="min-w-0 flex-1 bg-transparent text-(--f-core-white) outline-none"

@@ -22,10 +22,11 @@ const NOVA = conversa('22222222-2222-4222-8222-222222222222')
 // O registro de quem já subiu vale para o arquivo inteiro: quem sobe ou para usa um id só dele.
 const comConversa = (id = 'terminal-a', extra: object = {}) => ({ ...agente, id, data: { ...agente.data, cwd: 'C:/projeto', agentSession: VELHA, ...extra } })
 
-type Preparo = { falha?: boolean; terminal?: typeof agente; vivas?: object[] }
+type Preparo = { falha?: boolean; terminal?: typeof agente; vivas?: object[]; atualizou?: boolean }
 
-function abrir({ falha = false, terminal = agente, vivas = [{ sessionId: 'canvas:terminal-a', lastOutputAt: 1 }] }: Preparo = {}) {
+function abrir({ falha = false, terminal = agente, vivas = [{ sessionId: 'canvas:terminal-a', lastOutputAt: 1 }], atualizou = false }: Preparo = {}) {
   const ouvintes = new Set<(evento: object) => void>()
+  const saidas = new Set<(evento: object) => void>()
   const canvas = {
     list: vi.fn(async () => (falha ? { ok: false, message: 'disco' } : { ok: true, nodes: [terminal, nota] })),
     listEdges: vi.fn(async () => ({ ok: true, edges: [{ id: 'e1', source: 'note-b', target: 'terminal-a' }] })),
@@ -36,7 +37,10 @@ function abrir({ falha = false, terminal = agente, vivas = [{ sessionId: 'canvas
     getFileLinkPrompt: async () => ({ ok: false }),
   }
   const pty = {
-    onData: () => () => {},
+    onData: (ouvir: (evento: object) => void) => {
+      saidas.add(ouvir)
+      return () => saidas.delete(ouvir)
+    },
     onExit: () => () => {},
     onSession: (ouvir: (evento: object) => void) => {
       ouvintes.add(ouvir)
@@ -46,10 +50,12 @@ function abrir({ falha = false, terminal = agente, vivas = [{ sessionId: 'canvas
     kill: vi.fn(async () => ({ ok: true, killed: true })),
     spawn: vi.fn(),
   }
-  window.felixo = { platform: 'win32', canvas, pty, devtools: { mockPty: true } } as unknown as typeof window.felixo
+  const agentsAfterUpdate = { get: async () => ({ ok: true, enabled: true, continueNow: atualizou }), done: vi.fn(async () => ({ ok: true })) }
+  window.felixo = { platform: 'win32', canvas, pty, agentsAfterUpdate, devtools: { mockPty: true } } as unknown as typeof window.felixo
   Element.prototype.scrollTo ??= () => {}
   const tela = render(<ThemeProvider><PerformanceModeProvider><ModoTexto /></PerformanceModeProvider></ThemeProvider>)
-  return { canvas, pty, tela, trocarConversa: (evento: object) => act(async () => ouvintes.forEach((ouvir) => ouvir(evento))) }
+  const emitir = (data: string) => act(async () => saidas.forEach((ouvir) => ouvir({ sessionId: 'canvas:terminal-a', data })))
+  return { canvas, pty, tela, emitir, trocarConversa: (evento: object) => act(async () => ouvintes.forEach((ouvir) => ouvir(evento))) }
 }
 
 async function digitar(texto: string) {
@@ -63,10 +69,19 @@ async function digitar(texto: string) {
 }
 
 const subidas = vi.spyOn(MockTerminalSessionStore.prototype, 'ensure')
+const pedidos = vi.spyOn(MockTerminalSessionStore.prototype, 'sendText')
+const coladas = vi.spyOn(MockTerminalSessionStore.prototype, 'pasteText')
+// O jsdom não toca som.
+vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue()
+vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+
+const trabalhando = () => ({ workMark: { state: 'working', at: Date.now() - 60_000 } })
 
 afterEach(() => {
   cleanup()
   subidas.mockClear()
+  pedidos.mockClear()
+  coladas.mockClear()
   window.felixo = undefined
   window.localStorage.clear()
   window.sessionStorage.clear()
@@ -86,6 +101,59 @@ describe('ModoTexto', () => {
     abrir({ terminal: comConversa('terminal-sobe'), vivas: [] })
     await waitFor(() => expect(subidas).toHaveBeenCalledWith('terminal-sobe', expect.objectContaining({ resumeAgentSession: true, agentSession: VELHA })))
     expect(subidas).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('Linha de comando')).toBeTruthy()
+  })
+
+  it('depois de atualizar, quem estava no meio do trabalho volta e recebe sozinho o pedido para continuar', async () => {
+    abrir({ terminal: comConversa('terminal-continua', trabalhando()), vivas: [], atualizou: true })
+    await waitFor(() => expect(pedidos).toHaveBeenCalledWith('terminal-continua', expect.stringMatching(/continue de onde parou[\s\S]*\r$/), { kind: 'collaboration' }))
+    expect(pedidos).toHaveBeenCalledTimes(1)
+    expect(subidas).toHaveBeenCalledWith('terminal-continua', expect.objectContaining({ resumeAgentSession: true }))
+    expect(await screen.findByText(/App atualizado.*1 de 1.*Revisor/)).toBeTruthy()
+  })
+
+  it('numa abertura comum, avisa quem parou no meio e só manda seguir com "continuar"', async () => {
+    abrir({ terminal: comConversa('terminal-interrompido', trabalhando()), vivas: [] })
+    expect(await screen.findByText(/No meio do trabalho quando o app fechou: Revisor/)).toBeTruthy()
+    await waitFor(() => expect(subidas).toHaveBeenCalled())
+    expect(pedidos).not.toHaveBeenCalled()
+    await digitar('continuar')
+    await waitFor(() => expect(pedidos).toHaveBeenCalledWith('terminal-interrompido', expect.stringContaining('continue de onde parou'), { kind: 'collaboration' }))
+  })
+
+  it('"dispensar" tira o aviso, apaga o ponto e não manda nada', async () => {
+    const { canvas, tela } = abrir({ terminal: comConversa('terminal-dispensado', trabalhando()), vivas: [] })
+    await screen.findByText(/No meio do trabalho/)
+    await digitar('dispensar')
+    expect(screen.queryByText(/No meio do trabalho/)).toBeNull()
+    expect(pedidos).not.toHaveBeenCalled()
+    tela.unmount()
+    const salvos = canvas.save.mock.calls.map(([node]) => node as { data: { workMark?: unknown } })
+    expect(salvos.length).toBeGreaterThan(0)
+    expect(salvos.at(-1)?.data.workMark).toBeUndefined()
+  })
+
+  it('guarda o ponto de quem trabalha sem ter sido aberto aqui, para a próxima abertura continuar', async () => {
+    const { canvas, tela, emitir } = abrir({ terminal: comConversa() })
+    await screen.findByText(/rodando\s+Revisor/)
+    await emitir('\x1b]0;◐ Revisando\x07')
+    await screen.findByText(/trabalhando\s+Revisor/)
+    tela.unmount()
+    expect(canvas.save).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ workMark: expect.objectContaining({ state: 'working' }) }),
+    }))
+  })
+
+  it('o número abre a conversa do agente, e o que se digita ali vai para ele', async () => {
+    abrir()
+    await screen.findByText(/rodando\s+Revisor/)
+    await digitar('1')
+    const mensagem = await screen.findByLabelText('Mensagem para Revisor')
+    await act(async () => { fireEvent.change(mensagem, { target: { value: 'parar 1' } }) })
+    await act(async () => { fireEvent.keyDown(mensagem, { key: 'Enter' }) })
+    expect(coladas).toHaveBeenCalledWith('terminal-a', 'parar 1', expect.objectContaining({ submit: true }))
+
+    await act(async () => { fireEvent.keyDown(mensagem, { key: 'Escape' }) })
     expect(screen.getByLabelText('Linha de comando')).toBeTruthy()
   })
 

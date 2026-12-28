@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { onlyBackgroundCommandsRunning, parseProgramStatus, subjectFromTitle, titleSaysWorking } from '../canvas/terminal/program-status'
 import { ptySessionIdForNode } from '../canvas/terminal/pty-session-id'
 import { waitingLabel } from '../canvas/terminal/session-metadata'
-import type { SessionSnapshot } from '../canvas/terminal/terminal-session-api'
+import type { SessionActivity, SessionSnapshot } from '../canvas/terminal/terminal-session-api'
 import { translate } from '../i18n/i18n-store'
 
 /** O que dá para saber de um terminal só ouvindo a saída dele, sem montar um xterm. */
@@ -79,6 +79,14 @@ const encerrado = (codigo?: number) => `${translate('agentes.estado.encerrado')}
 export function estaVivo(snapshot: SessionSnapshot | undefined, leve: EstadoLeve | undefined): boolean {
   if (snapshot) return snapshot.activity !== 'exited' && snapshot.activity !== 'error'
   return leve?.vivo === true
+}
+
+/** A mesma situação no vocabulário do store, para o ponto de salvamento (`workMark`). `undefined` = não se sabe. */
+export function atividadeLeve(leve: EstadoLeve | undefined): SessionActivity | undefined {
+  if (!leve?.vivo) return undefined
+  if (leve.situacao === 'trabalhando') return 'working'
+  if (leve.situacao === 'pede') return 'waiting_approval'
+  return leve.situacao === 'aguardando' ? 'idle' : undefined
 }
 
 const PREFIXO = ptySessionIdForNode('')

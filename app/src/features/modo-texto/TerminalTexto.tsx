@@ -6,10 +6,12 @@ type Props = {
   id: string
   cabecalho: string
   aoComecar: (id: string, startedAt: number) => void
+  /** Ao entrar e ao sair: o que a pessoa viu aqui deixa de ser novidade. */
+  aoVer: (id: string) => void
 }
 
 /** O terminal vivo do agente, na janela inteira. O xterm é o do mesmo store do canvas. */
-export function TerminalTexto({ id, cabecalho, aoComecar }: Props) {
+export function TerminalTexto({ id, cabecalho, aoComecar, aoVer }: Props) {
   const store = useTerminalSessions()
   const caixa = useRef<HTMLDivElement>(null)
   const startedAt = useSessionMetadata(id)?.startedAt
@@ -20,6 +22,11 @@ export function TerminalTexto({ id, cabecalho, aoComecar }: Props) {
     store.focus(id)
     return soltar
   }, [id, store])
+
+  useEffect(() => {
+    aoVer(id)
+    return () => aoVer(id)
+  }, [aoVer, id])
 
   useEffect(() => {
     if (startedAt !== undefined) aoComecar(id, startedAt)
