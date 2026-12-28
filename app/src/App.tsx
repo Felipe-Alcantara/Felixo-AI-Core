@@ -14,6 +14,7 @@ import { AgentWebpageActCard } from './features/canvas/components/AgentWebpageAc
 import { AgentWebpageInspectCard } from './features/canvas/components/AgentWebpageInspectCard'
 import { AlvoDeEncaixe } from './features/shared/janelas/AlvoDeEncaixe'
 import { LinkChooserHost } from './features/shared/links/LinkChooserHost'
+import { TelaCheia } from './features/shared/tela-cheia/TelaCheia'
 import { SettingsDialogHost } from './features/settings/SettingsDialogHost'
 import { useAtalhoDoModo } from './features/modo-texto/atalhos'
 import { trocarModoInterface, useModoInterface } from './features/modo-texto/modo-interface'
@@ -133,6 +134,8 @@ function App() {
           <AlvoDeEncaixe />
           {/* Configurações: diálogo por cima das duas telas, aberto por `openSettings`. */}
           <SettingsDialogHost />
+          {/* Tela cheia do app: a saída aparece com o ponteiro no alto da janela, em qualquer tela. */}
+          <TelaCheia />
         </div>
       </PerformanceModeProvider>
     </ThemeProvider>

@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 190 (12 blocos, 19 ferramentas, 159 outras superfícies)
-- **Controles:** 759, dos quais 176 com teste específico
+- **Elementos:** 191 (12 blocos, 19 ferramentas, 160 outras superfícies)
+- **Controles:** 761, dos quais 178 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 90 (alto 2, médio 52, baixo 36), em 63 tasks
 
@@ -211,11 +211,29 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Estado | Quando |
 | --- | --- |
-| normal | Faixa de 3rem com a marca, o campo "Buscar blocos no canvas…" centralizado, com a tecla à vista (Ctrl+K, ⌘K no macOS), e, à direita, o botão de ditado. |
+| normal | Faixa de 3rem com a marca, o campo "Buscar blocos no canvas…" centralizado, com a tecla à vista (Ctrl+K, ⌘K no macOS), e, à direita, os botões Telas, Perguntar, ditado e Tela cheia. Na tela cheia do app ela some e volta com o ponteiro no alto da janela (ver chrome-tela-cheia). |
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `blocos.topo.buscarDica` (button) | clique | onOpenSearch → setActiveTool("search"): abre o painel Buscar (não alterna: com o painel aberto ou recolhido, expande e devolve o foco ao campo). Mesmo efeito de Ctrl/Cmd+K. Só busca blocos: não executa comandos. | Sem falha própria. | — |
+
+### Tela cheia do app
+
+- **ID:** `chrome-tela-cheia` · **Dono:** `src/features/shared/tela-cheia/TelaCheia.tsx`
+- **Persistência:** processo principal: window.main.state (isFullScreen, volta na abertura seguinte)
+- **IPC:** `window-full-screen:get`, `window-full-screen:toggle`, `window-full-screen:changed`
+- **Depende de:** `useTelaCheia`
+- **Sobreposição:** Botão dentro da barra superior. A faixa de 3 px no alto e o "Sair da tela cheia" (4,5 rem do alto, centralizado) são fixed, z 80, acima da gaveta em tela cheia (35) e dos avisos. Em tela cheia a barra superior sobe para z 34 e volta por cima da sidebar e dos painéis.
+- **Testes:** `src/features/shared/tela-cheia/TelaCheia.test.tsx`, `electron/windows/full-screen.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Botão de ícone no fim da barra superior do canvas. Em tela cheia (janela sem barra de tarefas, título nem menu) a barra superior some; "Sair da tela cheia", com a tecla, aparece por 4 s ao entrar e sempre que o ponteiro encosta no alto da janela, também no modo texto e no chat. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `aria-label={nome}` (button) | clique | window-full-screen:toggle: põe ou tira a janela principal da tela cheia. Mesmo efeito de F11 (⌃⌘F no macOS) e de Exibir > Tela cheia; o F11 vale também com o foco no terminal. | Sem falha própria. | `src/features/shared/tela-cheia/TelaCheia.test.tsx` |
+| `felixo-anim-backdrop-in pointer-events-auto` (button) | clique | window-full-screen:toggle: volta à janela de antes, com a barra de menu. O Esc não sai: é do terminal e dos diálogos. (desabilitado: só existe em tela cheia, com o ponteiro no alto da janela ou nos 4 s da entrada) | Sem falha própria. | `src/features/shared/tela-cheia/TelaCheia.test.tsx` |
 
 ### Pergunta rápida (Perguntar)
 

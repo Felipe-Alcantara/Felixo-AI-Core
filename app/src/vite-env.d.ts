@@ -480,6 +480,12 @@ declare global {
         /** Um passo para cima, para baixo ou volta a 100%; o main grava o valor. */
         apply: (action: 'in' | 'out' | 'reset') => void
       }
+      /** Tela cheia da janela principal: sem barra de tarefas, título nem menu. */
+      windowFullScreen?: {
+        get: () => Promise<boolean>
+        toggle: () => void
+        onChanged: (callback: (cheia: boolean) => void) => () => void
+      }
       /** Aviso de um link que não abriu (`external-links:open-failed`). */
       externalLinks?: {
         onOpenFailed: (callback: (failure: ExternalOpenFailure) => void) => () => void

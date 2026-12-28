@@ -3910,6 +3910,28 @@ body:has([data-felixo-mesa-arrastando='borda']) .felixo-mesa-bloco[popover] {
   transition: none;
 }
 
+/* Tela cheia do app (shared/tela-cheia): a barra superior sai e o que fica embaixo dela sobe. Com o ponteiro no
+   alto ela volta por cima das colunas (26 e 30), abaixo da gaveta em tela cheia (35). Só a opacidade muda: as
+   janelas ancoradas nos botões dela continuam no lugar. */
+[data-tela-cheia] [data-felixo-app-shell] {
+  --felixo-topbar-height: var(--f-folga, 0px);
+}
+
+[data-tela-cheia] .felixo-canvas-topbar {
+  z-index: 34;
+  height: auto;
+  min-height: 3rem;
+}
+
+/* Fica à vista com o teclado nela, com algo dela aberto, gravando o ditado ou durante o tutorial. */
+[data-tela-cheia='oculto']:not(:has([data-felixo-onboarding='card'])) .felixo-canvas-topbar:not(:has(:focus-visible, [aria-expanded='true'], [aria-pressed='true'])) {
+  opacity: 0;
+}
+
+[data-tela-cheia='oculto']:not(:has([data-felixo-onboarding='card'])) .felixo-canvas-topbar:not(:has(:focus-visible, [aria-expanded='true'], [aria-pressed='true'])) > * {
+  pointer-events: none;
+}
+
 .felixo-topbar-brand {
   display: flex;
 }

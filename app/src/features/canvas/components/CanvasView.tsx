@@ -111,6 +111,7 @@ import { canvasSurfaceLayoutWarning, freeCanvasArea } from '../services/canvas-s
 import { effectiveSidebarCollapsed, isNarrowViewport } from '../services/sidebar-narrow'
 import { usePerformanceMode } from '../../shared/performance/performance-mode-context'
 import { medidasDoEstilo, useEstiloVisual } from '../../shared/theme/estilo-visual'
+import { TelaCheiaButton } from '../../shared/tela-cheia/TelaCheia'
 import { useReducedMotionPreference, shouldReduceMotion } from '../../shared/accessibility/reduced-motion-preference'
 import { CanvasPerformanceSuggestion } from './CanvasPerformanceSuggestion'
 import { DrawerPinHint } from './DrawerPinHint'
@@ -3080,6 +3081,7 @@ function CanvasInner({
               dictation={dictation}
               shortcutLabel={formatShortcut(dictationShortcut, window.felixo?.platform ?? 'linux')}
             />
+            <TelaCheiaButton />
           </>
         }
       />
