@@ -2,9 +2,10 @@ import { translate } from '../../i18n/i18n-store'
 import { useI18n } from '../../i18n/useI18n'
 import { RotateCcw } from 'lucide-react'
 import type { Edge, Node } from '@xyflow/react'
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 
 import { NoticeToast } from '../../shared/hardware/HardwareNotices'
+import { useContinueNow, useSettleAfterUpdate } from '../hooks/useContinueAfterUpdate'
 import { useWorkflowRecovery } from '../hooks/useWorkflowRecovery'
 import { MAX_PARALLEL_RESUMES, READY_TIMEOUT_MS } from '../services/workflow-recovery'
 
@@ -24,23 +25,6 @@ type Props = {
   onFocusNode: (nodeId: string) => void
   /** Monta até os blocos fora da tela: é o cartão do bloco que sobe o agente. */
   onWakeAgents: (wake: boolean) => void
-}
-
-/** Primeira abertura depois de atualizar, com a opção ligada? `null` até o processo principal responder. */
-function useContinueNow(): boolean | null {
-  const [continueNow, setContinueNow] = useState<boolean | null>(null)
-  useEffect(() => {
-    let alive = true
-    void Promise.resolve(window.felixo?.agentsAfterUpdate?.get())
-      .catch(() => undefined)
-      .then((result) => {
-        if (alive) setContinueNow(result?.continueNow === true)
-      })
-    return () => {
-      alive = false
-    }
-  }, [])
-  return continueNow
 }
 
 /**
@@ -68,17 +52,7 @@ export function WorkflowRecoveryNotice(props: Props) {
     }
   }, [wake, onWakeAgents])
 
-  // Só depois de todos terem tido tempo de subir, e sem envio em andamento: até lá, reabrir o app continua sozinho.
-  const settling = ready && continueNow === true && !running
-  // Sem nada para retomar desde a abertura, encerra já: um aviso tardio cairia no meio do uso (e do tutorial).
-  const hadWork = useRef(false)
-  const pending = interrupted.length > 0 || running
-  useEffect(() => {
-    if (pending) hadWork.current = true
-    if (!settling) return
-    const timer = setTimeout(() => void window.felixo?.agentsAfterUpdate?.done?.(), hadWork.current ? READY_TIMEOUT_MS : 0)
-    return () => clearTimeout(timer)
-  }, [pending, settling])
+  useSettleAfterUpdate({ ready, continueNow, running, pending: interrupted.length > 0 || running })
 
   if (continueNow === null || (interrupted.length === 0 && unlinked.length === 0) || (hidden && run)) return null
 
