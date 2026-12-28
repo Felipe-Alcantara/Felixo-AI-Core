@@ -144,7 +144,9 @@ describe('AgentBrowserRequestCard (sonda do código)', () => {
   it('todo botão de decisão espera o cartão armar e ignora o clique repetido', () => {
     const buttons = source.match(/<button\b/g) ?? []
     expect(buttons).toHaveLength(4)
-    expect(source.match(/disabled=\{actionsDisabled\}/g)).toHaveLength(4)
+    // O quinto é o "Sempre permitir", que ignora o clique repetido por conta própria (`AlwaysAllowButton`).
+    expect(source.match(/disabled=\{actionsDisabled\}/g)).toHaveLength(5)
+    expect(source.match(/<AlwaysAllowButton\b[^>]*disabled=\{actionsDisabled\}/g)).toHaveLength(1)
     // O quarto é o da Página Web, que no chat vira "Ir para o canvas" (`onOpenCanvas ?? onChoose(...)`).
     expect(source.match(/onClick=\{(?:onOpenCanvas \?\? )?onChoose\(/g)).toHaveLength(4)
   })

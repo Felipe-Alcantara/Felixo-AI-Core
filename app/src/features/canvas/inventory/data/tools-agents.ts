@@ -1993,13 +1993,13 @@ export const agentToolSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: "t('permissoes.voltarTudo')",
+        locator: "t('semPerguntar.voltarTudo')",
         kind: 'button',
         effect: 'Voltar a perguntar tudo: agent-permissions:set com liberar=false para cada agente que tem algo liberado; só aparece quando há o que desfazer',
         failure: 'Recusa do main aparece em vermelho',
       },
       {
-        locator: "label={t('permissoes.liberarTudoDe', { agente: nome })}",
+        locator: "label={t('semPerguntar.liberarTudoDe', { agente: nome })}",
         kind: 'toggle',
         effect: 'Liberar tudo daquele agente grava a lista inteira de ações (não um curinga: ação nova numa versão futura volta a perguntar); desligar tira tudo, inclusive as contas do GitHub',
         failure: 'Recusa do main aparece em vermelho e a chave não muda',

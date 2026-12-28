@@ -3272,8 +3272,8 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `t('permissoes.voltarTudo')` (button) | clique | Voltar a perguntar tudo: agent-permissions:set com liberar=false para cada agente que tem algo liberado; só aparece quando há o que desfazer | Recusa do main aparece em vermelho | — |
-| `label={t('permissoes.liberarTudoDe', { agente: nome })}` (toggle) | clique | Liberar tudo daquele agente grava a lista inteira de ações (não um curinga: ação nova numa versão futura volta a perguntar); desligar tira tudo, inclusive as contas do GitHub | Recusa do main aparece em vermelho e a chave não muda | — |
+| `t('semPerguntar.voltarTudo')` (button) | clique | Voltar a perguntar tudo: agent-permissions:set com liberar=false para cada agente que tem algo liberado; só aparece quando há o que desfazer | Recusa do main aparece em vermelho | — |
+| `label={t('semPerguntar.liberarTudoDe', { agente: nome })}` (toggle) | clique | Liberar tudo daquele agente grava a lista inteira de ações (não um curinga: ação nova numa versão futura volta a perguntar); desligar tira tudo, inclusive as contas do GitHub | Recusa do main aparece em vermelho e a chave não muda | — |
 | `label={`${nome}: ${agentActionLabel(acao)}`}` (toggle) | clique | Libera ou volta a perguntar um tipo de pedido; vale na hora, inclusive para o pedido que já estava esperando | Recusa do main aparece em vermelho e a chave não muda | — |
 
 ### Usar outro repositório ou branch como fonte do System Design (Configurações)
@@ -4367,7 +4367,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `t('permissoes.sempre', { agente: agentKindName(agente) })` (button) | clique | agent-permissions:set libera aquela ação para o tipo de agente; o main reenvia a fila marcada como liberada, e este pedido e os outros iguais seguem sozinhos (useAutoAcceptGranted) (desabilitado: O mesmo tempo de espera dos outros botões do cartão) | Falha na barra de status; nada é atendido | — |
+| `t('semPerguntar.sempre', { agente: agentKindName(agente) })` (button) | clique | agent-permissions:set libera aquela ação para o tipo de agente; o main reenvia a fila marcada como liberada, e este pedido e os outros iguais seguem sozinhos (useAutoAcceptGranted) (desabilitado: O mesmo tempo de espera dos outros botões do cartão) | Falha na barra de status; nada é atendido | — |
 
 ### Tutorial do canvas: montagem, decisão automática e região live
 

@@ -34,8 +34,8 @@ export function AlwaysAllowButton({
   }
 
   return (
-    <button type="button" disabled={disabled} title={t('permissoes.sempreDica', { agente: agentKindName(agente) })} onClick={(event) => void allow(event)} className={className}>
-      <ShieldCheck size={12} aria-hidden /> {t('permissoes.sempre', { agente: agentKindName(agente) })}
+    <button type="button" disabled={disabled} title={t('semPerguntar.sempreDica', { agente: agentKindName(agente) })} onClick={(event) => void allow(event)} className={className}>
+      <ShieldCheck size={12} aria-hidden /> {t('semPerguntar.sempre', { agente: agentKindName(agente) })}
     </button>
   )
 }

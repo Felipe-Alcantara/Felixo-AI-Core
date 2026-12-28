@@ -1839,7 +1839,7 @@ export const terminalSurfaces: InventoryElement[] = [
     },
     controls: [
       {
-        locator: "t('permissoes.sempre', { agente: agentKindName(agente) })",
+        locator: "t('semPerguntar.sempre', { agente: agentKindName(agente) })",
         kind: 'button',
         effect: 'agent-permissions:set libera aquela ação para o tipo de agente; o main reenvia a fila marcada como liberada, e este pedido e os outros iguais seguem sozinhos (useAutoAcceptGranted)',
         failure: 'Falha na barra de status; nada é atendido',

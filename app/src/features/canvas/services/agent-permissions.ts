@@ -15,23 +15,23 @@ const AGENT_KIND_NAMES: Record<Exclude<AgentKind, 'outro'>, string> = {
 }
 
 export function agentKindName(agente: AgentKind): string {
-  return agente === 'outro' ? translate('permissoes.outros') : AGENT_KIND_NAMES[agente]
+  return agente === 'outro' ? translate('semPerguntar.outros') : AGENT_KIND_NAMES[agente]
 }
 
 const ACTION_LABELS: Record<string, MessageKey> = {
-  'canvas-escrever': 'permissoes.acao.escrever',
-  'canvas-enviar': 'permissoes.acao.enviar',
-  'abrir-agentes': 'permissoes.acao.agentes',
-  'abrir-pagina': 'permissoes.acao.abrirPagina',
-  'pagina-inspecionar': 'permissoes.acao.olhar',
-  'pagina-agir': 'permissoes.acao.agir',
-  'github-comando': 'permissoes.acao.github',
+  'canvas-escrever': 'semPerguntar.acao.escrever',
+  'canvas-enviar': 'semPerguntar.acao.enviar',
+  'abrir-agentes': 'semPerguntar.acao.agentes',
+  'abrir-pagina': 'semPerguntar.acao.abrirPagina',
+  'pagina-inspecionar': 'semPerguntar.acao.olhar',
+  'pagina-agir': 'semPerguntar.acao.agir',
+  'github-comando': 'semPerguntar.acao.github',
 }
 
 /** `github-comando:<login>` é uma conta só, liberada pelo cartão do pedido. */
 export function agentActionLabel(acao: string): string {
   const conta = /^github-comando:(.+)$/.exec(acao)?.[1]
-  if (conta) return translate('permissoes.acao.conta', { conta })
+  if (conta) return translate('semPerguntar.acao.conta', { conta })
   const key = ACTION_LABELS[acao]
   return key ? translate(key) : acao
 }
@@ -40,6 +40,6 @@ export function agentActionLabel(acao: string): string {
 export function setAgentPermission(agente: AgentKind, acoes: string[], liberar: boolean) {
   return resultadoDeIpc(
     () => window.felixo?.agentPermissions?.set({ agente, acoes, liberar }),
-    translate('permissoes.falhaGravar'),
+    translate('semPerguntar.falhaGravar'),
   )
 }
