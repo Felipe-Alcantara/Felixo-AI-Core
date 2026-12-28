@@ -3457,6 +3457,18 @@ Windows, preserva a pasta de dados, então o tutorial não reabre. Só um perfil
 uso. Várias janelas, ou duas instâncias do app abertas ao mesmo tempo, nunca
 mostram o tutorial automático duas vezes. Os textos existem em português e em inglês.
 
+### Tela cheia do app
+
+**F11** (**⌃⌘F** no macOS) põe o app inteiro em tela cheia, sem a barra de tarefas, a barra de
+título, a barra de menu e a barra de cima do canvas. Vale no canvas, no modo texto e no chat,
+inclusive com o cursor dentro de um terminal. Também dá para entrar pelo botão **Tela cheia**, no
+fim da barra de cima do canvas, ou por **Exibir → Tela cheia**.
+
+Para sair, use a mesma tecla ou encoste o ponteiro no alto da janela: a barra de cima volta e
+aparece **Sair da tela cheia**. O **Esc** não sai, porque os terminais e os diálogos usam essa
+tecla. Se você fechar o app em tela cheia, ele volta assim. A **Tela cheia** do menu **⋯** do
+terminal é outra coisa: faz os terminais ocuparem a janela do app.
+
 ### Zoom da janela
 
 O menu **Exibir** tem **Aumentar zoom** (Ctrl/Cmd + `+` ou `=`), **Diminuir zoom**
