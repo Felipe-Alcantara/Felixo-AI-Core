@@ -140,3 +140,19 @@ it('"Terminou" só chega ao sistema depois do tempo mínimo de trabalho', () => 
   act(() => void vi.advanceTimersByTime(1000))
   expect(notify).toHaveBeenCalledExactlyOnceWith({ title: 'Terminou', body: 'longo', nodeId: 'longo' })
 })
+
+it('permissão respondida no terminal sai dos não lidos sozinha, e a próxima do mesmo turno avisa de novo', () => {
+  const { result, report } = setup(['agente'])
+  const announced = (activity: SessionSnapshot['activity']) => report('agente', { activity, statusSource: 'osc7501' })
+
+  announced('waiting_approval')
+  expect(result.current.notificationHistory.filter((item) => item.readAt === null)).toHaveLength(1)
+  announced('working')
+  act(() => void vi.advanceTimersByTime(2000))
+  expect(result.current.notificationHistory.filter((item) => item.readAt === null)).toHaveLength(1)
+  act(() => void vi.advanceTimersByTime(1500))
+  expect(result.current.notificationHistory.filter((item) => item.readAt === null)).toHaveLength(0)
+
+  announced('waiting_approval')
+  expect(result.current.notificationHistory.filter((item) => item.readAt === null)).toHaveLength(1)
+})
