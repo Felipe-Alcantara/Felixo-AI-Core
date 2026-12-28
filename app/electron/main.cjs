@@ -187,6 +187,8 @@ const {
 const {
   registerAgentWebpageInspectIpcHandlers,
 } = require('./services/agent-webpage-inspect-ipc-handlers.cjs')
+const { createAgentPermissions } = require('./services/agent-permissions.cjs')
+const { createAgentRequestFollowup } = require('./services/agent-request-followup.cjs')
 const { registerAgentWebpageActIpcHandlers } = require('./services/agent-webpage-act-ipc-handlers.cjs')
 const { registerGithubRequestIpcHandlers } = require('./services/github-request-ipc-handlers.cjs')
 const {
@@ -383,6 +385,7 @@ let agentBrowserWatching = null
 let agentWebpageInspectWatching = null
 let agentWebpageActWatching = null
 let githubRequestWatching = null
+let agentRequestFollowup = null
 let agentCanvasReadWatching = null
 let agentCanvasWriteWatching = null
 let agentQuestionWatching = null
@@ -1037,6 +1040,9 @@ app.whenReady().then(async () => {
   })
   // Nunca cai numa auxiliar: os handlers que usam isto assumem a janela do app.
   const getMainWindow = mainWindowLifecycle.current
+  // O que cada agente faz sem perguntar. Já decifrado por `aquecerCofres`; com o chaveiro travado, tudo pergunta.
+  const agentPermissions = createAgentPermissions({ userData: appPaths.userData, safeStorage, getMainWindow, ipcMain })
+  void agentPermissions.carregar()
   registerFullScreenIpc({ ipcMain, getMainWindow })
 
   const gpuSession = createGpuPreferenceSession({
@@ -1388,7 +1394,7 @@ app.whenReady().then(async () => {
     validateAccount: validatePtyAccount,
     onSessionExit: (sessionId) => {
       accountChain.service.onSessionExit(sessionId)
-      githubRequestWatching?.onSessionExit(sessionId)
+      agentRequestFollowup?.aoFecharTerminal(sessionId)
     },
     // A troca só abre o bloco novo com o ticket confirmado, uma vez, na conta
     // confirmada; o bloco que reabre sem ticket mantém a linhagem da troca.
@@ -1452,6 +1458,7 @@ app.whenReady().then(async () => {
       buildMcpInjection: mcpInjection,
       resolveServiceSpawn: () => agentKeeper.spawn(),
       releaseSessionMcp: (sessionId) => mcpInjection.liberarSessao(sessionId),
+      agentPass: agentPermissions.crachaPara,
     }),
   })
   agentKeeper.start(ptyHandlers.manager)
@@ -1793,14 +1800,17 @@ app.whenReady().then(async () => {
     // "Abrir no navegador" do cartão de pedido também não abre nada.
     shell: automationShell ?? undefined,
     findProfileByName: (name) => webviewProfiles.repository.findByName(name),
+    permissoes: agentPermissions,
   })
-  agentWebpageInspectWatching = registerAgentWebpageInspectIpcHandlers({ getMainWindow, appPaths })
-  agentWebpageActWatching = registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths })
+  const comPermissoes = { dependencies: { permissoes: agentPermissions } }
+  agentWebpageInspectWatching = registerAgentWebpageInspectIpcHandlers({ getMainWindow, appPaths, ...comPermissoes })
+  agentWebpageActWatching = registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths, ...comPermissoes })
   githubRequestWatching = registerGithubRequestIpcHandlers({
     getMainWindow,
     appPaths,
     githubSessions,
     resolveGhPath: () => ghPathCache ?? resolveGhCommandPath('gh', createCliEnv()),
+    ...comPermissoes,
   })
   agentCanvasReadWatching = registerAgentCanvasReadIpcHandlers({
     database: storageDatabase,
@@ -1812,10 +1822,12 @@ app.whenReady().then(async () => {
     getMainWindow,
     database: storageDatabase,
     appPaths,
+    ...comPermissoes,
   })
   agentQuestionWatching = registerAgentQuestionIpcHandlers({ getMainWindow, appPaths })
   agentReviewWatching = registerAgentReviewIpcHandlers({ getMainWindow, appPaths })
-  agentLaunchWatching = registerAgentLaunchIpcHandlers({ getMainWindow, appPaths, database: storageDatabase })
+  agentLaunchWatching = registerAgentLaunchIpcHandlers({ getMainWindow, appPaths, database: storageDatabase, ...comPermissoes })
+  agentRequestFollowup = createAgentRequestFollowup({ getMainWindow, appPaths })
   agentScriptWatching = registerAgentScriptIpcHandlers({ getMainWindow, appPaths })
   routineWatching = registerRoutineIpcHandlers({ getMainWindow, appPaths, service: createAppRoutineService(appPaths.config) })
   systemRecipeWatching = registerSystemRecipeIpcHandlers({ getMainWindow, appPaths, service: createSystemRecipeService({ userData: appPaths.userData }) })
@@ -2104,6 +2116,8 @@ app.on('will-quit', (event) => {
     agentWebpageActWatching = null
   }
 
+  agentRequestFollowup?.parar()
+  agentRequestFollowup = null
   if (githubRequestWatching) {
     try {
       githubRequestWatching.pararDeObservarPedidos()

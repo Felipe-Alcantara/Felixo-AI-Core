@@ -379,7 +379,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
     layer: 'panel',
     owner: `${TOOLS}/AgentCanvasWriteRequestsPanel.tsx`,
     states: {
-      normal: 'Cartão do pedido pendente mais antigo. Escrita: frase com o rótulo da nota alvo e a origem, hora do pedido e prévia do conteúdo truncada. Envio a terminal: quem pede, o destino, se vai Enter e o texto inteiro, com rolagem',
+      normal: 'Cartão do pedido pendente mais antigo. Escrita: frase com o rótulo da nota alvo e a origem, hora do pedido e prévia do conteúdo truncada. Envio a terminal: quem pede, o destino, se vai Enter e o texto inteiro, com rolagem. Os mesmos pedidos aparecem no painel de aprovações, que avisa com este fechado e atende sozinho o que a pessoa liberou',
       empty: '"Nenhum pedido de escrita esperando." com a dica felixo canvas escrever e felixo canvas enviar',
       pending: 'Pedido com estado pendente: nada é escrito nem digitado até um clique; a fila anda por ordem de chegada',
       loading: 'busy: "Aplicando…" (escrita) ou "Enviando…" (envio) no botão de aceitar',
@@ -429,13 +429,7 @@ export const agentTools: Record<AgentTool, InventoryElement> = {
       { file: 'electron/services/agent-canvas-write-ipc-handlers.test.cjs' },
       { file: 'electron/services/fetch-all/agent-requests.test.cjs' },
     ],
-    gaps: [
-      {
-        what: 'Pedido de escrita que chega com o painel fechado não avisa ninguém: só este painel escuta canvas:agent-write-requests, então o agente fica esperando sem a pessoa saber',
-        risk: 'médio',
-        task: '3eb91f95-497e-81b8-a70f-dfce2a446a3e',
-      },
-    ],
+    gaps: [],
     overlap: `${PAINEL}. Tamanho md; a prévia do conteúdo tem max-h-40 e rola por dentro`,
   },
 
@@ -1984,6 +1978,46 @@ export const agentToolSurfaces: InventoryElement[] = [
     ipc: [],
     dependsOn: ['loadAgentsFullAccess', 'saveAgentsFullAccess', 'FelixoToggle'],
     tests: [{ file: 'src/features/canvas/services/agents-full-access-preference.test.ts' }],
+    gaps: [],
+    overlap: 'Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria',
+  },
+  {
+    id: 'settings-agentes-sem-perguntar',
+    name: 'O que os agentes fazem sem perguntar (Configurações)',
+    layer: 'panel',
+    owner: `${TOOLS}/AgentPermissionsSection.tsx`,
+    states: {
+      normal: 'Uma linha recolhida por tipo de agente (Claude, Codex, Gemini, Antigravity, OpenCode, Hermes, Openia e Outros terminais) com "Pergunta sempre", "Liberado: N" ou "Tudo liberado"; aberta, "Liberar tudo", uma chave por tipo de pedido e as contas do GitHub liberadas pelo cartão. Embaixo, o que sempre pergunta',
+      error: 'role="alert" com o motivo quando o main não lê ou não grava; a chave fica como estava',
+      empty: 'Sem a ponte do app: só o título, a explicação e o erro',
+    },
+    controls: [
+      {
+        locator: "t('permissoes.voltarTudo')",
+        kind: 'button',
+        effect: 'Voltar a perguntar tudo: agent-permissions:set com liberar=false para cada agente que tem algo liberado; só aparece quando há o que desfazer',
+        failure: 'Recusa do main aparece em vermelho',
+      },
+      {
+        locator: "label={t('permissoes.liberarTudoDe', { agente: nome })}",
+        kind: 'toggle',
+        effect: 'Liberar tudo daquele agente grava a lista inteira de ações (não um curinga: ação nova numa versão futura volta a perguntar); desligar tira tudo, inclusive as contas do GitHub',
+        failure: 'Recusa do main aparece em vermelho e a chave não muda',
+      },
+      {
+        locator: 'label={`${nome}: ${agentActionLabel(acao)}`}',
+        kind: 'toggle',
+        effect: 'Libera ou volta a perguntar um tipo de pedido; vale na hora, inclusive para o pedido que já estava esperando',
+        failure: 'Recusa do main aparece em vermelho e a chave não muda',
+      },
+    ],
+    persistence: ['processo principal: config/agent-permissions.bin, cifrado pelo sistema (editar o arquivo só faz voltar a perguntar tudo)'],
+    ipc: ['agent-permissions:list', 'agent-permissions:set', 'agent-permissions:changed'],
+    dependsOn: ['window.felixo.agentPermissions', 'agent-permissions (agentActionLabel, agentKindName, setAgentPermission)', 'SettingsHeader', 'FelixoToggle'],
+    tests: [
+      { file: 'src/features/canvas/components/tools/AgentPermissionsSection.test.tsx' },
+      { file: 'electron/services/agent-permissions.test.cjs' },
+    ],
     gaps: [],
     overlap: 'Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria',
   },

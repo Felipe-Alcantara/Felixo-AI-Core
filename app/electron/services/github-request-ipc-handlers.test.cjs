@@ -5,6 +5,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
+const { montarPermissoes } = require('../__fixtures__/agent-permissions.cjs')
 const { criarRepositorioDePedidos } = require('./fetch-all/agent-requests.cjs')
 const { registerGithubRequestIpcHandlers } = require('./github-request-ipc-handlers.cjs')
 
@@ -16,7 +17,7 @@ const SESSOES = [
 
 function montar(extras = {}) {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-gh-'))
-  const appPaths = { agentRequests: path.join(raiz, 'agent-requests') }
+  const appPaths = { agentRequests: extras.pasta ?? path.join(raiz, 'agent-requests') }
   const relogio = { t: Date.parse('2026-12-01T12:00:00Z') }
   const execucoes = []
   const controller = registerGithubRequestIpcHandlers({
@@ -51,7 +52,7 @@ function montar(extras = {}) {
       terminalId: 'term-1',
       ...detalhes,
     })
-  return { controller, repositorio, pedir, execucoes }
+  return { controller, repositorio, pedir, execucoes, pasta: appPaths.agentRequests }
 }
 
 test('aprovar roda só este pedido, no cwd, sem shell, com o env da sessão e sem o GH_TOKEN do ambiente', async () => {
@@ -83,32 +84,27 @@ test('executável gh usa o caminho resolvido; código de saída do comando volta
   assert.deepEqual([resolvido.resultado.ok, resolvido.resultado.exitCode, resolvido.resultado.stderr], [false, 128, 'fatal'])
 })
 
-test('liberar executa o pedido e os próximos do mesmo terminal e conta, mas não os de outro terminal', async () => {
-  const { controller, repositorio, pedir, execucoes } = montar()
-  const primeiro = pedir()
-  const outroTerminal = pedir({ terminalId: 'term-2' })
-  const semTerminal = pedir({ terminalId: undefined })
-  await controller.decide({ id: primeiro.id, decisao: 'liberar' })
-  assert.equal(execucoes.length, 1)
-  assert.equal(repositorio.ler(outroTerminal.id).estado, 'pendente')
-  assert.equal(repositorio.ler(semTerminal.id).estado, 'pendente')
+test('sempre permitir vale para o agente e a conta, segue depois de reabrir o app, e não alcança quem não provou ser ele', async () => {
+  const { permissoes, reabrir, filaDoTerminal } = await montarPermissoes()
+  const { controller, repositorio, pasta, execucoes } = montar({ dependencies: { permissoes } })
+  const comando = { conta: 'felipe-trabalho', motivo: 'teste', executavel: 'git', args: ['push'], cwd: CWD }
+  const agora = () => Date.parse('2026-12-01T12:00:00Z')
+  const pedirDe = (terminalId, command) => filaDoTerminal(pasta, terminalId, command, { agora }).registrar('github-comando', comando)
 
-  const proximo = pedir()
+  const doCodex = pedirDe('canvas:t2', 'codex')
+  const semCracha = repositorio.registrar('github-comando', { ...comando, terminalId: 'canvas:t1' })
+  await controller.decide({ id: pedirDe('canvas:t1', 'claude').id, decisao: 'liberar' })
   await controller.aoMudarAFila()
+  assert.equal(execucoes.length, 1)
+  assert.deepEqual([doCodex, semCracha].map(({ id }) => repositorio.ler(id).estado), ['pendente', 'pendente'])
+
+  // O app reabriu e o agente está em outro terminal: ninguém pergunta de novo.
+  const deNovo = montar({ pasta, dependencies: { permissoes: await reabrir() } })
+  const proximo = pedirDe('canvas:t9', 'claude')
+  await deNovo.controller.aoMudarAFila()
   assert.equal(repositorio.ler(proximo.id).estado, 'aceito')
-  assert.equal(execucoes.length, 2)
-  assert.equal(repositorio.ler(outroTerminal.id).estado, 'pendente')
-  assert.equal(repositorio.ler(semTerminal.id).estado, 'pendente')
-})
-
-test('onSessionExit derruba a concessão do terminal', async () => {
-  const { controller, repositorio, pedir, execucoes } = montar()
-  await controller.decide({ id: pedir().id, decisao: 'liberar' })
-  controller.onSessionExit('term-1')
-  const depois = pedir()
-  await controller.aoMudarAFila()
-  assert.equal(repositorio.ler(depois.id).estado, 'pendente')
-  assert.equal(execucoes.length, 1)
+  assert.equal(deNovo.execucoes.length, 1)
+  assert.equal(repositorio.ler(doCodex.id).estado, 'pendente')
 })
 
 test('stdout com token sai redigido e cortado em 200 KB', async () => {

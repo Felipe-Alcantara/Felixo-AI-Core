@@ -389,6 +389,11 @@ contextBridge.exposeInMainWorld('felixo', {
       ipcRenderer.on('canvas:agent-write-requests', handler)
       return () => ipcRenderer.removeListener('canvas:agent-write-requests', handler)
     },
+    onRequestAnswered: (callback) => {
+      const handler = (_event, answer) => callback(answer)
+      ipcRenderer.on('agent-requests:answered', handler)
+      return () => ipcRenderer.removeListener('agent-requests:answered', handler)
+    },
     // Escrita confirmada já foi persistida pelo processo principal; este
     // evento só avisa o renderer pra aplicar o mesmo `data` no nó vivo, sem
     // esperar um reload nem deixar a próxima autosave sobrescrever com a
@@ -523,6 +528,15 @@ contextBridge.exposeInMainWorld('felixo', {
       const handler = (_event, notice) => callback(notice)
       ipcRenderer.on('agent-schedule:due', handler)
       return () => ipcRenderer.removeListener('agent-schedule:due', handler)
+    },
+  },
+  agentPermissions: {
+    list: () => ipcRenderer.invoke('agent-permissions:list'),
+    set: (params) => ipcRenderer.invoke('agent-permissions:set', params),
+    onChanged: (callback) => {
+      const handler = (_event, permissoes) => callback(permissoes)
+      ipcRenderer.on('agent-permissions:changed', handler)
+      return () => ipcRenderer.removeListener('agent-permissions:changed', handler)
     },
   },
   desktopAttention: {

@@ -66,6 +66,24 @@ export function findWebpageGuest(nodeId: string): WebpageGuestInfo | null {
   return guests.get(nodeId) ?? null
 }
 
+/** O guest de um bloco que pode ainda estar abrindo (o agente pede para olhar logo depois de abrir a página). */
+export function waitForWebpageGuest(nodeId: string, timeoutMs = 5000): Promise<WebpageGuestInfo | null> {
+  return new Promise((resolve) => {
+    const check = () => {
+      const guest = findWebpageGuest(nodeId)
+      if (guest) finish(guest)
+    }
+    const finish = (guest: WebpageGuestInfo | null) => {
+      clearTimeout(timer)
+      unsubscribe()
+      resolve(guest)
+    }
+    const timer = setTimeout(() => finish(null), timeoutMs)
+    const unsubscribe = subscribe(check)
+    check()
+  })
+}
+
 /**
  * O guest para o cartão de permissão. A página navega e o bloco abre ou fecha
  * sem nada no cartão mudar: sem assinar, ele mostraria o endereço de antes e a

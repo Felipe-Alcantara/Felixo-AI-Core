@@ -92,3 +92,22 @@ describe.each([
     soltar()
   })
 })
+
+describe('agente que a pessoa já liberou', () => {
+  it('é atendido sem cartão, com a página que está aberta', async () => {
+    const decidir = vi.fn(async () => ({ ok: true }))
+    vi.stubGlobal('felixo', {
+      canvas: {
+        listWebpageActRequests: async () => ({ ok: true, requests: [{ ...PEDIDO, tipo: 'clicar', x: 1, y: 2, agente: 'claude', liberado: true }] }),
+        decideWebpageActRequest: decidir,
+      },
+    })
+    const soltar = registerWebpageGuest('w1', { guestId: 5, getUrl: () => 'https://a.test/', profileName: 'Padrão' })
+    render(<AgentWebpageActCard />)
+
+    await waitFor(() => expect(decidir).toHaveBeenCalledTimes(1))
+    expect(decidir).toHaveBeenCalledWith({ id: 'p1', aprovar: true, idDoElemento: 'w1', tipo: 'clicar', webContentsId: 5, endereco: 'https://a.test/', automatico: true })
+    expect(screen.queryByRole('button', { name: 'Permitir por 5 min' })).toBeNull()
+    soltar()
+  })
+})

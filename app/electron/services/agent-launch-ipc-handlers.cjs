@@ -3,6 +3,7 @@
 const { randomUUID } = require('node:crypto')
 const { ipcMain } = require('electron')
 
+const { SEM_PERMISSAO, SEM_PERMISSOES, aceiteSemPermissao } = require('./agent-permissions.cjs')
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { AGENTES_LOTE_MAX, criarRepositorioDePedidos, pedidoAindaVale } = require('./fetch-all/agent-requests.cjs')
 const { DEFAULT_LIMITS } = require('./orchestration/orchestration-store.cjs')
@@ -150,9 +151,10 @@ function criarRegistroDeLancados(store, agora) {
 
 /**
  * Pedidos de um coordenador para abrir um agente por task
- * (`felixo canvas abrir-agentes`). Nunca se resolve sozinho: espera a pessoa
- * aceitar no painel de aprovações, e o orquestrador não executa nada — só
- * propõe as tasks.
+ * (`felixo canvas abrir-agentes`). Espera a pessoa aceitar no painel de
+ * aprovações (ou já ter liberado esse tipo de agente, `agent-permissions.cjs`), e
+ * o orquestrador não executa nada — só propõe as tasks. Liberado, os tetos valem
+ * igual, e passar do teto de custo continua sendo pergunta.
  *
  * O que chega do renderer é o id e a escolha. As tasks que viram terminal são
  * relidas do pedido gravado aqui, e o corte pelos tetos acontece aqui, com as
@@ -164,6 +166,7 @@ function registerAgentLaunchIpcHandlers({ getMainWindow, appPaths, database, dep
   const pedidos = (dependencies.createRequests ?? criarRepositorioDePedidos)({ pasta: appPaths.agentRequests })
   const agora = dependencies.agora ?? (() => Date.now())
   const ipc = dependencies.ipcMain ?? ipcMain
+  const permissoes = dependencies.permissoes ?? SEM_PERMISSOES
   const loadSettings =
     dependencies.loadSettings ??
     (() => createOrchestratorSettingsStore({ configDir: appPaths.config, database }).load())
@@ -175,17 +178,20 @@ function registerAgentLaunchIpcHandlers({ getMainWindow, appPaths, database, dep
   const pendentes = async () => {
     const settings = await loadSettings().catch(() => null)
     const custo = { gastoUsd: lancados.somar(minutosDaExecucao(settings)).gastoUsd, tetoUsd: tetoDeCusto(settings) }
-    return pedidos.listarPendentes({ acao: LAUNCH_ACTION }).map((pedido) => ({ ...pedido, custo }))
+    return pedidos.listarPendentes({ acao: LAUNCH_ACTION }).map((pedido) => ({ ...pedido, custo, ...permissoes.anotar(pedido) }))
   }
 
-  const watcher = (dependencies.observeRequests ?? observeAgentRequests)(appPaths.agentRequests, () => {
+  function avisar() {
     void pendentes()
       .then((requests) => {
         const window = getMainWindow?.()
         if (window && !window.isDestroyed()) window.webContents.send(LAUNCHES_CHANNEL, { requests })
       })
       .catch(() => {})
-  })
+  }
+
+  const watcher = (dependencies.observeRequests ?? observeAgentRequests)(appPaths.agentRequests, avisar)
+  permissoes.aoMudar(avisar)
 
   ipc.handle('canvas:list-agent-launches', () =>
     guard('Falha ao ler os pedidos de agentes.', async () => ({ requests: await pendentes() })),
@@ -198,6 +204,7 @@ function registerAgentLaunchIpcHandlers({ getMainWindow, appPaths, database, dep
       if (!pedido || pedido.estado !== 'pendente' || pedido.acao !== LAUNCH_ACTION) {
         return { resolved: null, abrir: [], message: NAO_PENDENTE }
       }
+      if (aceiteSemPermissao(permissoes, pedido, params)) return { resolved: null, abrir: [], message: SEM_PERMISSAO }
       if (emAndamento.has(id)) return { resolved: null, abrir: [], message: 'Esse pedido já está sendo atendido.' }
       emAndamento.add(id)
 

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApprovalPanelView } from '../components/ApprovalPanel'
 import { applyProviderSwitchEvent } from '../../chat/services/provider-switch'
 import type { ProviderSwitchRequest } from '../../chat/types'
-import type { CanvasAgentLaunchRequest, CanvasAgentQuestion, CanvasAgentScriptRequest, CanvasGithubRequest } from '../types'
+import type { CanvasAgentInputRequest, CanvasAgentLaunchRequest, CanvasAgentQuestion, CanvasAgentScriptRequest, CanvasGithubRequest } from '../types'
 import {
   buildApprovalQueue,
   runApprovalAction,
@@ -62,6 +62,8 @@ const transport = (): ApprovalTransport => ({
   confirmSchedule: vi.fn().mockResolvedValue({ ok: true, run: { nodeId: 'n2', prompt: 'Resuma o dia' } }),
   dismissSchedule: vi.fn().mockResolvedValue({ ok: true }),
   sendPrompt: vi.fn().mockResolvedValue(true),
+  decideWrite: vi.fn().mockResolvedValue({ error: null }),
+  grant: vi.fn().mockResolvedValue({ ok: true }),
 })
 
 function script(overrides: Partial<CanvasAgentScriptRequest> = {}): CanvasAgentScriptRequest {
@@ -310,7 +312,8 @@ describe('fila de aprovações pendentes', () => {
     args: ['push', '--force', 'origin', 'main'],
     cwd: 'P:/cliente',
     motivo: 'push no repo do cliente',
-    terminalId: 'term-1',
+    agente: 'claude',
+    liberado: false,
     estado: 'pendente',
     pedidoEm: '2026-12-01T12:00:00.000Z',
     origem: 'P:/cliente',
@@ -357,13 +360,13 @@ describe('fila de aprovações pendentes', () => {
     expect(pedido.details).toEqual([
       'Pasta: P:/cliente',
       'Motivo: push no repo do cliente',
-      'Liberar vale só para esta conta e só até o terminal do agente fechar.',
+      'Sempre permitir vale só para esta conta, até você desfazer em Configurações, Agentes.',
     ])
-    expect(pedido.actions.map((acao) => acao.label)).toEqual(['Aprovar esta ação', 'Liberar o agente para usar a conta', 'Recusar'])
+    expect(pedido.actions.map((acao) => acao.label)).toEqual(['Aprovar esta ação', 'Sempre permitir esta conta (Claude)', 'Recusar'])
   })
 
-  it('sem terminal não há "Liberar"; conta inexistente é dita na tela', () => {
-    const [pedido] = buildApprovalQueue({ github: [githubRequest({ terminalId: null, contaLogin: null, conta: 'ninguem' })] })
+  it('sem saber qual agente pediu não há "Sempre permitir"; conta inexistente é dita na tela', () => {
+    const [pedido] = buildApprovalQueue({ github: [githubRequest({ agente: undefined, contaLogin: null, conta: 'ninguem' })] })
 
     expect(pedido.actions.map((acao) => acao.id)).toEqual(['accept', 'refuse'])
     expect(pedido.details[0]).toContain('não existe')
@@ -379,6 +382,31 @@ describe('fila de aprovações pendentes', () => {
     expect(t.decideGithub).toHaveBeenLastCalledWith({ id: 'g1', decisao: 'liberar' })
     await runApprovalAction(pedido, 'refuse', t)
     expect(t.decideGithub).toHaveBeenLastCalledWith({ id: 'g1', decisao: 'recusar' })
+  })
+
+  it('escrita em nota e envio a terminal entram na fila com o texto inteiro, e cada resposta vai ao lugar certo', async () => {
+    const t = transport()
+    const base = { estado: 'pendente' as const, pedidoEm: '2026-11-18T14:05:00.000Z', origem: '/projeto', idDoElemento: 'n1' }
+    const nota: CanvasAgentInputRequest = { ...base, id: 'w1', acao: 'canvas-escrever', conteudo: 'texto novo', agente: 'claude', liberado: false }
+    const envio: CanvasAgentInputRequest = { ...base, id: 'w2', acao: 'canvas-enviar', origemTerminalId: 'canvas:n2', texto: 'rode os testes' }
+    const nodes = [{ id: 'n1', data: { label: 'Plano' } }, { id: 'n2', data: { label: 'Coordenador' } }]
+    const [pedidoDaNota, pedidoDoEnvio] = buildApprovalQueue({ writes: [nota, envio], nodes })
+
+    expect(pedidoDaNota.title).toContain('Plano')
+    expect(pedidoDaNota.code).toBe('texto novo')
+    expect(pedidoDaNota.actions.map((acao) => acao.id)).toEqual(['accept', 'grant', 'refuse'])
+    expect(pedidoDoEnvio.title).toContain('Coordenador')
+    expect(pedidoDoEnvio.code).toBe('rode os testes')
+    // Sem o app saber qual agente pediu, só dá para responder este pedido.
+    expect(pedidoDoEnvio.actions.map((acao) => acao.id)).toEqual(['accept', 'refuse'])
+
+    expect(await runApprovalAction(pedidoDaNota, 'grant', t)).toEqual({ ok: true })
+    expect(t.grant).toHaveBeenCalledWith({ agente: 'claude', acao: 'canvas-escrever' })
+    expect(t.decideWrite).not.toHaveBeenCalled()
+    await runApprovalAction(pedidoDoEnvio, 'refuse', t)
+    expect(t.decideWrite).toHaveBeenLastCalledWith(envio, false)
+    vi.mocked(t.decideWrite).mockResolvedValue({ error: 'O terminal de destino não está rodando.' })
+    expect(await runApprovalAction(pedidoDoEnvio, 'accept', t)).toEqual({ ok: false, message: 'O terminal de destino não está rodando.' })
   })
 
   it('aceitar ou recusar o script chama o IPC com o id e a escolha', async () => {

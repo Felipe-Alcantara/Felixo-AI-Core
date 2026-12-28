@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouse
 import { MousePointerClick, X } from 'lucide-react'
 
 import { BROWSER_REQUEST_ARM_MS, isRepeatedClick } from './agent-browser-request'
-import { describeGuestAddress, useWebpageGuest } from '../services/webpage-guest-registry'
+import { describeGuestAddress, useWebpageGuest, waitForWebpageGuest } from '../services/webpage-guest-registry'
+import { AlwaysAllowButton } from './AlwaysAllowButton'
+import { useAutoAcceptGranted } from '../hooks/useAutoAcceptGranted'
 import type { CanvasAgentWebpageActRequest } from '../types'
 import { useI18n } from '../../i18n/useI18n'
 import type { MessageKey } from '../../i18n/messages.pt-BR'
@@ -52,19 +54,8 @@ export function AgentWebpageActCard() {
     return window.felixo?.canvas?.onWebpageActRequests?.((data) => setRequests(data.requests ?? []))
   }, [load])
 
-  const request = requests[0] ?? null
-  const guest = useWebpageGuest(request?.idDoElemento)
-  const endereco = guest?.getUrl() ?? ''
-  // O endereço entra na trava: um redirecionamento no instante do clique não herda a permissão da página anterior.
-  const armKey = request ? `${request.id}:${request.campoSensivel ?? ''} ${endereco}` : null
-  useEffect(() => {
-    if (armKey === null) return undefined
-    const timer = window.setTimeout(() => setArmedId(armKey), BROWSER_REQUEST_ARM_MS)
-    return () => window.clearTimeout(timer)
-  }, [armKey])
-
   const decide = useCallback(
-    async (target: CanvasAgentWebpageActRequest, aprovar: boolean, webContentsId?: number, endereco?: string) => {
+    async (target: CanvasAgentWebpageActRequest, aprovar: boolean, webContentsId?: number, endereco?: string, automatico = false) => {
       setBusy(true)
       setError(null)
       try {
@@ -75,10 +66,12 @@ export function AgentWebpageActCard() {
           tipo: target.tipo,
           ...(webContentsId !== undefined ? { webContentsId, endereco } : {}),
           ...(aprovar && target.campoSensivel ? { confirmarCampo: true } : {}),
+          ...(automatico ? { automatico } : {}),
         })
         if (!result?.ok && mountedRef.current) {
           setError({ requestId: target.id, message: result?.message ?? t('agentes.acao.falhaAtender') })
         }
+        return result?.ok === true
       } finally {
         if (mountedRef.current) setBusy(false)
         void load()
@@ -86,6 +79,21 @@ export function AgentWebpageActCard() {
     },
     [load, t],
   )
+
+  const waiting = useAutoAcceptGranted(requests, async (target) => {
+    const targetGuest = await waitForWebpageGuest(target.idDoElemento)
+    return targetGuest ? decide(target, true, targetGuest.guestId, targetGuest.getUrl(), true) : false
+  })
+  const request = waiting[0] ?? null
+  const guest = useWebpageGuest(request?.idDoElemento)
+  const endereco = guest?.getUrl() ?? ''
+  // O endereço entra na trava: um redirecionamento no instante do clique não herda a permissão da página anterior.
+  const armKey = request ? `${request.id}:${request.campoSensivel ?? ''} ${endereco}` : null
+  useEffect(() => {
+    if (armKey === null) return undefined
+    const timer = window.setTimeout(() => setArmedId(armKey), BROWSER_REQUEST_ARM_MS)
+    return () => window.clearTimeout(timer)
+  }, [armKey])
 
   if (!request) return <ExitPresence>{null}</ExitPresence>
 
@@ -122,8 +130,8 @@ export function AgentWebpageActCard() {
             <div className="min-w-0 flex-1">
               <h2 id="agent-webpage-act-title" className="text-sm font-medium text-(--f-core-white)">
                 {t('agentes.acao.titulo', { acao: what })}
-                {requests.length > 1 && (
-                  <span className="ml-2 text-xs font-normal text-(--f-core-secondary)">{t('agentes.cartoes.naFila', { total: requests.length - 1 })}</span>
+                {waiting.length > 1 && (
+                  <span className="ml-2 text-xs font-normal text-(--f-core-secondary)">{t('agentes.cartoes.naFila', { total: waiting.length - 1 })}</span>
                 )}
               </h2>
               <p className="truncate text-[11px] text-(--f-core-secondary)" title={request.origem || undefined}>
@@ -161,6 +169,14 @@ export function AgentWebpageActCard() {
               >
                 <MousePointerClick size={12} aria-hidden /> {sensivel ? t('agentes.acao.confirmarCampo') : t('agentes.acao.permitir5')}
               </button>
+            )}
+            {guest && (
+              <AlwaysAllowButton
+                request={request}
+                acao="pagina-agir"
+                disabled={disabled}
+                className={`${BUTTON_CLASS} border-white/10 bg-white/4 text-(--f-core-white-soft) hover:border-white/25 hover:bg-white/10`}
+              />
             )}
             <button
               type="button"

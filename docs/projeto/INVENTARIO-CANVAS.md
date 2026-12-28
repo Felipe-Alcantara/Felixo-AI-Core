@@ -29,10 +29,10 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 191 (12 blocos, 19 ferramentas, 160 outras superfícies)
-- **Controles:** 762, dos quais 179 com teste específico
+- **Elementos:** 193 (12 blocos, 19 ferramentas, 162 outras superfícies)
+- **Controles:** 766, dos quais 179 com teste específico
 - **Elementos sem nenhum teste:** 0
-- **Lacunas:** 90 (alto 2, médio 52, baixo 36), em 63 tasks
+- **Lacunas:** 89 (alto 2, médio 51, baixo 36), em 63 tasks
 
 ## Moldura do canvas
 
@@ -2234,7 +2234,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Estado | Quando |
 | --- | --- |
-| normal | Cartão do pedido pendente mais antigo. Escrita: frase com o rótulo da nota alvo e a origem, hora do pedido e prévia do conteúdo truncada. Envio a terminal: quem pede, o destino, se vai Enter e o texto inteiro, com rolagem |
+| normal | Cartão do pedido pendente mais antigo. Escrita: frase com o rótulo da nota alvo e a origem, hora do pedido e prévia do conteúdo truncada. Envio a terminal: quem pede, o destino, se vai Enter e o texto inteiro, com rolagem. Os mesmos pedidos aparecem no painel de aprovações, que avisa com este fechado e atende sozinho o que a pessoa liberou |
 | loading | busy: "Aplicando…" (escrita) ou "Enviando…" (envio) no botão de aceitar |
 | empty | "Nenhum pedido de escrita esperando." com a dica felixo canvas escrever e felixo canvas enviar |
 | error | Faixa vermelha com a mensagem: falha do IPC, nota alvo apagada ou de outro tipo (prepararEscrita), "Não foi possível escrever." ou o motivo de o texto não ter chegado ao terminal |
@@ -2247,10 +2247,6 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- | --- | --- | --- |
 | `Aceitar e escrever` (button) | clique | Escrita ("Aceitar e escrever"): canvas:resolve-write-request com aceito: true: o main relê o canvas, prepara a escrita na nota alvo, grava pelo canvasRepository, resolve o pedido como aceito e empurra canvas:agent-node-updated para o bloco vivo mudar na tela. Envio ("Aceitar e enviar"): o main marca o envio como aceito (uma vez só) e o renderer cola o texto no terminal de destino (store.pasteText: entre marcas de colagem e um único Enter; acima de 2000 caracteres, artefato de contexto), marca a última inserção como "Enviado pelo agente X" e informa a entrega por canvas:report-send-delivery (desabilitado: busy; no envio, também com o destino parado, subindo ou esperando permissão) | Nota alvo sumida ou de outro tipo, ou envio cortado pelas travas: pedido resolvido como recusado e a mensagem em vermelho; texto que não chegou ao terminal: mensagem em vermelho e o pedido vira recusado pelo app; pedido que já não está pendente mostra "Não foi possível escrever." (a frase "Esse pedido não está mais pendente." do main se perde) | — |
 | `Recusar` (button) | clique | canvas:resolve-write-request com aceito: false: o arquivo do pedido em userData/agent-requests fica como recusado e a fila recarrega (desabilitado: busy) | Falha do IPC aparece em vermelho; pedido já resolvido volta ok sem mudança | — |
-
-| Lacuna | Risco | Task |
-| --- | --- | --- |
-| Pedido de escrita que chega com o painel fechado não avisa ninguém: só este painel escuta canvas:agent-write-requests, então o agente fica esperando sem a pessoa saber | médio | `3eb91f95-497e-81b8-a70f-dfce2a446a3e` |
 
 ### Plugins das CLIs
 
@@ -3258,6 +3254,27 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `label="Agentes nascem com acesso total"` (toggle) | clique | saveAgentsFullAccess grava on/off; é o valor inicial da caixa de acesso total (yolo) nos blocos de agente novos (useAgentConfig) e da caixa "Yolo no bloco novo" da troca de conta (AccountSwitchDialog); em cada abertura a pessoa ainda pode mudar; blocos já abertos não mudam | Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito) | — |
+
+### O que os agentes fazem sem perguntar (Configurações)
+
+- **ID:** `settings-agentes-sem-perguntar` · **Dono:** `src/features/canvas/components/tools/AgentPermissionsSection.tsx`
+- **Persistência:** processo principal: config/agent-permissions.bin, cifrado pelo sistema (editar o arquivo só faz voltar a perguntar tudo)
+- **IPC:** `agent-permissions:list`, `agent-permissions:set`, `agent-permissions:changed`
+- **Depende de:** `window.felixo.agentPermissions`, `agent-permissions (agentActionLabel, agentKindName, setAgentPermission)`, `SettingsHeader`, `FelixoToggle`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria
+- **Testes:** `src/features/canvas/components/tools/AgentPermissionsSection.test.tsx`, `electron/services/agent-permissions.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Uma linha recolhida por tipo de agente (Claude, Codex, Gemini, Antigravity, OpenCode, Hermes, Openia e Outros terminais) com "Pergunta sempre", "Liberado: N" ou "Tudo liberado"; aberta, "Liberar tudo", uma chave por tipo de pedido e as contas do GitHub liberadas pelo cartão. Embaixo, o que sempre pergunta |
+| empty | Sem a ponte do app: só o título, a explicação e o erro |
+| error | role="alert" com o motivo quando o main não lê ou não grava; a chave fica como estava |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `t('permissoes.voltarTudo')` (button) | clique | Voltar a perguntar tudo: agent-permissions:set com liberar=false para cada agente que tem algo liberado; só aparece quando há o que desfazer | Recusa do main aparece em vermelho | — |
+| `label={t('permissoes.liberarTudoDe', { agente: nome })}` (toggle) | clique | Liberar tudo daquele agente grava a lista inteira de ações (não um curinga: ação nova numa versão futura volta a perguntar); desligar tira tudo, inclusive as contas do GitHub | Recusa do main aparece em vermelho e a chave não muda | — |
+| `label={`${nome}: ${agentActionLabel(acao)}`}` (toggle) | clique | Libera ou volta a perguntar um tipo de pedido; vale na hora, inclusive para o pedido que já estava esperando | Recusa do main aparece em vermelho e a chave não muda | — |
 
 ### Usar outro repositório ou branch como fonte do System Design (Configurações)
 
@@ -4308,14 +4325,14 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `approval-panel` · **Dono:** `src/features/canvas/components/ApprovalPanel.tsx`
 - **Persistência:** nenhuma no renderer; os pedidos vivem no processo principal (sessões persistentes, fila de pedidos de agente e avisos do agendador, em memória) e, o bloqueio do terminal, no store de sessões
-- **IPC:** `cli:provider-switch:list`, `cli:provider-switch:respond`, `canvas:list-questions`, `canvas:answer-question`, `canvas:agent-questions`, `canvas:list-agent-launches`, `canvas:decide-agent-launch`, `canvas:agent-launches`, `canvas:list-routine-requests`, `canvas:decide-routine-request`, `canvas:routine-requests`, `approvals:window`, `agent-schedule:pending`, `agent-schedule:confirm`, `agent-schedule:dismiss`, `agent-schedule:due`
+- **IPC:** `cli:provider-switch:list`, `cli:provider-switch:respond`, `canvas:list-questions`, `canvas:answer-question`, `canvas:agent-questions`, `canvas:list-agent-launches`, `canvas:decide-agent-launch`, `canvas:agent-launches`, `canvas:list-write-requests`, `canvas:resolve-write-request`, `canvas:report-send-delivery`, `canvas:agent-write-requests`, `agent-permissions:set`, `agent-requests:answered`, `canvas:list-routine-requests`, `canvas:decide-routine-request`, `canvas:routine-requests`, `approvals:window`, `agent-schedule:pending`, `agent-schedule:confirm`, `agent-schedule:dismiss`, `agent-schedule:due`
 - **Depende de:** `approval-queue (buildApprovalQueue, runApprovalAction)`, `orchestrated-agents (buildOrchestratedAgentOptions)`, `useApprovalQueue`, `useProviderSwitchRequests (chat)`, `useSessionSnapshotsSelector (terminais em permissão)`, `window.felixo.cli`, `window.felixo.canvas`, `window.felixo.agentSchedule`, `window.felixo.approvalWindows`
 - **Sobreposição:** fixed top-14 z-40, centralizado na área livre do canvas (passa sobre o Elementos quando não há coluna de 200 px e usa a janela toda com a gaveta maximizada; max-w-md, max-h 50vh com rolagem), montado no CanvasView; abaixo dos diálogos modais (60) e do cartão de pedido de página (50), acima do dock e dos painéis (20/30). Não é modal e não prende o foco; camada flutuante (clicar nele não fecha a gaveta do terminal).
-- **Testes:** `src/features/canvas/services/approval-queue.test.ts`, `src/features/canvas/components/ApprovalPanel.test.tsx`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPainelDeAprovacoes`, `electron/services/agent-schedule-service.test.cjs`, `electron/services/approval-window-reminder.test.cjs`, `electron/services/agent-launch-ipc-handlers.test.cjs`, `electron/services/routines-ipc-handlers.test.cjs`, `src/features/canvas/services/orchestrated-agents.test.ts`
+- **Testes:** `src/features/canvas/services/approval-queue.test.ts`, `src/features/canvas/components/ApprovalPanel.test.tsx`, `scripts/canvas-smoke-sobreposicoes.cjs` → `checarPainelDeAprovacoes`, `src/features/canvas/hooks/useAutoAcceptGranted.test.ts`, `electron/services/agent-request-followup.test.cjs`, `electron/services/agent-schedule-service.test.cjs`, `electron/services/approval-window-reminder.test.cjs`, `electron/services/agent-launch-ipc-handlers.test.cjs`, `electron/services/routines-ipc-handlers.test.cjs`, `src/features/canvas/services/orchestrated-agents.test.ts`
 
 | Estado | Quando |
 | --- | --- |
-| normal | No alto da área livre do canvas (pendingStackInsets): pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos para criar ou remover uma rotina do sistema (felixo rotina propor/remover: o item diz o que faz, quando e até quando, com Criar ou Remover e Recusar; no aceite de abrir programa o main abre o diálogo de arquivo), ajustes do sistema propostos por um agente (felixo sistema propor/desfazer: o item diz o valor de agora e o novo, como "Tema: claro → escuro", com Aplicar ou Desfazer e Recusar), pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes; com "Teto de custo" ligado o item mostra o gasto informado ou avisa que aquela CLI fica sem teto, e no teto o botão vira "Abrir N agentes acima do teto"), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes. |
+| normal | No alto da área livre do canvas (pendingStackInsets): pílula "N aprovações pendentes" com o lembrete das 12h e 18h; aberta, lista do pedido mais antigo ao mais novo (buildApprovalQueue) com origem, título, detalhes, botões e o que acontece sem resposta. Junta decisões do orquestrador e das CLIs (permissão, teto de custo, troca de provedor e de conta), perguntas de agente, pedidos para criar ou remover uma rotina do sistema (felixo rotina propor/remover: o item diz o que faz, quando e até quando, com Criar ou Remover e Recusar; no aceite de abrir programa o main abre o diálogo de arquivo), ajustes do sistema propostos por um agente (felixo sistema propor/desfazer: o item diz o valor de agora e o novo, como "Tema: claro → escuro", com Aplicar ou Desfazer e Recusar), pedidos de um coordenador para abrir um agente por task (felixo canvas abrir-agentes; com "Teto de custo" ligado o item mostra o gasto informado ou avisa que aquela CLI fica sem teto, e no teto o botão vira "Abrir N agentes acima do teto"), pedidos para escrever numa nota ou digitar em outro terminal (felixo canvas escrever/enviar), permissões que a CLI anuncia no terminal (OSC 7501, state=blocked:kind=permission) e avisos do agendador de agentes. O que a pessoa já liberou para aquele tipo de agente é atendido sem virar item. |
 | empty | Sem pedido pendente: não renderiza nada. |
 | error | Resposta recusada (pedido que o main já não tem, CLI que parou, pergunta inválida): mensagem em vermelho (role="alert") presa ao pedido que falhou. |
 | pending | busyKey enquanto responde: os botões de todos os pedidos ficam com aria-disabled (o clique é ignorado). |
@@ -4323,7 +4340,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `onClick={onToggle}` (button) | clique; abre sozinho quando uma janela de aprovação (12h ou 18h, fuso do sistema) vence com pedido pendente (approvals:window) | Abre e recolhe a lista de pedidos (aria-expanded). | sem falha própria (estado local) | — |
-| `onAct(item, action.id, reasons[item.key])` (button) | clique | Botão repetido por ação do pedido: decisão (Permitir/Negar, Continuar/Parar, Trocar/Não trocar) chama cli:provider-switch:respond { decisionId, accept } e, na recusa com o campo Motivo preenchido, reason; na permissão, quando o main oferece, "Aprovar tudo desta sessão" manda accept=true e forSession=true, e os próximos pedidos daquela sessão da CLI passam sem perguntar até ela encerrar; pergunta chama canvas:answer-question { id, indice } (índice nulo em Dispensar); pedido de agentes chama canvas:decide-agent-launch { id, aceitar } e, no aceite, o canvas abre um terminal por task que o main autorizou (buildOrchestratedAgentOptions + addTerminalNodes, com as escolhas do launcher Agente e a pasta do coordenador); permissão no terminal (Ir ao terminal) centraliza o bloco, abre a gaveta, devolve o teclado ao terminal e recolhe a lista, sem responder pela pessoa; aviso do agendador: Rodar chama agent-schedule:confirm e envia o prompt devolvido ao terminal do agente com Enter, Dispensar chama agent-schedule:dismiss. O pedido sai da fila quando a fonte avisa a resolução. (desabilitado: busyKey (aria-disabled)) | Recusa do main: mensagem em vermelho no pedido; pedido que o main já não tem (DECISION_NOT_PENDING, RUN_FINISHED) é tirado da fila. Rejeição de IPC vira "Não foi possível responder.". Rodar com o terminal parado, subindo ou esperando resposta não consome o aviso e diz o motivo; texto que não chegou ao terminal depois do confirm vai para a barra de status. | `src/features/canvas/services/approval-queue.test.ts` |
+| `onAct(item, action.id, reasons[item.key])` (button) | clique | Botão repetido por ação do pedido: decisão (Permitir/Negar, Continuar/Parar, Trocar/Não trocar) chama cli:provider-switch:respond { decisionId, accept } e, na recusa com o campo Motivo preenchido, reason; na permissão, quando o main oferece, "Aprovar tudo desta sessão" manda accept=true e forSession=true, e os próximos pedidos daquela sessão da CLI passam sem perguntar até ela encerrar; pergunta chama canvas:answer-question { id, indice } (índice nulo em Dispensar); pedido de agentes chama canvas:decide-agent-launch { id, aceitar } e, no aceite, o canvas abre um terminal por task que o main autorizou (buildOrchestratedAgentOptions + addTerminalNodes, com as escolhas do launcher Agente e a pasta do coordenador); permissão no terminal (Ir ao terminal) centraliza o bloco, abre a gaveta, devolve o teclado ao terminal e recolhe a lista, sem responder pela pessoa; aviso do agendador: Rodar chama agent-schedule:confirm e envia o prompt devolvido ao terminal do agente com Enter, Dispensar chama agent-schedule:dismiss; escrita ou envio chama canvas:resolve-write-request { id, aceito } e, no envio aceito, digita no destino e informa canvas:report-send-delivery (com o destino parado ou esperando permissão, diz o motivo e não aceita). "Sempre permitir (agente)", em escrita, envio, agentes e conta do GitHub, libera aquele tipo de pedido para o tipo de agente (agent-permissions:set, ou a decisão "liberar" no GitHub) e o pedido segue sozinho. O pedido sai da fila quando a fonte avisa a resolução. (desabilitado: busyKey (aria-disabled)) | Recusa do main: mensagem em vermelho no pedido; pedido que o main já não tem (DECISION_NOT_PENDING, RUN_FINISHED) é tirado da fila. Rejeição de IPC vira "Não foi possível responder.". Rodar com o terminal parado, subindo ou esperando resposta não consome o aviso e diz o motivo; texto que não chegou ao terminal depois do confirm vai para a barra de status. | `src/features/canvas/services/approval-queue.test.ts` |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |
@@ -4332,6 +4349,25 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Recusar não leva motivo: os IPCs só carregam aceitar/recusar e o índice da opção. | baixo | `41c91f95-497e-8120-9fbf-d6db17ae781b` |
 | Posição (bottom-12, z 40) e foco nunca foram vistos na tela: validado só por teste e renderização estática. | médio | `41c91f95-497e-8165-8cc0-ce2bd685c1a1` |
 | Só entra a permissão que a CLI anuncia por OSC 7501 (Claude Code). Codex e Gemini são lidos pela tela, que não separa permissão de outra pergunta: ficam com o selo e a notificação, fora desta fila. | médio | `41c91f95-497e-817e-bb8c-ca6fe5e302a1` |
+
+### Sempre permitir (cartões de pedido de agente)
+
+- **ID:** `agent-always-allow` · **Dono:** `src/features/canvas/components/AlwaysAllowButton.tsx`
+- **Persistência:** processo principal: config/agent-permissions.bin, cifrado pelo sistema
+- **IPC:** `agent-permissions:set`
+- **Depende de:** `agent-permissions (agentKindName, setAgentPermission)`, `isRepeatedClick`, `reportActionFailure`
+- **Sobreposição:** Dentro dos cartões de pedido, sem camada própria
+- **Testes:** `src/features/canvas/components/AlwaysAllowButton.test.tsx`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Botão "Sempre permitir (Claude)" nos cartões de abrir, olhar e agir numa página, com a dica de onde desfazer |
+| empty | Não aparece quando o app não tem como provar qual agente pediu (terminal aberto antes desta versão, arquivo mexido) nem em campo de senha, de pagamento ou quadro interno |
+| error | Recusa do main vai para a barra de status, e o cartão continua |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `t('permissoes.sempre', { agente: agentKindName(agente) })` (button) | clique | agent-permissions:set libera aquela ação para o tipo de agente; o main reenvia a fila marcada como liberada, e este pedido e os outros iguais seguem sozinhos (useAutoAcceptGranted) (desabilitado: O mesmo tempo de espera dos outros botões do cartão) | Falha na barra de status; nada é atendido | — |
 
 ### Tutorial do canvas: montagem, decisão automática e região live
 
@@ -4711,7 +4747,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 - `3eb91f95-497e-8175-ac71-d0cf6e878ecd` — 1 lacuna
 - `3eb91f95-497e-8178-bc58-cd545a4f4cc8` — 2 lacunas
 - `3eb91f95-497e-817d-baf1-fbf8f400f399` — 1 lacuna
-- `3eb91f95-497e-81b8-a70f-dfce2a446a3e` — 2 lacunas
+- `3eb91f95-497e-81b8-a70f-dfce2a446a3e` — 1 lacuna
 - `3ec91f95-497e-8112-82f9-fd1b86e3ec7d` — 1 lacuna
 - `3ec91f95-497e-8122-a08b-d26d4991acca` — 1 lacuna
 - `3ec91f95-497e-818f-b9f2-f9710605c303` — 2 lacunas

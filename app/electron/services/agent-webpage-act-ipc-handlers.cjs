@@ -2,6 +2,7 @@
 
 const electron = require('electron')
 
+const { SEM_PERMISSAO, SEM_PERMISSOES, aceiteSemPermissao } = require('./agent-permissions.cjs')
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { agirNaPagina } = require('./agent-webpage-act.cjs')
 const { MUDOU_DE_ENDERECO, NAO_E_BLOCO, guestValido, mudouDeEndereco } = require('./agent-webpage-inspect.cjs')
@@ -28,8 +29,10 @@ const SEM_CONFIRMACAO = 'Esse campo pede a sua confirmação para o agente digit
  * A pessoa libera um bloco por uma sessão curta: dentro dela o app atende
  * sozinho; fora dela, cada pedido espera o cartão. A sessão é por bloco, só
  * existe na memória do app (fechar o app a encerra) e a pessoa pode encerrar
- * na hora. Digitar em campo de senha, de pagamento ou em quadro interno não
- * entra na sessão: cada vez pede uma confirmação. O texto digitado nunca vai
+ * na hora. Quem a pessoa liberou de vez (`agent-permissions.cjs`) age sem abrir
+ * sessão: ela valeria para qualquer agente. Digitar em campo de senha, de
+ * pagamento ou em quadro interno não entra em nenhuma das duas: cada vez pede
+ * uma confirmação. O texto digitado nunca vai
  * para o cartão, o resultado nem o disco depois do desfecho. Pedido que vence sem
  * resposta também ganha desfecho (na abertura do app ou no prazo).
  *
@@ -42,6 +45,7 @@ function registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths, dependenc
   const fromId = dependencies.fromId ?? ((id) => electron.webContents.fromId(id))
   const agir = dependencies.agirNaPagina ?? agirNaPagina
   const duracaoMs = dependencies.sessaoDuracaoMs ?? SESSAO_DURACAO_MS
+  const permissoes = dependencies.permissoes ?? SEM_PERMISSOES
   const emAndamento = new Set()
   /** idDoElemento -> { guestId, expiraEm, timer } */
   const sessoes = new Map()
@@ -87,7 +91,11 @@ function registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths, dependenc
   function listRequests() {
     return pedidosPendentes()
       .filter((pedido) => aguardandoCampo.has(pedido.id) || !sessaoAtiva(pedido.idDoElemento))
-      .map((pedido) => paraOCartao(pedido, aguardandoCampo.get(pedido.id)))
+      .map((pedido) =>
+        aguardandoCampo.has(pedido.id)
+          ? paraOCartao(pedido, aguardandoCampo.get(pedido.id))
+          : { ...paraOCartao(pedido), ...permissoes.anotar(pedido) },
+      )
   }
 
   function pedidosPendentes() {
@@ -201,6 +209,7 @@ function registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths, dependenc
     if (!pedidoAindaVale(pedido, agora())) {
       return { resolved: recusar(pedido, { expirou: true, message: EXPIROU }), message: EXPIROU }
     }
+    if (aceiteSemPermissao(permissoes, pedido, params)) return { ok: false, message: SEM_PERMISSAO }
     if (params?.aprovar !== true) {
       return { resolved: recusar(pedido, { recusadoPor: 'pessoa', message: 'A pessoa recusou o pedido.' }) }
     }
@@ -214,7 +223,7 @@ function registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths, dependenc
     }
     if (mudouDeEndereco(guest, params?.endereco)) return { ok: false, message: MUDOU_DE_ENDERECO }
     // Confirmar um campo vale só para aquela digitação: sessão que a pessoa encerrou (ou que venceu) não volta.
-    if (!sessao && !aguardandoCampo.has(pedido.id)) iniciarSessao(pedido.idDoElemento, guest.id)
+    if (!sessao && !aguardandoCampo.has(pedido.id) && !permissoes.liberado(pedido)) iniciarSessao(pedido.idDoElemento, guest.id)
     return executar(pedido, guest, aguardandoCampo.has(pedido.id) && params?.confirmarCampo === true)
   }
 
@@ -238,6 +247,7 @@ function registerAgentWebpageActIpcHandlers({ getMainWindow, appPaths, dependenc
     aoMudarAFila()
     avisar()
   })
+  permissoes.aoMudar(avisar)
   recusarVencidos()
   return {
     pedidos,

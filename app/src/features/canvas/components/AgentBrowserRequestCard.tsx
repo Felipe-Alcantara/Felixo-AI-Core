@@ -13,6 +13,8 @@ import {
   isRepeatedClick,
   pickBrowserRequest,
 } from './agent-browser-request'
+import { AlwaysAllowButton } from './AlwaysAllowButton'
+import { useAutoAcceptGranted } from '../hooks/useAutoAcceptGranted'
 import type { CanvasAgentBrowserRequest } from '../types'
 import { useI18n } from '../../i18n/useI18n'
 import { ExitPresence } from '../../shared/components/ExitPresence'
@@ -27,7 +29,8 @@ const OTHER_CLASS = 'border-white/10 bg-white/4 text-(--f-core-white-soft) hover
 /**
  * Cartão dos pedidos de agente para abrir uma página (`felixo browser open`).
  *
- * Nenhuma página que um agente pede abre sem a pessoa: o cartão mostra o
+ * Nenhuma página que um agente pede abre sem a pessoa (ou sem ela ter liberado
+ * esse tipo de agente, e aí abre no destino que ele pediu): o cartão mostra o
  * destino (host e endereço inteiro, numa caixa com rolagem) e pergunta
  * navegador, Página Web ou recusar. O destino que o agente sugeriu vem
  * destacado, mas os dois estão sempre disponíveis.
@@ -70,7 +73,14 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
     return window.felixo?.canvas?.onBrowserRequests?.((data) => setRequests(data.requests ?? []))
   }, [load])
 
-  const request = useMemo(() => pickBrowserRequest(requests), [requests])
+  const waiting = useAutoAcceptGranted(requests, async (target) => {
+    const destino = target.modo === 'embutido' ? 'embutido' : 'externo'
+    // Na tela do chat o bloco não tem onde nascer: o cartão leva a pessoa ao canvas.
+    if (destino === 'embutido' && onOpenCanvas) return false
+    const result = await window.felixo?.canvas?.decideBrowserRequest?.({ ...browserDecisionParams(target, destino), automatico: true })
+    return browserDecisionError(result) === null
+  })
+  const request = useMemo(() => pickBrowserRequest(waiting), [waiting])
   const destination = useMemo(
     () => (request ? describeLinkDestination(request.url, 'pagina-web') : null),
     [request],
@@ -114,7 +124,7 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
 
   if (!request || !destination) return <ExitPresence>{null}</ExitPresence>
 
-  const queued = requests.length - 1
+  const queued = waiting.length - 1
   const suggested: Destino = request.modo === 'embutido' ? 'embutido' : 'externo'
   const actionsDisabled = busy || armedKey !== armKey
   const shownError = error?.requestId === request.id ? error.message : null
@@ -212,6 +222,7 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
                 </button>
               </>
             )}
+            <AlwaysAllowButton request={request} acao="abrir-pagina" disabled={actionsDisabled} className={`${BUTTON_CLASS} ${OTHER_CLASS}`} />
             <button
               type="button"
               disabled={actionsDisabled}
@@ -224,10 +235,10 @@ export function AgentBrowserRequestCard({ onOpenCanvas }: { onOpenCanvas?: () =>
               <button
                 type="button"
                 disabled={actionsDisabled}
-                onClick={onChoose(requests, null)}
+                onClick={onChoose(waiting, null)}
                 className="felixo-btn-flat ml-auto rounded-xs text-[11px] text-(--f-core-secondary) underline-offset-2 hover:text-(--f-core-white-soft) hover:underline disabled:opacity-50"
               >
-                {t('agentes.navegador.recusarTodos', { total: requests.length })}
+                {t('agentes.navegador.recusarTodos', { total: waiting.length })}
               </button>
             )}
           </div>
