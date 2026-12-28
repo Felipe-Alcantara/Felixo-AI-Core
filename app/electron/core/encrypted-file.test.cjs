@@ -85,6 +85,7 @@ test('a lista de arquivos aquecidos cobre tudo o que as lojas gravam', async () 
   const { createSpeechSettingsStore } = require('../services/speech/speech-settings-store.cjs')
   const { createMcpRegistry } = require('../services/mcp/mcp-registry.cjs')
   const { createN8nKeyStore } = require('../services/n8n/n8n-key-store.cjs')
+  const { createAgentPermissions } = require('../services/agent-permissions.cjs')
 
   const contas = createCliAccountStore({ userData, safeStorage })
   await contas.setSecret(contas.create({ providerId: 'openia', label: 'a' }).id, 'sk')
@@ -92,6 +93,7 @@ test('a lista de arquivos aquecidos cobre tudo o que as lojas gravam', async () 
   await createSpeechSettingsStore({ userData, safeStorage }).setKey('k')
   await createMcpRegistry({ userData, safeStorage }).save({ id: 'z', transporte: 'http', url: 'http://127.0.0.1:1/mcp', segredos: ['X'] }, { X: 'v' })
   await createN8nKeyStore({ userData, safeStorage }).salvar('http://127.0.0.1:5678', 'chave')
+  await createAgentPermissions({ userData, safeStorage }).carregar()
 
   const gravados = fs
     .readdirSync(userData, { recursive: true })

@@ -20,6 +20,7 @@ const ARQUIVOS_CIFRADOS = Object.freeze([
   'config/speech-key.bin',
   'mcp/secrets.bin',
   'addons/n8n/api-key.bin',
+  'config/agent-permissions.bin',
 ])
 
 /** Por cofre: `caminho → { cifrado, texto }`. */
