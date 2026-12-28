@@ -3566,6 +3566,10 @@ usa uma escala só entre monitores de DPI diferentes e não funciona no Wayland 
 - **Tela cheia por tela** (`aux-window:full-screen`, `screenFullScreen`): macOS `setSimpleFullScreen` (a nativa cria um Space, então
   as telas do canvas nascem com `fullscreenable: false` no macOS), Linux `setFullScreen`, Windows maximizar e restaurar (por isso
   `placeOnDisplay` deixa no Windows um retângulo de 80% por trás do maximizado).
+- **Tela cheia do app** (`window-full-screen:*`, `electron/windows/full-screen.cjs`): `setFullScreen` da principal nos três
+  sistemas. No Windows e no Linux a barra de menu é escondida à mão, e o F11 é tratado no `before-input-event`, porque o xterm
+  consumia a tecla antes do menu. O renderer (`shared/tela-cheia`) marca `data-tela-cheia` no `<html>` e o CSS esconde a barra
+  superior e encolhe `--felixo-topbar-height`; o enquadramento em JS (`medidasDoEstilo`) segue reservando a altura dela.
 - **Estado próprio dentro do bloco**: cada vista monta o bloco de novo, e o que ele guarda fora dos props precisa
   acompanhar as outras. O editor Excalidraw só lê a cena na montagem, então funde a cena gravada por outra vista
   (`reconcileElements`); ele também ouve o arrasto no `window` da principal, e o bloco repassa os eventos da janela
