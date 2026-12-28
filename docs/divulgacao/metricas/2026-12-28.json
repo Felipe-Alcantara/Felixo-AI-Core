@@ -1,0 +1,42 @@
+{
+  "coletadoEm": "2026-12-28T20:08:42.981Z",
+  "repositorio": "Felipe-Alcantara/Felixo-AI-Core",
+  "interesse": {
+    "estrelas": 2,
+    "forks": 1,
+    "observadores": 0
+  },
+  "valor": {
+    "issuesAbertasTotal": 0,
+    "issuesEPrsDeFora": 0,
+    "prsDeFora": 0
+  },
+  "trafego14Dias": null,
+  "downloads": {
+    "porTipo": {
+      "instalador-outros": 5786,
+      "instalador-dmg": 697,
+      "ignorado": 2909,
+      "atualizacao-latest-yml": 24879,
+      "outros": 12957
+    },
+    "maioresArquivos": {
+      "latest.yml": 18556,
+      "latest-linux.yml": 4818,
+      "package-inventory-macos-latest.json": 1333,
+      "package-inventory-windows-latest.json": 1302,
+      "package-inventory-ubuntu-latest.json": 1299,
+      "release-smoke-macos-latest.json": 1158,
+      "release-smoke-windows-latest.json": 1112,
+      "release-smoke-ubuntu-latest.json": 1099,
+      "release-smoke-quarantine-macos-latest.json": 796,
+      "latest-mac.yml": 765,
+      "latest-linux-arm64.yml": 740,
+      "package-manager-operational-macos-latest.json": 680,
+      "package-manager-operational-ubuntu-latest.json": 667,
+      "package-manager-alternatives-macos-latest.json": 633,
+      "package-manager-alternatives-ubuntu-latest.json": 633
+    },
+    "releases": 570
+  }
+}
