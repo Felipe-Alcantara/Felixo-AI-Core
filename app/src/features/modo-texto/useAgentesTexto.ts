@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Edge } from '@xyflow/react'
 import { useCanvasPersistence, type CanvasFlowNode } from '../canvas/hooks/useCanvasPersistence'
 import { useCanvasPrompts } from '../canvas/hooks/useCanvasPrompts'
+import { useContinueNow, useSettleAfterUpdate } from '../canvas/hooks/useContinueAfterUpdate'
+import { useWorkflowRecovery } from '../canvas/hooks/useWorkflowRecovery'
 import { readAccountModelEntry } from '../canvas/hooks/useAgentModelCatalog'
 import { loadAgentCliVersions } from '../canvas/services/agent-cli-versions'
 import { AGENTS, isKnownAgentCommand, getEffortLevels, isEffortValidForModel } from '../canvas/services/agent-launch-options'
@@ -30,6 +32,7 @@ import {
 } from '../canvas/services/terminal-resume-banner'
 import { terminalRunRegistry } from '../canvas/services/terminal-run-registry'
 import { resolveTerminalSpawnPlan, terminalSpawnData, type RestoredAgentTerminals } from '../canvas/services/terminal-spawn-plan'
+import { workMarkPatch } from '../canvas/services/workflow-recovery'
 import { activeWorktree, guidesFolder, isolateLaunch } from '../canvas/services/worktree'
 import { toSubmittedTerminalText } from '../canvas/terminal/terminal-input'
 import { ptySessionIdForNode } from '../canvas/terminal/pty-session-id'
@@ -40,11 +43,14 @@ import { useGithubSessions } from '../canvas/hooks/useGithubSessions'
 import { createPromptInsertion } from '../shared/types/prompt-insertion'
 import { translate } from '../i18n/i18n-store'
 import { lerArgsDoAgente, trocarArgsDoAgente, type EscolhasDoAgente } from './args-do-agente'
-import { estaVivo, useEstadosLeves } from './estado-dos-agentes'
+import { atividadeLeve, estaVivo, useEstadosLeves } from './estado-dos-agentes'
 import type { Perguntas } from './perguntas'
 
 // Os guias de cada pasta são lidos ao abrir um agente, não todos na entrada.
 const SEM_BLOCOS: CanvasFlowNode[] = []
+// Fixos: a retomada reassina o store quando estes mudam de identidade.
+const SEM_LIGACOES: Edge[] = []
+const SEM_IDS: ReadonlySet<string> = new Set()
 const FIM = '@fim'
 const PREFIXO_PTY = ptySessionIdForNode('')
 
@@ -68,8 +74,10 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
 
   // Os comandos esperam respostas (perguntas, IPC): leem sempre o estado de agora.
   const agora = useRef({ nodes, estados, arestas, restaurados, prompts, github })
+  const nodesRef = useRef(nodes)
   useEffect(() => {
     agora.current = { nodes, estados, arestas, restaurados, prompts, github }
+    nodesRef.current = nodes
   })
 
   // Trocar de modo no meio de um comando: nada mais sobe por aqui, o canvas já assumiu os blocos.
@@ -118,6 +126,34 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
       return novos
     })
   }, [persistNode, setNodes])
+
+  // Quem estava no meio de um turno quando o app fechou: a mesma retomada do canvas (`WorkflowRecoveryNotice`).
+  // Antes do efeito que sobe os agentes, para o `idle` da subida não apagar o ponto de salvamento.
+  const continuarAgora = useContinueNow()
+  const gravarPatch = useCallback((id: string, patch: Record<string, unknown>) => {
+    mudarDados(id, () => patch as Partial<CanvasNodeData>)
+  }, [mudarDados])
+  const retomada = useWorkflowRecovery({
+    ready: pronto,
+    holdable: restaurados?.holdable ?? SEM_IDS,
+    nodesRef,
+    edges: arestas ?? SEM_LIGACOES,
+    updateNodeData: gravarPatch,
+    autoContinue: continuarAgora,
+  })
+  const retomando = retomada.run !== null
+  useSettleAfterUpdate({ ready: pronto, continueNow: continuarAgora, running: retomando, pending: retomando || retomada.interrupted.length > 0 })
+
+  // A retomada acima só vê quem está no store. Quem veio de pé do modo gráfico tem o ponto mantido pelo que a CLI anuncia.
+  useEffect(() => {
+    if (!pronto) return
+    for (const node of nodesRef.current) {
+      const atividade = atividadeLeve(estados[node.id])
+      if (!atividade || store.getSnapshot(node.id) || !isKnownAgentCommand(node.data.command)) continue
+      const patch = workMarkPatch(atividade, node.data.workMark, Date.now())
+      if (patch) mudarDados(node.id, () => patch)
+    }
+  }, [estados, mudarDados, pronto, store])
 
   const anotarConversa = useCallback((id: string, reference: AgentSessionReference) => {
     if (!terminalRunRegistry.acceptAgentSession(id, reference.sessionId)) return
@@ -268,18 +304,20 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
     return null
   }, [opcoesDaSessao, preparar, store, vivo])
 
+  /** Deixa o agente de pé e ligado ao store, perguntando a conversa quando precisa. `false` = nada subiu. */
+  const garantir = useCallback(async (node: CanvasFlowNode): Promise<boolean> => {
+    if (store.getSnapshot(node.id)) return true
+    const pendente = await subir(node)
+    if (!montado.current) return false
+    if (!pendente || (await decidirRetomada(node, pendente))) return true
+    avisar(translate('texto.agente.nadaIniciado'))
+    return false
+  }, [avisar, decidirRetomada, store, subir])
+
   /** Sobe (ou reanexa) o agente e mostra o terminal dele. */
   const abrir = useCallback(async (node: CanvasFlowNode) => {
-    if (!store.getSnapshot(node.id)) {
-      const pendente = await subir(node)
-      if (!montado.current) return
-      if (pendente && !(await decidirRetomada(node, pendente))) {
-        avisar(translate('texto.agente.nadaIniciado'))
-        return
-      }
-    }
-    setAberto(node.id)
-  }, [avisar, decidirRetomada, store, subir])
+    if (await garantir(node)) setAberto(node.id)
+  }, [garantir])
 
   // Uma vez por entrada no modo: acerta a conversa de quem está de pé (ela pode ter mudado durante a
   // troca de modo) e sobe quem veio do disco. Quem já subiu nesta execução e parou continua parado.
@@ -371,9 +409,11 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
     }
     if (!(await perguntas.confirmar(translate('texto.agente.confirmarParar', { nome })))) return
     await encerrarProcesso(node.id)
+    // Parado de propósito não é trabalho interrompido: a próxima abertura não pode mandá-lo continuar.
+    mudarDados(node.id, (data) => (data.workMark ? { workMark: undefined } : null))
     setAberto((atual) => (atual === node.id ? null : atual))
     avisar(translate('texto.agente.parou', { nome }))
-  }, [avisar, encerrarProcesso, perguntas, vivo])
+  }, [avisar, encerrarProcesso, mudarDados, perguntas, vivo])
 
   /** Remove o bloco (com os de dentro, se for grupo), as conexões e o que ele deixou, como o canvas. */
   const remover = useCallback(async (node: CanvasFlowNode, nome: string) => {
@@ -405,7 +445,8 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
     avisar(translate('texto.bloco.removido', { nome }))
   }, [avisar, encerrarProcesso, perguntas, removeNode, setNodes, vivo])
 
-  const dizer = useCallback(async (node: CanvasFlowNode, texto: string) => {
+  /** `false` = a mensagem não saiu; o motivo já foi avisado. */
+  const dizer = useCallback(async (node: CanvasFlowNode, texto: string): Promise<boolean> => {
     const snapshot = store.getSnapshot(node.id)
     // Um Enter às cegas numa pergunta de permissão aprovaria a ação: a mesma trava dos horários.
     const impedimento = !texto
@@ -415,10 +456,11 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
         : scheduleRunBlocker(node.data.command, node.data.args, snapshot.activity)
     if (impedimento) {
       avisar(impedimento)
-      return
+      return false
     }
     const resultado = await store.pasteText(node.id, texto, { submit: true, insertion: createPromptInsertion({ source: 'manual', content: texto }) })
     avisar(translate(resultado.delivered ? 'texto.agente.dito' : 'texto.agente.naoDito'))
+    return resultado.delivered
   }, [avisar, store])
 
   const renomear = useCallback((node: CanvasFlowNode, nome: string) => {
@@ -518,8 +560,10 @@ export function useAgentesTexto(perguntas: Perguntas, avisar: (texto: string) =>
 
   return {
     nodes, terminais, estados, pronto, loadFailed, aberto,
+    // Até saber se o app acabou de atualizar, não dá para dizer se eles continuam sozinhos.
+    retomada: continuarAgora === null ? null : retomada,
     voltar: useCallback(() => setAberto(null), []),
-    abrir, criarAgente, criarBloco, configurar, reiniciar, parar, remover, dizer, renomear, esquecerConversa, mudarDados, registrarInicio,
+    abrir, garantir, criarAgente, criarBloco, configurar, reiniciar, parar, remover, dizer, renomear, esquecerConversa, mudarDados, registrarInicio,
   }
 }
 

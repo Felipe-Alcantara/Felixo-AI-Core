@@ -8,7 +8,7 @@ Entrar: **Configurações → Desempenho → Modo texto**, ou `Ctrl+Shift+T` (`�
 Sair: `grafico`, ou o mesmo atalho. A escolha fica lembrada.
 
 A lista segue as superfícies do [inventário do canvas](INVENTARIO-CANVAS.md). "Parcial" diz o que
-falta. Situação de 25/12/2026, na primeira versão.
+falta. Situação de 28/12/2026.
 
 ## Ver
 
@@ -17,12 +17,13 @@ falta. Situação de 25/12/2026, na primeira versão.
 | Blocos, com tipo, nome, grupo e resumo | feita (`blocos`, `bloco 1`) |
 | Agentes e terminais com estado, modelo, conta e pasta | feita (`agentes`, `agente 1`) |
 | Estado de um agente não aberto no modo texto | parcial: usa o que a CLI anuncia (OSC 7501 e título). Quem não anuncia aparece só como "rodando" |
-| Últimas linhas do agente | parcial: só depois de abri-lo no modo texto |
+| Últimas linhas do agente | parcial: só depois de abri-lo no modo texto (a conversa inteira está em `conversar 1`) |
 | Projetos e contas das CLIs | feita (`projetos`, `contas`) |
 | Conexões entre blocos | falta |
 | Busca de blocos e na saída dos terminais | falta |
-| Notificações, com som e aviso do sistema | falta |
-| Consumo, limites, custo e preços | falta |
+| Notificações, com som e aviso do sistema | parcial: uma linha com quem terminou, falhou ou espera resposta, com o som, o aviso do sistema e o histórico do gráfico. Só de quem subiu ou foi aberto no modo texto; painel do histórico falta |
+| Limites das contas | feita (`uso`), não conferida no app |
+| Consumo por agente, custo, preços e estatísticas | falta |
 
 ## Agentes
 
@@ -37,6 +38,8 @@ falta. Situação de 25/12/2026, na primeira versão.
 | Conta do Claude por chave de API | falta: o bloco de conversa só existe no gráfico |
 | Agente na nuvem, time de agentes, fila de abertura e lote | falta |
 | Abrir o terminal, conversar e voltar | feita (`abrir 1`, `Ctrl+Shift+L`) |
+| Ler a conversa e escrever nela, sem o terminal | feita (`1` ou `conversar 1`), não conferida no app. É a Leitura do gráfico, em texto puro; no Claude em tela cheia vem do arquivo da sessão, relido quando o estado muda. Anexar imagem, prompts prontos e responder permissão continuam no terminal (Enter sem texto) |
+| Continuar quem estava no meio do trabalho quando o app fechou | feita (`continuar`, `dispensar`); depois de uma atualização continua sozinho, como no gráfico. Não conferida no app |
 | Enviar mensagem sem abrir | feita (`agente 1 dizer`), depois de abrir o agente uma vez; recusada enquanto ele pede permissão |
 | Configurar um agente que já existe: nome, modelo, esforço, acesso total, responsável, GitHub | feita (`agente 1 configurar`); modelo, esforço e acesso valem ao reiniciar |
 | Reiniciar, com a faixa de retomada (lista, conversa nova, tentar de novo, outra conversa) | feita (`agente 1 reiniciar`) |
@@ -44,7 +47,7 @@ falta. Situação de 25/12/2026, na primeira versão.
 | Encerrar o processo e manter o bloco | feita (`parar 1`; não existe no gráfico, que sobe o agente de novo ao voltar) |
 | Remover, com confirmação | feita (`remover 1`) |
 | Passar responsabilidade e trocar de conta | falta |
-| Vários terminais lado a lado, janela própria, Leitura, busca e Histórico do terminal | falta |
+| Vários terminais lado a lado, janela própria, busca e Histórico do terminal | falta |
 | Horário marcado, aprovações em lista, revisões produtor × checador | falta |
 | Status, limpeza e remoção da worktree do agente | falta |
 
@@ -89,6 +92,9 @@ de atualização do app.
 - Abrir o app já no modo texto sobe os agentes salvos, como no gráfico (até a 0.1.739 cada um só subia
   quando a pessoa o abria). A diferença: quem foi parado com `parar` continua parado até a próxima
   abertura do app, e no gráfico ele sobe de novo na entrada.
+- Quem estava trabalhando quando o app fechou aparece num aviso, e `continuar` manda cada um seguir (até a
+  0.1.740 o modo texto subia os agentes na conversa certa, mas ninguém recebia o pedido para continuar, nem
+  depois de uma atualização). `parar` apaga esse ponto: quem foi parado de propósito não é mandado continuar.
 - A conversa de cada agente é acompanhada mesmo sem abrir o terminal dele aqui, para a próxima abertura
   retomar a certa.
 - Trocar de modo não encerra processo nenhum: eles vivem no processo principal.

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { buildAgentArgs, getAgent } from '../canvas/services/agent-launch-options'
 import { lerArgsDoAgente, trocarArgsDoAgente } from './args-do-agente'
-import { descreverEstado, estaVivo, lerSaida } from './estado-dos-agentes'
+import { atividadeLeve, descreverEstado, estaVivo, lerSaida } from './estado-dos-agentes'
+import { caudaDaConversa } from './linhas'
+import { telaDeUso } from './telas'
 
 const claude = getAgent('claude')!
 const codex = getAgent('codex')!
@@ -62,5 +64,31 @@ describe('estado sem xterm', () => {
     expect(estaVivo(undefined, undefined)).toBe(false)
     expect(descreverEstado(undefined, { vivo: false, codigo: 1 })).toContain('(1)')
     expect(descreverEstado(undefined, undefined)).toBe('parado')
+  })
+})
+
+describe('ponto de salvamento de quem não está no store', () => {
+  it('traduz o que a CLI anuncia e não inventa o que ela não diz', () => {
+    expect(atividadeLeve({ vivo: true, situacao: 'trabalhando' })).toBe('working')
+    expect(atividadeLeve({ vivo: true, situacao: 'pede' })).toBe('waiting_approval')
+    expect(atividadeLeve({ vivo: true, situacao: 'aguardando' })).toBe('idle')
+    expect(atividadeLeve({ vivo: true })).toBeUndefined()
+    // O fechamento do app encerra todos: o ponto precisa sobreviver a isso.
+    expect(atividadeLeve({ vivo: false, situacao: 'aguardando' })).toBeUndefined()
+  })
+})
+
+describe('conversa e limites em texto', () => {
+  it('mostra só o fim de uma conversa enorme, a partir de uma linha inteira', () => {
+    expect(caudaDaConversa('curta', 10)).toBe('curta')
+    expect(caudaDaConversa('primeira\nsegunda\nterceira', 12)).toBe('…\nterceira')
+  })
+
+  it('sem contas, diz se ainda está lendo ou se não há nenhuma', () => {
+    const quadro = { dashboard: { ok: true, providers: [], accounts: [] }, loaded: false, refreshing: false, message: null, now: 0 }
+    expect(telaDeUso(quadro).map((linha) => linha.texto)).toEqual(['LIMITES E USO', '  Carregando…'])
+    expect(telaDeUso({ ...quadro, loaded: true, message: 'Falhou' }).map((linha) => linha.texto)).toEqual([
+      'LIMITES E USO (0)', '  Nenhuma conta com limite para mostrar.', '  Falhou',
+    ])
   })
 })

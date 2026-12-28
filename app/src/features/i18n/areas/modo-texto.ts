@@ -14,11 +14,13 @@ export const MODO_TEXTO_PT = {
   'texto.tela.projetos': 'PROJETOS',
   'texto.tela.contas': 'CONTAS',
   'texto.tela.config': 'CONFIGURAÇÕES',
+  'texto.tela.uso': 'LIMITES E USO',
   'texto.tela.ajuda': 'COMANDOS',
 
   'texto.coluna.estado': 'estado',
   'texto.coluna.tipo': 'tipo',
   'texto.coluna.resumo': 'resumo',
+  'texto.coluna.limites': 'limites',
   'texto.campo.nome': 'nome',
   'texto.campo.agente': 'agente',
   'texto.campo.conta': 'conta',
@@ -61,10 +63,24 @@ export const MODO_TEXTO_PT = {
   'texto.agente.naoDito': 'A mensagem não foi entregue. O terminal pode ter fechado.',
   'texto.agente.esquecida': 'Conversa esquecida. A próxima abertura começa outra.',
   'texto.agente.ultimasLinhas': 'Últimas linhas:',
-  'texto.agente.dica': 'agente {n} abrir · configurar · dizer <mensagem> · reiniciar · parar · remover',
+  'texto.agente.dicaLista': 'Digite o número para conversar com o agente (ex.: 1), ou "abrir 1" para ver o terminal dele.',
+  'texto.agente.dica': 'agente {n} conversar · abrir · configurar · dizer <mensagem> · reiniciar · parar · remover',
 
   'texto.retomada.semConversas': 'Nenhuma conversa encontrada para este agente.',
   'texto.retomada.qual': 'Qual conversa retomar?',
+  'texto.retomada.interrompidos': 'No meio do trabalho quando o app fechou: {nomes}. Digite "continuar" para cada um seguir de onde parou, ou "dispensar".',
+  'texto.retomada.semConversa': 'Também estavam trabalhando, mas sem conversa para retomar: {nomes}. Digite "dispensar" para tirar o aviso.',
+  'texto.retomada.nada': 'Não há agente esperando para continuar.',
+
+  'texto.aviso.agentes': 'Esperando você: {lista}. Digite o número para ver, ou "limpar".',
+
+  'texto.conversa.cabecalho': '#{n} {nome} · {estado} · Enter envia · Enter sem texto abre o terminal · Esc volta',
+  'texto.conversa.entrada': 'Mensagem para {nome}',
+  'texto.conversa.tela': 'Na tela dele agora:',
+  'texto.conversa.responda': 'Ele espera uma resposta sua: aperte Enter sem texto para abrir o terminal e responder.',
+
+  'texto.uso.nenhuma': 'Nenhuma conta com limite para mostrar.',
+  'texto.uso.atualizando': 'Atualizando…',
 
   'texto.bloco.nenhum': 'Nenhum bloco.',
   'texto.bloco.titulo': 'Bloco {n}:',
@@ -132,9 +148,11 @@ export const MODO_TEXTO_PT = {
 inicio | tudo em uma tela
 agentes · blocos · projetos · contas | uma lista por vez
 agente 1 | detalhes do agente 1
+uso | quanto resta em cada conta
 bloco 1 | conteúdo do bloco 1
 Agentes
 agente novo | configura e cria um agente
+1 · conversar 1 | lê a conversa do agente 1 e escreve nela; Esc volta
 abrir 1 | abre o terminal; {voltar} volta para cá
 agente 1 configurar | nome, modelo, esforço, acesso, responsável e GitHub
 agente 1 dizer <mensagem> | envia uma mensagem sem abrir o terminal
@@ -143,6 +161,7 @@ agente 1 reiniciar | encerra e sobe de novo, retomando a conversa
 agente 1 esquecer | solta a conversa gravada
 parar 1 | encerra o processo e mantém o bloco
 remover 1 | encerra e apaga o bloco
+continuar · dispensar | manda seguir quem estava trabalhando quando o app fechou, ou tira o aviso
 Blocos, projetos e contas
 nota nova <texto> | cria uma nota
 bloco 1 escrever <texto> | acrescenta uma linha à nota
@@ -154,7 +173,7 @@ App
 config | configurações principais
 config tema escuro | muda direto
 config completas | abre todas, no diálogo gráfico
-limpar | esvazia os avisos
+limpar | esvazia os avisos e marca os dos agentes como vistos
 grafico | volta ao modo gráfico ({alternar})
 Teclado
 Setas · Esc · PageUp/PageDown | comandos anteriores · cancelar · rolar`,
@@ -175,11 +194,13 @@ export const MODO_TEXTO_EN: Record<keyof typeof MODO_TEXTO_PT, string> = {
   'texto.tela.projetos': 'PROJECTS',
   'texto.tela.contas': 'ACCOUNTS',
   'texto.tela.config': 'SETTINGS',
+  'texto.tela.uso': 'LIMITS AND USAGE',
   'texto.tela.ajuda': 'COMMANDS',
 
   'texto.coluna.estado': 'status',
   'texto.coluna.tipo': 'type',
   'texto.coluna.resumo': 'summary',
+  'texto.coluna.limites': 'limits',
   'texto.campo.nome': 'name',
   'texto.campo.agente': 'agent',
   'texto.campo.conta': 'account',
@@ -222,10 +243,24 @@ export const MODO_TEXTO_EN: Record<keyof typeof MODO_TEXTO_PT, string> = {
   'texto.agente.naoDito': 'The message was not delivered. The terminal may have closed.',
   'texto.agente.esquecida': 'Conversation forgotten. The next time it opens, it starts another one.',
   'texto.agente.ultimasLinhas': 'Last lines:',
-  'texto.agente.dica': 'agent {n} open · configure · say <message> · restart · stop · remove',
+  'texto.agente.dicaLista': 'Type the number to talk to the agent (e.g. 1), or "open 1" to see its terminal.',
+  'texto.agente.dica': 'agent {n} chat · open · configure · say <message> · restart · stop · remove',
 
   'texto.retomada.semConversas': 'No conversation found for this agent.',
   'texto.retomada.qual': 'Which conversation do you want to resume?',
+  'texto.retomada.interrompidos': 'In the middle of work when the app closed: {nomes}. Type "continue" for each one to pick up where it stopped, or "dismiss".',
+  'texto.retomada.semConversa': 'Also working, but with no conversation to resume: {nomes}. Type "dismiss" to clear this notice.',
+  'texto.retomada.nada': 'No agent is waiting to continue.',
+
+  'texto.aviso.agentes': 'Waiting for you: {lista}. Type the number to see it, or "clear".',
+
+  'texto.conversa.cabecalho': '#{n} {nome} · {estado} · Enter sends · Enter with no text opens the terminal · Esc goes back',
+  'texto.conversa.entrada': 'Message to {nome}',
+  'texto.conversa.tela': 'On its screen now:',
+  'texto.conversa.responda': 'It is waiting for your answer: press Enter with no text to open the terminal and reply.',
+
+  'texto.uso.nenhuma': 'No account with a limit to show.',
+  'texto.uso.atualizando': 'Refreshing…',
 
   'texto.bloco.nenhum': 'No blocks.',
   'texto.bloco.titulo': 'Block {n}:',
@@ -293,9 +328,11 @@ export const MODO_TEXTO_EN: Record<keyof typeof MODO_TEXTO_PT, string> = {
 home | everything on one screen
 agents · blocks · projects · accounts | one list at a time
 agent 1 | details of agent 1
+usage | how much is left in each account
 block 1 | content of block 1
 Agents
 agent new | sets up and creates an agent
+1 · chat 1 | reads agent 1's conversation and writes to it; Esc goes back
 open 1 | opens the terminal; {voltar} comes back here
 agent 1 configure | name, model, effort, access, owner and GitHub
 agent 1 say <message> | sends a message without opening the terminal
@@ -304,6 +341,7 @@ agent 1 restart | ends it and starts again, resuming the conversation
 agent 1 forget | lets go of the saved conversation
 stop 1 | ends the process and keeps the block
 remove 1 | ends it and deletes the block
+continue · dismiss | tells agents that were working when the app closed to go on, or clears the notice
 Blocks, projects and accounts
 note new <text> | creates a note
 block 1 write <text> | adds a line to the note
@@ -315,7 +353,7 @@ App
 config | main settings
 config tema dark | changes one directly
 config full | opens all of them, in the graphic dialog
-clear | empties the messages
+clear | empties the messages and marks agent notices as seen
 graphic | back to graphic mode ({alternar})
 Keyboard
 Arrows · Esc · PageUp/PageDown | previous commands · cancel · scroll`,
