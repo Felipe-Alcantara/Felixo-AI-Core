@@ -95,7 +95,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 | Estado | Quando |
 | --- | --- |
-| normal | Seção "Criar" aberta: Agente (TerminalMenu, que também cria o Agente na nuvem), Novo bloco, Abrir imagem, Gerar imagem, Grupo e Página Web; cada botão com nome abre um popover inline. |
+| normal | Seção "Criar" aberta: Agente (TerminalMenu, que também cria o Agente na nuvem), Novo bloco, Abrir imagem, Gerar imagem, Grupo, Página Web e Janela de outro programa; cada botão com nome abre um popover inline. |
 | error | Página Web com endereço recusado: "Endereço não aceito: <motivo>." ou "Informe o endereço do site." (role="alert", campo com aria-invalid). |
 | disabled | Sidebar recolhida: a seção fica inert. |
 
@@ -108,6 +108,7 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 | `buttonLabel={t('blocos.toolbar.paginaWeb')}` (button) | clique | Gatilho de UrlCreateButton: abre ou fecha o popover com endereço, nome e perfil; Esc ou clique fora fecha e devolve o foco. | Sem falha própria. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
 | `menuLabel={t('blocos.toolbar.perfilNavegador')}` (select) | clique | Escolhe o perfil do navegador interno do bloco novo ("Perfil: Padrão" = sem perfil); vai como profileId no data do bloco. (desabilitado: some quando useWebviewProfiles não devolve perfis) | Sem falha própria; sem perfis cadastrados o seletor nem aparece. | — |
 | `onCreate(result.url, name.trim() \|\| undefined, profileId \|\| undefined)` (button) | clique | Criar (ou Enter) da Página Web: explainUrlInput valida; aceito, addNode("webpage", { url, label?, profileId? }) cria e salva o bloco, limpa os campos e fecha. | Endereço recusado mostra o motivo (role="alert") e devolve o foco ao campo; o popover continua aberto. | `scripts/canvas-smoke.cjs` → `checarInteracoes` |
+| `t('blocos.toolbar.janelaDeProgramaDica')` (button) | clique | onDockWindow: abre a gaveta em tela cheia com um painel vazio novo, ao lado dos que já estão nela. Ali, "Encaixar janela" (ou "Mostrar janela ao vivo", onde não dá para encaixar) lista os programas abertos; nada é listado nem capturado antes disso. | Com a gaveta no limite de painéis, o novo ocupa o lugar de um vazio ou do usado há mais tempo, que segue rodando. | `src/features/canvas/components/TerminalDrawer.test.tsx` |
 
 | Lacuna | Risco | Task |
 | --- | --- | --- |

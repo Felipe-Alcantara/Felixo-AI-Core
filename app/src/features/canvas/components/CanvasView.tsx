@@ -237,6 +237,7 @@ import { ClearCanvasDialog } from './ClearCanvasDialog'
 import { MiniMapaDestacavel } from './MiniMapaDestacavel'
 import { restoreDrawerPanes, saveDrawerPanes } from './drawer-panes-memory'
 import { comMesaNosBlocos } from './BlocoNaMesa'
+import { pedirTelaCheia } from './janelas-encaixadas'
 import { blocosForaDaMesa, painelDeBloco, useFluxoDaMesa, useMesaDeTrabalho } from './useMesaDeTrabalho'
 import { BLOCOS_COM_JANELA, openBlockInWindow } from '../services/open-block-in-window'
 import { SuperficieDestacavel } from '../../shared/janelas/SuperficieDestacavel'
@@ -3137,6 +3138,7 @@ function CanvasInner({
         onReopenFile={(fileName, label) => addNode('file', { fileName, label })}
         onOpenImage={() => void pickAndOpenImageFile()}
         onAddGroup={(name) => addNode('group', { label: name || 'Grupo' })}
+        onDockWindow={() => { pedirTelaCheia(); openTerminal(newEmptyPaneId(), { sideBySide: true }) }}
         onAddWebpage={(url, name, profileId) =>
           addNode('webpage', {
             url,

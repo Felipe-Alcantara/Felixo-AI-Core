@@ -21,6 +21,7 @@ import { restoreFocusIfLost } from '../services/restore-focus'
 import { openSettings } from '../../settings/settings-events'
 import type { TeamLaunch } from '../services/agent-team-template'
 import {
+  AppWindow,
   Bell,
   ChevronDown,
   CircleHelp,
@@ -121,6 +122,8 @@ type CanvasToolbarProps = {
   onOpenImage: () => void
   onAddGroup: (name?: string) => void
   onAddWebpage: (url: string, name?: string, profileId?: string) => void
+  /** Abre a mesa em tela cheia com um painel vazio, onde se encaixa a janela de outro programa. */
+  onDockWindow: () => void
   canvasMode: 'select' | 'pan'
   onToggleMode: () => void
   onFitView: () => void
@@ -174,6 +177,7 @@ export function CanvasToolbar({
   onOpenImage,
   onAddGroup,
   onAddWebpage,
+  onDockWindow,
   canvasMode,
   onToggleMode,
   onFitView,
@@ -425,6 +429,16 @@ export function CanvasToolbar({
               tourAnchor="criar-pagina-web"
               onCreate={onAddWebpage}
             />
+            <button
+              type="button"
+              onClick={onDockWindow}
+              className={TOOLBAR_BUTTON_CLASS}
+              title={t('blocos.toolbar.janelaDeProgramaDica')}
+              {...{ [KEEPS_DRAWER_ATTRIBUTE]: true }}
+            >
+              <AppWindow size={16} />
+              {t('blocos.toolbar.janelaDePrograma')}
+            </button>
           </SidebarSection>
 
           <SidebarSection title={t('blocos.toolbar.organizar')} anchorId="secao-organizar">
