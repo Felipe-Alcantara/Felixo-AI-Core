@@ -162,7 +162,13 @@ function formatarDominio(resultado, agora = Date.now()) {
     .join('\n')
 }
 
-const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e reporta o que está fora de sincronia.
+const AJUDA = `Pedidos que esperam a pessoa:
+  O comando espera até 90 s e, sem resposta, sai com código 1. Rode O MESMO comando de novo para
+  continuar esperando: é o mesmo pedido (a pessoa não recebe outro aviso) e a resposta não se perde.
+  Os que devolvem na hora mostram um id: confira com "ver-pedido", não peça de novo. Se a pessoa
+  liberou este tipo de agente em Configurações, Agentes, o app atende sem perguntar. Só ela libera.
+
+felixo fetch-all — varre os repositórios git da máquina e reporta o que está fora de sincronia.
 
   felixo fetch-all varrer [--cache] [--json] [--todos-discos]
       Analisa os repositórios e imprime o plano. Só lê; não escreve em nada.
@@ -183,13 +189,13 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       Diz se um pedido já foi confirmado, recusado ou continua esperando.
 
   felixo browser open <url> [--embedded] [--profile=<nome>] [--json]
-      Pede ao app para abrir uma página. NUNCA abre sozinho: o app mostra o
+      Pede ao app para abrir uma página. O app mostra o
       pedido e a pessoa escolhe entre o navegador do sistema, um bloco Página
       Web no canvas ou recusar. Sem flag, a sugestão é o navegador; com
       --embedded, a Página Web; com --profile=<nome> (só junto de
       --embedded) o bloco abre nesse perfil do navegador interno — logins
       separados por perfil. "Padrão" é o perfil que já existia. Perfil
-      inexistente falha na hora em vez de cair no Padrão. Devolve na hora,
+      inexistente falha na hora em vez de cair no Padrão. Devolve logo,
       sem esperar a escolha. O pedido expira em 1 h sem resposta.
 
   felixo browser status <id> [--json]
@@ -209,7 +215,7 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       pagamento pede confirmação da pessoa. Depois de rolar, rode "read" de novo.
       Agem num bloco Página Web, só dentro de uma SESSÃO CURTA (5 min) que a
       pessoa abre no cartão do app. Sem sessão, o comando BLOQUEIA até ela
-      permitir (5 min); com sessão, age na hora. click usa x,y em pixels CSS
+      permitir (90 s por vez); com sessão, age na hora. click usa x,y em pixels CSS
       da página (os retângulos de "read"); type digita no campo em foco, então
       clique nele antes. Campo de senha ou de pagamento pede uma confirmação
       da pessoa a cada digitação, mesmo na sessão. O texto digitado nunca
@@ -236,11 +242,11 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       salva um PNG da página e diz o caminho, o tamanho e o devicePixelRatio;
       read lista os elementos interativos (papel, nome e retângulo em pixels
       CSS da página, para achar onde algo está) e o texto visível. BLOQUEIAM
-      até a pessoa permitir no cartão do app (5 min): a página pode estar
+      até a pessoa permitir no cartão do app (90 s por vez): a página pode estar
       logada como ela, então cada pedido vale uma vez. Só olham: não clicam,
       não digitam, não leem cookies, senhas nem valores de campos, e tokens
       saem redigidos. Código 3 = recusado (se foi a pessoa, não repita sem ela
-      pedir); código 1 = ninguém respondeu a tempo.
+      pedir); código 1 = ninguém respondeu ainda.
       dom devolve a estrutura COMPLETA da página para estudar o front: até 2000 elementos
       com tag, id, classes, atributos, texto próprio, retângulo e estilos calculados, mais
       folhas de estilo, scripts e iframes. Salva o JSON inteiro em arquivo e imprime a
@@ -274,10 +280,9 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       fatia da task, e o comando diz isso em vez de falhar sem explicação.
 
   felixo canvas escrever <id> <conteúdo> [--json]
-      Pede para substituir o conteúdo de uma nota. NUNCA escreve sozinho:
-      fica pendente até a pessoa confirmar no painel "Pedidos de escrita" do
-      canvas — este comando só registra o pedido e devolve na hora, sem
-      esperar a confirmação. Só "note" aceita escrita nesta fatia.
+      Pede para substituir o conteúdo de uma nota. Fica pendente até a pessoa
+      confirmar no painel de aprovações do canvas: este comando só registra o
+      pedido e devolve, sem esperar a confirmação. Só "note" aceita escrita.
 
   felixo canvas esperar <id> --ate=ocioso|saiu|texto:<regex>
         [--ociosidade=30s] [--timeout=90s] [--json]
@@ -290,7 +295,7 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
   felixo canvas enviar <id> "<texto>" [--sem-enter] [--json]
   felixo canvas enviar <id> --arquivo=<texto.txt> [--sem-enter] [--json]
       Pede para digitar o texto em outro terminal e apertar um Enter. NADA é
-      digitado antes de a pessoa confirmar no painel "Pedidos de escrita". Só
+      digitado antes de a pessoa confirmar no painel de aprovações. Só
       texto e quebra de linha, até 20000 caracteres (acima de 2000 chega como
       artefato de contexto). No máximo 10 envios por hora entre dois blocos, e
       respostas em sequência são cortadas. Várias linhas: use --arquivo.
@@ -304,16 +309,15 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
       Faz uma pergunta com 2 a 4 opções e BLOQUEIA até a pessoa clicar numa
       delas no diálogo do app; imprime o texto da opção escolhida (código 0).
       Código 3 = a pessoa dispensou a pergunta; código 1 = ninguém respondeu em
-      5 minutos (o id do pedido fica no texto, para conferir depois com
-      "felixo canvas ver-pedido <id>"). Quem responde é sempre uma pessoa.
+      90 s (rode o mesmo comando de novo para continuar esperando). Quem responde é sempre uma pessoa.
 
   felixo github pedir --conta <login|id> --motivo "<texto>" [--json] -- <git|gh> <argumentos...>
       Exceção: você trabalha na conta do GitHub do seu terminal; este comando pede
       ao app para rodar UM comando git ou gh com OUTRA conta logada. BLOQUEIA
-      até a pessoa decidir no painel de aprovações (5 minutos). Imprime o
+      até a pessoa decidir no painel de aprovações (90 s por vez). Imprime o
       stdout/stderr do comando e sai com o código de saída DELE. Código 3 = a
-      pessoa (ou o app) recusou: não repita sem a pessoa pedir; 1 = ninguém
-      respondeu a tempo; 2 = uso errado. Só git e gh; sem shell.
+      pessoa (ou o app) recusou: não repita sem a pessoa pedir; 1 = sem
+      resposta ainda (rode de novo); 2 = uso errado. Só git e gh; sem shell.
       Exemplo: felixo github pedir --conta felipe-trabalho --motivo "push no repo do cliente" -- git push origin main
 
   felixo rotina propor --nome="..." --acao=abrir-programa --quando=<quando> [--hora=HH:MM]
@@ -337,22 +341,22 @@ const AJUDA = `felixo fetch-all — varre os repositórios git da máquina e rep
   felixo sistema historico
       Ajustes do computador, só os de "listar" (tema, programas que abrem ao
       entrar na conta, diagnóstico de rede). Leia antes de propor. Propor e
-      desfazer BLOQUEIAM até a pessoa confirmar no painel de aprovações (5
-      minutos) e NUNCA acontecem sozinhos; o valor anterior fica guardado. Não
+      desfazer BLOQUEIAM até a pessoa confirmar no painel de aprovações (90 s
+      por vez) e NUNCA acontecem sozinhos; o valor anterior fica guardado. Não
       faça o mesmo com PowerShell, reg, gsettings ou osascript: não haveria como
-      desfazer. Código 3 = a pessoa (ou o app) recusou; 1 = ninguém respondeu a
-      tempo; 2 = uso errado.
+      desfazer. Código 3 = a pessoa (ou o app) recusou; 1 = ninguém respondeu
+      ainda; 2 = uso errado.
 
   felixo canvas abrir-agentes --arquivo=<tasks.json> [--json]
   felixo canvas abrir-agentes "<task 1>" "<task 2>" ... [--json]
       Coordenador: pede um agente por task. Task com contexto vai no arquivo,
       uma lista JSON [{"titulo": "...", "contexto": "..."}]: no Windows, quebra
       de linha dentro de um argumento corta o comando. Máximo de 20 tasks por
-      pedido. NUNCA abre sozinho: fica pendente até a pessoa aceitar no painel
+      pedido. Fica pendente até a pessoa aceitar no painel
       de aprovações do canvas, e o app respeita os tetos do orquestrador
       ("Agentes por rodada", "Agentes no total" e "Teto de custo"); o excedente
       é recusado e o desfecho diz quais, para você pedir de novo depois. O
-      comando só registra e devolve na hora. Você coordena: não execute nenhuma
+      comando só registra e devolve. Você coordena: não execute nenhuma
       dessas tasks.
 
   felixo canvas ver-pedido <id> [--json]

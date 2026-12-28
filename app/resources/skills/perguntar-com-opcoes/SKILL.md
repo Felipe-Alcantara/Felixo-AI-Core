@@ -17,7 +17,7 @@ felixo perguntar "Como seguimos?" "Migrar agora" "Migrar depois" "Não migrar" -
 
 - De **2 a 4 opções**, cada uma com texto curto (até 120 caracteres). A
   pergunta cabe em até 500 caracteres.
-- O comando **bloqueia** até a pessoa responder (até 5 minutos). Rode-o e
+- O comando **bloqueia** até a pessoa responder (até 90 s por vez). Rode-o e
   espere; não abra outro comando em paralelo esperando a resposta.
 - Saída: o texto da opção escolhida, igualzinho ao que você passou. Com
   `--json`: `{ "ok": true, "indice": 1, "label": "Postgres" }`.
@@ -27,8 +27,8 @@ felixo perguntar "Como seguimos?" "Migrar agora" "Migrar depois" "Não migrar" -
 - `0` — a pessoa escolheu; o stdout é a opção.
 - `3` — a pessoa dispensou a pergunta. **Não escolha por ela**: siga o que for
   seguro sem a decisão, ou pergunte no chat em texto.
-- `1` — ninguém respondeu em 5 minutos. O texto traz o id do pedido; confira
-  depois com `felixo canvas ver-pedido <id>`.
+- `1` — ninguém respondeu ainda. Rode **o mesmo comando** de novo para continuar
+  esperando: é o mesmo pedido, a pessoa não recebe outro aviso e a resposta não se perde.
 - `2` — uso inválido (sem pergunta, menos de 2 ou mais de 4 opções).
 
 ## Boas práticas

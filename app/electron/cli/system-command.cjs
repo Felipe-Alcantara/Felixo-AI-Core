@@ -57,10 +57,10 @@ async function executarSistema({ verbo, argumento, opcoes }, dependencias) {
       // Recusa aqui, com o motivo, o que não está na lista ou tem valor errado.
       const plano = await servico.planejar(argumento, params)
       if (plano.de === plano.para) return responder({ mudou: false }, `Já está assim (${plano.titulo}: ${plano.para}). Nada a mudar.`)
-      pedido = criarPedidos().registrar('sistema-aplicar', { receita: argumento, params: plano.params, origem: diretorioAtual() })
+      pedido = criarPedidos().pedir('sistema-aplicar', { receita: argumento, params: plano.params, origem: diretorioAtual() }, { retomarResposta: true })
     } else if (verbo === 'desfazer') {
       servico.mudancaParaDesfazer(argumento)
-      pedido = criarPedidos().registrar('sistema-desfazer', { mudancaId: argumento, origem: diretorioAtual() })
+      pedido = criarPedidos().pedir('sistema-desfazer', { mudancaId: argumento, origem: diretorioAtual() }, { retomarResposta: true })
     } else {
       return { saida: '', erro: USO, codigo: 2 }
     }
@@ -68,7 +68,7 @@ async function executarSistema({ verbo, argumento, opcoes }, dependencias) {
     const resolvido = await aguardar(pedido.id)
     if (!resolvido) {
       return {
-        saida: `Ninguém respondeu a tempo e nada mudou. O pedido ${pedido.id} continua no painel de aprovações; confira com "felixo canvas ver-pedido ${pedido.id}".`,
+        saida: `Ninguém respondeu ainda e nada mudou. O pedido ${pedido.id} continua no painel de aprovações: rode o mesmo comando de novo para continuar esperando, ou confira com "felixo canvas ver-pedido ${pedido.id}".`,
         codigo: 1,
       }
     }

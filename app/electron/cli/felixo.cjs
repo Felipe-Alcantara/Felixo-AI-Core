@@ -31,6 +31,7 @@ const {
   criarRepositorioDePedidos,
   pedidoAindaVale,
 } = require('../services/fetch-all/agent-requests.cjs')
+const { lerCredencial } = require('../services/agent-request-credential.cjs')
 const { loadAgentScanState, saveAgentScanState } = require('./agent-scan-state.cjs')
 const { AJUDA, formatarDominio, formatarElementos, formatarLeitura, formatarPlano } = require('./agent-command-output.cjs')
 const { executarContexto } = require('./context-command.cjs')
@@ -134,7 +135,9 @@ const FERRAMENTAS_PERGUNTAR = ['perguntar']
 const FERRAMENTAS_DOMINIO = ['dominio', 'domain']
 // Pergunta espera um clique humano, que demora mais que uma leitura: o agente
 // precisa da resposta no stdout, então este comando BLOQUEIA até responderem.
-const PERGUNTAR_ESPERA_MAXIMA_MS = 5 * 60 * 1000
+// Fica abaixo dos 2 min em que o Bash do Claude Code corta um comando: cortado, ele perdia a resposta e o
+// agente pedia tudo de novo. Quem repete o mesmo comando continua no mesmo pedido (`pedir`).
+const PERGUNTAR_ESPERA_MAXIMA_MS = 90_000
 const PERGUNTAR_ESPERA_INTERVALO_MS = 500
 const VERBOS_CANVAS_ESCREVER = ['escrever']
 const VERBOS_CANVAS_ESPERAR = ['esperar']
@@ -152,6 +155,8 @@ const VERBOS_CANVAS_ABRIR_AGENTES = ['abrir-agentes']
 // agente de ter que rodar "ver-pedido" ele mesmo no caso comum (app aberto).
 const CANVAS_ESPERA_MAXIMA_MS = 4000
 const CANVAS_ESPERA_INTERVALO_MS = 150
+/** Comando que não espera a pessoa: o tempo de o app atender sozinho o que ela já liberou. */
+const LIBERADO_ESPERA_MAXIMA_MS = 3000
 
 /**
  * Executa o comando e devolve o que imprimir e com qual código de saída.
@@ -188,8 +193,9 @@ async function executar(argumentos, dependencias = {}) {
   }
   const {
     criarServico = () => criarServicoPadrao(),
-    criarPedidos = () => criarRepositorioDePedidos({ pasta: getAppPaths().agentRequests }),
+    criarPedidos = criarPedidosPadrao,
     diretorioAtual = () => process.cwd(),
+    esperar: esperarRapido = esperarPadrao,
     gravarRelatorio = gravarRelatorioPadrao,
     gravarEstado = gravarEstadoPadrao,
     lerEstado = lerEstadoPadrao,
@@ -219,12 +225,15 @@ async function executar(argumentos, dependencias = {}) {
         if (perfil === true) {
           return { saida: '', erro: 'Informe o perfil com --profile=<nome> (sem espaço antes do nome).', codigo: 2 }
         }
-        const pedido = criarPedidos().registrar('abrir-pagina', {
+        const pedidos = criarPedidos()
+        const pedido = pedidos.pedir('abrir-pagina', {
           url: argumento,
           modo: opcoes.embedded === true || opcoes.embutido === true ? 'embutido' : 'externo',
           ...(typeof perfil === 'string' ? { perfil } : {}),
           origem: diretorioAtual(),
         })
+        const atendido = await atendidoPeloApp(pedidos, pedido, esperarRapido, opcoes)
+        if (atendido) return atendido
 
         if (opcoes.json === true) {
           return { saida: JSON.stringify({ ok: true, pedido }, null, 2), codigo: 0 }
@@ -237,8 +246,8 @@ async function executar(argumentos, dependencias = {}) {
             `Destino: ${pedido.modo}`,
             ...(pedido.perfil ? [`Perfil: ${pedido.perfil}`] : []),
             '',
-            'Nada abre sozinho: o app mostra o pedido e a pessoa escolhe entre o',
-            'navegador, a Página Web ou recusar. O destino acima é só a sugestão.',
+            'O app mostra o pedido e a pessoa escolhe entre o navegador, a Página Web',
+            'ou recusar. O destino acima é só a sugestão.',
             `Para acompanhar: felixo browser status ${pedido.id}`,
           ].join('\n'),
           codigo: 0,
@@ -262,7 +271,7 @@ async function executar(argumentos, dependencias = {}) {
       let pedido
       try {
         pedido = tipoDeAcao
-          ? criarPedidos().registrar('pagina-agir', {
+          ? criarPedidos().pedir('pagina-agir', {
               idDoElemento: argumento,
               tipo: tipoDeAcao,
               ...(tipoDeAcao === 'clicar'
@@ -273,14 +282,14 @@ async function executar(argumentos, dependencias = {}) {
                     ? { tecla: argumento2 }
                     : { texto: argumento2 }),
               origem: diretorioAtual(),
-            })
-          : criarPedidos().registrar('pagina-inspecionar', {
+            }, { retomarResposta: true })
+          : criarPedidos().pedir('pagina-inspecionar', {
               idDoElemento: argumento,
               tipo: tipoDeInspecao,
               ...(tipoDeInspecao === 'estrutura' ? { seletor: opcoes.seletor === true ? '' : opcoes.seletor, profundidade: opcoes.profundidade } : {}),
               ...(tipoDeInspecao === 'rede' ? { filtro: { url: opcoes.url, metodo: opcoes.metodo ?? opcoes.method, status: opcoes.status } } : {}),
               origem: diretorioAtual(),
-            })
+            }, { retomarResposta: true })
       } catch (error) {
         return { saida: '', erro: error instanceof Error ? error.message : 'Não foi possível registrar o pedido.', codigo: 2 }
       }
@@ -294,8 +303,9 @@ async function executar(argumentos, dependencias = {}) {
       if (!resolvido) {
         return {
           saida: [
-            `Pedido registrado (${pedido.id}), mas a pessoa não respondeu a tempo.`,
-            `Para conferir depois: felixo browser status ${pedido.id} --json`,
+            `Pedido registrado (${pedido.id}), e a pessoa ainda não respondeu.`,
+            CONTINUE_ESPERANDO,
+            `Para só conferir: felixo browser status ${pedido.id} --json`,
           ].join('\n'),
           codigo: 1,
         }
@@ -359,7 +369,8 @@ async function executar(argumentos, dependencias = {}) {
         } else {
           return { saida: '', erro: 'Use: felixo browser script add|list|remove|enable|disable (veja a ajuda).', codigo: 2 }
         }
-        const pedido = criarPedidos().registrar('pagina-script', { ...dados, origem: diretorioAtual() })
+        // Ligar, desligar e remover o app atende na hora: repetir ali é uma ordem nova, não o mesmo pedido.
+        const pedido = criarPedidos()[dados.operacao === 'registrar' ? 'pedir' : 'registrar']('pagina-script', { ...dados, origem: diretorioAtual() })
         if (opcoes.json === true) return { saida: JSON.stringify({ ok: true, pedido: { id: pedido.id, operacao: pedido.operacao } }, null, 2), codigo: 0 }
         return {
           saida: [
@@ -382,6 +393,7 @@ async function executar(argumentos, dependencias = {}) {
       if (!pedido) {
         return { saida: '', erro: `Pedido nao encontrado: ${argumento || '(sem id)'}`, codigo: 1 }
       }
+      criarPedidos().marcarEntregue(pedido.id)
 
       return {
         saida: opcoes.json ? JSON.stringify(pedido, null, 2) : descreverPedido(pedido, agora()),
@@ -432,7 +444,7 @@ async function executar(argumentos, dependencias = {}) {
       if (verbo === 'propor') {
         // O que sobra são os parâmetros do ajuste (`--modo`, `--programa`...), como em `sistema propor`.
         const { json: _json, nome, acao, atalho, receita, quando, hora, dia, data, ...params } = opcoes
-        pedido = criarPedidos().registrar('rotina-criar', {
+        pedido = criarPedidos().pedir('rotina-criar', {
           rotina: { nome, acao, atalho, receita, params, quando, hora, dia, data },
           origem: diretorioAtual(),
         })
@@ -440,7 +452,7 @@ async function executar(argumentos, dependencias = {}) {
         if (!rotinas.some((rotina) => rotina.id === argumento)) {
           return { saida: '', erro: 'Informe o id de uma rotina de "felixo rotina listar".', codigo: 2 }
         }
-        pedido = criarPedidos().registrar('rotina-remover', { rotinaId: argumento, origem: diretorioAtual() })
+        pedido = criarPedidos().pedir('rotina-remover', { rotinaId: argumento, origem: diretorioAtual() })
       } else {
         return { saida: '', erro: 'Use: felixo rotina propor|listar|remover (veja "felixo --help").', codigo: 2 }
       }
@@ -466,7 +478,7 @@ async function executar(argumentos, dependencias = {}) {
 
     let pedido
     try {
-      pedido = criarPedidos().registrar('perguntar', { pergunta, opcoes: restantes, origem: diretorioAtual() })
+      pedido = criarPedidos().pedir('perguntar', { pergunta, opcoes: restantes, origem: diretorioAtual() }, { retomarResposta: true })
     } catch (error) {
       return { saida: '', erro: error instanceof Error ? error.message : 'Não foi possível registrar a pergunta.', codigo: 2 }
     }
@@ -479,8 +491,9 @@ async function executar(argumentos, dependencias = {}) {
     if (!resolvido) {
       return {
         saida: [
-          `Pergunta registrada (${pedido.id}), mas ninguém respondeu a tempo.`,
-          `Para conferir depois: felixo canvas ver-pedido ${pedido.id}`,
+          `Pergunta registrada (${pedido.id}), e ninguém respondeu ainda.`,
+          CONTINUE_ESPERANDO,
+          `Para só conferir: felixo canvas ver-pedido ${pedido.id}`,
         ].join('\n'),
         codigo: 1,
       }
@@ -511,10 +524,9 @@ async function executar(argumentos, dependencias = {}) {
       return executarEnviar({ restantes, opcoes, pedidos: criarPedidos(), esperar, origem: diretorioAtual(), terminalId })
     }
 
-    // Escrita NUNCA é auto-resolvida (ver agent-canvas-write-ipc-handlers.cjs):
-    // fica esperando um clique real da pessoa no painel, que pode demorar
-    // minutos. Por isso este comando não espera nada — registra e devolve na
-    // hora, com o id para acompanhar depois, igual a "browser abrir".
+    // Escrita espera um clique da pessoa no painel de aprovações, que pode demorar
+    // minutos, a não ser que ela tenha liberado este agente. Por isso o comando só
+    // dá um instante ao app e devolve o id para acompanhar, igual a "browser abrir".
     if (VERBOS_CANVAS_ESCREVER.includes(verbo)) {
       if (!argumento) {
         return { saida: '', erro: 'Informe o id do elemento a escrever (veja "felixo canvas listar").', codigo: 2 }
@@ -524,11 +536,14 @@ async function executar(argumentos, dependencias = {}) {
       }
 
       try {
-        const pedido = criarPedidos().registrar('canvas-escrever', {
+        const pedidos = criarPedidos()
+        const pedido = pedidos.pedir('canvas-escrever', {
           idDoElemento: argumento,
           conteudo: argumento2,
           origem: diretorioAtual(),
         })
+        const atendido = await atendidoPeloApp(pedidos, pedido, esperarRapido, opcoes)
+        if (atendido) return atendido
 
         if (opcoes.json === true) {
           return { saida: JSON.stringify({ ok: true, pedido }, null, 2), codigo: 0 }
@@ -539,7 +554,7 @@ async function executar(argumentos, dependencias = {}) {
             `Pedido registrado: ${pedido.id}`,
             `Elemento: ${pedido.idDoElemento}`,
             '',
-            'Escrita depende de confirmação humana no painel "Pedidos de escrita" do canvas.',
+            'A escrita espera a confirmação da pessoa no painel de aprovações do canvas.',
             `Para acompanhar: felixo canvas ver-pedido ${pedido.id}`,
           ].join('\n'),
           codigo: 0,
@@ -606,7 +621,10 @@ async function executar(argumentos, dependencias = {}) {
 
       try {
         const tarefas = arquivo === undefined ? restantes : lerTasksDoArquivo(nodePath.resolve(diretorioAtual(), arquivo))
-        const pedido = criarPedidos().registrar('abrir-agentes', { tarefas, origem: diretorioAtual() })
+        const pedidos = criarPedidos()
+        const pedido = pedidos.pedir('abrir-agentes', { tarefas, origem: diretorioAtual() })
+        const atendido = await atendidoPeloApp(pedidos, pedido, esperarRapido, opcoes)
+        if (atendido) return atendido
 
         if (opcoes.json === true) {
           return { saida: JSON.stringify({ ok: true, pedido }, null, 2), codigo: 0 }
@@ -618,7 +636,7 @@ async function executar(argumentos, dependencias = {}) {
             `Tasks: ${pedido.tarefas.length}`,
             ...pedido.tarefas.map((tarefa, indice) => `  ${indice + 1}. ${tarefa.titulo}`),
             '',
-            'Nada abre sozinho: a pessoa aceita ou recusa no painel de aprovações do canvas,',
+            'A pessoa aceita ou recusa no painel de aprovações do canvas,',
             'e o app respeita "Agentes por rodada" e "Agentes no total" do orquestrador.',
             'Você coordena; não execute nenhuma dessas tasks.',
             `Para acompanhar: felixo canvas ver-pedido ${pedido.id}`,
@@ -640,6 +658,7 @@ async function executar(argumentos, dependencias = {}) {
       if (!pedido) {
         return { saida: '', erro: `Pedido nao encontrado: ${argumento || '(sem id)'}`, codigo: 1 }
       }
+      criarPedidos().marcarEntregue(pedido.id)
 
       return {
         saida: opcoes.json ? JSON.stringify(pedido, null, 2) : descreverPedido(pedido),
@@ -655,7 +674,7 @@ async function executar(argumentos, dependencias = {}) {
   }
 
   if (verbo === 'pedir-execucao') {
-    const pedido = criarPedidos().registrar('executar-plano', {
+    const pedido = criarPedidos().pedir('executar-plano', {
       comCommit: opcoes['com-commit'] === true,
       origem: diretorioAtual(),
     })
@@ -681,6 +700,7 @@ async function executar(argumentos, dependencias = {}) {
     if (!pedido) {
       return { saida: '', erro: `Pedido não encontrado: ${argumento || '(sem id)'}`, codigo: 1 }
     }
+    criarPedidos().marcarEntregue(pedido.id)
 
     return {
       saida: opcoes.json ? JSON.stringify(pedido, null, 2) : descreverPedido(pedido),
@@ -804,16 +824,49 @@ function esperarPadrao(ms) {
  * @param {ReturnType<typeof criarRepositorioDePedidos>} pedidos
  * @param {string} id
  * @param {(ms: number) => Promise<void>} esperar
+ * @param {{ maximoMs?: number, intervaloMs?: number, pronto?: (pedido: object) => boolean }} [opcoes]
  * @returns {Promise<object|null>} o pedido resolvido, ou `null` se o prazo estourou.
  */
-async function aguardarResolucao(pedidos, id, esperar, { maximoMs = CANVAS_ESPERA_MAXIMA_MS, intervaloMs = CANVAS_ESPERA_INTERVALO_MS } = {}) {
+async function aguardarResolucao(
+  pedidos,
+  id,
+  esperar,
+  { maximoMs = CANVAS_ESPERA_MAXIMA_MS, intervaloMs = CANVAS_ESPERA_INTERVALO_MS, pronto = (pedido) => pedido.estado !== 'pendente' } = {},
+) {
   const tentativas = Math.ceil(maximoMs / intervaloMs)
   for (let tentativa = 0; tentativa < tentativas; tentativa += 1) {
     const pedido = pedidos.ler(id)
-    if (pedido && pedido.estado !== 'pendente') return pedido
+    if (pedido && pronto(pedido)) {
+      pedidos.marcarEntregue(id)
+      return pedido
+    }
     await esperar(intervaloMs)
   }
   return null
+}
+
+/** A fila do app, com os pedidos assinados pelo terminal em que o comando roda. */
+function criarPedidosPadrao() {
+  return criarRepositorioDePedidos({ pasta: getAppPaths().agentRequests, credencial: lerCredencial(process.env) })
+}
+
+/** O que o agente faz quando a pessoa ainda não respondeu. */
+const CONTINUE_ESPERANDO =
+  'Rode o mesmo comando de novo para continuar esperando: é o mesmo pedido, a pessoa não recebe outro aviso e a resposta não se perde.'
+
+/**
+ * O desfecho de um pedido que o app atende sozinho porque a pessoa já liberou este agente, ou `null` se ele
+ * vai esperar por ela. Só pedido assinado pode estar liberado: os outros nem esperam.
+ */
+async function atendidoPeloApp(pedidos, pedido, esperar, opcoes) {
+  if (!pedido.autor) return null
+  const resolvido = await aguardarResolucao(pedidos, pedido.id, esperar, { maximoMs: LIBERADO_ESPERA_MAXIMA_MS })
+  if (!resolvido) return null
+  const aceito = resolvido.estado === 'aceito'
+  return {
+    saida: opcoes.json === true ? JSON.stringify({ ok: aceito, pedido: resolvido }, null, 2) : descreverPedido(resolvido),
+    codigo: aceito ? 0 : 3,
+  }
 }
 
 /** `500ms`, `30s`, `2m` ou só o número (segundos). `null` quando não dá para ler. */
@@ -896,7 +949,7 @@ async function executarEnviar({ restantes, opcoes, pedidos, esperar, origem, ter
 
   let pedido
   try {
-    pedido = pedidos.registrar('canvas-enviar', {
+    pedido = pedidos.pedir('canvas-enviar', {
       idDoElemento: id,
       texto,
       semEnter: opcoes['sem-enter'] === true,
@@ -907,8 +960,12 @@ async function executarEnviar({ restantes, opcoes, pedidos, esperar, origem, ter
     return uso(error instanceof Error ? error.message : 'Não foi possível registrar o pedido.')
   }
 
-  // As travas do app respondem na hora; passou disso, o pedido está com a pessoa.
-  const resolvido = await aguardarResolucao(pedidos, pedido.id, esperar, { maximoMs: 1500 })
+  // As travas do app respondem na hora; passou disso, o pedido está com a pessoa. Aceito e ainda não
+  // digitado (`entregue: false`) não é desfecho: o app está escrevendo no terminal de destino.
+  const resolvido = await aguardarResolucao(pedidos, pedido.id, esperar, {
+    maximoMs: pedido.autor ? LIBERADO_ESPERA_MAXIMA_MS : 1500,
+    pronto: ({ estado, resultado }) => estado === 'recusado' || resultado?.entregue === true,
+  })
   if (resolvido?.estado === 'recusado') {
     return {
       saida: '',
@@ -918,14 +975,15 @@ async function executarEnviar({ restantes, opcoes, pedidos, esperar, origem, ter
   }
 
   if (opcoes.json === true) {
-    return { saida: JSON.stringify({ ok: true, pedido }, null, 2), codigo: 0 }
+    return { saida: JSON.stringify({ ok: true, pedido: resolvido ?? pedido }, null, 2), codigo: 0 }
   }
+  if (resolvido) return { saida: descreverPedido(resolvido), codigo: 0 }
   return {
     saida: [
       `Pedido registrado: ${pedido.id}`,
       `Destino: ${pedido.idDoElemento}`,
       '',
-      'Nada é digitado antes de a pessoa confirmar no painel "Pedidos de escrita" do canvas.',
+      'Nada é digitado antes de a pessoa confirmar no painel de aprovações do canvas.',
       `Para acompanhar: felixo canvas ver-pedido ${pedido.id}`,
     ].join('\n'),
     codigo: 0,
@@ -944,7 +1002,7 @@ const USO_GITHUB_PEDIR = 'Uso: felixo github pedir --conta <login|id> --motivo "
  */
 async function executarGithub(argumentos, dependencias = {}) {
   const {
-    criarPedidos = () => criarRepositorioDePedidos({ pasta: getAppPaths().agentRequests }),
+    criarPedidos = criarPedidosPadrao,
     diretorioAtual = () => process.cwd(),
     esperar = esperarPadrao,
     esperaMaximaMs = PERGUNTAR_ESPERA_MAXIMA_MS,
@@ -979,7 +1037,7 @@ async function executarGithub(argumentos, dependencias = {}) {
   const pedidos = criarPedidos()
   let pedido
   try {
-    pedido = pedidos.registrar('github-comando', { conta, motivo, executavel, args, cwd: diretorioAtual(), terminalId, origem: diretorioAtual() })
+    pedido = pedidos.pedir('github-comando', { conta, motivo, executavel, args, cwd: diretorioAtual(), terminalId, origem: diretorioAtual() }, { retomarResposta: true })
   } catch (error) {
     return uso(error instanceof Error ? error.message : 'Não foi possível registrar o pedido.')
   }
@@ -991,8 +1049,9 @@ async function executarGithub(argumentos, dependencias = {}) {
   if (!resolvido) {
     return {
       saida: [
-        `Pedido registrado (${pedido.id}), mas ninguém respondeu a tempo.`,
-        `Para conferir depois: felixo canvas ver-pedido ${pedido.id}`,
+        `Pedido registrado (${pedido.id}), e o resultado ainda não chegou.`,
+        CONTINUE_ESPERANDO,
+        `Para só conferir: felixo canvas ver-pedido ${pedido.id}`,
       ].join('\n'),
       codigo: 1,
     }
@@ -1274,7 +1333,7 @@ function descreverPedidoDeAgentes(pedido, agora) {
  */
 function descreverPedidoDeEnvio(pedido, agora) {
   const resultado = pedido.resultado ?? {}
-  let desfecho = 'esperando a pessoa confirmar no painel "Pedidos de escrita"'
+  let desfecho = 'esperando a pessoa confirmar no painel de aprovações do canvas'
   if (pedido.estado === 'pendente' && !pedidoAindaVale(pedido, agora)) {
     desfecho = `expirou: ninguém respondeu em ${VALIDADE_TEXTO}`
   } else if (pedido.estado === 'aceito') {

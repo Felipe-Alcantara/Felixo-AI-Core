@@ -9,6 +9,7 @@ const path = require('node:path')
 const { executar, interpretarArgumentos, VERBOS } = require('./felixo.cjs')
 const { VALIDADE_MS, criarRepositorioDePedidos } = require('../services/fetch-all/agent-requests.cjs')
 const { AJUDA, AVISO_ESCRITA } = require('./agent-command-output.cjs')
+const { montarPermissoes } = require('../__fixtures__/agent-permissions.cjs')
 
 const PLANO = {
   total: 2,
@@ -721,7 +722,8 @@ test('perguntar: sem resposta no prazo, avisa e diz como conferir depois', async
   const { deps } = dependencias()
   const resultado = await executar(['perguntar', 'Qual?', 'a', 'b'], { ...deps, esperar: async () => {}, esperaMaximaMs: 1000 })
   assert.equal(resultado.codigo, 1)
-  assert.match(resultado.saida, /ninguém respondeu a tempo/)
+  assert.match(resultado.saida, /ninguém respondeu ainda/)
+  assert.match(resultado.saida, /Rode o mesmo comando de novo/)
   assert.match(resultado.saida, /canvas ver-pedido/)
 })
 
@@ -936,7 +938,7 @@ test('canvas abrir-agentes: registra o lote pendente e devolve na hora, sem abri
   assert.equal(resultado.codigo, 0)
   assert.match(resultado.saida, /Pedido registrado/)
   assert.match(resultado.saida, /Tasks: 3/)
-  assert.match(resultado.saida, /Nada abre sozinho/)
+  assert.match(resultado.saida, /A pessoa aceita ou recusa/)
   assert.match(resultado.saida, /canvas ver-pedido/)
 
   const [pedido] = criarRepositorioDePedidos({ pasta }).listarPendentes({ acao: 'abrir-agentes' })
@@ -1067,7 +1069,7 @@ test('github pedir: recusa da pessoa sai com 3 e manda não repetir; ninguém re
 
   const semResposta = await executar([...PEDIR, 'git', 'status'], { ...deps, esperar: async () => {}, esperaMaximaMs: 1000 })
   assert.equal(semResposta.codigo, 1)
-  assert.match(semResposta.saida, /ninguém respondeu a tempo/)
+  assert.match(semResposta.saida, /o resultado ainda não chegou/)
 })
 
 test('github pedir: uso errado sai com 2 sem registrar nada', async () => {
@@ -1083,4 +1085,58 @@ test('github pedir: uso errado sai com 2 sem registrar nada', async () => {
     assert.equal((await executar(argumentos, deps)).codigo, 2, argumentos.join(' '))
   }
   assert.deepEqual(fs.existsSync(pasta) ? fs.readdirSync(pasta) : [], [])
+})
+
+/**
+ * A causa do "permito, mas não chega": o comando esperava 5 min, o terminal do agente o cortava antes (2 min no
+ * Claude Code), a resposta ficava num arquivo que ninguém lia e o agente pedia de novo, com outro aviso.
+ */
+test('resposta que chega depois de o comando ser cortado atende a repetição, sem outro aviso nem outra execução', async () => {
+  const { pasta, deps } = dependencias()
+  const comando = ['github', 'pedir', '--conta', 'x', '--motivo', 'm', '--', 'git', 'push']
+  const cortado = await executar(comando, { ...deps, esperar: async () => {}, esperaMaximaMs: 1000 })
+  assert.equal(cortado.codigo, 1)
+  assert.match(cortado.saida, /Rode o mesmo comando de novo/)
+
+  const repositorio = criarRepositorioDePedidos({ pasta })
+  await executar(comando, { ...deps, esperar: async () => {}, esperaMaximaMs: 1000 })
+  const pendentes = repositorio.listarPendentes()
+  assert.equal(pendentes.length, 1, 'repetir não pode criar outro aviso')
+
+  repositorio.resolver(pendentes[0].id, { aceito: true, resultado: { ok: true, exitCode: 0, stdout: 'feito', stderr: '' } })
+  const retomado = await executar(comando, { ...deps, esperar: async () => {}, esperaMaximaMs: 1000 })
+  assert.deepEqual([retomado.codigo, retomado.saida], [0, 'feito'])
+  assert.equal(repositorio.listarPendentes().length, 0)
+})
+
+test('nenhum comando que espera a pessoa passa dos 2 min em que o terminal do agente corta', async () => {
+  const { deps } = dependencias()
+  const comandos = [
+    ['perguntar', 'Qual?', 'a', 'b'],
+    ['browser', 'read', 'w1'],
+    ['browser', 'click', 'w1', '1', '2'],
+    ['github', 'pedir', '--conta', 'x', '--motivo', 'm', '--', 'git', 'status'],
+  ]
+  for (const comando of comandos) {
+    let esperado = 0
+    const resultado = await executar(comando, { ...deps, esperar: async (ms) => { esperado += ms } })
+    assert.equal(resultado.codigo, 1)
+    assert.ok(esperado < 110_000, `${comando.join(' ')} esperou ${esperado} ms`)
+  }
+})
+
+test('liberado pela pessoa: o comando que não espera devolve o desfecho em vez de um id para acompanhar', async () => {
+  const { pasta, deps } = dependencias()
+  const { filaDoTerminal } = await montarPermissoes()
+  const criarPedidos = () => filaDoTerminal(pasta, 'canvas:t1', 'claude')
+  const atender = async () => {
+    const app = criarRepositorioDePedidos({ pasta })
+    for (const pedido of app.listarPendentes()) app.resolver(pedido.id, { aceito: true, resultado: { ok: true } })
+  }
+  const escrito = await executar(['canvas', 'escrever', 'n1', 'oi'], { ...deps, criarPedidos, esperar: atender })
+  assert.equal(escrito.codigo, 0)
+  assert.match(escrito.saida, /aceito \(confirmado e executado pelo app\)/)
+
+  const semPermissao = await executar(['canvas', 'escrever', 'n1', 'outra'], { ...deps, criarPedidos, esperar: async () => {} })
+  assert.match(semPermissao.saida, /Pedido registrado/)
 })

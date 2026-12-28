@@ -34,8 +34,8 @@ cortada em 200 KB). O código de saída é o **do próprio comando**, mais:
 - `3`: a pessoa (ou o app) recusou. **Não repita sem a pessoa pedir.** Se o app
   recusou, o texto diz o motivo (conta inexistente, conta que saiu): corrija e
   só então peça de novo.
-- `1`: ninguém respondeu em 5 minutos (o id do pedido vem no texto; confira
-  com `felixo canvas ver-pedido <id>`), ou o comando nem chegou a rodar.
+- `1`: ninguém respondeu ainda (o comando espera 90 s). Rode **o mesmo comando**
+  de novo para continuar esperando o mesmo pedido; ele não roda duas vezes.
 - `2`: uso errado (falta `--conta`, `--motivo`, `--` ou o executável não é
   `git`/`gh`).
 

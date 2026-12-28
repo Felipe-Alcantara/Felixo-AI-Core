@@ -9,9 +9,9 @@ Esta é a metade "escrita" da mesma integração da skill
 `ler-elementos-do-canvas`: mesma fila local (`userData/agent-requests`), mesmo
 comando `felixo`. A diferença é o ponto de maior risco de segurança do app —
 prompt injection vindo de um terminal ou página lido por outro agente pode
-tentar mandar escrever em outro lugar — e por isso **toda escrita fica
-pendente até um clique real da pessoa**. Não existe atalho, opção ou flag que
-pule essa confirmação.
+tentar mandar escrever em outro lugar — e por isso **a escrita fica pendente
+até um clique da pessoa**, a não ser que ela tenha liberado este agente em
+Configurações, Agentes. Não existe opção ou flag do comando que pule isso.
 
 ## Pedir a escrita
 

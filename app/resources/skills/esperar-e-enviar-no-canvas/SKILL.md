@@ -41,7 +41,7 @@ felixo canvas enviar <id> --arquivo=instrucoes.txt
 felixo canvas enviar <id> "git status" --sem-enter
 ```
 
-Nada é digitado antes de a pessoa confirmar no painel "Pedidos de escrita". O
+Nada é digitado antes de a pessoa confirmar no painel de aprovações. O
 comando só registra o pedido e devolve. Regras:
 
 - Só texto e quebra de linha (nada de Esc, tabulação ou outro controle). Para

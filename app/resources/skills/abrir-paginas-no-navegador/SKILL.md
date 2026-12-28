@@ -90,7 +90,8 @@ felixo browser read <id-do-bloco>      # elementos interativos (papel, nome, ret
 ```
 
 - O comando **bloqueia** até a pessoa clicar em **Permitir** no cartão do app
-  (até 5 min). Cada permissão vale para um pedido; para outro, peça de novo.
+  (até 90 s por vez). Cada permissão vale para um pedido, a não ser que a pessoa
+  tenha liberado este agente nas Configurações.
 - A página pode estar logada como a pessoa: peça só o que a tarefa precisa e
   não repita o pedido depois de uma recusa dela (código de saída 3).
 - Os retângulos do `read` estão em pixels CSS da página (o espaço do
@@ -98,8 +99,8 @@ felixo browser read <id-do-bloco>      # elementos interativos (papel, nome, ret
   imagem pelo `devicePixelRatio` para voltar a esse espaço.
 - Tokens no texto e nos endereços saem redigidos, e os endereços vêm sem
   query nem hash.
-- Código 1 = ninguém respondeu a tempo (o id fica na saída: `felixo browser
-  status <id> --json` mostra o desfecho depois).
+- Código 1 = ninguém respondeu ainda. Rode o mesmo comando de novo para continuar
+  esperando o mesmo pedido (`felixo browser status <id> --json` só confere).
 
 ## Clicar e digitar num bloco Página Web
 
