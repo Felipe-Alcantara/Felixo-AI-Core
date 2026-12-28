@@ -44,6 +44,7 @@ import { TerminalDrawer, type TerminalDrawerPane } from './TerminalDrawer'
 import { TERMINAL_RESTART_WAITING_CLI_VERSION } from '../services/terminal-resume-banner'
 import { janelasLembradas, lembrarJanela, prepararReabertura, reiniciarReaberturaParaTeste } from './detached-windows-memory'
 import { fecharJanelaDoTerminal } from './terminal-detach'
+import { pedirTelaCheia } from './janelas-encaixadas'
 import { presetMosaic } from './terminal-mosaic'
 import { instalarLocalStorageEmMemoria } from '../../shared/test-support/jsdom-storage'
 import { instalarShimsDeLayout } from '../../shared/test-support/jsdom-shims'
@@ -957,6 +958,27 @@ describe('TerminalDrawer (controles)', () => {
 
       expect(screen.getByRole('button', { name: MENU })).toBeTruthy()
       expect(screen.getByRole('button', { name: 'Maximizar terminal' })).toBeTruthy()
+    })
+
+    it('pedido de tela cheia (Janela de outro programa) vale para a gaveta que abre em seguida, uma vez só', () => {
+      pedirTelaCheia()
+      montar()
+      const emTelaCheia = () => document.querySelector('.felixo-terminal-drawer--fullscreen') !== null
+      expect(emTelaCheia()).toBe(true)
+
+      cleanup()
+      montar()
+      expect(emTelaCheia()).toBe(false)
+    })
+
+    it('pedido de tela cheia com a gaveta recolhida a expande', async () => {
+      montar()
+      await escolher('Recolher terminal')
+      act(() => pedirTelaCheia())
+
+      const gaveta = document.querySelector('[data-canvas-terminal-drawer]') as HTMLElement
+      expect(gaveta.classList.contains('felixo-terminal-drawer--fullscreen')).toBe(true)
+      expect(screen.queryByRole('button', { name: 'Expandir terminal' })).toBeNull()
     })
 
     it('recolher em tela cheia sai da tela cheia, em vez de deixar a janela inteira vazia', async () => {

@@ -346,7 +346,7 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: TOOLBAR,
     states: {
-      normal: 'Seção "Criar" aberta: Agente (TerminalMenu, que também cria o Agente na nuvem), Novo bloco, Abrir imagem, Gerar imagem, Grupo e Página Web; cada botão com nome abre um popover inline.',
+      normal: 'Seção "Criar" aberta: Agente (TerminalMenu, que também cria o Agente na nuvem), Novo bloco, Abrir imagem, Gerar imagem, Grupo, Página Web e Janela de outro programa; cada botão com nome abre um popover inline.',
       error: 'Página Web com endereço recusado: "Endereço não aceito: <motivo>." ou "Informe o endereço do site." (role="alert", campo com aria-invalid).',
       disabled: 'Sidebar recolhida: a seção fica inert.',
     },
@@ -396,6 +396,13 @@ export const chromeSurfaces: InventoryElement[] = [
         effect: 'Criar (ou Enter) da Página Web: explainUrlInput valida; aceito, addNode("webpage", { url, label?, profileId? }) cria e salva o bloco, limpa os campos e fecha.',
         failure: 'Endereço recusado mostra o motivo (role="alert") e devolve o foco ao campo; o popover continua aberto.',
         test: { file: 'scripts/canvas-smoke.cjs', check: 'checarInteracoes' },
+      },
+      {
+        locator: "t('blocos.toolbar.janelaDeProgramaDica')",
+        kind: 'button',
+        effect: 'onDockWindow: abre a gaveta em tela cheia com um painel vazio novo, ao lado dos que já estão nela. Ali, "Encaixar janela" (ou "Mostrar janela ao vivo", onde não dá para encaixar) lista os programas abertos; nada é listado nem capturado antes disso.',
+        failure: 'Com a gaveta no limite de painéis, o novo ocupa o lugar de um vazio ou do usado há mais tempo, que segue rodando.',
+        test: { file: 'src/features/canvas/components/TerminalDrawer.test.tsx' },
       },
     ],
     persistence: ['canvas salvo (canvas:save via persistNode)', 'processo principal: o .md do bloco novo (canvas-file:write)'],

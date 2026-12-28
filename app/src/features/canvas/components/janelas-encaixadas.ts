@@ -108,6 +108,27 @@ export function definirAtalhoDeVoltar(novo: string): void {
 /** Os retângulos das janelas à vista, para os avisos saírem de cima delas. */
 export const janelasAVista = (): Retangulo[] => [...lugares.values()]
 
+let telaCheiaPedida = false
+const gavetas = new Set<() => void>()
+
+/** "Janela de outro programa", na seção Criar: a gaveta precisa abrir em tela cheia, onde o encaixe funciona. */
+export function pedirTelaCheia(): void {
+  telaCheiaPedida = true
+  gavetas.forEach((conferir) => conferir())
+}
+
+/** Entrega o pedido uma vez só, à gaveta aberta ou à que abrir em seguida. */
+export function aoPedirTelaCheia(atender: () => void): () => void {
+  const conferir = () => {
+    if (!telaCheiaPedida) return
+    telaCheiaPedida = false
+    atender()
+  }
+  gavetas.add(conferir)
+  conferir()
+  return () => void gavetas.delete(conferir)
+}
+
 export const useEncaixe = (paneId: string) => useSyncExternalStore(assinar, () => encaixes.get(paneId))
 export const useAtalhoOcupado = () => useSyncExternalStore(assinar, () => atalhoOcupado)
 

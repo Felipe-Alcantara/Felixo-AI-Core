@@ -65,6 +65,7 @@ import { focusWasLost } from '../services/keyboard-focus'
 import { restoreFocusIfLost } from '../services/restore-focus'
 import { mensagemDeFalha } from '../../shared/ipc/ipc-result'
 import { drawerPaneShortcut, MAX_DRAWER_PANES, type DrawerLayoutChoice } from './terminal-drawer-panes'
+import { aoPedirTelaCheia } from './janelas-encaixadas'
 import { AddBesideMenu, MesaPane, type AddablePane, type SoloHeading } from './MesaPane'
 import { useAgentShortcuts } from '../hooks/useAgentShortcuts'
 import { agentShortcutKeys, formatShortcutKeys } from '../services/canvas-shortcuts'
@@ -448,6 +449,16 @@ export function TerminalDrawer({
   const [maximized, setMaximized] = useState(false)
   // Tela cheia: o mosaico cobre a janela inteira do app (Esc volta). Os agentes não mudam.
   const [fullscreen, setFullscreen] = useState(false)
+
+  useEffect(
+    () =>
+      aoPedirTelaCheia(() => {
+        setCollapsed(false)
+        writeCollapsedPreference(localStorage, false)
+        setFullscreen(true)
+      }),
+    [],
+  )
 
   const togglePinned = useCallback(() => {
     setPinned((prev) => {
