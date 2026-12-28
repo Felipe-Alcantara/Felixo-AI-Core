@@ -23,3 +23,12 @@ export function numerada(itens: readonly { rotulo: string; detalhe?: string }[])
     texto: `  ${String(indice + 1).padStart(numeros)}  ${item.detalhe ? `${item.rotulo.padEnd(largura)}  ${cortar(item.detalhe, 90)}` : item.rotulo}`,
   }))
 }
+
+const MAX_CONVERSA = 40_000
+
+/** O fim da conversa, a partir de uma linha inteira: a antiga pode ter megabytes e a tela é uma só. */
+export function caudaDaConversa(texto: string, maximo = MAX_CONVERSA): string {
+  if (texto.length <= maximo) return texto
+  const cauda = texto.slice(-maximo)
+  return `…\n${cauda.slice(cauda.indexOf('\n') + 1)}`
+}

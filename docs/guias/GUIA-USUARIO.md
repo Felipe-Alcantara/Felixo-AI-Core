@@ -924,13 +924,21 @@ Digite `ajuda` para ver tudo. Os principais:
 
 - `inicio` mostra agentes, blocos, projetos e contas numa tela;
 - `agente novo` abre o formulário: digite o número do campo para mudar e `criar` para abrir;
+- `1` abre a conversa do agente 1: o que você digitar vai para ele, Enter sem texto abre o terminal
+  (para responder uma permissão, por exemplo) e Esc volta;
 - `abrir 1` mostra o terminal do agente 1, e `Ctrl+Shift+L` volta à linha de comando;
 - `agente 1 configurar` muda nome, modelo, esforço e acesso (os três últimos valem ao reiniciar);
 - `parar 1` encerra o processo e `remover 1` apaga o bloco; os dois pedem que você escreva `sim`;
+- `uso` mostra quanto resta em cada conta;
 - `grafico` volta ao modo gráfico.
 
+Quando um agente termina, falha ou precisa de você, uma linha embaixo diz quem é, com o som e o aviso do
+sistema que você já usa no modo gráfico. `limpar` tira a linha.
+
 Ao abrir o app já no modo texto, os agentes salvos voltam sozinhos, cada um na conversa dele, como no
-modo gráfico. Se algum precisar que você escolha a conversa, aparece um aviso com o comando. O que ainda
+modo gráfico. Se algum precisar que você escolha a conversa, aparece um aviso com o comando. Quem estava
+no meio do trabalho aparece num aviso: `continuar` manda cada um seguir de onde parou, e `dispensar` tira o
+aviso. Depois de uma atualização do app eles continuam sozinhos, se a opção estiver ligada. O que ainda
 não existe em texto está em [`PARIDADE-MODO-TEXTO.md`](../projeto/PARIDADE-MODO-TEXTO.md).
 
 ### Placa de vídeo (opção avançada)

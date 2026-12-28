@@ -1,4 +1,6 @@
 import { configuredAgentModel, providerIdentity } from '../shared/brand/provider-identity'
+import type { AgentUsageBoard } from '../shared/agent-usage/agent-usage-live-store'
+import { describeUsageBoard, type UsageMeter } from '../shared/agent-usage/usage-view'
 import type { CliAccount } from '../shared/types/cli-accounts'
 import type { CanvasProject } from '../canvas/hooks/useCanvasProjects'
 import type { CanvasFlowNode } from '../canvas/hooks/useCanvasPersistence'
@@ -69,6 +71,7 @@ export function telaDeAgentes({ terminais, estados, store, contas }: DadosDaTela
         pastaCurta(activeWorktree(node.data)?.repoRoot ?? node.data.cwd),
       ]),
     ),
+    fraco(`  ${translate('texto.agente.dicaLista')}`),
   ]
 }
 
@@ -110,6 +113,27 @@ export function telaDeConfig(itens: readonly ItemDeConfig[]): Linha[] {
     ...numerada(itens.map((item) => ({ rotulo: item.rotulo, detalhe: item.opcoes.find((opcao) => opcao.valor === item.atual)?.rotulo ?? item.atual }))),
     VAZIA,
     fraco(translate('texto.config.dica')),
+  ]
+}
+
+const medidor = ({ name, text, when }: UsageMeter) => `${name}: ${text}${when ? ` (${when})` : ''}`
+
+/** Quanto resta em cada conta, com as palavras do painel "Limites e uso". */
+export function telaDeUso({ dashboard, loaded, refreshing, message, now }: Omit<AgentUsageBoard, 'sessions' | 'progress'>): Linha[] {
+  const { tools, needsYou, notes } = describeUsageBoard(dashboard, now)
+  const contas = [...tools.flatMap((ferramenta) => ferramenta.accounts), ...needsYou]
+  return [
+    titulo('texto.tela.uso', loaded ? contas.length : undefined),
+    ...(contas.length > 0
+      ? tabela(
+          [translate('texto.campo.conta'), translate('texto.coluna.estado'), translate('texto.coluna.limites')],
+          contas.map((conta) => [conta.fullName, conta.label, conta.meters.map(medidor).join(' · ') || conta.problem || '-']),
+          100,
+        )
+      : [fraco(`  ${translate(loaded ? 'texto.uso.nenhuma' : 'texto.carregando')}`)]),
+    ...notes.map((nota) => fraco(`  ${nota}`)),
+    ...(refreshing ? [fraco(`  ${translate('texto.uso.atualizando')}`)] : []),
+    ...(message ? [{ texto: `  ${message}`, tom: 'aviso' } as const] : []),
   ]
 }
 

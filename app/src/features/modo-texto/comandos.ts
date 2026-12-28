@@ -1,11 +1,12 @@
 // O que a pessoa digita no modo texto → o que fazer. Puro, em português e em inglês, sem ligar
 // para acento nem maiúscula. O texto livre (nome, mensagem) chega como foi digitado.
 
-export type Tela = 'inicio' | 'agentes' | 'blocos' | 'projetos' | 'contas' | 'config' | 'ajuda'
+export type Tela = 'inicio' | 'agentes' | 'blocos' | 'projetos' | 'contas' | 'config' | 'uso' | 'ajuda'
 
 export type AcaoAgente =
   | 'ver'
   | 'abrir'
+  | 'conversar'
   | 'configurar'
   | 'renomear'
   | 'dizer'
@@ -30,6 +31,9 @@ export type Comando =
   | { tipo: 'config'; alvo: string; valor: string }
   | { tipo: 'config-completas' }
   | { tipo: 'grafico' }
+  /** Quem estava no meio do trabalho quando o app fechou: mandar seguir, ou esquecer o aviso. */
+  | { tipo: 'continuar' }
+  | { tipo: 'dispensar' }
   | { tipo: 'limpar' }
   /** Comando conhecido sem o número do item. */
   | { tipo: 'falta-numero'; objeto: string }
@@ -50,12 +54,14 @@ const TELAS: Record<string, Tela> = {
   projetos: 'projetos', projects: 'projetos',
   contas: 'contas', accounts: 'contas',
   config: 'config', configuracoes: 'config', settings: 'config',
+  uso: 'uso', limites: 'uso', consumo: 'uso', usage: 'uso', limits: 'uso',
   ajuda: 'ajuda', help: 'ajuda', '?': 'ajuda',
 }
 
 const ACOES_AGENTE: Record<string, AcaoAgente> = {
   ver: 'ver', detalhes: 'ver', show: 'ver', details: 'ver',
   abrir: 'abrir', open: 'abrir', terminal: 'abrir',
+  conversar: 'conversar', conversa: 'conversar', chat: 'conversar', talk: 'conversar',
   configurar: 'configurar', config: 'configurar', configure: 'configurar',
   renomear: 'renomear', nome: 'renomear', rename: 'renomear',
   dizer: 'dizer', say: 'dizer', enviar: 'dizer', send: 'dizer',
@@ -103,6 +109,13 @@ export function lerComando(linha: string): Comando {
   if (['grafico', 'graphic', 'canvas', 'gui'].includes(primeira)) return { tipo: 'grafico' }
   if (primeira === 'modo' || primeira === 'mode') return segunda && /^(grafico|graphic|canvas)$/.test(segunda) ? { tipo: 'grafico' } : desconhecido
   if (primeira === 'limpar' || primeira === 'clear') return { tipo: 'limpar' }
+
+  if (/^(continuar|retomar|continue|resume)$/.test(primeira) && !segunda) return { tipo: 'continuar' }
+  if (/^(dispensar|dismiss)$/.test(primeira) && !segunda) return { tipo: 'dispensar' }
+
+  // Só o número: conversar com aquele agente.
+  const sozinho = lerNumero(primeira)
+  if (sozinho !== null && !segunda) return { tipo: 'agente', numero: sozinho, acao: 'conversar', texto: '' }
 
   // `agente novo` e `novo agente` valem igual.
   if ((AGENTE.has(primeira) && NOVO.has(segunda)) || (NOVO.has(primeira) && (!segunda || AGENTE.has(segunda)))) return { tipo: 'agente-novo' }
