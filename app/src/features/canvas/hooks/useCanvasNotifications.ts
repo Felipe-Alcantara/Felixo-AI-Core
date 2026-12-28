@@ -37,6 +37,13 @@ import { notificationCategory } from '../terminal/notification-category'
 import type { CanvasNodeData } from '../types'
 import { translate } from '../../i18n/i18n-store'
 
+/** Quanto o agente precisa seguir trabalhando para o pedido de resposta dele contar como atendido. */
+const ANSWERED_SETTLE_MS = 3000
+
+/** Voltou a trabalhar, dito pela própria CLI (OSC 7501): a leitura da tela oscila e não serve para isto. */
+const resumedWork = (snapshot: SessionSnapshot | undefined) =>
+  snapshot?.statusSource === 'osc7501' && snapshot.activity === 'working'
+
 type CanvasNotificationsOptions = {
   /** O canvas já leu os blocos do disco. */
   hydrated: boolean
@@ -181,8 +188,7 @@ export function useCanvasNotifications({
       // opening the drawer keep lastPrompt unchanged, so they cannot recreate
       // a notification the user has already consumed. Com o estado anunciado
       // (OSC 7501) não há redesenho que engane: voltar a trabalhar é novidade.
-      const resumed = snapshot?.statusSource === 'osc7501' && snapshot.activity === 'working'
-      if (!snapshot || resumed || snapshot.lastPrompt !== promptAtAcknowledgement) {
+      if (!snapshot || resumedWork(snapshot) || snapshot.lastPrompt !== promptAtAcknowledgement) {
         acknowledgements.delete(nodeId)
       }
     }
@@ -241,6 +247,25 @@ export function useCanvasNotifications({
 
     if (notificationSoundOn) playNotificationSound()
   }, [actionableNotificationIds, hydrated, notificationSoundOn, playNotificationSound, store])
+
+  // Respondido no próprio terminal, o "precisa de resposta" já foi resolvido: não fica aceso esperando ser lido.
+  useEffect(() => {
+    const answered = () =>
+      notificationHistory.filter(
+        (notification) =>
+          notification.readAt === null &&
+          notificationCategory(notification.snapshot) === 'needs-response' &&
+          resumedWork(store.getSnapshot(notification.nodeId)),
+      )
+    if (answered().length === 0) return undefined
+    const timer = setTimeout(() => {
+      for (const { id, nodeId } of answered()) {
+        activeNotificationPromptsRef.current.delete(nodeId)
+        setNotificationHistory((current) => markCanvasNotificationRead(current, id))
+      }
+    }, ANSWERED_SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [actionableNotificationIds, notificationHistory, store])
 
   useEffect(() => {
     if (notificationAudioRef.current) {
