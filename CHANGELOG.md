@@ -13,6 +13,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Conversar com o agente no modo texto:** digite o número do agente para ler a conversa dele e escrever nela. Enter sem texto abre o terminal, e Esc volta.
 - **Avisos e limites no modo texto:** uma linha diz quem terminou, falhou ou espera você, com o som e o aviso do sistema de sempre, e `uso` mostra quanto resta em cada conta.
 - **Clonar repositório:** no Source Control ou em Projetos, escolha um repositório seu do GitHub (ou de um projeto que o app já conhece, ou cole o endereço), escolha a pasta e ele já abre e entra nos seus projetos.
+- **Janela de outro programa:** novo botão na seção Criar do canvas. Ele abre um painel em tela cheia, e em "Encaixar janela" você escolhe um programa que já está aberto para usar ali mesmo, ao lado dos agentes.
 
 ### Correções
 
