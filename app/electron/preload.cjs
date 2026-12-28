@@ -60,6 +60,16 @@ contextBridge.exposeInMainWorld('felixo', {
     // 'in' | 'out' | 'reset': o main aplica com os limites dele e grava.
     apply: (action) => ipcRenderer.send('window-zoom:apply', action),
   },
+  // Tela cheia do app inteiro (F11, ou ⌃⌘F no macOS; `windows/full-screen.cjs`).
+  windowFullScreen: {
+    get: () => ipcRenderer.invoke('window-full-screen:get'),
+    toggle: () => ipcRenderer.send('window-full-screen:toggle'),
+    onChanged: (callback) => {
+      const handler = (_event, cheia) => callback(cheia)
+      ipcRenderer.on('window-full-screen:changed', handler)
+      return () => ipcRenderer.removeListener('window-full-screen:changed', handler)
+    },
+  },
   // Um link pedido pelo menu (ou pelo botão da Página Web) que não abriu: a
   // política recusou, ou o sistema não entregou a um navegador.
   externalLinks: {

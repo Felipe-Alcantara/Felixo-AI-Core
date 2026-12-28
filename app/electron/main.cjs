@@ -39,6 +39,7 @@ const { createAuxWindowManager } = require('./windows/aux-windows.cjs')
 const { createTrayController, trayEnabled, trayIconVisible } = require('./windows/tray-controller.cjs')
 const { applyWindowGuards } = require('./windows/window-guards.cjs')
 const { registerWindowZoom } = require('./services/window-zoom-shortcuts.cjs')
+const { registerFullScreenIpc } = require('./windows/full-screen.cjs')
 const { instalarMenuDoApp } = require('./windows/app-menu.cjs')
 const { registerCliIpcHandlers } = require('./services/ipc-handlers.cjs')
 const {
@@ -1036,6 +1037,7 @@ app.whenReady().then(async () => {
   })
   // Nunca cai numa auxiliar: os handlers que usam isto assumem a janela do app.
   const getMainWindow = mainWindowLifecycle.current
+  registerFullScreenIpc({ ipcMain, getMainWindow })
 
   const gpuSession = createGpuPreferenceSession({
     app,

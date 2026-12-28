@@ -651,7 +651,7 @@ export const chromeSurfaces: InventoryElement[] = [
     layer: 'chrome',
     owner: 'src/features/canvas/components/CanvasTopbar.tsx',
     states: {
-      normal: 'Faixa de 3rem com a marca, o campo "Buscar blocos no canvas…" centralizado, com a tecla à vista (Ctrl+K, ⌘K no macOS), e, à direita, o botão de ditado.',
+      normal: 'Faixa de 3rem com a marca, o campo "Buscar blocos no canvas…" centralizado, com a tecla à vista (Ctrl+K, ⌘K no macOS), e, à direita, os botões Telas, Perguntar, ditado e Tela cheia. Na tela cheia do app ela some e volta com o ponteiro no alto da janela (ver chrome-tela-cheia).',
     },
     controls: [
       {
@@ -674,6 +674,38 @@ export const chromeSurfaces: InventoryElement[] = [
     ],
     gaps: [],
     overlap: 'header absolute top 0, largura total (left/right 0 !important), z-18 e overflow: hidden (index.css:3216): fica sob a sidebar (26) à esquerda e recorta tudo que tentar sair dela para baixo (ver o aviso do ditado). pointer-events só nos filhos. Grade de três colunas: marca (15,75 rem, com o divisor), busca (centralizada, até min(36vw, 42rem)) e botões; sem espaço (gaveta do terminal aberta) a busca encolhe e sai do centro em vez de entrar na marca ou nos botões. A marca e a busca não se tocam em 1280, 1440, 1600 e 1920 px (checarTopoLegivelEmLarguras: o nome termina em ~111 px e a busca começa em 410 a 624 px); a sobreposição vista na captura da sessão F, de um viewport emulado de 1600×1100 sobre uma janela de 1280×800, não reproduziu em medição.',
+  },
+  {
+    id: 'chrome-tela-cheia',
+    name: 'Tela cheia do app',
+    layer: 'chrome',
+    owner: 'src/features/shared/tela-cheia/TelaCheia.tsx',
+    states: {
+      normal: 'Botão de ícone no fim da barra superior do canvas. Em tela cheia (janela sem barra de tarefas, título nem menu) a barra superior some; "Sair da tela cheia", com a tecla, aparece por 4 s ao entrar e sempre que o ponteiro encosta no alto da janela, também no modo texto e no chat.',
+    },
+    controls: [
+      {
+        locator: 'aria-label={nome}',
+        kind: 'button',
+        effect: 'window-full-screen:toggle: põe ou tira a janela principal da tela cheia. Mesmo efeito de F11 (⌃⌘F no macOS) e de Exibir > Tela cheia; o F11 vale também com o foco no terminal.',
+        failure: 'Sem falha própria.',
+        test: { file: 'src/features/shared/tela-cheia/TelaCheia.test.tsx' },
+      },
+      {
+        locator: 'felixo-anim-backdrop-in pointer-events-auto',
+        kind: 'button',
+        effect: 'window-full-screen:toggle: volta à janela de antes, com a barra de menu. O Esc não sai: é do terminal e dos diálogos.',
+        failure: 'Sem falha própria.',
+        disabledWhen: 'só existe em tela cheia, com o ponteiro no alto da janela ou nos 4 s da entrada',
+        test: { file: 'src/features/shared/tela-cheia/TelaCheia.test.tsx' },
+      },
+    ],
+    persistence: ['processo principal: window.main.state (isFullScreen, volta na abertura seguinte)'],
+    ipc: ['window-full-screen:get', 'window-full-screen:toggle', 'window-full-screen:changed'],
+    dependsOn: ['useTelaCheia'],
+    tests: [{ file: 'src/features/shared/tela-cheia/TelaCheia.test.tsx' }, { file: 'electron/windows/full-screen.test.cjs' }],
+    gaps: [],
+    overlap: 'Botão dentro da barra superior. A faixa de 3 px no alto e o "Sair da tela cheia" (4,5 rem do alto, centralizado) são fixed, z 80, acima da gaveta em tela cheia (35) e dos avisos. Em tela cheia a barra superior sobe para z 34 e volta por cima da sidebar e dos painéis.',
   },
   {
     id: 'chrome-quick-question',

@@ -3,6 +3,7 @@ const { APP_INDEX_URL } = require('../core/app-protocol.cjs')
 const { mainWindowOptions } = require('../core/window-options.cjs')
 const { readWindowBackground } = require('../core/window-background.cjs')
 const { registrarGuardaDeFechamento } = require('./close-guard.cjs')
+const { registerFullScreen } = require('./full-screen.cjs')
 const { applyWindowGuards } = require('./window-guards.cjs')
 const {
   applyWindowState,
@@ -83,6 +84,7 @@ function createMainWindow({ contarSessoesVivas, settingsRepository, screenApi = 
     backgroundColor: readWindowBackground(settingsRepository),
   })
 
+  registerFullScreen(mainWindow)
   // `mainWindowOptions.show` diz se ela aparece (a automação a deixa oculta); quando, decide o primeiro quadro.
   if (mainWindowOptions.show) revealWhenPainted(mainWindow, state)
   else applyWindowState(mainWindow, state)
