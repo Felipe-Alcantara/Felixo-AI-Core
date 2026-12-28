@@ -182,9 +182,9 @@ function grantOf({ agente, liberado }: AgentGrantNote, acao: string): { grant?: 
     actions: [
       {
         id: 'grant',
-        label: translate('permissoes.sempre', { agente: nome }),
+        label: translate('semPerguntar.sempre', { agente: nome }),
         tone: 'neutral',
-        hint: translate('permissoes.sempreDica', { agente: nome }),
+        hint: translate('semPerguntar.sempreDica', { agente: nome }),
       },
     ],
   }

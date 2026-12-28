@@ -19,7 +19,7 @@ export function AgentPermissionsSection() {
 
   useEffect(() => {
     let mounted = true
-    void resultadoDeIpc(() => window.felixo?.agentPermissions?.list(), t('permissoes.falhaLer')).then((result) => {
+    void resultadoDeIpc(() => window.felixo?.agentPermissions?.list(), t('semPerguntar.falhaLer')).then((result) => {
       if (!mounted) return
       if (result.ok) setPermissions(result.value.permissoes ?? null)
       else setError(result.message)
@@ -44,7 +44,7 @@ export function AgentPermissionsSection() {
     <section>
       <SettingsHeader
         icon={ShieldCheck}
-        title={t('permissoes.titulo')}
+        title={t('semPerguntar.titulo')}
         action={
           granted.length > 0 && (
             <button
@@ -52,12 +52,12 @@ export function AgentPermissionsSection() {
               onClick={() => void Promise.all(granted.map(({ agente, liberadas }) => change(agente, liberadas, false)))}
               className="felixo-btn rounded-sm border border-white/10 px-2.5 py-1.5 text-xs"
             >
-              {t('permissoes.voltarTudo')}
+              {t('semPerguntar.voltarTudo')}
             </button>
           )
         }
       >
-        {t('permissoes.ajuda')}
+        {t('semPerguntar.ajuda')}
       </SettingsHeader>
 
       {error && (
@@ -66,7 +66,7 @@ export function AgentPermissionsSection() {
         </p>
       )}
       {permissions && !permissions.persistente && (
-        <p className="mt-2 text-xs text-(--color-warning)">{t('permissoes.soAgora')}</p>
+        <p className="mt-2 text-xs text-(--color-warning)">{t('semPerguntar.soAgora')}</p>
       )}
 
       {permissions?.agentes.map(({ agente, liberadas }) => {
@@ -80,18 +80,18 @@ export function AgentPermissionsSection() {
               <span className="font-medium">{nome}</span>
               <span className="ml-2 opacity-70">
                 {tudo
-                  ? t('permissoes.estado.tudo')
+                  ? t('semPerguntar.estado.tudo')
                   : liberadas.length > 0
-                    ? t('permissoes.estado.parte', { total: liberadas.length })
-                    : t('permissoes.estado.pergunta')}
+                    ? t('semPerguntar.estado.parte', { total: liberadas.length })
+                    : t('semPerguntar.estado.pergunta')}
               </span>
             </summary>
             <div className="mt-2 flex items-center justify-between gap-3 border-b border-white/8 pb-2 font-medium">
-              <span>{t('permissoes.liberarTudo')}</span>
+              <span>{t('semPerguntar.liberarTudo')}</span>
               <FelixoToggle
                 checked={tudo}
                 onChange={(liberar) => void change(agente, liberar ? permissions.acoes : liberadas, liberar)}
-                label={t('permissoes.liberarTudoDe', { agente: nome })}
+                label={t('semPerguntar.liberarTudoDe', { agente: nome })}
               />
             </div>
             {acoes.map((acao) => (
@@ -108,7 +108,7 @@ export function AgentPermissionsSection() {
         )
       })}
 
-      <p className="mt-2 text-xs opacity-70">{t('permissoes.sempreConfirma')}</p>
+      <p className="mt-2 text-xs opacity-70">{t('semPerguntar.sempreConfirma')}</p>
     </section>
   )
 }
