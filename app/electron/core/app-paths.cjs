@@ -62,6 +62,7 @@ function tryLoadElectronApp() {
  *   contextFiles: string,
  *   agentRequests: string,
  *   agentReviews: string,
+ *   agentActions: string,
  *   bin: string,
  *   skills: string,
  *   assets: string,
@@ -128,6 +129,8 @@ function getAppPaths(options = {}) {
   const agentRequests = platformPath.join(userData, 'agent-requests')
   // Revisões produtor × checador (`felixo revisao`): resultado retido até a aprovação.
   const agentReviews = platformPath.join(userData, 'agent-reviews')
+  // Registro de ações dos agentes, um JSON por linha (agent-action-log.cjs).
+  const agentActions = platformPath.join(userData, 'agent-actions')
   // Onde mora o comando `felixo` exposto no PATH dos terminais do canvas.
   const bin = platformPath.join(userData, 'bin')
 
@@ -151,6 +154,7 @@ function getAppPaths(options = {}) {
     skills,
     agentRequests,
     agentReviews,
+    agentActions,
     bin,
     assets,
     appRoot,

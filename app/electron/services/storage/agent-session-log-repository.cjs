@@ -179,7 +179,8 @@ function lastCommitSubjectSync(cwd, since, timeout) {
   }
 }
 
-function createAgentSessionLogRepository(database, { now = () => new Date(), gitTimeoutMs = 2000 } = {}) {
+/** `onEnd` recebe o resumo de cada sessão que termina; quem o usa hoje é o registro de ações (agent-action-log.cjs). */
+function createAgentSessionLogRepository(database, { now = () => new Date(), gitTimeoutMs = 2000, onEnd = () => {} } = {}) {
   const connection = database?.connection ?? database
   if (!connection || typeof connection.prepare !== 'function') {
     throw new Error('Conexao SQLite invalida para agent session log repository.')
@@ -193,6 +194,8 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), git
   const iso = () => now().toISOString()
   // Id da sessão aberta -> pasta e início. Só em memória: o banco guarda apenas o nome da pasta.
   const folders = new Map()
+  // Linha aberta -> último custo que a captura de consumo mediu (dólar equivalente da API, acumulado).
+  const costs = new Map()
 
   // Sessões já encerradas cujo `git` ainda não respondeu: o fechamento do app as resolve.
   const pending = new Map()
@@ -204,17 +207,35 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), git
   /** Grava o que a sessão entregou; chamado uma vez, quando ela termina. */
   function saveResult(id) {
     const folder = folders.get(id)
-    if (!folder) return Promise.resolve()
     folders.delete(id)
+    // Sem repositório (ou sessão reaberta) não há git a esperar: o fim é avisado na hora.
+    if (!folder?.cwd || !insideRepository(folder.cwd)) {
+      notifyEnd(id)
+      return Promise.resolve()
+    }
     pending.set(id, folder)
     return lastCommitSubject(folder.cwd, folder.since, gitTimeoutMs).then((subject) => {
       if (!pending.delete(id)) return
       try {
         writeResult(id, subject)
+        notifyEnd(id)
       } catch {
         // Banco já fechado: o registro fica sem o resultado.
       }
     })
+  }
+
+  function notifyEnd(id) {
+    const row = connection.prepare('SELECT pty_session_id, agent, project, result FROM agent_sessions WHERE id = ?').get(id)
+    const prompts = connection
+      .prepare('SELECT DISTINCT prompt_name FROM agent_interactions WHERE session_id = ? AND prompt_name IS NOT NULL')
+      .all(id)
+      .map((prompt) => prompt.prompt_name)
+    onEnd({
+      id, terminal: row.pty_session_id, agent: row.agent, project: row.project, prompts,
+      result: row.result ?? null, costUsd: costs.get(id) ?? null,
+    })
+    costs.delete(id)
   }
 
   /** O fim da sessão é gravado na hora; o resultado chega depois, na promessa devolvida. */
@@ -284,6 +305,7 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), git
       const row = connection.prepare('SELECT model, effort, started_at FROM agent_sessions WHERE id = ?').get(id)
       // Conversa retomada: o arquivo ainda traz a última resposta de antes deste terminal.
       if (!row || !(Date.parse(measuredAt) >= Date.parse(row.started_at))) return
+      if (typeof session?.costUsdEquivalent === 'number') costs.set(id, session.costUsdEquivalent)
       let model = session?.model || row.model
       // `opusplan` alterna Opus e Sonnet sozinho: essa alternância não é troca.
       if (row.model === 'opusplan' && /opus|sonnet/.test(model)) model = row.model
@@ -320,6 +342,8 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), git
     },
     /** Fecha o que ficou aberto (app fechado ou caído) e poda o que passou da retenção. */
     closeOpen(reason = 'app_closed') {
+      // Já encerradas, ainda sem resposta do git: o aviso de fim delas sai daqui.
+      const waiting = [...pending.keys()]
       for (const id of open.values()) {
         const folder = folders.get(id)
         if (folder) pending.set(id, folder)
@@ -329,9 +353,11 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), git
       pending.clear()
       open.clear()
       lastInsertion.clear()
+      const unfinished = connection.prepare('SELECT id FROM agent_sessions WHERE ended_at IS NULL').all()
       const info = connection
         .prepare('UPDATE agent_sessions SET ended_at = ?, ended_reason = ? WHERE ended_at IS NULL')
         .run(iso(), reason)
+      for (const id of [...waiting, ...unfinished.map((row) => row.id)]) notifyEnd(id)
       const cutoff = new Date(now().getTime() - RETENTION_DAYS * 86_400_000).toISOString()
       connection.prepare('DELETE FROM agent_sessions WHERE started_at < ?').run(cutoff)
       // Linhas de versões anteriores, que gravavam 'local' em toda instalação.

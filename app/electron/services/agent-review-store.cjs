@@ -29,9 +29,10 @@ const ID_VALIDO = /^rev-[a-z0-9]+$/
 const VALIDADE_NO_PAINEL_MS = 7 * 86_400_000
 
 /**
- * @param {{ pasta: string, agora?: () => Date }} opcoes
+ * @param {{ pasta: string, agora?: () => Date, registrar?: (acao: object) => void }} opcoes
+ *   `registrar` recebe cada decisão no formato de agent-action-log.cjs.
  */
-function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
+function criarRepositorioDeRevisoes({ pasta, agora = () => new Date(), registrar = () => {} }) {
   const pastaDe = (id) => path.join(pasta, id)
   const arquivoJson = (id) => path.join(pastaDe(id), 'review.json')
 
@@ -151,6 +152,19 @@ function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
     return { ok: true, revisao }
   }
 
+  function registrarDecisao(revisao, quem) {
+    registrar({
+      ref: revisao.id,
+      agente: { terminal: revisao.produtor, papel: revisao.papel },
+      acao: 'revisao',
+      entrada: path.basename(revisao.arquivo),
+      saida: revisao.liberado ? path.basename(revisao.liberado) : null,
+      // Fora de um terminal do app não há agente: quem decidiu foi a pessoa.
+      checador: quem || 'pessoa',
+      aprovacao: { estado: revisao.estado, motivo: revisao.motivo ?? null },
+    })
+  }
+
   function aprovar(id, quem) {
     const { ok, revisao, message } = paraDecidir(id, quem)
     if (!ok) return { ok, message }
@@ -161,6 +175,7 @@ function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
     revisao.liberado = liberado
     revisao.historico.push({ em: agora().toISOString(), evento: 'aprovada' })
     salvar(revisao)
+    registrarDecisao(revisao, quem)
     return { ok: true, revisao }
   }
 
@@ -173,6 +188,7 @@ function criarRepositorioDeRevisoes({ pasta, agora = () => new Date() }) {
     revisao.motivo = texto
     revisao.historico.push({ em: agora().toISOString(), evento: revisao.estado, motivo: texto })
     salvar(revisao)
+    registrarDecisao(revisao, quem)
     fs.appendFileSync(
       path.join(pasta, 'recusas.md'),
       `- ${agora().toISOString()} · ${revisao.arquivo} · rodada ${revisao.rodada}/${LIMITE_DE_RECUSAS} · ${revisao.id} · ${texto.replace(/\s+/g, ' ')}\n`,
