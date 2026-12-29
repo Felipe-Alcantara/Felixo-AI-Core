@@ -590,3 +590,16 @@ test('sessionLaunch apaga só os session-settings-<hash> antigos do app, nunca o
     fs.rmSync(env.root, { recursive: true, force: true })
   }
 })
+test('chromeArgs devolve só a flag do Chrome do padrão da conta; padrão ilegível vira lista vazia', () => {
+  const env = createEnvironment({})
+  const terminalDefaults = {
+    resolve: (accountId) => {
+      if (accountId === 'quebrada') throw new Error('corrompido')
+      return { args: ['--ide', accountId ? '--no-chrome' : '--chrome'] }
+    },
+  }
+  const service = createClaudeStatuslineService({ homeDir: env.homeDir, baseDir: env.baseDir, terminalDefaults })
+  assert.deepEqual(service.chromeArgs(), ['--chrome'])
+  assert.deepEqual(service.chromeArgs('conta-a'), ['--no-chrome'])
+  assert.deepEqual(service.chromeArgs('quebrada'), [])
+})

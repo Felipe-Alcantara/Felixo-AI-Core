@@ -128,7 +128,7 @@ class PtyProcessManager {
    * @param {((sessionId: string) => void) | null} [dependencies.releaseSessionMcp] - Apaga os temporários de MCP de um terminal adotado.
    * @param {((sessionId: string, command?: string) => string) | null} [dependencies.agentPass] - Crachá com que o `felixo` deste terminal assina os pedidos (`agent-request-credential.cjs`).
    */
-  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, afterUpdateLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null , resolveServiceSpawn = null, releaseSessionMcp = null, agentPass = null } = {}) {
+  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, claudeChromeArgs = null, afterUpdateLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null , resolveServiceSpawn = null, releaseSessionMcp = null, agentPass = null } = {}) {
     this.sessions = new Map()
     // MCPs do registro central entram so no spawn (args, env, arquivo de sessao); nunca na config da CLI.
     this.buildMcpInjection = buildMcpInjection
@@ -160,6 +160,7 @@ class PtyProcessManager {
     this.outputArchive = outputArchive && typeof outputArchive.append === 'function' ? outputArchive : null
     // Captura de consumo por terminal do Claude (`--settings` + ID do terminal no ambiente).
     this.claudeSessionLaunch = typeof claudeSessionLaunch === 'function' ? claudeSessionLaunch : null
+    this.claudeChromeArgs = typeof claudeChromeArgs === 'function' ? claudeChromeArgs : null
     this.statuslineSessionsDir = statuslineSessionsDir
     // O que a primeira abertura depois de uma atualização soma ao Claude retomado (core/continue-after-update.cjs).
     this.afterUpdateLaunch = afterUpdateLaunch
@@ -303,7 +304,9 @@ class PtyProcessManager {
         this.reportLayer(options, 'MCP', `As ferramentas que pedem confirmação ficaram desligadas neste terminal, porque ${why}.`, 'mcp-sem-confirmacao')
       }
       // Sem o arquivo, as regras do Google não chegam: o Claude fica sem o que pediria confirmação.
-      return this.claudeSessionLaunch && isClaudeCommandName(options.command) ? [GOOGLE_SEM_CONFIRMACAO, ...args] : args
+      if (!isClaudeCommandName(options.command)) return args
+      const semArquivo = [...this.chromeSemArquivo(options.accountId, args), ...args]
+      return this.claudeSessionLaunch ? [GOOGLE_SEM_CONFIRMACAO, ...semArquivo] : semArquivo
     }
     if (options.command && !isClaudeCommandName(options.command)) {
       return withoutCapture('só o Claude Code aceita essas regras')
@@ -356,6 +359,16 @@ class PtyProcessManager {
     for (const [name, value] of Object.entries(launch.env ?? {})) env[name] ??= value
     const extra = (launch.args ?? []).filter((flag) => !args.includes(flag) && !args.includes(flag.startsWith('--no-') ? `--${flag.slice(5)}` : `--no-${flag.slice(2)}`))
     return ['--settings', launch.settingsPath, ...extra, ...args]
+  }
+
+  /** `--chrome`/`--no-chrome` do padrão, que é flag da CLI e não depende do arquivo de regras. */
+  chromeSemArquivo(accountId, args) {
+    if (args.includes('--chrome') || args.includes('--no-chrome')) return []
+    try {
+      return this.claudeChromeArgs?.(normalizeSessionAccountId(accountId)) ?? []
+    } catch {
+      return []
+    }
   }
 
   /** Args/env dos MCPs do registro para este terminal; null se nao ha o que injetar. */

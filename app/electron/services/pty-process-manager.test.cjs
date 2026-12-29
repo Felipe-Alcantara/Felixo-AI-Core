@@ -2928,3 +2928,54 @@ test('getClaudeConversationTarget aponta para a pasta da conta do processo, só 
     manager.killAll({ force: true })
   }
 })
+
+test('sem o arquivo de regras o Claude segue com o --chrome do padrão, sem duplicar', () => {
+  const { spawnPty, calls } = createFakePty()
+  const comArquivo = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    claudeSessionLaunch: () => ({ settingsPath: '/dados/s.json', args: ['--chrome'] }),
+    claudeChromeArgs: (accountId) => (accountId === 'sem-chrome' ? ['--no-chrome'] : ['--chrome']),
+  })
+  const semArquivo = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    claudeSessionLaunch: () => {
+      throw Object.assign(new Error('EACCES'), { code: 'EACCES' })
+    },
+    claudeChromeArgs: () => ['--chrome'],
+  })
+  const padraoIlegivel = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    claudeSessionLaunch: () => null,
+    claudeChromeArgs: () => {
+      throw new Error('corrompido')
+    },
+  })
+  const flags = (args) => args.filter((arg) => arg !== GOOGLE_SEM_CONFIRMACAO)
+
+  try {
+    comArquivo.spawn('canvas-meu', { command: 'claude', args: ['--settings', '/meu.json'] })
+    comArquivo.spawn('canvas-desligado', { command: 'claude', args: ['--settings=/meu.json'], accountId: 'sem-chrome' })
+    semArquivo.spawn('canvas-falha', { command: 'claude', args: [] })
+    semArquivo.spawn('canvas-pedido', { command: 'claude', args: ['--chrome'] })
+    semArquivo.spawn('canvas-recusado', { command: 'claude', args: ['--no-chrome'] })
+    semArquivo.spawn('canvas-codex', { command: 'codex', args: [] })
+    padraoIlegivel.spawn('canvas-ilegivel', { command: 'claude', args: [] })
+
+    assert.deepEqual(calls.map((call) => flags(call.args)), [
+      ['--chrome', '--settings', '/meu.json'],
+      ['--no-chrome', '--settings=/meu.json'],
+      ['--chrome'],
+      ['--chrome'],
+      ['--no-chrome'],
+      [],
+      [],
+    ])
+  } finally {
+    for (const manager of [comArquivo, semArquivo, padraoIlegivel]) {
+      for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
+    }
+  }
+})

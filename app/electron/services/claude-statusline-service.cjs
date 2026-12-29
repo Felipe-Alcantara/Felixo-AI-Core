@@ -321,6 +321,15 @@ function createClaudeStatuslineService({
    * `denyRules`, o que a ponte com o VS Code não pode ler.
    * `semNode`: o terminal não tem `node`; `pathDir` é a pasta a pôr no fim do PATH dele.
    */
+  /** Só a flag do Chrome do padrão da conta: vale também quando o arquivo de `sessionLaunch` não vai. */
+  function chromeArgs(accountId = null) {
+    try {
+      return (terminalDefaults?.resolve(accountId).args ?? []).filter((flag) => flag === '--chrome' || flag === '--no-chrome')
+    } catch {
+      return []
+    }
+  }
+
   function sessionLaunch({ accountId = null, fastModeConfirmed = false, fastModeByAgent = false, confirmRisky = false, gmailComEnvio = false, confirmar = [], perguntar = [], askRules = [], denyRules = [], terminalId = null, semNode = false, systemRecipesOnly = false } = {}) {
     let defaults = { settings: {}, args: [], env: {} }
     try {
@@ -425,6 +434,7 @@ function createClaudeStatuslineService({
     capturePath,
     sessionsDir,
     sessionLaunch,
+    chromeArgs,
     install,
     readCapture,
     scriptPath,

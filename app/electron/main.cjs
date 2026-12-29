@@ -1434,6 +1434,7 @@ app.whenReady().then(async () => {
     manager: new PtyProcessManager({
       spawnPty: devtoolsFakeCliPty?.createFakeCliPtyFactory(),
       claudeSessionLaunch: (context) => claudeStatusline.sessionLaunch({ ...context, gmailComEnvio: readGmailComEnvio(settingsRepository) }),
+      claudeChromeArgs: (accountId) => claudeStatusline.chromeArgs(accountId),
       statuslineSessionsDir: claudeStatusline.sessionsDir,
       afterUpdateLaunch: ({ sessionId, args, env }) =>
         continueAfterUpdate.claudeLaunch({ sessionId, args, remoteControl: () => isClaudeRemoteControlAvailable(env) }),
