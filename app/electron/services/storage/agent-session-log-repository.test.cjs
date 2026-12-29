@@ -200,7 +200,7 @@ test(
 test(
   'resultado da sessao: ultimo commit feito na pasta enquanto ela durou, nunca o texto do prompt',
   { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
-  () => {
+  async () => {
     const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-session-log-'))
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-session-repo-'))
     const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-session-plain-'))
@@ -221,18 +221,18 @@ test(
 
       start('sem-commit', folder)
       repo.interaction('sem-commit', 40, { source: 'catalog', id: 'p1', name: 'Revisão', text: 'texto-do-prompt', timestamp: 1 })
-      repo.end('sem-commit')
+      await repo.end('sem-commit')
 
       fs.mkdirSync(path.join(folder, 'sub'))
       start('com-commit', path.join(folder, 'sub'))
       commit('feat: primeira entrega')
       commit('feat: segunda entrega')
-      repo.end('com-commit')
+      await repo.end('com-commit')
 
       start('sem-git', plain)
-      repo.end('sem-git')
+      await repo.end('sem-git')
       start('sem-pasta', undefined)
-      repo.end('sem-pasta')
+      await repo.end('sem-pasta')
 
       // App fechado com a sessão aberta: o resultado também é gravado.
       start('aberta', folder)
@@ -426,6 +426,50 @@ test(
     } finally {
       database.close?.()
       fs.rmSync(databaseDir, { recursive: true, force: true })
+    }
+  },
+)
+
+test(
+  'fim de sessao com git lento nao espera; fechar o app no meio nao perde o registro nem o resultado',
+  { skip: !hasNodeSqlite() },
+  async (t) => {
+    const childProcess = require('node:child_process')
+    const respostas = []
+    t.mock.method(childProcess, 'execFile', (_file, _args, _options, callback) => respostas.push(callback))
+    t.mock.method(childProcess, 'execFileSync', () => 'feat: lido no fechamento')
+    const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-log-db-'))
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-log-repo-'))
+    fs.mkdirSync(path.join(folder, '.git'))
+    const database = createStorageDatabase({ databaseDir })
+    const repo = createAgentSessionLogRepository(database)
+    const start = (sessionId) => repo.start({ sessionId, command: 'claude', args: [], cwd: folder })
+
+    try {
+      start('com-erro')
+      const comErro = repo.end('com-erro')
+      respostas.shift()(Object.assign(new Error('EACCES'), { code: 'EACCES' }), '')
+      await comErro
+
+      start('lenta')
+      const lenta = repo.end('lenta')
+      const [antes] = repo.listSessions().slice(-1)
+      assert.ok(antes.ended_at, 'o fim é gravado sem esperar o git')
+      assert.equal(antes.result, null)
+
+      repo.closeOpen('app_closed')
+      assert.deepEqual(repo.listSessions().map((s) => s.result), [null, 'feat: lido no fechamento'])
+
+      database.close?.()
+      respostas.shift()(null, 'resposta atrasada')
+      await lenta
+    } finally {
+      try {
+        database.close?.()
+      } catch {
+        // já fechado acima
+      }
+      for (const dir of [databaseDir, folder]) removeTreeSync(dir)
     }
   },
 )

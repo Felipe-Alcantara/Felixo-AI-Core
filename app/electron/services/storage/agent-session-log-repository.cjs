@@ -2,7 +2,7 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
-const { execFileSync } = require('node:child_process')
+const childProcess = require('node:child_process')
 const { randomUUID } = require('node:crypto')
 const { buildSessionReport, formatSessionReportMarkdown } = require('./agent-session-report.cjs')
 const { createSettingsRepository } = require('./settings-repository.cjs')
@@ -148,17 +148,32 @@ function insideRepository(dir) {
 /**
  * Assunto do último commit feito nesta pasta desde `since`. Sai do reflog, então o que chegou por
  * pull ou clone não conta. Vazio quando não há commit, repositório ou git.
- * shortcut: git síncrono no processo principal (até 2 s por sessão que termina); se o fechamento
- * com muitos agentes ficar lento, ler em segundo plano durante a sessão.
  */
+function lastCommitArgs(since, timeout, cwd) {
+  return [
+    'git',
+    ['log', '--walk-reflogs', '--grep-reflog=^commit', '-1', '--no-show-signature', `--since=${since}`, '--format=%s'],
+    { cwd, encoding: 'utf8', timeout, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
+  ]
+}
+
+/** Fim de sessão com o app de pé: o `git` não segura o processo principal. Nunca rejeita. */
 function lastCommitSubject(cwd, since, timeout) {
+  return new Promise((resolve) => {
+    if (!cwd || !insideRepository(cwd)) return resolve('')
+    try {
+      childProcess.execFile(...lastCommitArgs(since, timeout, cwd), (error, stdout) => resolve(error ? '' : String(stdout)))
+    } catch {
+      resolve('')
+    }
+  })
+}
+
+/** Só no fechamento do app, que não espera resposta assíncrona. */
+function lastCommitSubjectSync(cwd, since, timeout) {
   if (!cwd || !insideRepository(cwd)) return ''
   try {
-    return execFileSync(
-      'git',
-      ['log', '--walk-reflogs', '--grep-reflog=^commit', '-1', '--no-show-signature', `--since=${since}`, '--format=%s'],
-      { cwd, encoding: 'utf8', timeout, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
-    )
+    return childProcess.execFileSync(...lastCommitArgs(since, timeout, cwd))
   } catch {
     return ''
   }
@@ -179,21 +194,36 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), git
   // Id da sessão aberta -> pasta e início. Só em memória: o banco guarda apenas o nome da pasta.
   const folders = new Map()
 
+  // Sessões já encerradas cujo `git` ainda não respondeu: o fechamento do app as resolve.
+  const pending = new Map()
+
+  function writeResult(id, subject) {
+    connection.prepare('UPDATE agent_sessions SET result = ? WHERE id = ?').run(cleanLabel(subject, 200), id)
+  }
+
   /** Grava o que a sessão entregou; chamado uma vez, quando ela termina. */
   function saveResult(id) {
     const folder = folders.get(id)
-    if (!folder) return
+    if (!folder) return Promise.resolve()
     folders.delete(id)
-    const result = cleanLabel(lastCommitSubject(folder.cwd, folder.since, gitTimeoutMs), 200)
-    connection.prepare('UPDATE agent_sessions SET result = ? WHERE id = ?').run(result, id)
+    pending.set(id, folder)
+    return lastCommitSubject(folder.cwd, folder.since, gitTimeoutMs).then((subject) => {
+      if (!pending.delete(id)) return
+      try {
+        writeResult(id, subject)
+      } catch {
+        // Banco já fechado: o registro fica sem o resultado.
+      }
+    })
   }
 
+  /** O fim da sessão é gravado na hora; o resultado chega depois, na promessa devolvida. */
   function endRow(id, reason) {
     lastInsertion.delete(id)
-    saveResult(id)
     connection
       .prepare('UPDATE agent_sessions SET ended_at = ?, ended_reason = ? WHERE id = ? AND ended_at IS NULL')
       .run(iso(), reason, id)
+    return saveResult(id)
   }
 
   return {
@@ -286,11 +316,17 @@ function createAgentSessionLogRepository(database, { now = () => new Date(), git
       const id = open.get(sessionId)
       if (!id) return
       open.delete(sessionId)
-      endRow(id, reason)
+      return endRow(id, reason)
     },
     /** Fecha o que ficou aberto (app fechado ou caído) e poda o que passou da retenção. */
     closeOpen(reason = 'app_closed') {
-      for (const id of open.values()) saveResult(id)
+      for (const id of open.values()) {
+        const folder = folders.get(id)
+        if (folder) pending.set(id, folder)
+        folders.delete(id)
+      }
+      for (const [id, folder] of pending) writeResult(id, lastCommitSubjectSync(folder.cwd, folder.since, gitTimeoutMs))
+      pending.clear()
       open.clear()
       lastInsertion.clear()
       const info = connection
