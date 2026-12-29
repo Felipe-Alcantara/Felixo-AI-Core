@@ -1247,6 +1247,33 @@ usados, porque podem ter outro comportamento. É o caso de
 
 ---
 
+## Registro de ações dos agentes
+
+`app/electron/services/agent-action-log.cjs` grava um JSON por linha em
+`userData/agent-actions/AAAA-MM.jsonl`. O formato não depende de onde o agente roda: um
+runner novo grava as mesmas chaves.
+
+| Campo | O que guarda |
+| --- | --- |
+| `v` | versão do formato (hoje, 1) |
+| `em` | quando foi gravado (ISO, em UTC) |
+| `ref` | id da revisão ou da sessão |
+| `agente` | `{ terminal, nome, papel }`; `terminal` liga as linhas do mesmo agente |
+| `acao` | `revisao` (o checador decidiu) ou `sessao` (o terminal terminou) |
+| `entrada` | o arquivo enviado, ou o projeto e os nomes dos prompts usados |
+| `saida` | a cópia liberada, ou o assunto do último commit da sessão |
+| `checador` | o terminal que decidiu, `pessoa`, ou nulo quando não houve checagem |
+| `aprovacao` | `{ estado, motivo }`; `estado` é `aprovada`, `recusada`, `escalada` ou `nao_exigida` |
+| `custoUsd` | custo equivalente da API, acumulado na sessão; nulo quando ninguém mediu |
+
+- Nunca entra o texto digitado nem o caminho completo de uma pasta, e os segredos
+  reconhecidos saem mascarados.
+- O custo fica na linha da sessão. Para o custo de uma revisão, junte pelo `agente.terminal`.
+- Uma sessão que continua depois de o app reabrir gera outra linha com o mesmo `ref`: vale a última.
+- Ficam de fora, por enquanto, o orquestrador do chat e os pedidos do painel de aprovações.
+
+---
+
 ## CI Pipeline
 
 O arquivo `.github/workflows/ci.yml` roda em:

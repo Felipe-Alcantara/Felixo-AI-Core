@@ -10,6 +10,7 @@
  */
 
 const { getAppPaths } = require('../core/app-paths.cjs')
+const { gravarAcao } = require('../services/agent-action-log.cjs')
 const { LIMITE_DE_RECUSAS, criarRepositorioDeRevisoes } = require('../services/agent-review-store.cjs')
 
 const ESPERA_PADRAO_S = 600
@@ -68,7 +69,10 @@ function descrever(revisao) {
  */
 async function executarRevisao(argumentos, dependencias = {}) {
   const {
-    criarRevisoes = () => criarRepositorioDeRevisoes({ pasta: getAppPaths().agentReviews }),
+    criarRevisoes = () => {
+      const { agentActions, agentReviews } = getAppPaths()
+      return criarRepositorioDeRevisoes({ pasta: agentReviews, registrar: (acao) => gravarAcao(agentActions, acao) })
+    },
     esperar = esperarPadrao,
     terminalId = process.env.FELIXO_TERMINAL_ID || null,
     terminalRole = process.env.FELIXO_TERMINAL_ROLE || null,

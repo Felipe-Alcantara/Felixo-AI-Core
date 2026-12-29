@@ -429,3 +429,37 @@ test(
     }
   },
 )
+
+test(
+  'onEnd recebe cada sessao que termina, com os prompts, o resultado e o ultimo custo medido',
+  { skip: hasNodeSqlite() ? false : 'node:sqlite indisponível neste runtime' },
+  () => {
+    const databaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-session-log-'))
+    const database = createStorageDatabase({ databaseDir })
+    try {
+      const ended = []
+      const repo = createAgentSessionLogRepository(database, { onEnd: (session) => ended.push(session) })
+      const measuredAt = () => new Date(Date.now() + 1000).toISOString()
+
+      const a = repo.start({ sessionId: 'canvas:a', command: 'claude', cwd: path.join(databaseDir, 'meu-projeto') })
+      repo.interaction('canvas:a', 10, { source: 'catalog', id: 'p1', name: 'Revisar PR', timestamp: 1 })
+      repo.interaction('canvas:a', 5)
+      repo.observeReading({ ptySessionId: 'canvas:a', measuredAt: measuredAt(), session: { costUsdEquivalent: 0.1 } })
+      repo.observeReading({ ptySessionId: 'canvas:a', measuredAt: measuredAt(), session: { costUsdEquivalent: 0.42 } })
+      repo.end('canvas:a')
+      repo.end('canvas:a')
+
+      // App fechado com a sessão aberta também é fim; sem medição, o custo fica nulo.
+      const b = repo.start({ sessionId: 'canvas:b', command: 'codex' })
+      repo.closeOpen('app_closed')
+
+      assert.deepEqual(ended, [
+        { id: a, terminal: 'canvas:a', agent: 'claude', project: 'meu-projeto', prompts: ['Revisar PR'], result: null, costUsd: 0.42 },
+        { id: b, terminal: 'canvas:b', agent: 'codex', project: null, prompts: [], result: null, costUsd: null },
+      ])
+    } finally {
+      database.close?.()
+      fs.rmSync(databaseDir, { recursive: true, force: true })
+    }
+  },
+)

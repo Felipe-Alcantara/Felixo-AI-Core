@@ -79,6 +79,7 @@ const { createNotionAgentEnv } = require('./services/notion-agent-env.cjs')
 const { createCliAccountStore } = require('./services/cli-account-store.cjs')
 const { createAccountChainRepository } = require('./services/storage/account-chain-repository.cjs')
 const { createAgentUsageRepository } = require('./services/storage/agent-usage-repository.cjs')
+const { acaoDaSessao, gravarAcao } = require('./services/agent-action-log.cjs')
 const { createAgentSessionLogRepository } = require('./services/storage/agent-session-log-repository.cjs')
 const { getProfileDir, isClaudeRemoteControlAvailable, listPresentInheritedCredentialNames } = require('./services/cli-account-profiles.cjs')
 const {
@@ -752,7 +753,9 @@ app.whenReady().then(async () => {
   const agentUsageRepository = createAgentUsageRepository(storageDatabase)
   // Registro de uso por sessão de agente: só metadados, nunca o texto digitado. O que ficou
   // aberto da última execução (app fechado ou caído) é fechado como `app_closed`.
-  agentSessionLog = createAgentSessionLogRepository(storageDatabase)
+  agentSessionLog = createAgentSessionLogRepository(storageDatabase, {
+    onEnd: (sessao) => gravarAcao(appPaths.agentActions, acaoDaSessao(sessao)),
+  })
   try {
     agentSessionLog.closeOpen('app_closed')
   } catch (error) {
