@@ -921,13 +921,13 @@ describe('aviso de Openia desatualizado', () => {
   const itemCom = (version) =>
     createCatalogItem(getOfficialAiCli('openia'), { detected: version !== undefined, version: version ?? null, path: null, error: null })
 
-  it('antes da 0.3.0 aparece como desatualizado; dela em diante, não', () => {
+  it('antes da 0.4.0 aparece como desatualizado; dela em diante, não', () => {
     assert.equal(itemCom('0.1.0').outdated, true)
-    assert.equal(itemCom('0.2.1').outdated, true)
-    assert.equal(itemCom('0.3.0').outdated, false)
+    assert.equal(itemCom('0.3.0').outdated, true)
+    assert.equal(itemCom('0.4.0').outdated, false)
     assert.equal(itemCom('0.10.0').outdated, false)
     assert.equal(itemCom('1.0').outdated, false)
-    assert.equal(itemCom('0.3.0').minimumVersion, '0.3.0')
+    assert.equal(itemCom('0.4.0').minimumVersion, '0.4.0')
   })
 
   it('versão ilegível, ausente ou CLI sem mínimo não gera aviso', () => {
