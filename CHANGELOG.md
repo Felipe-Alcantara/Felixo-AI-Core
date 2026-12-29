@@ -6,6 +6,9 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Novidades
 
+- **O agente lê o bloco Tarefas Notion:** ele passa a ver as tarefas guardadas da última sincronização, pelo mesmo comando que lê notas e terminais do canvas.
+- **Registro do que os agentes fazem:** o fim de cada sessão e o resultado de cada revisão ficam anotados num arquivo no seu computador, com nomes, o assunto do último commit, datas e custo, sem o que você digitou.
+- **Openia 0.4.0:** as chaves passam a ficar na sua pasta de usuário e continuam lá quando o Openia ou o Python são atualizados.
 - **O que os agentes fazem sem perguntar:** em Configurações → Agentes você vê e escolhe, para cada agente, o que ele pode fazer no app sem aviso (escrever em notas, digitar em outros terminais, abrir agentes, abrir, olhar e usar páginas, usar outra conta do GitHub), com "Liberar tudo" e "Voltar a perguntar tudo". Os avisos ganharam o botão "Sempre permitir". A escolha continua valendo depois de reiniciar o app e o agente. Senha, pagamento, scripts, rotinas, ajustes do computador, Fetch All e o teto de custo continuam perguntando. Reinicie os terminais que já estavam abertos para valer neles.
 - **Estatísticas de uso:** nova aba em Limites e uso, com os tokens que você gastou e o tempo que o agente ficou trabalhando em cada modelo do Claude e do Codex, do mais usado ao menos, as sessões recentes, dias seguidos de uso e um mapa de atividade, em tudo, 30 ou 7 dias. O tempo vai do pedido até a resposta, sem a espera por você. O app guarda esse registro no seu computador, só com números, nomes de modelo, datas e o nome da pasta, então o histórico continua depois que o Claude ou o Codex apagam a conversa.
 - **Tutorial do seu jeito:** o tutorial do canvas começa perguntando qual é o seu caso (eu programo, não sou da área, estou só conhecendo, uso por hobby ou quero aprender sobre IA) e muda os passos, a ordem e o jeito de explicar. Dá para pular a pergunta, e para trocar a resposta é só reabrir o tutorial pela Ajuda. Nenhuma configuração do app muda.
@@ -18,6 +21,8 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
+- Listar as conversas para retomar e encerrar uma sessão não travam mais o app.
+- A integração do Claude com o Chrome não se perde quando o arquivo de regras fica de fora.
 - **A sua resposta chega ao agente:** permitir um pedido depois de alguns minutos não se perde mais. O agente que pede de novo continua no mesmo pedido, sem criar outro aviso e sem fazer a ação duas vezes, e, se ele já tinha parado de esperar, o app avisa no terminal dele que você respondeu.
 - **Avisos dos agentes em dia:** pedidos para escrever numa nota ou digitar em outro terminal agora aparecem nas aprovações pendentes (antes só com o painel "Pedidos de escrita" aberto). O aviso some quando o pedido vence, quando você fecha o terminal que pediu ou quando a permissão é respondida no próprio terminal.
 - **Agentes voltam sozinhos no modo texto:** ao abrir o app no modo texto, os agentes salvos voltam cada um na conversa dele, sem você passar pelo modo gráfico. E a conversa que você troca com `/resume` ou `/clear` fica guardada mesmo com o modo texto na tela, para a próxima abertura não começar uma vazia.

@@ -42,7 +42,7 @@ describe('official-cli-catalog', () => {
       'install',
       '--user',
       '--upgrade',
-      'https://github.com/Felipe-Alcantara/Openia/archive/70e6923.zip',
+      'https://github.com/Felipe-Alcantara/Openia/archive/cd6c790.zip',
     ])
     // Atualizar instala o mesmo pino: um pino só no install deixaria o botão
     // de atualizar entregando a revisão antiga.
