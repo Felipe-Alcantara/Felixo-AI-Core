@@ -2677,7 +2677,7 @@ test('o perfil do Codex de uma abertura vem do ambiente da conta; outra CLI não
   assert.equal(manager.codexProfileFor({ command: 'bash' }), null)
 })
 
-test('a lista de conversas lê a pasta de histórico da conta do bloco, não a do login do sistema', () => {
+test('a lista de conversas lê a pasta de histórico da conta do bloco, não a do login do sistema', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-lista-conta-'))
   try {
     const cwd = path.join(root, 'repo')
@@ -2695,7 +2695,7 @@ test('a lista de conversas lê a pasta de histórico da conta do bloco, não a d
       buildAccountEnv: (accountId) => (accountId === 'conta-trabalho' ? { CODEX_HOME: perfil } : {}),
     })
 
-    const lista = manager.listAgentSessions({ command: 'codex', cwd, accountId: 'conta-trabalho' })
+    const lista = await manager.listAgentSessions({ command: 'codex', cwd, accountId: 'conta-trabalho' })
 
     assert.deepEqual(lista.folder.map((item) => item.sessionId), ['codex-da-conta'])
     assert.deepEqual(lista.account, [])

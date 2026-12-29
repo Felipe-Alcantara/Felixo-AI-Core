@@ -442,9 +442,9 @@ function registerPtyIpcHandlers(getMainWindow, dependencies = {}) {
   // Conversas da pasta e da conta do bloco para "Escolher outra conversa":
   // ID, pasta, data e nome curto. O ID vai ao renderer porque é o que a
   // retomada usa, mas a interface nunca o mostra. Nada disto vai para log.
-  ipcMain.handle('pty:list-sessions', (_event, params = {}) => {
+  ipcMain.handle('pty:list-sessions', async (_event, params = {}) => {
     try {
-      const sessions = manager.listAgentSessions?.({
+      const sessions = await manager.listAgentSessions?.({
         command: typeof params.command === 'string' ? params.command : undefined,
         cwd: typeof params.cwd === 'string' ? params.cwd : undefined,
         accountId: typeof params.accountId === 'string' ? params.accountId : undefined,

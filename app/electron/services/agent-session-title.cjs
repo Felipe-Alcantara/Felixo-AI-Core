@@ -46,16 +46,16 @@ const READ_ACTIVITY = {
 /**
  * @param {{ provider: 'claude' | 'codex' | 'gemini', file: string, name?: string }} input
  *   `name`: título que a CLI guarda fora do arquivo (`thread_name` do Codex).
- * @returns {string | null} `''` quando não há nome a mostrar; `null` para a
+ * @returns {Promise<string | null>} `''` quando não há nome a mostrar; `null` para a
  *   conversa sem mensagem nem resposta (a que um `claude -p /model` deixa).
  */
-function readSessionTitle({ provider, file, name }) {
+async function readSessionTitle({ provider, file, name }) {
   try {
-    const fd = fs.openSync(file, 'r')
+    const handle = await fs.promises.open(file, 'r')
     try {
-      return clip(name || readCliTitle(provider, fd)) || readFirstMessage(provider, fd)
+      return clip(name || (await readCliTitle(provider, handle))) || (await readFirstMessage(provider, handle))
     } finally {
-      fs.closeSync(fd)
+      await handle.close()
     }
   } catch {
     return ''
@@ -63,10 +63,10 @@ function readSessionTitle({ provider, file, name }) {
 }
 
 /** Nomes que o Codex dá às conversas; a última linha de cada ID vale. */
-function readCodexThreadNames(root) {
+async function readCodexThreadNames(root) {
   const names = new Map()
   try {
-    for (const line of fs.readFileSync(path.join(root, 'session_index.jsonl'), 'utf8').split('\n')) {
+    for (const line of (await fs.promises.readFile(path.join(root, 'session_index.jsonl'), 'utf8')).split('\n')) {
       const entry = parseJson(line)
       if (entry?.id && typeof entry.thread_name === 'string') names.set(entry.id, entry.thread_name)
     }
@@ -77,11 +77,11 @@ function readCodexThreadNames(root) {
 }
 
 // Último título gravado no fim do arquivo. O que a pessoa deu vale mais que o automático.
-function readCliTitle(provider, fd) {
+async function readCliTitle(provider, handle) {
   if (provider === 'codex') return ''
-  const { size } = fs.fstatSync(fd)
+  const { size } = await handle.stat()
   const buffer = Buffer.alloc(Math.min(size, CHUNK_BYTES))
-  fs.readSync(fd, buffer, 0, buffer.length, size - buffer.length)
+  await handle.read(buffer, 0, buffer.length, size - buffer.length)
   let custom
   let automatic
   for (const line of buffer.toString('utf8').split('\n')) {
@@ -94,21 +94,21 @@ function readCliTitle(provider, fd) {
 }
 
 // Se o teto cortar a procura, a conversa fica na lista, sem nome.
-function readFirstMessage(provider, fd) {
+async function readFirstMessage(provider, handle) {
   let active = false
-  for (const record of readRecords(fd)) {
+  for await (const record of readRecords(handle)) {
     const found = READ_ACTIVITY[provider](record)
     if (found?.text) return clip(found.text)
     if (found) active = true
   }
-  return active || fs.fstatSync(fd).size > SCAN_MAX_BYTES ? '' : null
+  return active || (await handle.stat()).size > SCAN_MAX_BYTES ? '' : null
 }
 
-function* readRecords(fd) {
+async function* readRecords(handle) {
   const chunk = Buffer.alloc(CHUNK_BYTES)
   let pending = []
   for (let position = 0; position < SCAN_MAX_BYTES; ) {
-    const read = fs.readSync(fd, chunk, 0, chunk.length, position)
+    const { bytesRead: read } = await handle.read(chunk, 0, chunk.length, position)
     if (read === 0) break
     position += read
     let start = 0

@@ -535,7 +535,7 @@ function writeJsonl(file, lines, mtime) {
 // Resposta do agente sem mensagem da pessoa: a conversa entra na lista, sem nome.
 const codexReply = (text = 'ok') => ({ type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] } })
 
-test('lista as conversas do Codex da pasta e das outras pastas da conta, só com metadados', () => {
+test('lista as conversas do Codex da pasta e das outras pastas da conta, só com metadados', async () => {
   const item = fixture()
   try {
     const sessions = path.join(item.root, '.codex', 'sessions', '2026', '11', '17')
@@ -546,7 +546,7 @@ test('lista as conversas do Codex da pasta e das outras pastas da conta, só com
     writeJsonl(path.join(sessions, 'rollout-c.jsonl'), [{ payload: { id: 'codex-cccccccc', cwd: item.cwd } }, codexReply()], 4000)
     writeJsonl(path.join(sessions, 'rollout-d.jsonl'), [{ payload: { id: 'curto', cwd: item.cwd } }], 6000)
 
-    const result = listAgentSessions({ command: 'codex', cwd: item.cwd, homeDir: item.root })
+    const result = await listAgentSessions({ command: 'codex', cwd: item.cwd, homeDir: item.root })
 
     assert.deepEqual(result.folder, [
       { sessionId: 'codex-cccccccc', cwd: item.cwd, modifiedAt: 4000 },
@@ -559,7 +559,7 @@ test('lista as conversas do Codex da pasta e das outras pastas da conta, só com
   }
 })
 
-test('a lista respeita o CODEX_HOME da conta e o teto por grupo', () => {
+test('a lista respeita o CODEX_HOME da conta e o teto por grupo', async () => {
   const item = fixture()
   try {
     const profile = path.join(item.root, 'perfil')
@@ -572,7 +572,7 @@ test('a lista respeita o CODEX_HOME da conta e o teto por grupo', () => {
     }
     writeJsonl(path.join(item.root, '.codex', 'sessions', 'rollout-login.jsonl'), [{ payload: { id: 'codex-do-login', cwd: item.cwd } }], 9000)
 
-    const result = listAgentSessions({
+    const result = await listAgentSessions({
       command: 'codex',
       cwd: item.cwd,
       homeDir: item.root,
@@ -587,7 +587,7 @@ test('a lista respeita o CODEX_HOME da conta e o teto por grupo', () => {
   }
 })
 
-test('lista as conversas do Claude: pasta pelo nome codificado, outras pastas pelo cwd gravado, sem subagente', () => {
+test('lista as conversas do Claude: pasta pelo nome codificado, outras pastas pelo cwd gravado, sem subagente', async () => {
   const item = fixture()
   try {
     const projects = path.join(item.root, '.claude', 'projects')
@@ -599,7 +599,7 @@ test('lista as conversas do Claude: pasta pelo nome codificado, outras pastas pe
     writeJsonl(path.join(projects, encoded(other), 'sem-cwd.jsonl'), [{ sessionId: 'claude-semcwd00' }], 4000)
     writeJsonl(path.join(projects, encoded(other), 'c.jsonl'), [{ sessionId: 'claude-cccccccc' }, { type: 'assistant', cwd: other, message: { content: 'segredo' } }], 5000)
 
-    const result = listAgentSessions({ command: 'claude', cwd: item.cwd, homeDir: item.root })
+    const result = await listAgentSessions({ command: 'claude', cwd: item.cwd, homeDir: item.root })
 
     assert.deepEqual(result.folder, [{ sessionId: 'claude-aaaaaaaa', cwd: item.cwd, modifiedAt: 2000 }])
     assert.deepEqual(result.account, [{ sessionId: 'claude-cccccccc', cwd: other, modifiedAt: 5000 }])
@@ -609,7 +609,7 @@ test('lista as conversas do Claude: pasta pelo nome codificado, outras pastas pe
   }
 })
 
-test('lista as conversas do Gemini pelo .project_root, comparando a pasta como o Gemini', () => {
+test('lista as conversas do Gemini pelo .project_root, comparando a pasta como o Gemini', async () => {
   const item = fixture()
   try {
     const tmp = path.join(item.root, '.gemini', 'tmp')
@@ -621,7 +621,7 @@ test('lista as conversas do Gemini pelo .project_root, comparando a pasta como o
     writeJsonl(path.join(tmp, 'p1', 'chats', 'session-1.jsonl'), [{ sessionId: 'gemini-aaaaaaaa' }, { type: 'gemini', content: 'ok' }], 2000)
     writeJsonl(path.join(tmp, 'p2', 'chats', 'session-2.jsonl'), [{ sessionId: 'gemini-bbbbbbbb' }, { type: 'gemini', content: 'ok' }], 3000)
 
-    const result = listAgentSessions({ command: 'gemini', cwd: item.cwd, homeDir: item.root })
+    const result = await listAgentSessions({ command: 'gemini', cwd: item.cwd, homeDir: item.root })
 
     assert.deepEqual(result.folder, [{ sessionId: 'gemini-aaaaaaaa', cwd: item.cwd, modifiedAt: 2000 }])
     assert.deepEqual(result.account, [{ sessionId: 'gemini-bbbbbbbb', cwd: other, modifiedAt: 3000 }])
@@ -630,13 +630,69 @@ test('lista as conversas do Gemini pelo .project_root, comparando a pasta como o
   }
 })
 
-test('a lista sai vazia para agente desconhecido, sem pasta ou sem histórico', () => {
+test('a lista deixa o laço de eventos girar: não congela o processo principal', async () => {
+  const item = fixture()
+  try {
+    const dir = path.join(item.root, '.codex', 'sessions', '2026', '08', '25')
+    fs.mkdirSync(dir, { recursive: true })
+    for (let i = 0; i < 200; i += 1) fs.writeFileSync(path.join(dir, `rollout-${i}.jsonl`), '')
+
+    let voltas = 0
+    let correndo = true
+    const contar = () => {
+      voltas += 1
+      if (correndo) setImmediate(contar)
+    }
+    setImmediate(contar)
+    await listAgentSessions({ command: 'codex', cwd: item.cwd, homeDir: item.root })
+    correndo = false
+
+    assert.ok(voltas > 5, `o laço só girou ${voltas} vez(es) durante a lista`)
+  } finally {
+    item.dispose()
+  }
+})
+
+test('a lista segue com pasta sem permissão e arquivo corrompido ou ilegível', async (t) => {
+  const item = fixture()
+  try {
+    const dir = path.join(item.root, '.codex', 'sessions')
+    fs.mkdirSync(path.join(dir, 'fechada'), { recursive: true })
+    const rollout = (id) => [
+      JSON.stringify({ type: 'session_meta', payload: { id, cwd: item.cwd } }),
+      JSON.stringify({ type: 'event_msg', payload: { type: 'user_message', message: 'oi' } }),
+    ].join('\n')
+    fs.writeFileSync(path.join(dir, 'rollout-boa.jsonl'), rollout('codex-boa-0001'))
+    fs.writeFileSync(path.join(dir, 'rollout-ruim.jsonl'), '{quebrado')
+    fs.writeFileSync(path.join(dir, 'rollout-trancada.jsonl'), rollout('codex-trancada-01'))
+    fs.writeFileSync(path.join(dir, 'fechada', 'rollout-x.jsonl'), rollout('codex-fechada-01'))
+
+    // Erro simulado: `chmod` não nega leitura no Windows.
+    const negar = (name, alvo) => {
+      const original = fs.promises[name]
+      t.mock.method(fs.promises, name, (file, ...rest) =>
+        String(file).endsWith(alvo)
+          ? Promise.reject(Object.assign(new Error('EACCES'), { code: 'EACCES' }))
+          : original(file, ...rest))
+    }
+    negar('readdir', 'fechada')
+    negar('open', 'rollout-trancada.jsonl')
+
+    const result = await listAgentSessions({ command: 'codex', cwd: item.cwd, homeDir: item.root })
+    assert.deepEqual(result.folder.map((entry) => entry.sessionId), ['codex-boa-0001'])
+    assert.deepEqual(result.account, [])
+  } finally {
+    item.dispose()
+  }
+})
+
+test('a lista sai vazia para agente desconhecido, sem pasta ou sem histórico', async () => {
   const item = fixture()
   try {
     const empty = { folder: [], account: [] }
-    assert.deepEqual(listAgentSessions({ command: 'openia', cwd: item.cwd, homeDir: item.root }), empty)
-    assert.deepEqual(listAgentSessions({ command: 'codex', cwd: '', homeDir: item.root }), empty)
-    assert.deepEqual(listAgentSessions({ command: 'codex', cwd: item.cwd, homeDir: item.root }), empty)
+    assert.deepEqual(await listAgentSessions({ command: 'openia', cwd: item.cwd, homeDir: item.root }), empty)
+    assert.deepEqual(await listAgentSessions({ command: 'codex', cwd: '', homeDir: item.root }), empty)
+    assert.deepEqual(await listAgentSessions({ command: 'codex', cwd: item.cwd, homeDir: item.root }), empty)
   } finally {
     item.dispose()
   }
@@ -654,7 +710,7 @@ const claudeModelQuery = (sessionId) => [
 ]
 const titles = (result) => result.folder.map((entry) => [entry.sessionId, entry.title])
 
-test('o nome da conversa do Claude é o título da CLI ou o começo da primeira mensagem, até 60 letras', () => {
+test('o nome da conversa do Claude é o título da CLI ou o começo da primeira mensagem, até 60 letras', async () => {
   const item = fixture()
   try {
     const write = (name, lines, mtime) =>
@@ -672,7 +728,7 @@ test('o nome da conversa do Claude é o título da CLI ou o começo da primeira 
     write('anexogrd', [{ type: 'attachment', content: 'x'.repeat(200 * 1024) }, claudeUser('depois do anexo')], 3000)
     write('soimagem', [claudeUser([{ type: 'image', source: {} }])], 2000)
 
-    const result = listAgentSessions({ command: 'claude', cwd: item.cwd, homeDir: item.root })
+    const result = await listAgentSessions({ command: 'claude', cwd: item.cwd, homeDir: item.root })
 
     assert.deepEqual(titles(result), [
       ['claude-dapessoa', 'Nome que eu dei'],
@@ -689,7 +745,7 @@ test('o nome da conversa do Claude é o título da CLI ou o começo da primeira 
   }
 })
 
-test('conversa sem mensagem nem resposta fica de fora e não gasta o teto de leitura', () => {
+test('conversa sem mensagem nem resposta fica de fora e não gasta o teto de leitura', async () => {
   const item = fixture()
   try {
     writeJsonl(path.join(claudeFolder(item), 'real.jsonl'), [{ sessionId: 'claude-de-verdade' }, claudeUser('oi'), claudeAnswer], 1000)
@@ -699,7 +755,7 @@ test('conversa sem mensagem nem resposta fica de fora e não gasta o teto de lei
       writeJsonl(path.join(claudeFolder(item), `q${index}.jsonl`), claudeModelQuery(sessionId), 2000 + index)
     }
 
-    const result = listAgentSessions({ command: 'claude', cwd: item.cwd, homeDir: item.root })
+    const result = await listAgentSessions({ command: 'claude', cwd: item.cwd, homeDir: item.root })
 
     assert.deepEqual(titles(result), [['claude-de-verdade', 'oi']])
   } finally {
@@ -707,7 +763,7 @@ test('conversa sem mensagem nem resposta fica de fora e não gasta o teto de lei
   }
 })
 
-test('o nome da conversa do Codex vem do session_index ou da primeira mensagem, sem o contexto injetado', () => {
+test('o nome da conversa do Codex vem do session_index ou da primeira mensagem, sem o contexto injetado', async () => {
   const item = fixture()
   try {
     const sessions = path.join(item.root, '.codex', 'sessions', '2026', '12', '22')
@@ -722,7 +778,7 @@ test('o nome da conversa do Codex vem do session_index ou da primeira mensagem, 
       { id: 'codex-com-nome', thread_name: 'Nome do Codex' },
     ], 3000)
 
-    const result = listAgentSessions({ command: 'codex', cwd: item.cwd, homeDir: item.root })
+    const result = await listAgentSessions({ command: 'codex', cwd: item.cwd, homeDir: item.root })
 
     assert.deepEqual(titles(result), [['codex-com-nome', 'Nome do Codex'], ['codex-sem-nome', 'revisar o login']])
   } finally {
@@ -730,7 +786,7 @@ test('o nome da conversa do Codex vem do session_index ou da primeira mensagem, 
   }
 })
 
-test('o nome da conversa do Gemini vem do summary ou da primeira mensagem regravada em $set', () => {
+test('o nome da conversa do Gemini vem do summary ou da primeira mensagem regravada em $set', async () => {
   const item = fixture()
   try {
     const project = path.join(item.root, '.gemini', 'tmp', 'p1')
@@ -744,7 +800,7 @@ test('o nome da conversa do Gemini vem do summary ou da primeira mensagem regrav
     writeJsonl(chat('b'), [meta('gemini-sem-resumo'), history({ type: 'user', content: [{ text: 'listar os testes' }] })], 2000)
     writeJsonl(chat('c'), [meta('gemini-so-contexto'), history()], 4000)
 
-    const result = listAgentSessions({ command: 'gemini', cwd: item.cwd, homeDir: item.root })
+    const result = await listAgentSessions({ command: 'gemini', cwd: item.cwd, homeDir: item.root })
 
     assert.deepEqual(titles(result), [['gemini-com-resumo', 'Resumo do Gemini'], ['gemini-sem-resumo', 'listar os testes']])
   } finally {
