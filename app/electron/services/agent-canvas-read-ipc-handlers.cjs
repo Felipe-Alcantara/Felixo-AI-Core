@@ -5,6 +5,7 @@ const fsPromises = require('node:fs/promises')
 const { observeAgentRequests } = require('./agent-request-watcher.cjs')
 const { criarRepositorioDePedidos } = require('./fetch-all/agent-requests.cjs')
 const { createCanvasRepository } = require('./storage/canvas-repository.cjs')
+const { createNotionCacheRepository } = require('./storage/notion-cache-repository.cjs')
 const { redactSensitiveText } = require('./git-secret-redaction.cjs')
 const { renderizarTextoDaTela } = require('./terminal-screen-text.cjs')
 const { lerElemento, listarElementos } = require('./canvas-agent-read.cjs')
@@ -148,6 +149,7 @@ function registerAgentCanvasReadIpcHandlers({ database, appPaths, getTerminalLog
         nodes,
         terminalSessions: sessions,
         lerTerminalDoPty,
+        lerTarefasNotion: (chave) => createNotionCacheRepository(database).readSnapshot(chave),
         readFile,
         redact,
         canvasFilesDir: appPaths.canvasFiles,

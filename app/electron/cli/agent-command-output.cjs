@@ -276,7 +276,8 @@ felixo fetch-all — varre os repositórios git da máquina e reporta o que est�
 
   felixo canvas ler <id> [--json]
       Lê o conteúdo de um elemento: terminal (últimas linhas, redigidas),
-      nota (Markdown) ou arquivo. Outros tipos ainda não têm leitura nesta
+      nota (Markdown), arquivo, diagrama ou Tarefas Notion (a cópia local das
+      tarefas, da última sincronização). Outros tipos ainda não têm leitura nesta
       fatia da task, e o comando diz isso em vez de falhar sem explicação.
 
   felixo canvas escrever <id> <conteúdo> [--json]

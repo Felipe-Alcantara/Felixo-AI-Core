@@ -18,9 +18,11 @@ const { redactUrlSecrets } = require('./url-secret-redaction.cjs')
 const { mediaMimeTypeFromFileName } = require('./media-mime-types.cjs')
 
 /** Tipos com leitura suportada nesta fatia. Os demais respondem `ok:false` com uma mensagem clara, não um erro. */
-const TIPOS_SUPORTADOS = new Set(['terminal', 'note', 'file', 'diagram'])
+const TIPOS_SUPORTADOS = new Set(['terminal', 'note', 'file', 'diagram', 'notionTasks'])
 
 const MAX_LINHAS_TERMINAL_PADRAO = 200
+const MAX_TAREFAS_NOTION = 200
+const MAX_TEXTO_TAREFA = 200
 
 /**
  * Rótulo curto pra cada nó, pro `canvas-listar` — a mesma heurística que os
@@ -99,7 +101,7 @@ function ultimasLinhasDoTexto(textoCompleto, maxLinhas) {
  * }} options
  * @returns {Promise<{ ok: boolean, id: string, type?: string, label?: string, content?: string, message?: string }>}
  */
-async function lerElemento({ id, nodes, terminalSessions, lerTerminalDoPty = null, readFile, redact, canvasFilesDir, maxLinhasTerminal = MAX_LINHAS_TERMINAL_PADRAO }) {
+async function lerElemento({ id, nodes, terminalSessions, lerTerminalDoPty = null, readFile, redact, canvasFilesDir, lerTarefasNotion = null, maxLinhasTerminal = MAX_LINHAS_TERMINAL_PADRAO }) {
   const node = nodes.find((item) => item.id === id)
   if (!node) {
     return { ok: false, id, message: `Nenhum elemento com id "${id}" neste canvas.` }
@@ -165,7 +167,54 @@ async function lerElemento({ id, nodes, terminalSessions, lerTerminalDoPty = nul
     }
   }
 
+  if (node.type === 'notionTasks') {
+    const connectionId = typeof data.notionConnectionId === 'string' ? data.notionConnectionId.trim() : ''
+    const dataSourceId = typeof data.notionDataSourceId === 'string' ? data.notionDataSourceId.trim() : ''
+    if (!connectionId || !dataSourceId) {
+      return { ok: false, id, type: node.type, label, message: 'Este bloco de tarefas ainda não tem uma database escolhida.' }
+    }
+    try {
+      const cache = await lerTarefasNotion({ connectionId, dataSourceId })
+      if (!cache?.lastSuccessAt && !cache?.tasks?.length) {
+        return { ok: false, id, type: node.type, label, message: 'Ainda não há tarefas guardadas deste bloco: peça à pessoa para sincronizá-lo no app.' }
+      }
+      return { ok: true, id, type: node.type, label, content: redact(formatarTarefasNotion(cache)) }
+    } catch (error) {
+      return { ok: false, id, type: node.type, label, message: `Não foi possível ler as tarefas guardadas: ${error instanceof Error ? error.message : String(error)}` }
+    }
+  }
+
   return { ok: false, id, type: node.type, label, message: `Tipo de bloco "${node.type}" ainda não tem leitura nesta fatia da task.` }
+}
+
+/**
+ * Texto do cache local (o app não consulta o Notion para isto). Só os campos
+ * que o bloco mostra: as demais propriedades podem trazer dados de pessoas.
+ *
+ * @param {{ tasks?: Array<Record<string, any>>, lastSuccessAt?: string | null }} cache
+ * @returns {string}
+ */
+function formatarTarefasNotion({ tasks = [], lastSuccessAt }) {
+  const visiveis = tasks
+    .filter((task) => !task.archived)
+    .sort((a, b) => Number(a.completed) - Number(b.completed) || String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')))
+  const linhas = visiveis.slice(0, MAX_TAREFAS_NOTION).map((task) => {
+    const detalhes = [task.status, task.priority && `prioridade ${task.priority}`, task.dueDate && `prazo ${task.dueDate}`]
+      .filter(Boolean)
+      .join(' · ')
+    const texto = String(task.text ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXTO_TAREFA)
+    return [
+      `- [${task.completed ? 'x' : ' '}] ${task.title}${detalhes ? ` (${detalhes})` : ''}`,
+      texto && `  ${texto}`,
+      task.url && `  ${redactUrlSecrets(task.url)}`,
+    ].filter(Boolean).join('\n')
+  })
+  const omitidas = visiveis.length - linhas.length
+  return [
+    `Cópia local, última sincronização: ${lastSuccessAt ?? 'desconhecida'}. ${visiveis.length} tarefa(s).`,
+    ...linhas,
+    omitidas > 0 && `(${omitidas} tarefa(s) omitida(s))`,
+  ].filter(Boolean).join('\n')
 }
 
 /**

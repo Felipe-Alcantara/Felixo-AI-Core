@@ -240,3 +240,44 @@ test('o agente vê a origem e o caminho da página, sem o token da URL', () => {
   assert.equal(descreverElemento(node), 'https://x.com/cb')
   assert.equal(listarElementos([node])[0].label, 'https://x.com/cb')
 })
+
+test('lerElemento: Tarefas Notion devolve o cache local, sem arquivadas nem propriedades extras, redigido', async () => {
+  const nodes = [{ id: 'k1', type: 'notionTasks', data: { label: 'Tarefas Notion', notionConnectionId: 'c1', notionDataSourceId: 'd1' } }]
+  let chave
+  const resultado = await lerElemento({
+    id: 'k1',
+    nodes,
+    redact: (texto) => texto.replaceAll('segredo', '[oculto]'),
+    lerTarefasNotion: (pedida) => {
+      chave = pedida
+      return {
+        lastSuccessAt: '2026-12-29T10:00:00.000Z',
+        tasks: [
+          { id: '1', title: 'Feita', completed: true, status: 'Concluída' },
+          { id: '2', title: 'Aberta segredo', completed: false, priority: 'Alta', dueDate: '2027-01-02', fields: { Email: 'a@b.c' } },
+          { id: '3', title: 'Sumida', archived: true },
+        ],
+      }
+    },
+  })
+
+  assert.deepEqual(chave, { connectionId: 'c1', dataSourceId: 'd1' })
+  assert.equal(resultado.ok, true)
+  assert.match(resultado.content, /2 tarefa\(s\)\.\n- \[ \] Aberta \[oculto\] \(prioridade Alta · prazo 2027-01-02\)\n- \[x\] Feita/)
+  assert.doesNotMatch(resultado.content, /Sumida|a@b\.c/)
+  assert.equal(listarElementos(nodes)[0].leituraSuportada, true)
+})
+
+test('lerElemento: Tarefas Notion sem database, sem cache ou com banco corrompido devolve ok:false', async () => {
+  const ler = (data, lerTarefasNotion) =>
+    lerElemento({ id: 'k1', nodes: [{ id: 'k1', type: 'notionTasks', data }], redact: (texto) => texto, lerTarefasNotion })
+  const data = { notionConnectionId: 'c1', notionDataSourceId: 'd1' }
+
+  assert.match((await ler({}, () => assert.fail('não devia ler'))).message, /database escolhida/)
+  assert.match((await ler(data, () => ({ tasks: [], lastSuccessAt: null }))).message, /sincroniz/)
+  const quebrado = await ler(data, () => {
+    throw new Error('database disk image is malformed')
+  })
+  assert.equal(quebrado.ok, false)
+  assert.match(quebrado.message, /malformed/)
+})

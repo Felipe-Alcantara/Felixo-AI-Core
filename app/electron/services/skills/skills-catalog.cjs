@@ -34,7 +34,7 @@ const BUILTIN_SKILLS = [
     slug: 'ler-elementos-do-canvas',
     name: 'Ler outros elementos do canvas',
     description:
-      'Listar e ler outros blocos da mesma instância — terminal, nota, arquivo, diagrama — com `felixo canvas listar`/`ler`, sem digitar em outro terminal nem editar nada; leitura é auto-resolvida, sem confirmação humana.',
+      'Listar e ler outros blocos da mesma instância — terminal, nota, arquivo, diagrama, tarefas do Notion — com `felixo canvas listar`/`ler`, sem digitar em outro terminal nem editar nada; leitura é auto-resolvida, sem confirmação humana.',
   },
   {
     slug: 'escrever-em-elementos-do-canvas',
