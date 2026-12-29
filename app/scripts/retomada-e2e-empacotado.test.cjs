@@ -41,11 +41,12 @@ test('configuracaoCodex usa provedor local sem conta e confia cada pasta uma vez
   assert.equal(toml.split('[projects."C:\\\\x\\\\p"]').length, 2)
 })
 
-test('escreverConversaCodex grava um rollout que o app reconhece como conversa do Codex', () => {
+test('escreverConversaCodex grava um rollout que o app reconhece como conversa do Codex', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cx-e2e-'))
   const arquivo = escreverConversaCodex({ codexHome: home, cwd: home, sessionId: 'abcdef12', titulo: 't', diasAtras: 3 })
   assert.equal(listarConversasCodex(home).length, 1)
-  assert.deepEqual(listAgentSessions({ command: 'codex', cwd: home, env: { CODEX_HOME: home } }).folder.map((c) => c.sessionId), ['abcdef12'])
+  const { folder } = await listAgentSessions({ command: 'codex', cwd: home, env: { CODEX_HOME: home } })
+  assert.deepEqual(folder.map((c) => c.sessionId), ['abcdef12'])
   assert.match(path.basename(arquivo), /^rollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-abcdef12\.jsonl$/)
   const meta = JSON.parse(fs.readFileSync(arquivo, 'utf8').split('\n')[0])
   assert.deepEqual([meta.type, meta.payload.id, meta.payload.cwd], ['session_meta', 'abcdef12', home])
