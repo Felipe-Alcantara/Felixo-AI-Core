@@ -776,8 +776,8 @@ o que já está liberado ou se está tudo liberado. Abra a linha para escolher:
 - clicar e digitar nelas;
 - rodar `git` e `gh` com outra conta do GitHub conectada.
 
-**Liberar tudo** liga a lista inteira para aquele agente. Para desfazer, desligue a chave ou use
-**Voltar a perguntar tudo**, no alto. O botão **Sempre permitir**, nos próprios avisos, liga só aquele
+**Liberar tudo** liga a lista inteira para aquele agente. Desligar a chave devolve o que você tinha
+escolhido antes; para não deixar nada liberado em agente nenhum, use **Voltar a perguntar tudo**, no alto. O botão **Sempre permitir**, nos próprios avisos, liga só aquele
 tipo de pedido (no GitHub, só aquela conta). A escolha vale na hora, para todos os terminais daquele
 agente, e continua valendo depois de reiniciar o app e o agente. Quem não mexer em nada continua sendo
 perguntado.

@@ -649,7 +649,8 @@ export type AgentGrantNote = { agente?: AgentKind; liberado?: boolean }
 export type AgentPermissions = {
   /** Tudo o que dá para liberar. */
   acoes: string[]
-  agentes: { agente: AgentKind; liberadas: string[] }[]
+  /** `antes`: a escolha que "Liberar tudo" cobriu; desligar a chave volta a ela. */
+  agentes: { agente: AgentKind; liberadas: string[]; antes: string[] }[]
   /** `false`: o sistema não cifrou o arquivo, e a escolha vale só até fechar o app. */
   persistente: boolean
 }
