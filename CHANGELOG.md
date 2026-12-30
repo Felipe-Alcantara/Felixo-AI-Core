@@ -33,7 +33,9 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Abrir e fechar com animação:** diálogos, menus, balões, seções dos painéis, cartões de pedido dos agentes e avisos do rodapé agora saem com uma animação curta em vez de sumir de uma vez, e os que também apareciam de uma vez ganharam a entrada. A troca entre canvas e chat clareia a tela. Com o Modo Performance ou "reduzir movimento", continua sem animação.
 - **Prompts por cima da tela cheia:** com os terminais maximizados ou em tela cheia, os Prompts e os outros painéis abrem por cima deles, e o atalho de abrir Prompts funciona também com o cursor dentro do terminal.
 - **Guias depois de reiniciar o terminal:** "Reiniciar terminal" volta a entregar ao agente os guias de abertura (padrão de qualidade, identidade, skills e preset), também quando ele retoma a conversa. O texto fica digitado, esperando o seu Enter.
+- **Guias numa conversa grande do Claude:** quando o Claude pergunta como retomar (a conversa inteira, o resumo ou uma nova), os guias esperam a sua resposta e são digitados depois dela. Antes caíam dentro da pergunta e se perdiam.
 - **Contas sem reiniciar o app:** contas do GitHub e das CLIs que você adiciona, renomeia, remove ou define como padrão nas Configurações aparecem na hora nos seletores.
+- **Nome da conta no painel de agente:** com uma conta escolhida, o campo e a lista de contas mostravam só a primeira letra de cada nome; agora o nome aparece.
 - **Fotos das contas do GitHub:** em Configurações > GitHub elas voltam a aparecer no app instalado, em vez da imagem quebrada.
 - **Agentes fora da tela também voltam:** depois de atualizar (e no botão "Retomar workflow"), o agente cujo bloco estava fora da tela agora abre e continua; antes ele só subia quando você ia até o bloco.
 - **Fechar logo depois de atualizar:** se o app for fechado antes de os agentes voltarem, a abertura seguinte continua sozinha em vez de perguntar.

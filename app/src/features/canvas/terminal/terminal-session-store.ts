@@ -2775,14 +2775,21 @@ export class TerminalSessionStore {
       // aprovação de ferramenta, não esta tela), e o contexto inicial era
       // digitado dentro do menu "No, exit / Yes, I trust this folder" em vez
       // de na entrada do REPL — a sessão começava sem contexto nenhum.
-      const blockedByDecisionScreen = looksLikeApprovalPrompt(viewport)
+      // O menu de retomar uma conversa grande do Claude não traz pergunta que a
+      // heurística conheça: quem o denuncia é a seleção no lugar da entrada.
+      const blockedByDecisionScreen = looksLikeApprovalPrompt(viewport) || inputLine?.menu === true
       // O Codex 0.158+ desenha o compositor antes de decidir se precisa de uma
       // tela protegida; texto digitado ali o fazia sair com "timed out
       // discarding buffered terminal input". Ver `CodexStartupState`.
       const codexStillStarting = this.isCodexStillStarting(session, viewport)
+      // Na retomada os pedidos antigos chegam antes da entrada, ou do menu acima, e
+      // têm o mesmo marcador: só vale a tela que já parou de mudar.
+      const stillRedrawing =
+        session.launchOptions.resumeAgentSession === true && quietFor < INITIAL_TEXT_READY_QUIET_MS
       const processLooksReady =
         !blockedByDecisionScreen &&
         !codexStillStarting &&
+        !stillRedrawing &&
         session.paintedOutput &&
         (inputLine ? inputLine.ready : quietFor >= INITIAL_TEXT_READY_QUIET_MS)
       // Sem sinal do chat, o prazo de emergência ainda vale, mas só com um
@@ -3058,12 +3065,17 @@ export class TerminalSessionStore {
    * está lá, se o usuário digitou (`inputTouched`) ou se a CLI ainda não mostrou
    * a entrada, nada é escrito. `deadline` fecha a janela para o timer não
    * sobreviver ao boot da CLI.
+   *
+   * `menuOpened`: o menu de retomar abriu depois da escrita e pode ter engolido
+   * o texto. A janela recomeça quando a pessoa responde, e a tecla da resposta
+   * não conta como ela assumindo a linha.
    */
   private confirmContextDelivery(
     session: Session,
     text: string,
     rewrites = 0,
     deadline = Date.now() + CONTEXT_DELIVERY_WINDOW_MS,
+    menuOpened = false,
   ): void {
     if (rewrites >= CONTEXT_REWRITE_LIMIT || Date.now() >= deadline) {
       return
@@ -3074,7 +3086,7 @@ export class TerminalSessionStore {
       session.contextRetryTimer = null
       if (
         session.disposed ||
-        session.inputTouched ||
+        (session.inputTouched && !menuOpened) ||
         session.snapshot.activity === 'exited' ||
         session.snapshot.activity === 'error'
       ) {
@@ -3082,6 +3094,10 @@ export class TerminalSessionStore {
       }
 
       const inputLine = readInputLineState(session.command, readViewport(session.terminal))
+      if (inputLine?.menu) {
+        this.confirmContextDelivery(session, text, rewrites, undefined, true)
+        return
+      }
       if (!inputLine) {
         // CLI cuja entrada não sabemos ler: não há como confirmar a entrega, e
         // reescrever no escuro seria pior do que não reescrever.
@@ -3091,7 +3107,7 @@ export class TerminalSessionStore {
       if (!inputLine.visible) {
         // A entrada ainda não apareceu — a CLI pode estar num aviso. Não há o
         // que reescrever ainda; a próxima volta pega a entrada quando existir.
-        this.confirmContextDelivery(session, text, rewrites, deadline)
+        this.confirmContextDelivery(session, text, rewrites, deadline, menuOpened)
         return
       }
 
