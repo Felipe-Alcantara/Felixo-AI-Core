@@ -372,7 +372,7 @@ async function launch(options, deps = {}) {
       fs.writeFileSync(debugLog, '')
     }
     child = createDetached(binary, packaged ? sandboxArgs : ['.', ...sandboxArgs], { cwd: deps.appDir ?? APP_DIR, env, windowsHide: !options.visible, debugLog }, deps)
-    state = { pid: child.pid, port, userData, realProfile: options.realProfile, packaged: packaged || null, vitePid, vitePort: vite.port, worktree: path.resolve(deps.appDir ?? APP_DIR), createdAt: new Date().toISOString() }
+    state = { pid: child.pid, port, userData, realProfile: options.realProfile, packaged: packaged || null, vitePid, vitePort: vite.port, worktree: path.resolve(deps.appDir ?? APP_DIR), debugLog, createdAt: new Date().toISOString() }
     writeState(state, deps)
   } catch (error) {
     await descartar()
@@ -433,7 +433,16 @@ async function connect(state, deps = {}) {
   if (!state?.port || !isProcessAlive(state.pid, deps)) throw new Error('Nenhuma sessão DevTools ativa. Rode `felixo devtools launch`.')
   let chromium
   try { ({ chromium } = deps.playwright ?? require('playwright-core')) } catch { throw new Error('playwright-core não está instalado. Rode `npm install` dentro de app/.') }
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${state.port}`)
+  let browser
+  try { browser = await chromium.connectOverCDP(`http://127.0.0.1:${state.port}`) } catch (error) {
+    // A porta é do processo principal: com a página morta ela segue aberta e o Playwright só diz "Timeout", o que em
+    // 14/09/2026 pareceu defeito dele (a causa está em main.cjs, no `no-sandbox`).
+    if (error.name === 'TimeoutError') {
+      const tail = readLogTail(state.debugLog, deps)
+      error.message = `O app está aberto, mas a página não responde: ela morreu ou travou. Rode \`felixo devtools quit\` e \`launch\` de novo.\n${error.message}${tail ? `\nSaída do Electron (${state.debugLog}):\n${tail}` : ''}`
+    }
+    throw error
+  }
   const pages = browser.contexts().flatMap((context) => context.pages()).filter((page) => !page.url().startsWith('devtools://'))
   const page = await escolherPagina(pages, deps.janela)
   if (!page) { await browser.close(); throw new Error(deps.janela ? `Nenhuma janela casa com "${deps.janela}". Veja \`felixo devtools windows\`.` : 'A sessão não expôs uma página do Felixo.') }

@@ -104,6 +104,7 @@ test('launch --packaged sobe o binário real, sem Vite e sem VITE_DEV_SERVER_URL
   const state = readState(env)
   assert.equal(state.pid, 5555)
   assert.equal(state.packaged, exe)
+  assert.match(state.debugLog, /electron\.log$/)
   assert.match(formatState(state, true), /origem: empacotado/)
 })
 
@@ -354,6 +355,20 @@ function setupWithPage(page) {
     playwright: { chromium: { connectOverCDP: async () => browser } },
   }
 }
+
+test('página que não responde ao CDP: o erro diz isso e traz a saída do Electron, não só o timeout do Playwright', async () => {
+  const env = setupWithPage(null)
+  const debugLog = path.join(env.root, 'electron.log')
+  fs.writeFileSync(debugLog, 'FATAL: This is frequently caused by incorrect permissions on /dev/shm.\n')
+  fs.writeFileSync(env.stateFile, JSON.stringify({ ...readState(env), debugLog }))
+  const falhaCom = (error) => executarDevtools(['eval', '1+1'], { ...env, playwright: { chromium: { connectOverCDP: async () => { throw error } } } })
+  const mudo = await falhaCom(Object.assign(new Error('browserType.connectOverCDP: Timeout 30000ms exceeded.'), { name: 'TimeoutError' }))
+  assert.equal(mudo.codigo, 1)
+  assert.match(mudo.erro, /^O app está aberto, mas a página não responde/)
+  assert.match(mudo.erro, /FATAL: This is frequently caused/)
+  assert.match(mudo.erro, /connectOverCDP: Timeout 30000ms/)
+  assert.equal((await falhaCom(new Error('connect ECONNREFUSED'))).erro, 'connect ECONNREFUSED')
+})
 
 test('comando heap-snapshot grava um .heapsnapshot real via CDP', async () => {
   const output = path.join(os.tmpdir(), `felixo-devtools-heap-test-${Date.now()}.heapsnapshot`)
