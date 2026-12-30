@@ -1412,8 +1412,8 @@ roda os testes da ferramenta.
 
 O catálogo curado fica em `app/resources/mcp-catalogo/<id>.json` e acompanha o
 instalador. Hoje há as entradas `atlassian`, `blender`, `blender-oficial`, `canva`,
-`chrome-devtools`, `context7`, `controle-da-tela`, `descript`, `elevenlabs`, `excel`, `figma`,
-`firecrawl`, `github`, `godaddy`, `higgsfield`, `microsoft-365`, `notion`, `notion-oauth`, `obs`, `office`,
+`chrome-devtools`, `context7`, `controle-da-tela`, `descript`, `elevenlabs`, `excel`, `felixo-notion`,
+`figma`, `firecrawl`, `github`, `godaddy`, `higgsfield`, `microsoft-365`, `notion`, `notion-oauth`, `obs`, `office`,
 `openia`, `playwright`, `porkbun`, `railway`, `shopify-dev`, `shopify-loja`, `slack`, `stripe`,
 `supabase`, `vercel`, `whatsapp-business`, `youtube`, `zapier` e `zernio`; a `filesystem`, a `registro-br`, a `gmail`, a
 `google-agenda`, a `google-drive`, a `sistema` e a `storybook`, que levam a uma
@@ -1557,16 +1557,30 @@ dado guardado por mais de 30 dias (III.E.4.c) nem raspagem (III.E.6).
 do Blender): endereço https, `sha256`, `arvoreTravada` e `python`; o zip é aberto
 pelo Python do ambiente e `comando` é o módulo rodado com `python -P -m`.
 
-A `openia` (`instalacao.tipo: "wheel"`) é a única cuja chave não vai para o ambiente
-do terminal: o agente abre a ponte de `openia-mcp.cjs`, que busca a chave no app por
+A `openia` (`instalacao.tipo: "wheel"`) e a `felixo-notion` são as únicas cuja chave não vai
+para o ambiente do terminal: o agente abre a ponte de `openia-mcp.cjs`, que busca a chave no app por
 um canal local (pipe nomeado no Windows, socket nos outros) com um bilhete que serve a
-um servidor por vez e morre com o terminal. Ela usa `confirmacao` e lista só o Claude em
-`agentes`. A imagem e o recibo (`openia-image-<id>.json`, com o envelope do Openia, a
+um servidor por vez e morre com o terminal. No ambiente a chave não fica só na memória: o
+Codex 0.180 copia o ambiente do terminal, em texto, para `shell_snapshots` no `CODEX_HOME`.
+A `openia` usa `confirmacao` e lista só o Claude em `agentes`. A imagem e o recibo (`openia-image-<id>.json`, com o envelope do Openia, a
 descrição e o `custoUsd`) vão para a pasta vigiada do bloco; `readImageReceipt`
 (`openia-image-service.cjs`) os confere. O teto, a estimativa e o "não repetir" ficam no
 servidor, no repositório do Openia. Ao subir a versão: publique o wheel numa Release do
 Openia, troque `version`, `pacote`, `versao` e `sha256`, e refaça
 `openia.requisitos.txt` com o comando do cabeçalho.
+
+A `felixo-notion` (Felixo Notion MCP) instala o código-fonte de um commit da `main`, porque
+o pacote ainda não está no PyPI. O que ela tem de próprio está em `notion-mcp.cjs`: a chave
+vem da conexão do bloco Tarefas (a tela manda só o id) ou do campo; a ponte da `openia` a
+leva ao servidor, e o que ela abre é `felixo-notion-chave.py`, no Python da instalação com
+`-I`, que a passa de `NOTION_MCP_TOKEN` para `NOTION_TOKEN`; e o link do database vira
+`NOTION_DATABASE_ID`, que não é segredo. `exigeConfirmacao` tira tudo o que grava do modo yolo e impede gravar o MCP
+nas CLIs, onde a chave ficaria em texto. Ela entra em `NOTION_IDS`: um Notion só por agente.
+Ao subir a versão: troque o commit em `pacote`, `version` e `versao` (`<versão do
+pyproject>+<commit curto>`), o `sha256` e os endereços de `fontes`; refaça
+`felixo-notion.requisitos.txt` com o comando do cabeçalho; e rode
+`node scripts/mcp-python-smoke.cjs`, que reprova se `ferramentasQueAgemFora` não for
+exatamente o que o servidor marca como escrita (ferramenta nova que grava rodaria no yolo).
 
 O `chrome-devtools` também tem o que o contrato genérico não cobre, reconhecido
 pela `origem` do cadastro (`CHROME_DEVTOOLS` em `mcp-registry.cjs`): no Codex,
@@ -1604,7 +1618,10 @@ Qualquer outro caminho que use o cadastro continua sem essas ferramentas.
 
 `instalacao.tipo: "wheel"` instala um `.whl` fora do PyPI: endereço https,
 `sha256`, `arvoreTravada` e `python`; o wheel entra com `--no-deps` sobre a
-árvore travada. A vitrine mostra os tipos sem servidor sem botão de instalar; o
+árvore travada. Sem wheel publicado, serve o código-fonte de um commit no GitHub
+(`https://github.com/<dono>/<repositório>/archive/<commit inteiro>.tar.gz`; ramo e tag são
+recusados): ele é montado com `--no-build-isolation`, então a ferramenta de montagem
+(`hatchling`) também precisa estar na árvore travada. A vitrine mostra os tipos sem servidor sem botão de instalar; o
 `nativo` ganha o botão que abre `funcao.abre`, um dos ids de ferramenta do canvas
 listados no schema (`open-tool-request.ts`).
 

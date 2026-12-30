@@ -1591,13 +1591,16 @@ declare global {
         test: (
           id: string,
           secrets: Record<string, string>,
-          /** `conexaoNotion`: id da conexão do bloco Tarefas cuja chave o MCP do Notion reaproveita. */
-          opcoes?: { usarSenhaDoObs?: boolean; somenteLeitura?: boolean; projeto?: string; alterar?: boolean; conexaoNotion?: string; podeEscrever?: boolean },
+          /**
+           * `conexaoNotion`: id da conexão do bloco Tarefas cuja chave o MCP do Notion reaproveita;
+           * `bancoNotion`: link do database de tarefas do Felixo Notion MCP.
+           */
+          opcoes?: { usarSenhaDoObs?: boolean; somenteLeitura?: boolean; projeto?: string; alterar?: boolean; conexaoNotion?: string; podeEscrever?: boolean; bancoNotion?: string },
         ) => Promise<CliInvokeResult & { health?: import('./features/canvas/services/mcp-catalog').McpHealth }>
         finish: (
           id: string,
           secrets: Record<string, string>,
-          opcoes?: { emTodoAgente?: boolean; usarSenhaDoObs?: boolean; somenteLeitura?: boolean; projeto?: string; alterar?: boolean; conexaoNotion?: string; podeEscrever?: boolean },
+          opcoes?: { emTodoAgente?: boolean; usarSenhaDoObs?: boolean; somenteLeitura?: boolean; projeto?: string; alterar?: boolean; conexaoNotion?: string; podeEscrever?: boolean; bancoNotion?: string },
         ) => Promise<CliInvokeResult & { server?: import('./features/canvas/services/mcp-servers').McpServer }>
         discard: (id: string) => Promise<CliInvokeResult>
         uninstall: (id: string) => Promise<CliInvokeResult & { foraDoApp?: string[]; aviso?: string }>

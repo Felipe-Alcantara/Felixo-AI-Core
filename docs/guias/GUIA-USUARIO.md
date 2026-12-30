@@ -1914,7 +1914,7 @@ workspace:** ele precisa permitir o app, e muitos workspaces exigem aprovação.
 
 #### Notion: um só por agente
 
-No catálogo há duas entradas do Notion, e o app deixa instalar uma por vez:
+No catálogo há três entradas do Notion, e o app deixa instalar uma por vez:
 
 - **Notion (chave de integração)**: o
   [servidor oficial local](https://github.com/makenotion/notion-mcp-server), sem
@@ -1929,11 +1929,16 @@ No catálogo há duas entradas do Notion, e o app deixa instalar uma por vez:
   para quem não tem chave. O login é feito pelo próprio agente, em cada CLI e conta
   (Claude: `/mcp`; Codex: **Entrar pelo Codex**; Gemini: `/mcp auth notion-oauth`).
 
+- **Felixo Notion MCP (chave de integração)**: o
+  [servidor do mesmo autor do app](https://github.com/Felipe-Alcantara/Felixo-Notion-MCP),
+  com ferramentas em português feitas para agentes. Veja
+  [a seção dele](#felixo-notion-mcp-tarefas-páginas-e-databases).
+
 Depois escolha o Notion em **MCPs do agente**, marque **Entregar a todo agente** ou
 use o preset **Assistente do Notion**.
 
-- **Apagar e mover não chegam ao agente**, em nenhum modo. No login pelo navegador
-  também ficam de fora o cancelamento de eventos e os Custom Agents.
+- **Apagar e mover não chegam ao agente** nas duas entradas oficiais, em nenhum modo. No
+  login pelo navegador também ficam de fora o cancelamento de eventos e os Custom Agents.
 - **Em modo yolo o agente só lê.** O app olha como o terminal foi aberto: uma CLI
   que você mesmo configurou para nunca perguntar não é detectada.
 - **Claude que já tem o conector do claude.ai** não recebe o do app. Para trocar,
@@ -1943,6 +1948,42 @@ use o preset **Assistente do Notion**.
   nunca vai para os arquivos das CLIs.
 - O texto das páginas chega ao modelo: uma página de outra pessoa pode tentar dar
   ordens ao agente.
+
+#### Felixo Notion MCP: tarefas, páginas e databases
+
+Os agentes ganham ferramentas para buscar, ler, criar e editar no Notion, com nomes em
+português. É só uma opção: não vem no instalador, e o bloco **Tarefas Notion** continua
+funcionando sem ele.
+
+1. Em **Configurações → Integrações → Catálogo → Felixo Notion MCP**, siga **Ver e
+   instalar**. O app baixa nessa hora cerca de 60 MB (70 MB no Linux), com o Python que o
+   servidor usa. Se outro MCP em Python já está instalado, baixa só uns 20 MB.
+2. Escolha **Usar a conexão que você já tem** e marque que os agentes podem escrever, ou
+   cole uma chave só deles, criada em
+   [notion.so/profile/integrations](https://www.notion.so/profile/integrations). Para os
+   agentes só lerem, dê a ela só **Ler conteúdo**.
+3. Se quiser que o agente trabalhe no seu database de tarefas, cole o link dele. Sem o
+   link ele ainda lê e edita qualquer página ou database que a chave enxerga; só `listar`,
+   `editar` e `opcoes`, que são do database de tarefas, não funcionam.
+4. **Testar**, **Concluir** e marque o Felixo Notion MCP nos **MCPs do agente**. Peça, por
+   exemplo: "liste as minhas tarefas em andamento e resuma a primeira".
+
+- **O agente recebe 16 ferramentas**, as do dia a dia. Para dar as 72 (relatórios,
+  importações, estrutura de páginas), abra **Meus MCPs**, edite o Felixo Notion MCP e troque
+  `essencial` por `completo` nos argumentos. Elas ocupam cerca de quatro vezes mais contexto
+  da conversa. Reinstalar volta às 16.
+- **Tudo o que grava ou apaga pede o seu sim no Claude**, uma chamada por vez, mesmo que
+  você tenha mandado não perguntar mais. O Codex e o Gemini perguntam do jeito deles. O que é
+  apagado vai para a lixeira do Notion.
+- **Em modo yolo o agente só lê**, como nas outras entradas do Notion, e o **Claude que já
+  tem o conector do claude.ai** não recebe este: desligue **claude.ai Notion** em `/mcp` e
+  abra o agente de novo.
+- **A chave** fica no cofre do app e só chega ao servidor: não vai para o ambiente do agente,
+  a linha de comando nem os arquivos das CLIs, mesmo que você marque "Também gravar nas CLIs
+  do sistema".
+- **Desinstalar** apaga o servidor, a chave guardada e o cadastro. O Python que o app
+  baixou fica na pasta de dados dele (de 220 a 340 MB em disco), porque serve a todos os
+  MCPs em Python. Se criou uma integração só para os agentes, revogue-a no Notion.
 
 #### WhatsApp Business (conta comercial, oficial da Meta)
 

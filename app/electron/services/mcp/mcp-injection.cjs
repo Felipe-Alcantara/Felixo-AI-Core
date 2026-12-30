@@ -26,6 +26,7 @@ const TAMBEM_PLUGIN = new Map([
   ['vercel', {}],
   ['notion', {}],
   ['notion-oauth', { claude: 'notion', codex: 'notion', gemini: 'notion' }],
+  ['felixo-notion', { claude: 'notion', codex: 'notion', gemini: 'notion' }],
   ['atlassian', { codex: 'atlassian-rovo', gemini: 'atlassian-rovo-mcp-server' }],
 ])
 
@@ -277,8 +278,8 @@ function texto(value) {
 const sessionFileName = (sessionId) => String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')
 
 /**
- * @param {(server: object, sessionId: string) => object} [options.entregarOpenia] - Troca o Openia pela
- *   ponte que busca a chave no app (`openia-mcp.cjs`).
+ * @param {(server: object, sessionId: string) => object} [options.entregarOpenia] - Troca o Openia e o
+ *   Felixo Notion pela ponte que busca a chave no app (`openia-mcp.cjs`).
  * @param {boolean} [options.deferCleanup] - Há agentes que podem ter continuado vivos
  *   (serviço de terminais): a limpeza espera o app saber quais (`limparSobras`).
  */
@@ -373,8 +374,10 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), entre
         ? { ...server, ferramentasForaDaSessao: [...new Set([...(server.ferramentasForaDaSessao ?? []), ...(server.ferramentasQueAgemFora ?? [])])] }
         : server,
     )
-    if (travados.length) {
-      recusa.push(`Sem pedir confirmação, ${travados.map((server) => server.nome ?? server.id).join(', ')} entra só para consulta: o que publica, responde ou mexe na live ficou de fora deste agente.`)
+    // O Notion em yolo já disse acima que só lê.
+    const semAviso = travados.filter((server) => !(yolo && avisoDeSoLeitura(server)))
+    if (semAviso.length) {
+      recusa.push(`Sem pedir confirmação, ${semAviso.map((server) => server.nome ?? server.id).join(', ')} entra só para consulta: o que publica, responde, grava ou mexe na live ficou de fora deste agente.`)
     }
     // Sem hook não há trava no Claude: melhor ficar sem o MCP do que entregá-lo inteiro.
     const limitados = providerId === 'claude' ? pedidos.filter((server) => server.ferramentasLiberadas?.length > 0).map((server) => server.id) : []

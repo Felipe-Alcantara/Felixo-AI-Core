@@ -3,7 +3,8 @@
 /**
  * Ensaio real, com rede, do caminho de um MCP em Python: baixa o `uv` fixado,
  * instala o Python e a árvore travada do OBS, sobe o servidor e fala MCP com
- * ele, recusa um download com outro hash e cancela sem deixar processo vivo.
+ * ele, instala o Felixo Notion MCP do commit fixado e confere se o catálogo conhece tudo o que ele
+ * grava, recusa um download com outro hash e cancela sem deixar processo vivo.
  * Roda pelo workflow "MCP em Python" ou à mão: `node scripts/mcp-python-smoke.cjs`.
  */
 
@@ -19,6 +20,7 @@ const { runCommand } = require('../electron/services/managed-cli-installer.cjs')
 const { createMcpInstallers } = require('../electron/services/mcp/mcp-installers.cjs')
 const { checkMcpHealth } = require('../electron/services/mcp/mcp-health.cjs')
 const { getBundledMcpCatalogDir } = require('../electron/services/mcp/mcp-catalog.cjs')
+const { instalarChaveNoPython } = require('../electron/services/mcp/notion-mcp.cjs')
 const { apagarAoSair } = require('./test-support/apagar-ao-sair.cjs')
 
 const MARCA = 'ensaio de mcp em python'
@@ -60,6 +62,30 @@ async function cronometrar(rotulo, acao) {
   return resultado
 }
 
+/** Nomes do que o servidor não marca como leitura, pelo `tools/list`. */
+function ferramentasQueGravam({ comando, args }) {
+  return new Promise((ok, falhou) => {
+    const filho = spawn(comando, args, { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true })
+    const enviar = (mensagem) => filho.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...mensagem })}\n`)
+    let texto = ''
+    let gravam = null
+    filho.stdout.on('data', (parte) => {
+      const linhas = (texto += parte).split('\n')
+      texto = linhas.pop()
+      for (const resposta of linhas.map((linha) => JSON.parse(linha))) {
+        if (resposta.id === 1) enviar({ method: 'notifications/initialized' })
+        if (resposta.id === 1) enviar({ id: 2, method: 'tools/list' })
+        if (resposta.id !== 2) continue
+        gravam = resposta.result.tools.filter((tool) => !tool.annotations.readOnlyHint).map((tool) => tool.name)
+        filho.stdin.end()
+      }
+    })
+    filho.on('error', falhou)
+    filho.on('close', (codigo) => (gravam ? ok(gravam) : falhou(new Error(`o servidor saiu com ${codigo} sem listar as ferramentas`))))
+    enviar({ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'ensaio', version: '1' } } })
+  })
+}
+
 async function main() {
   const base = apagarAoSair(fs.mkdtempSync(path.join(os.tmpdir(), `${MARCA} á-`)))
   console.log(`sistema: ${process.platform} ${process.arch}`)
@@ -72,7 +98,7 @@ async function main() {
   const plano = entrada.felixo.instalacao
   const pasta = path.join(base, 'servidores', 'obs')
   fs.mkdirSync(pasta, { recursive: true })
-  const { pypi } = createMcpInstallers({ userData: base, uv, spawn })
+  const { pypi, wheel } = createMcpInstallers({ userData: base, uv, spawn })
   const lancamento = await cronometrar(`2) Python ${plano.python} e árvore travada do OBS`, () => pypi({ plano, pasta, catalogDir }))
   assert.ok(fs.existsSync(lancamento.comando), 'o programa do obs-mcp não existe')
   console.log(`   tamanho total: ${tamanhoMb(base)} MB`)
@@ -89,6 +115,16 @@ async function main() {
   console.log(`   ${saude.message.slice(0, 160)}`)
   assert.equal(saude.ok, false)
   assert.match(saude.message, /connect/i, 'a falha deveria ser a conexão com o OBS, não o servidor')
+
+  const notion = JSON.parse(fs.readFileSync(path.join(catalogDir, 'felixo-notion.json'), 'utf8')).felixo
+  const pastaNotion = path.join(base, 'servidores', 'felixo-notion')
+  fs.mkdirSync(pastaNotion, { recursive: true })
+  const instalado = await cronometrar('   Felixo Notion MCP do commit fixado', () => wheel({ plano: notion.instalacao, pasta: pastaNotion, catalogDir }))
+  const { comando, args } = instalarChaveNoPython(instalado, pastaNotion)
+  const gravam = await ferramentasQueGravam({ comando, args: args.map((arg) => (arg === 'essencial' ? 'completo' : arg)) })
+  // É essa lista que sai no yolo: ferramenta nova que grava e falta nela rodaria sem perguntar.
+  assert.deepEqual([...notion.ferramentasQueAgemFora].sort(), gravam.sort())
+  console.log(`   ${(await ferramentasQueGravam({ comando, args })).length} das ${gravam.length} que gravam estão no conjunto essencial`)
 
   const adulterado = createManagedUv({
     baseDir: path.join(base, 'hash-errado'),

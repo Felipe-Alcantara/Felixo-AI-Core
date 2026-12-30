@@ -205,11 +205,16 @@ function createMcpInstallers({ userData, uv, nodeExecutable, npmCliPath, spawn, 
     return { arquivo, ambiente, step, programa }
   }
 
-  /** Wheel fora do PyPI, instalado sobre a árvore travada e sem resolver mais nada. */
+  /**
+   * Wheel fora do PyPI, ou o código-fonte de um commit no GitHub, instalado sobre a árvore travada e
+   * sem resolver mais nada. O código-fonte é montado com o que a árvore trouxe (`hatchling`): sem
+   * `--no-build-isolation` o uv baixaria essa ferramenta sem trava.
+   */
   async function wheel(pedido) {
     const { plano } = pedido
     const { arquivo, ambiente, step, programa } = await baixarComAmbiente(pedido)
-    await step(['pip', 'install', '--python', ambiente, '--no-deps', arquivo])
+    // Fora do cache comum: desinstalar não deixa lá uma cópia deste pacote.
+    await step(['pip', 'install', '--no-cache', '--python', ambiente, '--no-deps', '--no-build-isolation', arquivo])
     const comando = programa(plano.comando)
     if (!fs.existsSync(comando)) throw new Error(`O pacote não trouxe o programa "${plano.comando}".`)
     return { comando, args: plano.args ?? [], env: {} }

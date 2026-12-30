@@ -18,7 +18,7 @@ const { validarEntrada } = require('./mcp-catalog-validator.cjs')
 const { detectarNavegador } = require('./mcp-installers.cjs')
 const { temConector, temPlugin, TAMBEM_PLUGIN } = require('./mcp-injection.cjs')
 const { ID: ID_DA_TELA, instalarIntermediario } = require('./tela-mcp.cjs')
-const { ID_COM_CHAVE, NOTION_IDS, instalarChave, notionDoClaude } = require('./notion-mcp.cjs')
+const { ID_COM_CHAVE, ID_FELIXO, NOTION_IDS, instalarChave, instalarChaveNoPython, notionDoClaude } = require('./notion-mcp.cjs')
 
 const ORIGEM = 'catalogo:'
 const AGENTES = ['claude', 'codex', 'gemini']
@@ -169,6 +169,7 @@ function createMcpCatalog({ catalogDir, userData, registry, installers, health, 
         // Um agente por vez e só as ferramentas de tela: quem o agente abre é o intermediário.
         if (id === ID_DA_TELA && !entrada.felixo.naoCurado) launch = instalarIntermediario(launch, pasta)
         if (id === ID_COM_CHAVE && !entrada.felixo.naoCurado) launch = instalarChave(launch, pasta)
+        if (id === ID_FELIXO && !entrada.felixo.naoCurado) launch = instalarChaveNoPython(launch, pasta)
       }
       if (controller.signal.aborted) throw new Error(appText('A instalação foi cancelada.', 'The installation was cancelled.'))
       // Pasta de dados com o mesmo nome da instalação: trocar de conta ou desistir não mexe no login em uso.

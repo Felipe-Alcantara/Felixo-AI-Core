@@ -1,0 +1,151 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.felipe-alcantara/felixo-notion-mcp",
+  "title": "Felixo Notion MCP",
+  "description": "Ler, criar e editar tarefas, páginas e databases do Notion, feito para agentes.",
+  "version": "0.6.0.dev0+5926967",
+  "repository": { "url": "https://github.com/Felipe-Alcantara/Felixo-Notion-MCP", "source": "github" },
+  "felixo": {
+    "schemaVersao": 2,
+    "id": "felixo-notion",
+    "nome": "Felixo Notion MCP (chave de integração)",
+    "categoria": "escritorio/notas",
+    "origem": { "oficial": false, "licenca": "MIT", "mantenedor": "Felipe Alcantara (o mesmo do Felixo AI Core)" },
+    "instalacao": {
+      "tipo": "wheel",
+      "pacote": "https://github.com/Felipe-Alcantara/Felixo-Notion-MCP/archive/592696770a5927d09f73f78f913f4517bf1f9f33.tar.gz",
+      "versao": "0.6.0.dev0+5926967",
+      "sha256": "5fb9c34d8eb12842ab9c56c9f03ba795cdb6098584867b9ede65b66b87b8c277",
+      "comando": "felixo-notion-mcp",
+      "args": ["mcp", "start", "--conjunto", "essencial"],
+      "arvoreTravada": "felixo-notion.requisitos.txt",
+      "python": "3.12"
+    },
+    "transporte": "stdio",
+    "execucao": "por-agente",
+    "autorizacao": { "tipo": "chave" },
+    "segredos": [
+      {
+        "nome": "NOTION_MCP_TOKEN",
+        "rotulo": "Chave de integração do Notion",
+        "obrigatorio": true,
+        "comoObter": "Em notion.so/profile/integrations, crie uma integração interna, marque só “Ler conteúdo” (ou também editar e inserir, se o agente for escrever) e copie o segredo, que começa com ntn_. Depois, em cada página que o agente deve ver: ⋯ → Conexões → adicione a integração."
+      }
+    ],
+    "preRequisitos": [
+      "Uma conta no Notion em que você possa criar integrações, ou uma conexão já salva no bloco Tarefas Notion.",
+      "Internet na instalação: cerca de 60 MB na primeira vez (70 MB no Linux), com o Python que o app baixa para ele."
+    ],
+    "saude": {
+      "tipo": "ferramenta",
+      "ferramenta": "buscar",
+      "argumentos": { "query": "Teste do Felixo AI Core" },
+      "ajuda": "Confira a chave em notion.so/profile/integrations: ela começa com ntn_ e a integração precisa estar ativa."
+    },
+    "sistemas": ["win32", "darwin", "linux"],
+    "prazoFerramentaSeg": 120,
+    "ferramentasQueAgemFora": [
+      "apagar_bloco",
+      "criar_subpagina",
+      "escrever",
+      "editar_bloco",
+      "trocar_trecho",
+      "editar_linha",
+      "relacionar",
+      "criar",
+      "editar",
+      "substituir_conteudo",
+      "limpar",
+      "remover_coluna",
+      "artigo_pdf",
+      "gerar_capa",
+      "importar_artigos",
+      "ajustar_imagem",
+      "blog_para_biblioteca",
+      "sinopses_pendentes",
+      "sinopses_gravar",
+      "restaurar_bloco",
+      "copiar_corpo",
+      "reordenar_bloco",
+      "importar_artigo",
+      "registrar_publicacao",
+      "mover_pagina",
+      "anexar_arquivo",
+      "aparencia",
+      "garantir_coluna",
+      "renomear_coluna",
+      "renomear_database",
+      "normalizar_nomes",
+      "modelos_preencher",
+      "clonar_database",
+      "criar_database",
+      "importar_planilha",
+      "mover_database",
+      "ordenar_view",
+      "atualizar_pagina_projeto",
+      "atualizar_github",
+      "registro_diario_garantir",
+      "registro_diario_pendencias",
+      "registro_diario_estimar",
+      "relatorio_do_dia",
+      "relatorios_do_git",
+      "exportar_docx",
+      "mover",
+      "concluir",
+      "importar_tarefas",
+      "mapear",
+      "inventario",
+      "baixar_corpos",
+      "clonar_estrutura",
+      "montar_estrutura_projeto"
+    ],
+    "exigeConfirmacao": true,
+    "riscos": [
+      "O agente vê todas as páginas que você compartilhar com a integração.",
+      "O texto das páginas chega ao modelo: uma página de outra pessoa pode tentar dar ordens ao agente.",
+      "Com uma chave que escreve, o agente cria, edita e apaga blocos (eles vão para a lixeira do Notion). Para agentes que só leem, prefira uma chave só de leitura.",
+      "É um projeto do mesmo autor do app, ainda sem versão final publicada: o app instala um ponto fixo do código no GitHub."
+    ],
+    "desinstalacao": {
+      "pastas": [
+        "userData/mcp/servidores/felixo-notion"
+      ],
+      "foraDoApp": [
+        "Se criou uma integração só para os agentes, revogue em notion.so/profile/integrations. A conexão do bloco Tarefas Notion continua como está."
+      ]
+    },
+    "verificadoEm": "2026-12-30",
+    "fontes": [
+      "https://github.com/Felipe-Alcantara/Felixo-Notion-MCP/tree/592696770a5927d09f73f78f913f4517bf1f9f33",
+      "https://github.com/Felipe-Alcantara/Felixo-Notion-MCP/blob/592696770a5927d09f73f78f913f4517bf1f9f33/docs/MCP.md"
+    ],
+    "en": {
+      "description": "Read, create and edit Notion tasks, pages and databases, built for agents.",
+      "nome": "Felixo Notion MCP (integration key)",
+      "segredos": [
+        {
+          "rotulo": "Notion integration key",
+          "comoObter": "At notion.so/profile/integrations, create an internal integration, tick only “Read content” (or also update and insert, if the agent will write) and copy the secret, which starts with ntn_. Then, on each page the agent should see: ⋯ → Connections → add the integration."
+        }
+      ],
+      "preRequisitos": [
+        "A Notion account where you can create integrations, or a connection already saved in the Notion Tasks block.",
+        "Internet during installation: about 60 MB the first time (70 MB on Linux), including the Python the app downloads for it."
+      ],
+      "saude": {
+        "ajuda": "Check the key at notion.so/profile/integrations: it starts with ntn_ and the integration must be active."
+      },
+      "riscos": [
+        "The agent sees every page you share with the integration.",
+        "Page text reaches the model: someone else's page may try to give the agent orders.",
+        "With a key that writes, the agent creates, edits and deletes blocks (they go to the Notion trash). For agents that only read, prefer a read-only key.",
+        "It is a project by the same author as the app, with no final version published yet: the app installs a fixed point of the code on GitHub."
+      ],
+      "desinstalacao": {
+        "foraDoApp": [
+          "If you created an integration only for agents, revoke it at notion.so/profile/integrations. The Notion Tasks block connection stays as it is."
+        ]
+      }
+    }
+  }
+}

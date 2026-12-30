@@ -13,6 +13,8 @@ const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs
 const { registerMcpIpcHandlers } = require('./mcp-ipc-handlers.cjs')
 const { checkMcpHealth } = require('./mcp-health.cjs')
 const { completarSegredos, instalarChave, notionDoClaude } = require('./notion-mcp.cjs')
+const { createOpeniaMcp } = require('./openia-mcp.cjs')
+const { RISKY_ASK_RULES } = require('../claude-ask-risky-rules.cjs')
 
 const safeStorage = assincrono({
   isEncryptionAvailable: () => true,
@@ -38,7 +40,10 @@ function montar() {
     userData,
     registry,
     env: { USERPROFILE: userData, HOME: userData },
-    installers: { npm: async ({ pasta: destino }) => ({ comando: process.execPath, args: [path.join(destino, 'cli.mjs')], env: {} }) },
+    installers: {
+      npm: async ({ pasta: destino }) => ({ comando: process.execPath, args: [path.join(destino, 'cli.mjs')], env: {} }),
+      wheel: async ({ pasta: destino, plano }) => ({ comando: path.join(destino, 'ambiente', 'Scripts', 'felixo-notion-mcp.exe'), args: plano.args, env: {} }),
+    },
     health: async (server) => (testados.push(server), { ok: true, message: 'ok' }),
   })
   const canais = new Map()
@@ -156,6 +161,101 @@ test('o preload entrega a chave ao servidor e tira o que o terminal usaria para 
   assert.deepEqual(JSON.parse(String(lido)), [CHAVE, null, null])
   assert.equal(completarSegredos({ id: 'obs', conexaoNotion: 'c1', podeEscrever: true }, undefined, conexoes), undefined)
   assert.throws(() => completarSegredos({ id: 'notion', conexaoNotion: 'sumiu', podeEscrever: true }, {}, conexoes), /Não achei a chave/)
+})
+
+const DATABASE = '1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081'
+
+test('Felixo Notion: abre o conjunto essencial com a chave da conexão e o database do link, sem segredo em argumento nem arquivo', async () => {
+  const { userData, registry, testados, chamar } = montar()
+  assert.equal((await chamar('mcp-catalog:prepare', { id: 'felixo-notion' })).ok, true)
+  const pedido = { id: 'felixo-notion', conexaoNotion: 'c1', podeEscrever: true }
+
+  const linkErrado = await chamar('mcp-catalog:test', { ...pedido, bancoNotion: 'https://www.notion.so/Minhas-tarefas' })
+  assert.equal(linkErrado.ok, false)
+  assert.match(linkErrado.message, /não é de um database/)
+  assert.equal((await chamar('mcp-catalog:test', { ...pedido, podeEscrever: false })).ok, false)
+  assert.equal(testados.length, 0)
+
+  // O `v=` do link é a visualização, não o database.
+  const bancoNotion = `https://www.notion.so/oficina/Tarefas-${DATABASE.replaceAll('-', '')}?v=ffffffffffffffffffffffffffffffff`
+  const concluido = await chamar('mcp-catalog:finish', { ...pedido, bancoNotion })
+  assert.equal(concluido.ok, true)
+  const [server] = registry.resolve(['felixo-notion'])
+  assert.equal(server.env.NOTION_DATABASE_ID, DATABASE.replaceAll('-', ''))
+  assert.equal(server.secretValues.NOTION_MCP_TOKEN, CHAVE)
+  // Quem abre é o Python da instalação, sem o PYTHONPATH do terminal, e o lançador entrega a chave.
+  const [isolado, lancador, ...resto] = server.args
+  assert.equal(path.basename(server.comando), 'python.exe')
+  assert.deepEqual([isolado, resto], ['-I', ['mcp', 'start', '--conjunto', 'essencial']])
+  assert.match(fs.readFileSync(lancador, 'utf8'), /environ\["NOTION_TOKEN"\] = os\.environ\.pop\("NOTION_MCP_TOKEN", ""\)/)
+
+  // Pedir para gravar nas CLIs (tela "Meus MCPs") não põe a chave em texto nos arquivos delas; trocar o conjunto é por lá.
+  const editado = await chamar('mcp:save', { server: { ...server, secretValues: undefined, args: server.args.map((arg) => (arg === 'essencial' ? 'completo' : arg)), gravarNasClis: true } })
+  assert.equal(editado.server.gravarNasClis, false)
+  assert.equal(editado.server.args.at(-1), 'completo')
+
+  // Reinstalar sem colar o link de novo mantém o database.
+  await chamar('mcp-catalog:prepare', { id: 'felixo-notion' })
+  assert.equal((await chamar('mcp-catalog:finish', pedido)).server.env.NOTION_DATABASE_ID, DATABASE.replaceAll('-', ''))
+
+  const gravados = fs.readdirSync(path.join(userData, 'mcp'), { recursive: true, withFileTypes: true }).filter((item) => item.isFile())
+  for (const item of gravados) {
+    assert.equal(fs.readFileSync(path.join(item.parentPath, item.name), 'utf8').includes(CHAVE), false, item.name)
+  }
+  assert.match((await chamar('mcp-catalog:prepare', { id: 'notion' })).message, /dois Notions/)
+
+  assert.equal((await chamar('mcp-catalog:uninstall', 'felixo-notion')).ok, true)
+  assert.deepEqual(registry.list(), [])
+  assert.equal(fs.existsSync(path.join(userData, 'mcp', 'servidores', 'felixo-notion')), false)
+})
+
+test('Felixo Notion nas três CLIs: a chave não passa pelo agente, o que grava pede o sim no Claude e em yolo o agente só lê', async (t) => {
+  const { userData, registry, chamar } = montar()
+  await chamar('mcp-catalog:prepare', { id: 'felixo-notion' })
+  await chamar('mcp-catalog:finish', { id: 'felixo-notion', conexaoNotion: 'c1', podeEscrever: true })
+  const ponte = createOpeniaMcp({ pastaDoBloco: () => 'pasta-do-bloco' })
+  t.after(() => ponte.encerrar())
+  const build = createMcpInjection({ registry, userData, entregarOpenia: ponte.entregar })
+  gravar(path.join(userData, '.gemini', 'settings.json'), {})
+
+  for (const providerId of ['claude', 'codex', 'gemini']) {
+    for (const args of [[], [providerId === 'claude' ? '--dangerously-skip-permissions' : '--yolo']]) {
+      const yolo = args.length > 0
+      const injecao = build({ ids: ['felixo-notion'], providerId, sessionId: `${providerId}-${args.length}`, env: { USERPROFILE: userData, HOME: userData }, args })
+      const arquivo =
+        providerId === 'claude' ? injecao.args[1]
+          : providerId === 'gemini' ? path.join(injecao.env.GEMINI_CLI_HOME, '.gemini', 'settings.json')
+            : null
+      const tudo = `${injecao.args.join(' ')} ${arquivo ? fs.readFileSync(arquivo, 'utf8') : ''}`
+      // Nem no ambiente: o Codex copia o do terminal, em texto, para `shell_snapshots`.
+      assert.equal(`${tudo} ${JSON.stringify(injecao.env)}`.includes(CHAVE), false, providerId)
+      assert.ok(tudo.includes('openia-mcp.cjs') && tudo.includes('essencial'), providerId)
+      assert.equal(tudo.includes('OPENIA_MCP_SAIDA'), false)
+      const nomes = tudo.split(/__|[^a-z_]+/)
+      for (const tool of ['apagar_bloco', 'criar', 'limpar']) assert.equal(nomes.includes(tool), yolo, `${providerId} ${tool} yolo=${yolo}`)
+      assert.equal(tudo.includes('buscar'), false)
+      // Um aviso só, e o do Notion.
+      assert.equal((injecao.aviso ?? '').match(/só para (leitura|consulta)/g)?.length ?? 0, yolo ? 1 : 0, injecao.aviso)
+      if (providerId === 'claude') {
+        assert.equal(injecao.ask?.includes('mcp__felixo-notion__apagar_bloco') ?? false, !yolo)
+        assert.equal(injecao.ask?.includes('mcp__felixo-notion__conteudo') ?? false, false)
+      }
+      injecao.dispose()
+    }
+  }
+})
+
+test('"Parar nas ações de risco" pega tudo o que apaga no Felixo Notion com o nome que ele tem no catálogo, e nenhuma leitura', () => {
+  const { felixo } = JSON.parse(fs.readFileSync(path.join(getBundledMcpCatalogDir(), 'felixo-notion.json'), 'utf8'))
+  const pergunta = (tool) => RISKY_ASK_RULES.some((regra) => regra.startsWith('mcp__') && new RegExp(`^${regra.replaceAll('*', '.*')}$`).test(`mcp__${felixo.id}__${tool}`))
+  for (const tool of ['apagar_bloco', 'limpar', 'substituir_conteudo', 'remover_coluna']) {
+    assert.ok(pergunta(tool), `sem pergunta: ${tool}`)
+    assert.ok(felixo.ferramentasQueAgemFora.includes(tool), tool)
+  }
+  for (const tool of ['buscar', 'conteudo', 'blocos', 'linhas', 'schema', 'listar', 'opcoes']) {
+    assert.equal(pergunta(tool), false, `perguntaria na leitura: ${tool}`)
+    assert.equal(felixo.ferramentasQueAgemFora.includes(tool), false, tool)
+  }
 })
 
 // Imita o servidor oficial: a recusa da API do Notion vem como texto comum, sem `isError`.

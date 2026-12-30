@@ -349,6 +349,8 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   const semYolo = felixo.id === 'controle-da-tela' && !uncurated
   const soLeituraNoYolo = uncurated ? undefined : SO_LEITURA_NO_YOLO[felixo.id]
   const [chaveNotion, setChaveNotion] = useState<ChaveDoNotion>({ conexaoNotion: '', podeEscrever: false })
+  const felixoNotion = felixo.id === 'felixo-notion' && !uncurated
+  const [bancoNotion, setBancoNotion] = useState('')
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const page = [entrada.repository?.url, entrada.websiteUrl].find((url) => url?.startsWith('https://'))
   const [secrets, setSecrets] = useState<Record<string, string>>({})
@@ -407,7 +409,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
   }
 
   /** O que a pessoa marcou; o caminho da pasta e a senha do OBS ficam no processo principal. */
-  const marcadas = { usarSenhaDoObs, somenteLeitura: readOnly, ...(felixo.projeto && { projeto: projectLink, alterar: allowWrite }), ...(chaveNotion.conexaoNotion ? chaveNotion : {}) }
+  const marcadas = { usarSenhaDoObs, somenteLeitura: readOnly, ...(felixo.projeto && { projeto: projectLink, alterar: allowWrite }), ...(chaveNotion.conexaoNotion ? chaveNotion : {}), ...(felixoNotion && { bancoNotion }) }
 
   /** O que mudou precisa ser testado de novo antes de concluir. */
   function retest() {
@@ -574,7 +576,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           <p className="mt-1 text-xs text-zinc-400">
             {felixo.autorizacao.tipo.startsWith('conta-')
               ? t('mcp.segredo.conta')
-              : bloqueadas.length > 0 || liberadas.length > 0
+              : bloqueadas.length > 0 || liberadas.length > 0 || felixo.exigeConfirmacao
                 ? t('mcp.segredo.soApp')
                 : felixo.confirmacao
                 ? t('mcp.segredo.confirmacao')
@@ -766,7 +768,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               </ol>
             </div>
           )}
-          {felixo.id === 'notion' && !uncurated && <NotionChaveMcp value={chaveNotion} disabled={busy} onChange={escolherChave} />}
+          {(felixoNotion || (felixo.id === 'notion' && !uncurated)) && <NotionChaveMcp value={chaveNotion} disabled={busy} onChange={escolherChave} />}
           {!felixo.autorizacao.tipo.startsWith('conta-') && !usarSenhaDoObs && !chaveNotion.conexaoNotion && felixo.segredos?.map((secret) => (
             <div key={secret.nome} className="mt-2">
               <label className="felixo-field-label" htmlFor={`mcp-${felixo.id}-${secret.nome}`}>
@@ -789,6 +791,23 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
               <p className="mt-1 text-xs text-zinc-500">{t('mcp.ondeAchar')} {secret.comoObter}</p>
             </div>
           ))}
+          {felixoNotion && (
+            <div className="mt-2">
+              <label className="felixo-field-label" htmlFor="mcp-notion-banco">{t('mcp.notion.banco')}</label>
+              <input
+                id="mcp-notion-banco"
+                autoComplete="off"
+                value={bancoNotion}
+                onChange={(event) => {
+                  setBancoNotion(event.target.value)
+                  retest()
+                }}
+                disabled={busy}
+                className={CAMPO}
+              />
+              <p className="mt-1 text-xs text-zinc-500">{t('mcp.notion.bancoAjuda')}</p>
+            </div>
+          )}
           {felixo.autorizacao.tipo === 'nenhuma' && felixo.autorizacao.passos && (
             <>
               <p className={TITULO}>{t('mcp.entrarConta')}</p>
@@ -854,6 +873,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           {t('mcp.godaddy')}
         </p>
       )}
+      {step === 'pronto' && felixoNotion && <p className="mt-2 text-xs text-zinc-400">{t('mcp.notion.completo')}</p>}
       {step === 'pronto' && !uncurated && felixo.id.startsWith('blender') && <BlenderConexao id={felixo.id} />}
       {step === 'pronto' && !uncurated && felixo.id === 'youtube' && <YoutubeConexao />}
       {busy && (

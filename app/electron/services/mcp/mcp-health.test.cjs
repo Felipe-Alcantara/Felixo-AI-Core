@@ -32,8 +32,10 @@ process.stdin.on('data', (d) => {
         dizer({ jsonrpc: '2.0', id: 2, result: { content: [{ type: 'text', text: '- Page Title: ' + titulo }] } })
       })
     } else if (m.id === 2) {
-      const falha = modo === 'falha'
-      dizer({ jsonrpc: '2.0', id: 2, result: { isError: falha, content: [{ type: 'text', text: falha ? 'Authentication failed for ' + process.env.SENHA : m.method }] } })
+      const falha = modo.startsWith('falha')
+      const texto = 'Authentication failed for ' + process.env.SENHA
+      const erro = modo === 'falha-em-json' ? JSON.stringify({ ok: false, erro: { codigo: 'x', mensagem: texto } }) : texto
+      dizer({ jsonrpc: '2.0', id: 2, result: { isError: falha, content: [{ type: 'text', text: falha ? erro : m.method }] } })
     }
   }
 })
@@ -57,6 +59,8 @@ test('stdio: a falha da ferramenta aparece sem repetir o segredo', async () => {
   const resultado = await stdio('falha')
   assert.equal(resultado.ok, false)
   assert.equal(resultado.message, 'Authentication failed for [oculto]')
+  // O Felixo Notion MCP embrulha o erro num JSON: a tela mostra só a frase.
+  assert.equal((await stdio('falha-em-json')).message, 'Authentication failed for [oculto]')
 })
 
 test('página: abre uma página local, com os argumentos só do teste, e confere o título lido', async () => {

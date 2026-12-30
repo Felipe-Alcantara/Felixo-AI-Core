@@ -43,6 +43,7 @@ const FIRECRAWL = require('../../../../../resources/mcp-catalogo/firecrawl.json'
 const SUPABASE = require('../../../../../resources/mcp-catalogo/supabase.json') as McpCatalogEntry
 const CONTROLE_DA_TELA = require('../../../../../resources/mcp-catalogo/controle-da-tela.json') as McpCatalogEntry
 const NOTION = require('../../../../../resources/mcp-catalogo/notion.json') as McpCatalogEntry
+const FELIXO_NOTION = require('../../../../../resources/mcp-catalogo/felixo-notion.json') as McpCatalogEntry
 
 function montar(overrides: Partial<NonNullable<NonNullable<typeof window.felixo>['mcpCatalog']>> = {}, instalados: string[] = [], githubMcp?: NonNullable<typeof window.felixo>['githubMcp'], extras: McpCatalogEntry[] = []) {
   const items = (): McpCatalogItem[] =>
@@ -335,6 +336,34 @@ describe('catálogo de MCPs (tela)', () => {
     fireEvent.change(screen.getByLabelText('Chave de integração do Notion'), { target: { value: 'ntn_so_leitura' } })
     await clicar('Testar')
     expect(api.test).toHaveBeenLastCalledWith('notion', { NOTION_MCP_TOKEN: 'ntn_so_leitura' }, { usarSenhaDoObs: false, somenteLeitura: false })
+  })
+
+  it('Felixo Notion: usa a conexão que já existe, leva o link do database e diz como pedir o conjunto completo', async () => {
+    const { api } = montar({
+      list: vi.fn(async () => ({ ok: true, items: [{ entrada: FELIXO_NOTION, instalado: false, compativel: true }] })),
+    })
+    const listConnections = vi.fn(async () => ({ ok: true, connections: [{ id: 'c1', label: 'Oficina', hasToken: true }] }))
+    window.felixo!.notion = { listConnections } as unknown as NonNullable<typeof window.felixo>['notion']
+    await act(async () => {})
+    await clicar('Ver e instalar Felixo Notion MCP (chave de integração)')
+    const tela = screen.getByRole('group', { name: /Instalação de Felixo Notion/ })
+    // Antes de baixar: o tamanho e o que acontece no yolo.
+    expect(tela.textContent).toContain('cerca de 60 MB')
+    expect(tela.textContent).toContain('nada é gravado nos arquivos das CLIs')
+    expect(tela.textContent).toContain('No modo yolo as ferramentas que agem fora ficam de fora do agente')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
+    await clicar('Instalar')
+
+    expect(screen.queryByLabelText('Chave de integração do Notion')).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: /podem escrever no Notion/ }))
+    const bancoNotion = 'https://www.notion.so/Tarefas-1b2c3d4e5f6047189a2b3c4d5e6f7081'
+    fireEvent.change(screen.getByLabelText('Link do database de tarefas (opcional)'), { target: { value: bancoNotion } })
+    await clicar('Testar')
+    await clicar('Concluir')
+    const marcadas = { usarSenhaDoObs: false, somenteLeitura: false, conexaoNotion: 'c1', podeEscrever: true, bancoNotion }
+    expect(api.test).toHaveBeenLastCalledWith('felixo-notion', {}, marcadas)
+    expect(api.finish).toHaveBeenLastCalledWith('felixo-notion', {}, { ...marcadas, emTodoAgente: false })
+    expect(screen.getByText(/troque essencial por completo nos argumentos/)).toBeTruthy()
   })
 
   it('cancelar ou fechar no meio descarta o que foi preparado', async () => {

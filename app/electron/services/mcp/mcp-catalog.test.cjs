@@ -1076,6 +1076,12 @@ test('wheel só instala com o SHA-256 certo, sobre a árvore travada e sem resol
   assert.equal(instalado.comando, path.join(pasta, 'ambiente', 'bin', 'coisa'))
   assert.match(comandos[1], /--require-hashes.*lock\.txt/)
   assert.match(comandos[2], /--no-deps .*coisa-1\.0-py3-none-any\.whl$/)
+
+  // Código-fonte de um commit: é montado com o que a árvore travada trouxe, sem baixar ferramenta nenhuma por fora.
+  const fonte = `https://github.com/dono/coisa/archive/${'a'.repeat(40)}.tar.gz`
+  await wheel({ plano: { ...plano, pacote: fonte, sha256 }, pasta, catalogDir: pasta })
+  // Sem o cache, que é de todos os MCPs em Python: desinstalar não deixa cópia deste pacote lá.
+  assert.match(comandos[5], /--no-cache .*--no-deps --no-build-isolation .*a{40}\.tar\.gz$/)
 })
 
 test('mcpb: confere o SHA-256, instala a árvore travada, abre o zip pelo Python do ambiente e roda como módulo', async () => {
