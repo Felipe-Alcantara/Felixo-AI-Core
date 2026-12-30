@@ -387,3 +387,36 @@ gaveta aberta 49,8 ms, 86,0 ms e tecla → eco p95 108,9 ms; arrasto 16,7 ms e
 A sessão longa de heap (`npm run benchmark:canvas-heap-session`) passou a ler o
 RSS da árvore de processos também no Windows (`Win32_Process` pelo PowerShell,
 no mesmo formato do `ps`).
+
+## Sessão longa de heap: matriz fechada (2026-12-30)
+
+`npm run benchmark:canvas-heap-session -- --terminals=20 --webviews=3 --duration-minutes=120 --out-dir=<pasta>`,
+em máquinas Linux do GitHub (4 núcleos, 16 GB), perfil descartável. Cada
+terminal nasce com 20 mil linhas de histórico; a carga é um `echo` por minuto,
+pela gaveta, um terminal de cada vez. `--packaged=<executável>` mede o app
+empacotado. "Carga" vai do minuto ~20 (todos os terminais já usados) ao fim.
+
+| Rodada | Fixture | Fim da carga | Heap por hora | Depois de limpar | Processos |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Fonte, antes da correção (3×) | 95,4–95,9 MiB | 100,5–100,7 MiB | +1,5 a 1,6% | 41,8–42,0 MiB | 7 → 30 → 7 |
+| Empacotado, antes (3×) | 66,1 MiB | 71,1 MiB | +2,1% | 19,5 MiB | 7 → 30 → 7 |
+| Fonte, com a correção (3×) | 95,1–95,4 MiB | 98,7–98,8 MiB | +0,7% | 39,8–39,9 MiB | 7 → 30 → 7 |
+| Empacotado, com a correção (3×) | 65,7 MiB | 69,1 MiB | +0,9 a 1,1% | 17,4 MiB | 7 → 30 → 7 |
+
+- Nós DOM e listeners não mudaram em nenhuma amostra da carga (9.315 e 2.970
+  pela fonte, 9.384 e 2.967 no pacote).
+- **Vazamento achado e corrigido:** cada abrir e fechar da gaveta prendia quatro
+  gerações do `CanvasView` (172 → 527 em 98 minutos, e "Limpar canvas" não
+  soltava). Com a correção, 15 → 14. No pacote, a segunda hora caiu de 1,15 para
+  0,32 MiB por hora, e a primeira, que ainda inclui a compilação do código, de
+  5,0 para 3,7 a 3,9%.
+- O heap depois de limpar não volta à linha de base (8,7 MiB no pacote): a maior
+  parte é código já compilado. Nenhum terminal nem histórico fica.
+- **RSS, sem explicação completa:** a árvore cresce 3,5% por hora no pacote e
+  5,7 a 5,9% pela fonte, desacelerando, com ou sem a correção. No pacote, metade
+  é o renderer do app e metade são as três páginas de teste.
+
+As duas sessões de setembro usavam uma conexão nova por comando, e cada uma
+deixa um contexto V8 na página (com aquele roteiro, 4 → 61 em três minutos). O
+heap delas (49,9 → 77,2 MiB em 60 minutos) inclui a própria ferramenta e não se
+compara com esta tabela.
