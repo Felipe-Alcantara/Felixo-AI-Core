@@ -40,7 +40,7 @@ A interface mostra esse preço e **pede confirmação antes de gerar** (seção 
 
 ```
 openia image --json --model <empresa/modelo> --prompt=<texto> --output-dir <pasta> \
-             --request-id <id> --cancel-file <arquivo> --timeout 100 --retries 1
+             --request-id <id> --cancel-file <arquivo> --timeout 100 --retries 0
 ```
 
 - **Prompt**: em `--prompt=<texto>` (colado ao `=`, então nunca é lido como opção, mesmo começando com `-`).
@@ -54,7 +54,9 @@ openia image --json --model <empresa/modelo> --prompt=<texto> --output-dir <past
   `^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$` (nunca começa com `-` nem `_`).
 - **`--cancel-file`**: arquivo cuja existência cancela a operação (cooperativo). Fica FORA da pasta de saída
   (`userData/openia-image-runs/<id>.cancel`).
-- **`--timeout` / `--retries`**: 100 s por chamada e 1 tentativa extra; o teto do Felixo é 240 s.
+- **`--timeout` / `--retries`**: 100 s e uma tentativa só; o teto do Felixo é 240 s. Sem repetição porque o OpenRouter
+  não documenta o `Idempotency-Key` para imagem: repetir depois do tempo esgotado pode cobrar duas vezes por uma
+  confirmação de custo. O `openia mcp` faz o mesmo.
 - Sem `--count`, `--format` etc.: padrões do Openia (1 imagem). Sem stdin e sem stderr (descartado).
 
 ### stdout: um envelope JSON versionado (`version: 1`)
@@ -74,9 +76,10 @@ openia image --json --model <empresa/modelo> --prompt=<texto> --output-dir <past
 | 5 | limit_error com `account_limit` ou `minimum_balance` (falta de créditos) | `insufficient_credits` |
 | 5 | limit_error com `key_limit` (limite de gasto da PRÓPRIA chave esgotado: HTTP 403 "Key limit exceeded") | `key_limit` |
 | 6 | network_error | `network_error` |
+| 7 | provider_error com `provider_unavailable` (HTTP 500, 502 ou 503 do OpenRouter) | `provider_unavailable` |
 | 124 | timeout | `timeout` |
 | 130 | cancelled | `cancelled` |
-| 1, 7, 8, outros | provider/output/genérico | `generation_failed` (ou `invalid_output` para `output_too_large`, `unsafe_output`, `mime_mismatch`, `format_mismatch`, `unsupported_mime`) |
+| 1, 7 (os demais), 8, outros | provider/output/genérico | `generation_failed` (ou `invalid_output` para `output_too_large`, `unsafe_output`, `mime_mismatch`, `format_mismatch`, `unsupported_mime`) |
 
 O `error.code` só vence o código de saída quando DETALHA a mesma classe: falta de créditos (`account_limit`,
 `minimum_balance`) é um limite de saída 5, mas pede outra ação (adicionar saldo). Medido em 09/10/2026 com uma
@@ -94,7 +97,7 @@ antigo ainda manda `authentication_error` nesse caso, e o aviso de Openia desatu
 **Openia antigo.** Um Openia anterior à 0.2.0 não tem `openia image`: o Typer sai com código 2 e nada em stdout.
 Nesse caso, e só nele, o Felixo consulta `openia --version`; abaixo de 0.2.0 o código público é
 `openia_outdated`, e o painel oferece atualizar pelo `cli:install-official` (o mesmo pino do catálogo de CLIs,
-hoje o commit `70e6923`, versão 0.3.0).
+hoje o commit `cd6c790`, versão 0.4.0).
 
 Cancelamento pelo Felixo: cria o `--cancel-file`; se o Openia não sair em 2,5 s, `SIGTERM` ao grupo de
 processos (Windows: `taskkill /T /F`) e, depois de 2 s, `SIGKILL`.
