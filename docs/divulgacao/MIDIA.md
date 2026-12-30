@@ -31,7 +31,7 @@ Os scripts ficam em `app/scripts/midia/`:
 | `palco.cjs` | abre o app num perfil isolado e grava em câmera lenta |
 | `gravar.cjs` | as cenas |
 | `filmes.cjs` | os cortes, a câmera e as falas de cada vídeo |
-| `montagem.cjs` | monta os vídeos, as animações (WebP e GIF) e as legendas |
+| `montagem.cjs` | monta os vídeos, as animações (WebP e GIF) e as legendas; com `--voz`, põe a narração na demonstração |
 | `marca.cjs` | as peças e as capturas |
 
 Num runner Linux do GitHub Actions, depois do `npm ci`, dentro de `app/`:
