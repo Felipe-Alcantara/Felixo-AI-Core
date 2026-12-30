@@ -106,6 +106,21 @@ test('programa fechado ou recusado sai da mesa e avisa a tela', async () => {
   assert.equal(shortcuts.size, 0)
 })
 
+test('a janela que a pessoa minimizou só volta quando o painel muda de lugar', () => {
+  let felixo = { x: 0, y: 0 }
+  const { adapter, service, sync } = setup({ toScreen: (rect) => ({ ...rect, x: rect.x + felixo.x, y: rect.y + felixo.y }) })
+  sync([{ id: '1', rect: RECT }])
+  const editor = adapter.windows.get('1')
+  editor.minimized = true
+  // O Dock do macOS encolhe ao receber a janela, e o sistema avisa que a área da tela mudou.
+  service.reposition()
+  assert.equal(editor.minimized, true)
+
+  felixo = { x: 50, y: 0 }
+  service.reposition()
+  assert.deepEqual([editor.minimized, editor.rect.x], [false, RECT.x + 50])
+})
+
 test('o ajudante que para esvazia todos os painéis', () => {
   const { adapter, notices, sync } = setup()
   sync([{ id: '1', rect: RECT }])
