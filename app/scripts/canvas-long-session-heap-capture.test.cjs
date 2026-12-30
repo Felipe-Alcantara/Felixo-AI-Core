@@ -10,11 +10,11 @@ const { formatSummary, parseArgs, runLongSession, trend } = require('./canvas-lo
 
 test('parseArgs aplica os padrões e aceita cada opção no formato --chave=valor', () => {
   assert.deepEqual(parseArgs(['--out-dir=/tmp/x']), {
-    terminals: 6, webviews: 2, durationMinutes: 30, sampleIntervalMs: 60_000, outDir: '/tmp/x',
+    terminals: 6, webviews: 2, durationMinutes: 30, sampleIntervalMs: 60_000, outDir: '/tmp/x', packaged: '',
   })
   assert.deepEqual(
-    parseArgs(['--terminals=10', '--webviews=3', '--duration-minutes=60', '--sample-interval-ms=15000', '--out-dir=/tmp/y']),
-    { terminals: 10, webviews: 3, durationMinutes: 60, sampleIntervalMs: 15000, outDir: '/tmp/y' },
+    parseArgs(['--terminals=10', '--webviews=3', '--duration-minutes=60', '--sample-interval-ms=15000', '--out-dir=/tmp/y', '--packaged=/tmp/felixo']),
+    { terminals: 10, webviews: 3, durationMinutes: 60, sampleIntervalMs: 15000, outDir: '/tmp/y', packaged: '/tmp/felixo' },
   )
 })
 

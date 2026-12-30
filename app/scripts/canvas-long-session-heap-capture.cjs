@@ -22,6 +22,10 @@
  * renderer um mundo isolado (um contexto V8 completo) que só some quando a
  * página navega: um comando `felixo devtools` por ação, como o roteiro fazia
  * até 30/12/2026, somava quatro contextos por minuto ao heap que ele media.
+ *
+ * `--packaged=<executável>` mede o app como a pessoa o recebe. Pela fonte (sem
+ * ele), o React de desenvolvimento grava um `PerformanceMeasure` por
+ * componente renderizado e nunca os apaga: o heap cresce sem o app reter nada.
  */
 
 const fs = require('node:fs')
@@ -36,7 +40,7 @@ const heapAnalysis = require('./heap-snapshot-analysis.cjs')
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function parseArgs(argv) {
-  const options = { terminals: 6, webviews: 2, durationMinutes: 30, sampleIntervalMs: 60_000, outDir: null }
+  const options = { terminals: 6, webviews: 2, durationMinutes: 30, sampleIntervalMs: 60_000, outDir: null, packaged: '' }
   for (const arg of argv) {
     const [key, value] = arg.split('=')
     if (key === '--terminals') options.terminals = Number(value)
@@ -44,6 +48,7 @@ function parseArgs(argv) {
     else if (key === '--duration-minutes') options.durationMinutes = Number(value)
     else if (key === '--sample-interval-ms') options.sampleIntervalMs = Number(value)
     else if (key === '--out-dir') options.outDir = value
+    else if (key === '--packaged') options.packaged = value
     else if (key !== undefined) throw new Error(`Opção desconhecida: ${arg}`)
   }
   if (!options.outDir) throw new Error('--out-dir é obrigatório.')
@@ -240,7 +245,10 @@ async function runLongSession(options, deps = {}) {
   const samples = []
   let browser
   try {
-    const launchResult = await driver.executarDevtools(['launch'])
+    const launchResult = await driver.executarDevtools(
+      ['launch', ...(options.packaged ? ['--packaged', options.packaged] : [])],
+      { env: { FELIXO_AUTO_INSTALL_CLIS: '0', FELIXO_DISABLE_AUTO_UPDATE: '1' } },
+    )
     if (launchResult.codigo !== 0) throw new Error(`Falha ao abrir a sessão DevTools: ${launchResult.erro}`)
     const state = driver.readState({})
     const connection = await driver.connect(state, {})
