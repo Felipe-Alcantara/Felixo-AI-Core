@@ -1,7 +1,7 @@
 'use strict'
 
 const { toErrorResult } = require('../ipc-result.cjs')
-const { completarSegredos } = require('./notion-mcp.cjs')
+const { ID_FELIXO, ambienteDoNotion, completarSegredos } = require('./notion-mcp.cjs')
 
 /**
  * Cadastro e catálogo de MCPs para a interface. O valor de um segredo só entra (em `save`):
@@ -84,7 +84,8 @@ function registerMcpIpcHandlers({ ipcMain = require('electron').ipcMain, registr
   const comAcesso = async (params) => {
     const doGithub = githubMcp ? await githubMcp.completarSegredos(params?.id, params?.secrets) : params?.secrets
     const segredos = completarSegredos(params, doGithub, getNotionStore())
-    return obsMcp ? obsMcp.completar(params?.id, segredos, params?.usarSenhaDoObs === true) : { segredos }
+    const acesso = obsMcp ? obsMcp.completar(params?.id, segredos, params?.usarSenhaDoObs === true) : { segredos }
+    return params?.id === ID_FELIXO ? { ...acesso, ambiente: ambienteDoNotion(params, registry) } : acesso
   }
   responder('mcp-catalog:pick-folder', 'Não foi possível escolher a pasta.', async (id) => ({
     pasta: await catalog.escolherPasta(id, pickFolder),

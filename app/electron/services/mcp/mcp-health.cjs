@@ -111,7 +111,8 @@ function judge(answer, ferramenta, limpar, esperado, ler) {
   if (answer.error) return { ok: false, message: limpar(answer.error.message ?? appText('O MCP recusou o pedido.', 'The MCP refused the request.')) }
   if (answer.result?.isError) {
     const text = answer.result.content?.find((item) => item.type === 'text')?.text
-    return { ok: false, message: limpar(text ?? `A ferramenta ${ferramenta} falhou.`) }
+    // O Felixo Notion MCP manda o erro como `{"ok": false, "erro": {"mensagem": ...}}`.
+    return { ok: false, message: limpar(parse(text)?.erro?.mensagem ?? text ?? `A ferramenta ${ferramenta} falhou.`) }
   }
   if (ler) {
     const lido = ler(answer.result?.content?.find((item) => item.type === 'text')?.text)

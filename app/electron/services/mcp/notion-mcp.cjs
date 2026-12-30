@@ -3,17 +3,19 @@
 /**
  * @module notion-mcp
  * As regras do Notion que o catálogo genérico não tem, para as entradas `notion` (servidor oficial
- * local, com chave de integração) e `notion-oauth` (servidor oficial remoto, login no navegador):
- * um Notion só por agente, a chave do bloco Tarefas reaproveitada sem passar pela tela e o teste que
- * diz qual workspace respondeu e quantas páginas a chave enxerga.
+ * local, com chave de integração), `notion-oauth` (servidor oficial remoto, login no navegador) e
+ * `felixo-notion` (Felixo Notion MCP, em Python, com chave): um Notion só por agente, a chave do bloco
+ * Tarefas reaproveitada sem passar pela tela e, no `notion`, o teste que diz qual workspace respondeu e
+ * quantas páginas a chave enxerga.
  */
 
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const NOTION_IDS = ['notion', 'notion-oauth']
+const NOTION_IDS = ['notion', 'notion-oauth', 'felixo-notion']
 const ID_COM_CHAVE = 'notion'
+const ID_FELIXO = 'felixo-notion'
 // Nome próprio: `NOTION_TOKEN` é o que o terminal de uma task já usa na CLI `notion-tasks`.
 const SEGREDO = 'NOTION_MCP_TOKEN'
 const CONECTOR = 'claude.ai Notion'
@@ -39,9 +41,44 @@ function instalarChave(launch, pasta) {
   return { ...launch, args: ['-r', arquivo, ...launch.args] }
 }
 
+/**
+ * O mesmo para o Felixo Notion MCP: o agente abre este arquivo no Python da instalação, com `-I`
+ * para o PYTHONPATH e o PYTHONHOME do terminal não trocarem o código que recebe a chave.
+ */
+function instalarChaveNoPython(launch, pasta) {
+  const arquivo = path.join(pasta, 'felixo-notion-chave.py')
+  fs.writeFileSync(arquivo, [
+    'import os',
+    'import sys',
+    '',
+    `os.environ["NOTION_TOKEN"] = os.environ.pop("${SEGREDO}", "")`,
+    'from felixo_notion_mcp.api.cli.unificada import main',
+    '',
+    'sys.exit(main())',
+    '',
+  ].join('\n'))
+  // O Python mora ao lado do programa que o pacote instalou.
+  const python = path.join(path.dirname(launch.comando), `python${path.extname(launch.comando)}`)
+  return { ...launch, comando: python, args: ['-I', arquivo, ...launch.args] }
+}
+
+/**
+ * O database de tarefas do Felixo Notion MCP, do link que a pessoa colou. Não é segredo: vai na
+ * definição, e ela o troca em "Meus MCPs". Reinstalar sem colar de novo mantém o que já estava.
+ */
+function ambienteDoNotion(params, registry) {
+  const link = String(params.bancoNotion ?? '').trim()
+  // O `?v=` do link é a visualização: o id do database é o fim do caminho.
+  const id = link
+    ? /[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.exec(link.split(/[?#]/)[0].replace(/\/+$/, ''))?.[0]
+    : registry.list().find((server) => server.id === ID_FELIXO)?.env?.NOTION_DATABASE_ID
+  if (link && !id) throw new Error('Esse link não é de um database do Notion. Abra o database no Notion, copie o link e cole aqui.')
+  return id ? { NOTION_DATABASE_ID: id } : {}
+}
+
 /** A chave da conexão escolhida entra como o segredo do MCP; a tela só manda o id dela. */
 function completarSegredos(params, segredos, store) {
-  if (params?.id !== ID_COM_CHAVE || !params.conexaoNotion) return segredos
+  if (![ID_COM_CHAVE, ID_FELIXO].includes(params?.id) || !params.conexaoNotion) return segredos
   if (params.podeEscrever !== true) {
     throw new Error('A chave do bloco Tarefas também escreve. Marque que os agentes podem escrever no Notion, ou cole uma chave só de leitura.')
   }
@@ -118,10 +155,13 @@ function lerBusca(texto, workspace) {
 module.exports = {
   NOTION_IDS,
   ID_COM_CHAVE,
+  ID_FELIXO,
   SEGREDO,
+  ambienteDoNotion,
   completarSegredos,
   ehNotion,
   instalarChave,
+  instalarChaveNoPython,
   lerBusca,
   lerQuemSou,
   nomesNaConfig,
