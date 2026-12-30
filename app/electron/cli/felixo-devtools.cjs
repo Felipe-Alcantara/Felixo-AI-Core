@@ -34,6 +34,7 @@ function stateDir(deps = {}) { return path.join(STATE_ROOT, worktreeHash(deps.ap
 /** Porta de partida do Vite da worktree (fora da 5173 do `npm run dev`); se ocupada, ensureVite tenta as seguintes. */
 function viteBasePort(appDir = APP_DIR) { return VITE_PORT_BASE + (parseInt(worktreeHash(appDir).slice(0, 8), 16) % VITE_PORT_SPAN) }
 const DEFAULT_TIMEOUT = 15_000
+const BRIDGE_TIMEOUT = 60_000
 // Prazo do Vite: com a máquina carregada ele já levou 122 s para escutar (o `npm run dev` segue com 60 s).
 const VITE_TIMEOUT = 180_000
 // Teto de cada pedido ao CDP: só serve para largar um socket mudo. Com 1 s, um app sob carga nunca respondia a tempo.
@@ -401,7 +402,10 @@ async function launch(options, deps = {}) {
   }
   // Perfil novo abre perguntando o idioma; a automação responde português, como a pessoa responderia.
   if (!options.realProfile && !reused) await (deps.answerLanguageQuestion ?? answerLanguageQuestion)(state, deps)
-  if (semUtf8) state.aviso = 'Locale sem UTF-8 no ambiente: o devtools forçou LANG/LC_ALL=C.UTF-8 para o Electron.'
+  state.aviso = [
+    semUtf8 && 'Locale sem UTF-8 no ambiente: o devtools forçou LANG/LC_ALL=C.UTF-8 para o Electron.',
+    bridge === null && `A página não respondeu à conferência do launch. Se o próximo comando travar, ela morreu: veja a saída do Electron em ${debugLog}.`,
+  ].filter(Boolean).join('\n')
   return state
 }
 /** Clica em "Português (Brasil)" na pergunta da primeira abertura. Sem conseguir conferir, não reprova o launch. */
@@ -420,14 +424,19 @@ async function answerLanguageQuestion(state, deps = {}) {
 async function checkBridge(state, deps = {}) {
   let conn
   try { conn = await connect(state, deps) } catch { return null }
-  try {
-    const sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
+  const sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
+  const conferir = async () => {
     for (let i = 0; i < 30; i += 1) {
       if (await conn.page.evaluate(() => typeof window.felixo === 'object')) return true
       await sleep(500)
     }
     return false
-  } catch { return null } finally { await conn.browser.close().catch(() => {}) }
+  }
+  // Com a página morta depois da conexão, o `evaluate` nunca volta e o launch esperava para sempre.
+  let prazo
+  try {
+    return await Promise.race([conferir(), new Promise((resolve) => { prazo = setTimeout(resolve, deps.bridgeTimeoutMs ?? BRIDGE_TIMEOUT, null) })])
+  } catch { return null } finally { clearTimeout(prazo); await conn.browser.close().catch(() => {}) }
 }
 async function connect(state, deps = {}) {
   if (!state?.port || !isProcessAlive(state.pid, deps)) throw new Error('Nenhuma sessão DevTools ativa. Rode `felixo devtools launch`.')

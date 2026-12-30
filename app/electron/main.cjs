@@ -480,10 +480,10 @@ if (Number.isInteger(devtoolsPort) && devtoolsPort > 0 && devtoolsPort <= 65535)
   // ATENÇÃO: este switch chega TARDE no Linux, onde o zygote já subiu antes deste arquivo. Por isso
   // `felixo devtools launch` também passa `--no-sandbox` na linha de comando. Sem ela:
   // - sandbox indisponível (runner Ubuntu): o Electron aborta na checagem do SUID e o CDP nunca abre;
-  // - sandbox funcionando, Electron 41: o renderer nasce preso no zygote, mas recebe daqui `--no-sandbox`,
+  // - sandbox funcionando, Electron 41 a 44: o renderer nasce preso no zygote, mas recebe daqui `--no-sandbox`,
   //   abre /dev/shm direto em vez de pedir ao navegador e morre ("Unable to access /dev/shm"). A porta
   //   segue aberta com a página muda, e todo `connectOverCDP` estoura em 30 s. Era o travamento de
-  //   14/09/2026, com qualquer playwright-core (rodada 52721296804). O Electron 45 já não morre assim.
+  //   14/09/2026, com qualquer playwright-core (rodadas 52721296804 e 52723746734). No 45 não morre mais.
 }
 
 if (isReleaseSmoke && process.env.FELIXO_RELEASE_SMOKE_USER_DATA) {

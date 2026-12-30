@@ -418,6 +418,22 @@ function launchDeps(env, extra = {}) {
   }
 }
 
+test('launch termina e avisa quando a página morre depois da conexão, em vez de esperar para sempre', { timeout: 5_000 }, async () => {
+  const env = setup()
+  const page = { url: () => 'http://127.0.0.1:5200/', evaluate: () => new Promise(() => {}) }
+  const browser = { contexts: () => [{ pages: () => [page] }], close: async () => {} }
+  const result = await executarDevtools(['launch', '--port', '9333'], launchDeps(env, {
+    kill: () => {},
+    spawn: () => ({ pid: 4321, unref() {}, once() {} }),
+    waitForCdp: async () => {},
+    playwright: { chromium: { connectOverCDP: async () => browser } },
+    bridgeTimeoutMs: 20,
+    answerLanguageQuestion: async () => {},
+  }))
+  assert.equal(result.codigo, 0, result.erro)
+  assert.match(result.saida, /A página não respondeu.*electron\.log/)
+})
+
 test('sem FELIXO_DEVTOOLS_DEBUG_LOG a saída do Electron vai para electron.log da worktree, só do último launch', async () => {
   const env = setup()
   const log = path.join(stateDir({ appDir: env.root }), 'electron.log')
