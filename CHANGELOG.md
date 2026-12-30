@@ -22,6 +22,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
+- **Parar nas ações de risco:** o Claude também espera o seu sim antes de apagar, limpar ou trocar o corpo inteiro de uma página pelo Felixo Notion MCP, que passa a ter ferramentas com nome em português.
 - Listar as conversas para retomar e encerrar uma sessão não travam mais o app.
 - **Gerar imagem:** quando o provedor do modelo está fora do ar, o painel diz isso e sugere esperar ou trocar de modelo, em vez de só avisar que não deu certo. E cada confirmação de preço vale uma cobrança no máximo: se o tempo esgotar, o app não repete o pedido sozinho.
 - A integração do Claude com o Chrome não se perde quando o arquivo de regras fica de fora.
