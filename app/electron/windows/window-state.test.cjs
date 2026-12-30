@@ -105,6 +105,59 @@ test('persists the normal bounds and state immediately when closing', () => {
   ])
 })
 
+/** Uma janela com o que o Electron responde no Windows: em tela cheia ele perde o "maximizada" e o tamanho comum. */
+function janelaDoSistema(normal) {
+  const win = new EventEmitter()
+  Object.assign(win, { atual: normal, normal, max: false, cheia: false, menu: true, chamadas: [] })
+  win.isDestroyed = () => false
+  win.show = () => {}
+  win.isMaximized = () => win.max
+  win.isFullScreen = () => win.cheia
+  win.getBounds = () => win.atual
+  win.getNormalBounds = () => (win.cheia ? win.atual : win.normal)
+  win.setBounds = (bounds) => Object.assign(win, { atual: bounds, normal: bounds, max: false })
+  win.maximize = () => Object.assign(win, { max: true, atual: MAXIMIZADA })
+  win.setFullScreen = (cheia) => {
+    // No Windows o aviso sai antes da mudança.
+    win.emit(cheia ? 'enter-full-screen' : 'leave-full-screen')
+    if (cheia) win.antes = win.nasceu ? { max: win.max, atual: win.atual } : { max: false, atual: TELA }
+    Object.assign(win, cheia ? { cheia, max: false, atual: TELA } : { cheia, ...win.antes })
+  }
+  return win
+}
+const TELA = { x: 0, y: 0, width: 1024, height: 768 }
+const MAXIMIZADA = { x: -8, y: -8, width: 1040, height: 736 }
+const COMUM = { x: 90, y: 80, width: 900, height: 600 }
+
+for (const maximizada of [false, true]) {
+  test(`fechada em tela cheia (${maximizada ? 'maximizada' : 'tamanho comum'} antes), sair dela depois de reabrir volta ao que era`, async () => {
+    const guardado = new Map()
+    const configuracoes = { get: (chave) => guardado.get(chave) ?? null, set: (chave, valor) => guardado.set(chave, valor) }
+    const primeira = Object.assign(janelaDoSistema(COMUM), { nasceu: true })
+    registerWindowStatePersistence(primeira, configuracoes)
+    if (maximizada) primeira.maximize()
+    primeira.setFullScreen(true)
+    primeira.emit('close')
+    assert.deepEqual(guardado.get(MAIN_WINDOW_STATE_KEY), { bounds: COMUM, isMaximized: maximizada, isFullScreen: true })
+
+    // Reaberta e fechada de novo sem sair da tela cheia: o tamanho de antes continua guardado.
+    for (let vez = 0; vez < 2; vez += 1) {
+      const estado = resolveWindowState(guardado.get(MAIN_WINDOW_STATE_KEY), [{ workArea: TELA }], { workArea: TELA }, COMUM)
+      const reaberta = janelaDoSistema(estado.bounds)
+      registerWindowStatePersistence(reaberta, configuracoes)
+      revealWhenPainted(reaberta, estado, { schedule: () => {} })
+      reaberta.emit('ready-to-show')
+      assert.equal(reaberta.cheia, true)
+      reaberta.emit('close')
+      if (vez === 0) continue
+      reaberta.setFullScreen(false)
+      await new Promise(setImmediate)
+      assert.deepEqual([reaberta.max, reaberta.normal], [maximizada, COMUM])
+      assert.deepEqual(reaberta.atual, maximizada ? MAXIMIZADA : COMUM)
+    }
+  })
+}
+
 function janelaOculta() {
   const win = new EventEmitter()
   win.chamadas = []

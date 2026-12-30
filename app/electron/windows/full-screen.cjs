@@ -29,7 +29,12 @@ function toggleFullScreen(browserWindow) {
 function registerFullScreen(browserWindow, { platformName = process.platform } = {}) {
   const aoMudar = (cheia) => {
     if (browserWindow.isDestroyed()) return
-    if (platformName !== 'darwin') browserWindow.setMenuBarVisibility(!cheia)
+    // Depois do Electron: no Windows ele avisa antes de mudar, e guardaria a barra já escondida como a "de antes".
+    if (platformName !== 'darwin') {
+      setImmediate(() => {
+        if (!browserWindow.isDestroyed()) browserWindow.setMenuBarVisibility(!cheia)
+      })
+    }
     browserWindow.webContents.send(CANAL_MUDOU, cheia)
   }
   browserWindow.on('enter-full-screen', () => aoMudar(true))

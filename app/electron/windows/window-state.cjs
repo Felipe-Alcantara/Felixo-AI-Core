@@ -101,11 +101,18 @@ function captureWindowState(browserWindow) {
 }
 
 function applyWindowState(browserWindow, state) {
-  if (state.isFullScreen) {
-    browserWindow.setFullScreen(true)
-  } else if (state.isMaximized) {
-    browserWindow.maximize()
-  }
+  if (state.isMaximized) browserWindow.maximize()
+  if (!state.isFullScreen) return
+  browserWindow.setFullScreen(true)
+  // A janela que nasce em tela cheia não tem para onde voltar: o sistema a deixava do tamanho da tela.
+  browserWindow.once('leave-full-screen', () => {
+    // Depois da mudança: no Windows o aviso sai antes.
+    setImmediate(() => {
+      if (browserWindow.isDestroyed()) return
+      browserWindow.setBounds(state.bounds)
+      if (state.isMaximized) browserWindow.maximize()
+    })
+  })
 }
 
 const REVEAL_TIMEOUT_MS = 3_000
@@ -132,10 +139,16 @@ function registerWindowStatePersistence(browserWindow, settingsRepository, key =
   if (!settingsRepository) return () => {}
 
   let saveTimer = null
+  // Em tela cheia o sistema não diz mais o tamanho de antes nem se a janela estava maximizada.
+  let beforeFullScreen = null
   const save = () => {
     saveTimer = null
     try {
-      settingsRepository.set(key, captureWindowState(browserWindow))
+      const state = captureWindowState(browserWindow)
+      if (!state.isFullScreen) beforeFullScreen = state
+      // Já nasceu em tela cheia: o de antes é o que está gravado.
+      else beforeFullScreen ??= normalizeWindowState(settingsRepository.get(key))
+      settingsRepository.set(key, state.isFullScreen && beforeFullScreen ? { ...beforeFullScreen, isFullScreen: true } : state)
     } catch {
       // Persisting convenience state must never prevent closing or moving.
     }
