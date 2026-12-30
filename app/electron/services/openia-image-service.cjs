@@ -31,6 +31,7 @@ const os = require('node:os')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 const { ipcMain } = require('electron')
+const { appText } = require('../core/app-locale.cjs')
 const { resolveOpeniaSpawn, runOpeniaCommand } = require('./openia-service.cjs')
 const { runSupervisedProcess } = require('../core/supervised-process.cjs')
 const { MAX_ATTACHMENT_BYTES, isPathInside, sanitizeGeneratedImageMetadata } = require('./file-attachments-ipc-handlers.cjs')
@@ -39,12 +40,13 @@ const IMAGE_MODELS_URL = 'https://openrouter.ai/api/v1/images/models'
 const CATALOG_TIMEOUT_MS = 10_000
 const CATALOG_MAX_BYTES = 2 * 1024 * 1024
 const CATALOG_CACHE_MS = 10 * 60_000
-// Openia: 100 s por tentativa e 1 tentativa extra (`--timeout`/`--retries`); o teto do Felixo dá folga.
+// Openia: 100 s e uma tentativa só (`--timeout`/`--retries`); o teto do Felixo dá folga.
 const IMAGE_TIMEOUT_MS = 240_000
 // `openia --version` é instantâneo; o prazo só cobre um Python lento para abrir.
 const VERSION_TIMEOUT_MS = 8_000
 const OPENIA_CALL_TIMEOUT_S = 100
-const OPENIA_RETRIES = 1
+// Repetir depois do tempo esgotado pode cobrar duas vezes por uma confirmação de custo (o `openia mcp` também não repete).
+const OPENIA_RETRIES = 0
 const MAX_PROMPT_CHARS = 4_000
 const MAX_CONCURRENT = 2
 const MAX_FILES = 4
@@ -79,6 +81,12 @@ const MESSAGES = Object.freeze({
   openia_outdated: 'O Openia instalado não gera imagem: é preciso a versão 0.2.0 ou mais nova. Atualize o Openia e tente de novo.',
   model_unavailable: 'O modelo escolhido não está disponível para gerar imagem agora.',
   network_error: 'Falha de rede ao falar com o OpenRouter.',
+  get provider_unavailable() {
+    return appText(
+      'O provedor deste modelo está fora do ar. Tente de novo em alguns minutos ou escolha outro modelo.',
+      'The provider for this model is down. Try again in a few minutes or choose another model.',
+    )
+  },
   generation_failed: 'O Openia não conseguiu gerar a imagem.',
   invalid_output: 'O Openia devolveu um resultado que o Felixo não aceita.',
   save_failed: 'Não foi possível salvar a imagem gerada.',
@@ -128,11 +136,14 @@ const ERROR_CODE_TO_FAILURE = new Map([
  * O `key_limit` (Openia depois de 0.2.1) é o 403 "Key limit exceeded": a chave
  * é válida e a conta tem saldo, só o limite de gasto da própria chave acabou —
  * a ação é aumentar esse limite, não adicionar créditos nem trocar a chave.
+ * O `provider_unavailable` (saída 7) é o 500, 502 ou 503 do OpenRouter: passa
+ * sozinho, ao contrário das outras falhas de saída 7.
  */
 const REFINED_ERROR_CODES = new Map([
   ['account_limit', 'insufficient_credits'],
   ['minimum_balance', 'insufficient_credits'],
   ['key_limit', 'key_limit'],
+  ['provider_unavailable', 'provider_unavailable'],
 ])
 
 /** Primeira versão do Openia com `openia image`. */

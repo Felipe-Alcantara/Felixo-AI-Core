@@ -5,6 +5,7 @@ import type { MessageKey } from '../i18n/messages.pt-BR'
 import { useI18n } from '../i18n/useI18n'
 import { usePerformanceMode } from '../shared/performance/performance-mode-context'
 import { useAppTheme } from '../shared/theme/theme-context'
+import { idDoTema, useTemasImportados } from '../shared/theme/temas-importados'
 import { THEME_OPTIONS } from '../shared/theme/theme-options'
 import type { AppTheme } from '../shared/theme/theme-storage'
 import type { Opcao } from './perguntas'
@@ -22,6 +23,7 @@ export type ItemDeConfig = {
 export function useConfigTexto(): ItemDeConfig[] {
   const { t, locale } = useI18n()
   const { theme, setTheme } = useAppTheme()
+  const temasImportados = useTemasImportados()
   const { performanceMode, setPerformanceMode } = usePerformanceMode()
   const [acessoTotal, setAcessoTotal] = useState(loadAgentsFullAccess)
   const [iniciar, setIniciar] = useState<boolean | null>(null)
@@ -48,7 +50,10 @@ export function useConfigTexto(): ItemDeConfig[] {
     },
     {
       chave: 'tema', rotulo: t('texto.config.tema'), atual: theme,
-      opcoes: THEME_OPTIONS.map((opcao) => ({ valor: opcao.value, rotulo: String(opcao.label) })),
+      opcoes: [
+        ...THEME_OPTIONS.map((opcao) => ({ valor: opcao.value, rotulo: String(opcao.label) })),
+        ...temasImportados.map((tema) => ({ valor: idDoTema(tema), rotulo: tema.name })),
+      ],
       gravar: (valor) => (setTheme(valor as AppTheme), null),
     },
     {

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import papel from './exemplos/papel.felixo-theme.json'
+import { idDoTema, TEMAS_STORAGE_KEY } from './temas-importados'
 import { THEME_OPTIONS } from './theme-options'
 import { SYSTEM_DARK_QUERY, THEME_STORAGE_KEY, isAppTheme, loadTheme, readStoredTheme, resolveTheme, saveTheme } from './theme-storage'
 
@@ -106,5 +108,23 @@ describe('tema antes do React', () => {
 
     expect(head).toContain("temaSalvo === 'system'")
     expect(head).toContain(`window.matchMedia('${SYSTEM_DARK_QUERY}')`)
+  })
+
+  it('o script do index.html aplica a base e o fundo do tema importado, e ignora o que não é cor', () => {
+    const html = readFileSync(new URL('../../../../index.html', import.meta.url), 'utf8')
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1]
+    const abrir = (background: string) => {
+      const guardado: Record<string, string> = {
+        [THEME_STORAGE_KEY]: idDoTema(papel),
+        [TEMAS_STORAGE_KEY]: JSON.stringify([{ ...papel, colors: { background } }]),
+      }
+      const raiz = { dataset: {} as Record<string, string>, style: { setProperty: vi.fn() } }
+      new Function('window', 'document', script)({ localStorage: { getItem: (chave: string) => guardado[chave] ?? null } }, { documentElement: raiz })
+      return raiz
+    }
+    const raiz = abrir('#f3ecdf')
+    expect(raiz.dataset.theme).toBe('light')
+    expect(raiz.style.setProperty).toHaveBeenCalledWith('--boot-fundo', '#f3ecdf')
+    expect(abrir('url(x)').style.setProperty).not.toHaveBeenCalled()
   })
 })

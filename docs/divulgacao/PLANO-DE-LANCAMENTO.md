@@ -13,6 +13,8 @@ Plano de divulgação do Felixo AI Core, com a regra de cada canal, o texto em P
 
 As respostas são de 06/12/2026. Os detalhes de vídeo, serviço pago e redes (terceira coluna) foram fechados em 22/12/2026, pela opção mais simples e reversível; o Felipe pode rever.
 
+Em 30/12/2026 o Felipe pediu a demonstração com narração. Ela está em [`ROTEIRO-DEMONSTRACAO.md`](ROTEIRO-DEMONSTRACAO.md), com voz sintética; em que canal ela entra ainda não foi decidido, então a linha "Vídeo" acima continua valendo para os posts.
+
 ## Linha de base (06/12/2026)
 
 Primeira coleta de `scripts/coletar-metricas-divulgacao.cjs`, salva em `docs/divulgacao/metricas/2026-12-06.json`. Em 15/10/2026 eram 2 estrelas, 1 fork, 20 visitas de 5 pessoas.

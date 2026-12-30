@@ -126,6 +126,7 @@ import { createFlowControl, type FlowControl } from './terminal-flow-control'
 import { createRollingText, type RollingText } from './rolling-text'
 import { loadClaudeTerminalScroll, shouldUseClassicScreen } from '../services/terminal-scroll-preference'
 import { copiarTexto } from '../../shared/ipc/copy-text'
+import { aoMudarTemaAtivo, coresDoXterm } from '../../shared/theme/temas-importados'
 import { attachAgentScrollbar, claudeConversationReader, marcarSemHistorico, scrollsOwnConversation, wheelInput, type AgentScrollbar } from './terminal-agent-scrollbar'
 import {
   TERMINAL_REPLAY_BUFFER_CHARS,
@@ -745,6 +746,13 @@ export class TerminalSessionStore {
   private ptyDataRouters = new WeakMap<object, PtyEventRouter<PtyDataEvent>>()
   private watchingContextReads = false
 
+  constructor() {
+    // Trocar de tema repinta os terminais abertos, sem reiniciar agente.
+    aoMudarTemaAtivo(() => {
+      for (const { terminal } of this.sessions.values()) Object.assign(terminal.options, coresDoXterm())
+    })
+  }
+
   private watchContextReads(): void {
     this.watchingContextReads ||= watchContextReads(this.sessions, (session, patch) => this.update(session, patch))
   }
@@ -833,13 +841,7 @@ export class TerminalSessionStore {
       fontFamily:
         'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
       fontSize: 13,
-      theme: {
-        background: '#0b0f14',
-        // O cinza de fábrica da barra (20%) some neste fundo; os mesmos tons de `.felixo-agent-scrollbar`.
-        scrollbarSliderBackground: 'rgba(255, 255, 255, 0.34)',
-        scrollbarSliderHoverBackground: 'rgba(255, 255, 255, 0.5)',
-        scrollbarSliderActiveBackground: 'rgba(255, 255, 255, 0.65)',
-      },
+      ...coresDoXterm(),
       // A seleção de mouse deste app força Option no macOS para vencer o
       // "mouse tracking" das CLIs de tela cheia (ver terminal-mouse-selection.ts).
       // Sem esta opção, Option-arrastar cairia no modo de seleção em coluna do

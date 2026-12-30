@@ -988,6 +988,15 @@ contextBridge.exposeInMainWorld('felixo', {
     setTheme: (theme) => ipcRenderer.send('settings:set-theme', theme),
     setLocale: (locale) => ipcRenderer.send('settings:set-locale', locale),
     getTheme: () => ipcRenderer.invoke('settings:get-theme'),
+    // O mesmo espelho para a lista de temas importados.
+    setCustomThemes: (themes) => ipcRenderer.send('settings:set-custom-themes', themes),
+    getCustomThemes: () => ipcRenderer.invoke('settings:get-custom-themes'),
+    // "Voltar ao tema padrão", do menu Exibir e do atalho (windows/default-theme.cjs).
+    onResetTheme: (callback) => {
+      const handler = () => callback()
+      ipcRenderer.on('settings:reset-theme', handler)
+      return () => ipcRenderer.removeListener('settings:reset-theme', handler)
+    },
   },
   // "Ao fechar a janela": bandeja ou encerrar (core/close-behavior.cjs).
   closeBehavior: {

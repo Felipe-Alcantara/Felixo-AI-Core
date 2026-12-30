@@ -1,38 +1,46 @@
-# Roteiro da demonstração (2 min 14 s)
+# Roteiro da demonstração (1 min 57 s)
 
-O vídeo está montado **sem voz**. A coluna do meio é o texto para quem for narrar; a da direita é a legenda em inglês. A tabela sai de `app/scripts/midia/filmes.cjs` (`node scripts/midia/montagem.cjs --roteiro`, dentro de `app/`): mude a fala lá, e o vídeo e as legendas mudam juntos.
+O vídeo é narrado em português e tem legenda em português e em inglês. A tabela sai de `app/scripts/midia/filmes.cjs` (`node scripts/midia/montagem.cjs --roteiro`, dentro de `app/`): mude a fala lá, e o vídeo e as legendas mudam juntos.
 
 | Tempo | Narração (PT) | Legenda (EN) |
 | --- | --- | --- |
-| 00:00 | Você usa Claude, Codex e Gemini. Cada um na sua janela, e você no meio, copiando de um para o outro. | You use Claude, Codex and Gemini. Each in its own window, and you in the middle, copying between them. |
-| 00:07 | O Felixo AI Core põe todos no mesmo canvas. | Felixo AI Core puts them all on one canvas. |
-| 00:11 | Este projeto de exemplo é a inauguração de um café. | This sample project is the opening of a café. |
-| 00:15 | O pedido fica numa nota, ligada a quem vai trabalhar nele. | The brief is a note, connected to whoever will work on it. |
-| 00:20 | Para criar um agente, você escolhe a IA e a conta. | To create an agent, you pick the AI and the account. |
-| 00:25 | O app usa as contas que você já tem, e dá para ter mais de uma de cada. | The app uses the accounts you already have, and you can keep more than one of each. |
-| 00:32 | Cada agente é um bloco, com um terminal de verdade por trás. | Each agent is a block, with a real terminal behind it. |
-| 00:37 | Aqui, um monta o site, outro escreve os posts, e o terceiro confere os dois. | Here, one builds the site, another writes the posts, and the third checks both. |
-| 00:43 | Todos ao mesmo tempo, e o selo mostra quem ainda está trabalhando. | All at the same time, and the badge shows who is still working. |
-| 00:49 | Você não precisa ler terminal. | You don’t have to read a terminal. |
-| 00:52 | A aba Leitura mostra a mesma resposta como texto, pronta para copiar. | The Reading tab shows the same answer as text, ready to copy. |
-| 00:59 | Quando um agente quer abrir uma página, ele pede. | When an agent wants to open a page, it asks. |
-| 01:04 | Você decide: no navegador, dentro do canvas ou em lugar nenhum. | You decide: in the browser, inside the canvas, or not at all. |
-| 01:09 | Falta o cartaz? Descreva a imagem, veja o preço antes e confirme. | Need a poster? Describe the image, see the price first, and confirm. |
-| 01:17 | A geração usa os créditos da sua conta do OpenRouter. | Generating uses the credits in your own OpenRouter account. |
-| 01:23 | E a imagem vira mais um bloco do canvas. | And the image becomes one more block on the canvas. |
-| 01:28 | Nenhum agente escreve nas suas notas sem você ver. | No agent writes in your notes without you seeing it. |
-| 01:34 | Ele propõe o texto, você lê, e aceita ou recusa. | It proposes the text, you read it, and accept or refuse. |
-| 01:39 | As tarefas do Notion também entram no canvas, ao lado de quem vai resolvê-las. | Your Notion tasks join the canvas too, next to whoever will get them done. |
-| 01:48 | E a cara do app é você quem escolhe: Colorido, Preto e branco, Discreto ou Clássico. | And you choose how the app looks: Colorful, Black and white, Subtle or Classic. |
-| 01:59 | No escuro ou no claro. | In dark or in light. |
-| 02:02 | É grátis e de código aberto, para Windows, macOS e Linux. | It’s free and open source, for Windows, macOS and Linux. |
-| 02:08 | Baixe em aicore.felixo.com.br. | Stop switching AIs. Start orchestrating. Get it at aicore.felixo.com.br. |
+| 00:00 | Você usa Claude, Codex e Gemini. | You use Claude, Codex and Gemini. |
+| 00:03 | Cada um numa janela, e você no meio, copiando de um para o outro. | Each in its own window, and you in the middle, copying from one to the other. |
+| 00:08 | O Felixo AI Core põe todos na mesma tela. | Felixo AI Core puts them all on one screen. |
+| 00:11 | Cada um vira um bloco, e eles trabalham juntos. | Each one becomes a block, and they work together. |
+| 00:15 | Neste exemplo, o trabalho é inaugurar um café. | In this example, the job is to open a café. |
+| 00:19 | O pedido fica numa nota, ligada a quem vai trabalhar nele. | The brief is a note, connected to whoever will work on it. |
+| 00:23 | Para criar um agente, você escolhe a IA e a conta. | To create an agent, you pick the AI and the account. |
+| 00:27 | O app usa as contas que você já tem, e dá para ter mais de uma de cada. | The app uses the accounts you already have, and you can keep more than one of each. |
+| 00:32 | Aqui, um agente monta o site, outro escreve os posts, e o terceiro confere os dois. | Here, one agent builds the site, another writes the posts, and the third checks both. |
+| 00:38 | Todos ao mesmo tempo, e o selo mostra quem ainda está trabalhando. | All at the same time, and the badge shows who is still working. |
+| 00:43 | Por trás de cada agente, há um terminal de verdade. | Behind every agent there is a real terminal. |
+| 00:47 | Mas você não precisa ler terminal: | But you don’t have to read a terminal: |
+| 00:49 | a aba Leitura mostra a mesma resposta como texto, pronta para copiar. | the Reading tab shows the same answer as text, ready to copy. |
+| 00:55 | Quando um agente quer abrir uma página, ele pede. | When an agent wants to open a page, it asks. |
+| 00:58 | Você escolhe: no navegador, dentro do app, ou em lugar nenhum. | You choose: in the browser, inside the app, or not at all. |
+| 01:05 | Falta o cartaz? | Need a poster? |
+| 01:07 | Descreva a imagem, confira o preço e confirme. | Describe the image, check the price and confirm. |
+| 01:10 | O custo sai dos créditos da sua conta no OpenRouter. | The cost comes out of the credits in your own OpenRouter account. |
+| 01:14 | E a imagem vira mais um bloco na tela. | And the image becomes one more block on the screen. |
+| 01:18 | Para escrever numa nota, o agente também pede. | To write in a note, the agent asks too. |
+| 01:21 | Você lê o texto antes, e aceita ou recusa. | You read the text first, then accept or refuse it. |
+| 01:27 | Suas tarefas do Notion também entram na tela. | Your Notion tasks join the screen too. |
+| 01:32 | E a cara do app é você quem escolhe: | And you choose how the app looks: |
+| 01:34 | colorido, preto e branco, discreto ou clássico. | colorful, black and white, subtle or classic. |
+| 01:38 | No escuro ou no claro. | In dark or in light. |
+| 01:41 | É grátis, de código aberto, e funciona no Windows, no Mac e no Linux. | It’s free, open source, and runs on Windows, Mac and Linux. |
+| 01:47 | Pare de trocar de IA. | Stop switching AIs. |
+| 01:49 | Comece a orquestrar. | Start orchestrating. |
+| 01:51 | Baixe em aicore.felixo.com.br. | Download it at aicore.felixo.com.br. |
 
-## Para gravar a narração
+## A narração
 
-- **Voz:** ainda não decidida (a do Felipe ou uma sintética, com consentimento e licença). Nada foi gravado nem gerado.
-- **Tom:** conversa, em segunda pessoa, sem locução de comercial. Há folga em todas as falas: a mais corrida tem 14 caracteres por segundo.
-- **Montagem:** use o `demonstracao.mp4` (limpo, sem legenda) com a narração em português e o `demonstracao.en.srt` como legenda do YouTube. Sem narração, use o `demonstracao-legenda-pt.mp4` ou o `demonstracao-legenda-en.mp4`.
+- **Voz:** sintética, gerada em 30/12/2026 no Higgsfield, modelo Eleven v4, voz de catálogo "Elena" (preset). Não é clone nem imitação da voz de ninguém. Quem publicar marca o vídeo como tendo voz sintética.
+- **Tomada:** uma só, `narracao-elena.mp3`, guardada com os vídeos, fora do repositório. O campo `voz` de cada fala, em `filmes.cjs`, diz de que segundo a que segundo ela está na tomada. Trocar a voz é gerar outra tomada e refazer esses cortes, sempre na pausa entre duas frases.
+- **O que foi escrito para a voz ler:** a voz lê o que está escrito, então o nome e o endereço vão como se fala: "Felikso êi ái cór" e "êi ái cór, ponto, felikso, ponto com, ponto bê érre". O resto é igual à tabela.
+- **Montagem:** `node scripts/midia/montagem.cjs <cenas> <saida> --so demonstracao --voz narracao-elena.mp3` põe a voz e nivela em -14 LUFS. Os arquivos `-narrada` são os do YouTube; os outros continuam mudos.
+- **Cenas:** gravadas em 30/12/2026 com o app na v0.1.745, guardadas junto com os vídeos (`cenas-v0.1.745/`). Recortar o vídeo não exige gravar de novo.
 
 ## O que o vídeo mostra de verdade
 

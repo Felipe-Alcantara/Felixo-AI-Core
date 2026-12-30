@@ -104,6 +104,7 @@ test('launch --packaged sobe o binário real, sem Vite e sem VITE_DEV_SERVER_URL
   const state = readState(env)
   assert.equal(state.pid, 5555)
   assert.equal(state.packaged, exe)
+  assert.match(state.debugLog, /electron\.log$/)
   assert.match(formatState(state, true), /origem: empacotado/)
 })
 
@@ -355,6 +356,20 @@ function setupWithPage(page) {
   }
 }
 
+test('página que não responde ao CDP: o erro diz isso e traz a saída do Electron, não só o timeout do Playwright', async () => {
+  const env = setupWithPage(null)
+  const debugLog = path.join(env.root, 'electron.log')
+  fs.writeFileSync(debugLog, 'FATAL: This is frequently caused by incorrect permissions on /dev/shm.\n')
+  fs.writeFileSync(env.stateFile, JSON.stringify({ ...readState(env), debugLog }))
+  const falhaCom = (error) => executarDevtools(['eval', '1+1'], { ...env, playwright: { chromium: { connectOverCDP: async () => { throw error } } } })
+  const mudo = await falhaCom(Object.assign(new Error('browserType.connectOverCDP: Timeout 30000ms exceeded.'), { name: 'TimeoutError' }))
+  assert.equal(mudo.codigo, 1)
+  assert.match(mudo.erro, /^O app está aberto, mas a página não responde/)
+  assert.match(mudo.erro, /FATAL: This is frequently caused/)
+  assert.match(mudo.erro, /connectOverCDP: Timeout 30000ms/)
+  assert.equal((await falhaCom(new Error('connect ECONNREFUSED'))).erro, 'connect ECONNREFUSED')
+})
+
 test('comando heap-snapshot grava um .heapsnapshot real via CDP', async () => {
   const output = path.join(os.tmpdir(), `felixo-devtools-heap-test-${Date.now()}.heapsnapshot`)
   const handlers = {}
@@ -402,6 +417,22 @@ function launchDeps(env, extra = {}) {
     ...extra,
   }
 }
+
+test('launch termina e avisa quando a página morre depois da conexão, em vez de esperar para sempre', { timeout: 5_000 }, async () => {
+  const env = setup()
+  const page = { url: () => 'http://127.0.0.1:5200/', evaluate: () => new Promise(() => {}) }
+  const browser = { contexts: () => [{ pages: () => [page] }], close: async () => {} }
+  const result = await executarDevtools(['launch', '--port', '9333'], launchDeps(env, {
+    kill: () => {},
+    spawn: () => ({ pid: 4321, unref() {}, once() {} }),
+    waitForCdp: async () => {},
+    playwright: { chromium: { connectOverCDP: async () => browser } },
+    bridgeTimeoutMs: 20,
+    answerLanguageQuestion: async () => {},
+  }))
+  assert.equal(result.codigo, 0, result.erro)
+  assert.match(result.saida, /A página não respondeu.*electron\.log/)
+})
 
 test('sem FELIXO_DEVTOOLS_DEBUG_LOG a saída do Electron vai para electron.log da worktree, só do último launch', async () => {
   const env = setup()

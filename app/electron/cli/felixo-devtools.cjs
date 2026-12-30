@@ -34,6 +34,7 @@ function stateDir(deps = {}) { return path.join(STATE_ROOT, worktreeHash(deps.ap
 /** Porta de partida do Vite da worktree (fora da 5173 do `npm run dev`); se ocupada, ensureVite tenta as seguintes. */
 function viteBasePort(appDir = APP_DIR) { return VITE_PORT_BASE + (parseInt(worktreeHash(appDir).slice(0, 8), 16) % VITE_PORT_SPAN) }
 const DEFAULT_TIMEOUT = 15_000
+const BRIDGE_TIMEOUT = 60_000
 // Prazo do Vite: com a máquina carregada ele já levou 122 s para escutar (o `npm run dev` segue com 60 s).
 const VITE_TIMEOUT = 180_000
 // Teto de cada pedido ao CDP: só serve para largar um socket mudo. Com 1 s, um app sob carga nunca respondia a tempo.
@@ -372,7 +373,7 @@ async function launch(options, deps = {}) {
       fs.writeFileSync(debugLog, '')
     }
     child = createDetached(binary, packaged ? sandboxArgs : ['.', ...sandboxArgs], { cwd: deps.appDir ?? APP_DIR, env, windowsHide: !options.visible, debugLog }, deps)
-    state = { pid: child.pid, port, userData, realProfile: options.realProfile, packaged: packaged || null, vitePid, vitePort: vite.port, worktree: path.resolve(deps.appDir ?? APP_DIR), createdAt: new Date().toISOString() }
+    state = { pid: child.pid, port, userData, realProfile: options.realProfile, packaged: packaged || null, vitePid, vitePort: vite.port, worktree: path.resolve(deps.appDir ?? APP_DIR), debugLog, createdAt: new Date().toISOString() }
     writeState(state, deps)
   } catch (error) {
     await descartar()
@@ -401,7 +402,10 @@ async function launch(options, deps = {}) {
   }
   // Perfil novo abre perguntando o idioma; a automação responde português, como a pessoa responderia.
   if (!options.realProfile && !reused) await (deps.answerLanguageQuestion ?? answerLanguageQuestion)(state, deps)
-  if (semUtf8) state.aviso = 'Locale sem UTF-8 no ambiente: o devtools forçou LANG/LC_ALL=C.UTF-8 para o Electron.'
+  state.aviso = [
+    semUtf8 && 'Locale sem UTF-8 no ambiente: o devtools forçou LANG/LC_ALL=C.UTF-8 para o Electron.',
+    bridge === null && `A página não respondeu à conferência do launch. Se o próximo comando travar, ela morreu: veja a saída do Electron em ${debugLog}.`,
+  ].filter(Boolean).join('\n')
   return state
 }
 /** Clica em "Português (Brasil)" na pergunta da primeira abertura. Sem conseguir conferir, não reprova o launch. */
@@ -420,20 +424,34 @@ async function answerLanguageQuestion(state, deps = {}) {
 async function checkBridge(state, deps = {}) {
   let conn
   try { conn = await connect(state, deps) } catch { return null }
-  try {
-    const sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
+  const sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
+  const conferir = async () => {
     for (let i = 0; i < 30; i += 1) {
       if (await conn.page.evaluate(() => typeof window.felixo === 'object')) return true
       await sleep(500)
     }
     return false
-  } catch { return null } finally { await conn.browser.close().catch(() => {}) }
+  }
+  // Com a página morta depois da conexão, o `evaluate` nunca volta e o launch esperava para sempre.
+  let prazo
+  try {
+    return await Promise.race([conferir(), new Promise((resolve) => { prazo = setTimeout(resolve, deps.bridgeTimeoutMs ?? BRIDGE_TIMEOUT, null) })])
+  } catch { return null } finally { clearTimeout(prazo); await conn.browser.close().catch(() => {}) }
 }
 async function connect(state, deps = {}) {
   if (!state?.port || !isProcessAlive(state.pid, deps)) throw new Error('Nenhuma sessão DevTools ativa. Rode `felixo devtools launch`.')
   let chromium
   try { ({ chromium } = deps.playwright ?? require('playwright-core')) } catch { throw new Error('playwright-core não está instalado. Rode `npm install` dentro de app/.') }
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${state.port}`)
+  let browser
+  try { browser = await chromium.connectOverCDP(`http://127.0.0.1:${state.port}`) } catch (error) {
+    // A porta é do processo principal: com a página morta ela segue aberta e o Playwright só diz "Timeout", o que em
+    // 14/09/2026 pareceu defeito dele (a causa está em main.cjs, no `no-sandbox`).
+    if (error.name === 'TimeoutError') {
+      const tail = readLogTail(state.debugLog, deps)
+      error.message = `O app está aberto, mas a página não responde: ela morreu ou travou. Rode \`felixo devtools quit\` e \`launch\` de novo.\n${error.message}${tail ? `\nSaída do Electron (${state.debugLog}):\n${tail}` : ''}`
+    }
+    throw error
+  }
   const pages = browser.contexts().flatMap((context) => context.pages()).filter((page) => !page.url().startsWith('devtools://'))
   const page = await escolherPagina(pages, deps.janela)
   if (!page) { await browser.close(); throw new Error(deps.janela ? `Nenhuma janela casa com "${deps.janela}". Veja \`felixo devtools windows\`.` : 'A sessão não expôs uma página do Felixo.') }

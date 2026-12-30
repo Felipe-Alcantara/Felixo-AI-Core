@@ -3,24 +3,36 @@ import { CircleAlert, Minus, Palette, Plus, Sparkles, ZoomIn } from 'lucide-reac
 import { useI18n } from '../../i18n/useI18n'
 import { useReducedMotionPreference } from '../../shared/accessibility/reduced-motion-preference'
 import { useAppTheme } from '../../shared/theme/theme-context'
+import { coresDoTema } from '../../shared/theme/tema-cores'
+import { idDoTema, useTemasImportados } from '../../shared/theme/temas-importados'
 import { THEME_OPTIONS } from '../../shared/theme/theme-options'
 import { isAppTheme } from '../../shared/theme/theme-storage'
 import { openSettings } from '../settings-events'
 import { SettingsHeader } from '../SettingsSection'
 import { TopicSection } from './comum'
 import { EstiloField } from './EstiloField'
-
+import { RemoverTema, TemasImportados } from './TemasImportados'
 
 /**
  * Escolha do tema do app inteiro (canvas e chat). Grava ao mudar e vale na hora, sem
  * recarregar nada. "Sistema" acompanha o tema do sistema, inclusive quando ele muda com o
- * app aberto. A escolha mora no localStorage (uma fonte só; ver `theme-storage.ts`).
+ * app aberto. Os temas que a pessoa importou entram na mesma lista, com o botão de remover.
+ * A escolha mora no localStorage (uma fonte só; ver `theme-storage.ts`).
  */
 export function ThemeField() {
   const { theme, resolvedTheme, setTheme } = useAppTheme()
+  const importados = useTemasImportados()
   const name = useId()
 
   const { t } = useI18n()
+
+  const opcoes = [
+    ...THEME_OPTIONS.map(({ value, label }) => ({ value, label, cores: value === 'system' ? [PREVIEW_COLORS.dark, PREVIEW_COLORS.light] : [PREVIEW_COLORS[value]], tema: null })),
+    ...importados.map((tema) => {
+      const { surface, border, text, accent } = coresDoTema(tema).cores
+      return { value: idDoTema(tema), label: tema.name, cores: [[surface, border, text, accent] as const], tema }
+    }),
+  ]
 
   return (
     <div>
@@ -28,22 +40,25 @@ export function ThemeField() {
         {t('aparencia.temaAjuda')}
       </SettingsHeader>
       <div role="radiogroup" aria-label={t('aparencia.tema')} className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
-        {THEME_OPTIONS.map(({ value, label }) => (
-          <label key={value} className="felixo-settings-item felixo-settings-choice">
-            <ThemePreview theme={value} />
-            <span className="mt-2.5 flex items-center gap-2 text-xs font-medium text-zinc-100">
-              <input
-                type="radio"
-                name={name}
-                value={value}
-                checked={theme === value}
-                onChange={() => {
-                  if (isAppTheme(value)) setTheme(value)
-                }}
-              />
-              {label}
-            </span>
-          </label>
+        {opcoes.map(({ value, label, cores, tema }) => (
+          <div key={value} className="relative">
+            <label className="felixo-settings-item felixo-settings-choice h-full">
+              <ThemePreview cores={cores} />
+              <span className={`mt-2.5 flex items-center gap-2 text-xs font-medium text-zinc-100 ${tema ? 'pr-6' : ''}`}>
+                <input
+                  type="radio"
+                  name={name}
+                  value={value}
+                  checked={theme === value}
+                  onChange={() => {
+                    if (isAppTheme(value)) setTheme(value)
+                  }}
+                />
+                <span className="min-w-0 truncate" title={tema?.author ? t('aparencia.temas.autor', { autor: tema.author }) : undefined}>{label}</span>
+              </span>
+            </label>
+            {tema && <RemoverTema tema={tema} />}
+          </div>
         ))}
       </div>
       {theme === 'system' && (
@@ -51,33 +66,33 @@ export function ThemeField() {
           {t('aparencia.seguindoSistema', { tema: t(`aparencia.tema.${resolvedTheme}`) })}
         </p>
       )}
+      <TemasImportados />
     </div>
   )
 }
 
-/** Fundo, borda e tinta de cada tema: cores fixas, porque a miniatura mostra um tema que não é o ligado. */
-const PREVIEW_COLORS: Record<string, readonly [string, string, string]> = {
+/** Fundo, borda, tinta e, no tema importado, o destaque: cores fixas, porque a miniatura mostra um tema que não é o ligado. */
+type CoresDaMiniatura = readonly [string, string, string, string?]
+const PREVIEW_COLORS: Record<string, CoresDaMiniatura> = {
   dark: ['#111214', '#3a3a3f', '#e4e4e7'],
   light: ['#f7f7f5', '#cfcfca', '#1b1b1d'],
   high_contrast: ['#0b1120', '#67e8f9', '#ffffff'],
 }
 
 /** Miniatura do app no tema; "Sistema" mostra metade escura, metade clara. */
-function ThemePreview({ theme }: { theme: string }) {
-  const halves = theme === 'system' ? ['dark', 'light'] : [theme]
+function ThemePreview({ cores }: { cores: readonly CoresDaMiniatura[] }) {
   return (
     <span className="flex h-16 overflow-hidden rounded-lg" aria-hidden="true">
-      {halves.map((half) => {
-        const [background, border, ink] = PREVIEW_COLORS[half]
+      {cores.map(([background, border, ink, accent]) => {
         return (
           <span
-            key={half}
+            key={background}
             className="flex min-w-0 flex-1 flex-col gap-1.5 border p-2.5"
-            style={{ background, borderColor: border, borderRadius: halves.length === 1 ? 8 : 0 }}
+            style={{ background, borderColor: border, borderRadius: cores.length === 1 ? 8 : 0 }}
           >
             <span className="h-1.5 w-3/5 rounded-full" style={{ background: ink }} />
             <span className="h-1.5 w-4/5 rounded-full opacity-45" style={{ background: ink }} />
-            <span className="mt-auto h-3 w-full rounded-sm border" style={{ borderColor: border }} />
+            <span className="mt-auto h-3 w-full rounded-sm border" style={{ borderColor: accent ?? border, background: accent }} />
           </span>
         )
       })}

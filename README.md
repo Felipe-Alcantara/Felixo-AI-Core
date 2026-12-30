@@ -389,6 +389,7 @@ Os recursos do dia a dia têm guias próprios, para este README ficar no essenci
 | Guia | O que cobre |
 |------|-------------|
 | [Guia do canvas](./docs/guias/GUIA-CANVAS.md) | Organizar os blocos, área útil e foco, remover a seleção, identidade das inserções de prompt e máquinas com poucas CPUs ou mais de uma placa de vídeo. |
+| [Guia de temas](./docs/guias/GUIA-TEMAS.md) | Criar, importar e compartilhar um tema de cores, com o terminal. |
 | [Guia de contas, limites e diagnóstico das CLIs](./docs/guias/GUIA-CONTAS-E-LIMITES.md) | Ver e trocar a conta da CLI oficial, diagnóstico das CLIs, **Limites e uso por conta**, conta por terminal e cadeia de contas. |
 | [Guia da sincronização do Felixo System Design](./docs/guias/GUIA-SYSTEM-DESIGN.md) | Como o guia obrigatório é sincronizado e quando o Git pode pedir login. |
 | [Guia de auditoria de dependências e SBOM](./docs/guias/GUIA-DEPENDENCIAS-E-SBOM.md) | O que o CI audita, o SBOM e como repetir localmente. |
@@ -438,8 +439,8 @@ terminar, a imagem entra no canvas como bloco temporário, com **Remover
 temporário**. Os erros aparecem com mensagens fixas: chave ausente ou recusada,
 falta de créditos (o OpenRouter exige saldo mínimo na conta para gerar imagem:
 US$ 1,00 em 09/10/2026), limite de gasto da própria chave esgotado (com um Openia
-mais novo que a 0.2.1), limite de requisições, modelo indisponível, rede, tempo
-esgotado ou catálogo indisponível (com **Tentar de novo**). É preciso ter o
+mais novo que a 0.2.1), limite de requisições, modelo indisponível, provedor do
+modelo fora do ar, rede, tempo esgotado ou catálogo indisponível (com **Tentar de novo**). É preciso ter o
 Openia 0.2.0 ou mais novo instalado, com a chave configurada, e rede para o
 catálogo. Com um Openia anterior (sem `openia image`), o painel diz isso e
 oferece **Atualizar o Openia**, que instala a versão fixada no catálogo de CLIs

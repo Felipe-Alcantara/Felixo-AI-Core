@@ -4,6 +4,7 @@
 // e a Busca leem o buffer do mesmo jeito. Só alcança o buffer ativo: com um app
 // na tela alternativa, é a tela dele.
 import type { IBuffer, IDisposable, IMarker, Terminal } from '@xterm/xterm'
+import { corDaBusca } from '../../shared/theme/temas-importados'
 
 export type TerminalSearchOptions = { caseSensitive?: boolean; wholeWord?: boolean; regex?: boolean }
 
@@ -25,8 +26,6 @@ export type TerminalSearchResult = {
 /** Cada ocorrência destacada é uma decoração do xterm: sem teto, procurar "a" criaria dezenas de milhares. */
 export const TERMINAL_SEARCH_LIMIT = 1000
 
-/** Atrás das ocorrências; a atual leva por cima a cor de seleção do xterm. */
-const HIGHLIGHT_COLOR = '#6b5410'
 const WORD_CHAR = /[\p{L}\p{N}_]/u
 const NOTHING: TerminalSearchResult = { current: 0, total: 0, capped: false }
 
@@ -169,7 +168,7 @@ export function createTerminalSearch(terminal: SearchableTerminal) {
       const marker = terminal.registerMarker(Math.floor(offset / cols) - buffer.baseY - buffer.cursorY)
       if (marker) {
         markers.push(marker)
-        terminal.registerDecoration({ marker, x, width, backgroundColor: HIGHLIGHT_COLOR })
+        terminal.registerDecoration({ marker, x, width, backgroundColor: corDaBusca() })
       }
       offset += width
     }

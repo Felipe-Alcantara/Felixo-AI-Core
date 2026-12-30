@@ -40,6 +40,7 @@ compatibilidade com histórico legado.
 | [guias/GUIA-DESENVOLVEDOR.md](guias/GUIA-DESENVOLVEDOR.md) | Guia para desenvolvedores. |
 | [guias/GUIA-USUARIO.md](guias/GUIA-USUARIO.md) | Guia de instalação e uso para o usuário final. |
 | [guias/GUIA-CANVAS.md](guias/GUIA-CANVAS.md) | Organizar os blocos, área útil e foco, remover a seleção, identidade das inserções de prompt, Celular Android e máquinas com poucas CPUs ou mais de uma placa de vídeo. |
+| [guias/GUIA-TEMAS.md](guias/GUIA-TEMAS.md) | Criar, importar e compartilhar um tema de cores, com o terminal. |
 | [guias/GUIA-CONTAS-E-LIMITES.md](guias/GUIA-CONTAS-E-LIMITES.md) | Conta da CLI oficial, diagnóstico das CLIs, limites e uso por conta, conta por terminal e cadeia de contas. |
 | [guias/GUIA-SYSTEM-DESIGN.md](guias/GUIA-SYSTEM-DESIGN.md) | Sincronização segura do Felixo System Design e quando o Git pode pedir login. |
 | [guias/GUIA-DEPENDENCIAS-E-SBOM.md](guias/GUIA-DEPENDENCIAS-E-SBOM.md) | Auditoria de dependências, SBOM e como repetir o que o CI faz. |

@@ -72,7 +72,7 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
             <span className="font-medium">
               {t(items.length === 1 ? 'agentes.aprovacao.total.um' : 'agentes.aprovacao.total.varios', { total: items.length })}
             </span>
-            <span className="ml-auto text-[11px] opacity-60">{t('agentes.aprovacao.lembrete')}</span>
+            <span className="ml-auto text-[11px] text-zinc-400">{t('agentes.aprovacao.lembrete')}</span>
           </button>
           <ExitPresence>
             {open && (
@@ -135,7 +135,7 @@ export function ApprovalPanelView({ items, open, busyKey, error, onToggle, onAct
                         {error.message}
                       </p>
                     )}
-                    <p className="text-[11px] opacity-50">{t('agentes.aprovacao.semResposta', { nota: item.timeoutNote })}</p>
+                    <p className="text-[11px] text-zinc-400">{t('agentes.aprovacao.semResposta', { nota: item.timeoutNote })}</p>
                   </li>
                 ))}
               </ul>
