@@ -58,8 +58,19 @@ test('as legendas têm par nas duas línguas, não se atropelam e dão tempo de 
         assert.ok(i === 0 || de >= lista[i - 1].ate)
         assert.ok(texto.length / (ate - de) <= 21, `${filme.nome} ${lingua}: rápido demais: ${texto}`)
       })
-      assert.match(srt(lista), /^1\n00:00:00,150 --> /)
+      assert.match(srt(lista), /^1\n00:00:00,300 --> /)
     }
+  }
+})
+
+test('cada fala usa um pedaço só dela da narração, na ordem, e cabe entre a anterior e a próxima', () => {
+  for (const filme of FILMES.filter(({ faixa }) => faixa)) {
+    const lista = falas(filme, 'pt')
+    lista.forEach(({ de, voz: [corte, fim], texto }, i) => {
+      assert.ok(fim > corte && corte >= (lista[i - 1]?.voz[1] ?? 0), `corte fora de ordem: ${texto}`)
+      assert.ok(de + fim - corte <= (lista[i + 1]?.de ?? duracao(filme)), `a voz passa por cima da próxima: ${texto}`)
+      assert.ok(texto.length / (fim - corte) <= 20, `corte curto demais para a fala: ${texto}`)
+    })
   }
 })
 
