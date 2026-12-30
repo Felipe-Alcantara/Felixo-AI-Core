@@ -2,17 +2,18 @@
 
 /**
  * Monta os filmes de `filmes.cjs` a partir das cenas gravadas: câmera, transições, moldura e cartelas desenhadas numa
- * página e fotografadas quadro a quadro pelo Playwright que o projeto já usa. Legenda entra depois, por cima, para o
- * mesmo filme sair limpo, em português e em inglês.
+ * página e fotografadas quadro a quadro pelo Playwright que o projeto já usa. Legenda e voz entram depois, por cima,
+ * para o mesmo filme sair limpo, em português e em inglês.
  *
  *   node scripts/midia/montagem.cjs <pasta das cenas> <saida> [--so loop-landing,demonstracao] [--idioma en]
+ *     [--voz narracao.mp3]   (a tomada de onde `voz` corta cada fala; sem ela, os vídeos saem mudos)
  *   node scripts/midia/montagem.cjs --roteiro   (a tabela de `docs/divulgacao/ROTEIRO-DEMONSTRACAO.md`)
  */
 
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { spawn, execFileSync } = require('node:child_process')
+const { spawn, spawnSync, execFileSync } = require('node:child_process')
 const { pathToFileURL } = require('node:url')
 const { QUADROS, TELA, suave } = require('./palco.cjs')
 
@@ -113,11 +114,12 @@ async function montar(filme, { cenas, saida, navegador, quadros, fonte }) {
     await document.fonts.ready
     window.desenhar = async (planos) => {
       for (const el of document.querySelectorAll('.plano')) el.style.visibility = 'hidden'
-      await Promise.all(planos.map(async ({ i, opacidade, quadro, pos }, n) => {
+      await Promise.all(planos.map(async ({ i, t, opacidade, quadro, pos }, n) => {
         const el = document.getElementById(`p${i}`)
         el.style.visibility = 'visible'
         const img = el.querySelector('.janela img')
-        if (!img) return void (el.style.opacity = opacidade)
+        // As animações da cartela ficam pausadas, e `--t` diz em que segundo elas estão.
+        if (!img) return void (el.style.opacity = opacidade, el.style.setProperty('--t', t))
         // A imagem funde com a do plano de baixo; o texto corta seco no meio da fusão, para não ficar um sobre o outro.
         img.parentElement.style.opacity = opacidade
         const texto = el.querySelector('.texto')
@@ -132,7 +134,7 @@ async function montar(filme, { cenas, saida, navegador, quadros, fonte }) {
   const total = Math.round(duracao(filme) * QUADROS)
   for (let n = 0; n < total; n += 1) {
     const planos = camadas(filme.planos, n / QUADROS).map(({ plano, i, t, opacidade }) => {
-      if (plano.cartela) return { i, opacidade }
+      if (plano.cartela) return { i, t, opacidade }
       if (plano.foto) return { i, opacidade, quadro: pathToFileURL(path.join(cenas, `${plano.foto}.png`)).href, pos: enquadrar(camera(plano.camera, t), j) }
       const pasta = extrairQuadros(cenas, plano.cena, quadros)
       plano.quadros ??= fs.readdirSync(pasta).length
@@ -165,23 +167,38 @@ const tempo = (s, virgula) => {
   return `${parte(Math.floor(ms / 3_600_000))}:${parte(Math.floor(ms / 60_000) % 60)}:${parte(Math.floor(ms / 1000) % 60)}${virgula}${parte(ms % 1000, 3)}`
 }
 
-/** Falas do filme com o tempo de cada uma: cada plano mostra as suas, divididas pelo tempo dele. */
+/**
+ * Falas do filme com o tempo de cada uma: `em` é o segundo do plano em que a voz começa, e `voz` é de onde até onde ela
+ * está na tomada da narração. A legenda fica um instante além da voz, sem encostar na próxima.
+ */
 function falas(filme, lingua) {
   const lista = []
   let inicio = 0
   for (const plano of filme.planos) {
-    const dura = duracaoDoPlano(plano)
-    const textos = plano.legenda?.map((par) => par[lingua]) ?? []
-    const letras = textos.reduce((soma, texto) => soma + texto.length, 0)
-    let t = inicio + 0.15
-    for (const texto of textos) {
-      const fim = t + ((dura - 0.3) * texto.length) / letras
-      lista.push({ de: t, ate: fim - 0.08, texto })
-      t = fim
+    for (const { em, voz, naTela, ...textos } of plano.legenda ?? []) {
+      const de = inicio + em
+      lista.push({ de, ate: de + voz[1] - voz[0], texto: textos[lingua], voz, naTela: naTela === lingua })
     }
-    inicio += dura
+    inicio += duracaoDoPlano(plano)
   }
-  return lista
+  return lista.map((fala, i) => ({ ...fala, ate: Math.min(fala.ate + 0.35, (lista[i + 1]?.de ?? inicio) - 0.05) }))
+}
+
+/**
+ * Põe cada fala da tomada no segundo dela e nivela no volume que o YouTube usa (-14 LUFS). Cada corte cai na pausa entre
+ * duas frases, com 15 ms de rampa para não estalar.
+ */
+function narrar(videos, voz, lista, total) {
+  const trilha = lista.map(({ de, voz: [corte, fim] }, i) => `[0:a]atrim=${corte}:${fim},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=mono,afade=t=in:d=0.015,afade=t=out:st=${(fim - corte - 0.015).toFixed(3)}:d=0.015,adelay=${Math.round(de * 1000)}[f${i}]`).join(';')
+  const mistura = `${trilha};${lista.map((_, i) => `[f${i}]`).join('')}amix=inputs=${lista.length}:normalize=0,apad=whole_dur=${total.toFixed(3)},atrim=0:${total.toFixed(3)}`
+  const nivel = 'loudnorm=I=-14:TP=-1.5:LRA=11'
+  const medida = spawnSync('ffmpeg', ['-hide_banner', '-i', voz, '-filter_complex', `${mistura},${nivel}:print_format=json`, '-f', 'null', '-'], { encoding: 'utf8' }).stderr
+  const m = JSON.parse(medida.slice(medida.lastIndexOf('{'), medida.lastIndexOf('}') + 1))
+  const exato = `${nivel}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`
+  for (const [mudo, narrado] of videos) {
+    execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', voz, '-i', mudo, '-filter_complex', `${mistura},${exato},aresample=48000,aformat=channel_layouts=stereo[a]`,
+      '-map', '1:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', narrado])
+  }
 }
 
 const srt = (lista) => lista.map(({ de, ate, texto }, i) => `${i + 1}\n${tempo(de, ',')} --> ${tempo(ate, ',')}\n${texto}\n`).join('\n')
@@ -246,8 +263,12 @@ async function principal() {
         for (const lingua of ['pt', 'en']) {
           const lista = falas(filme, lingua)
           fs.writeFileSync(path.join(saida, `${filme.nome}.${lingua}.srt`), srt(lista))
-          await legendar(video, path.join(saida, `${filme.nome}-legenda-${lingua}.mp4`), lista, filme, contexto)
+          // O que a cartela já mostra na mesma língua não se repete na faixa de baixo.
+          await legendar(video, path.join(saida, `${filme.nome}-legenda-${lingua}.mp4`), lista.filter(({ naTela }) => !naTela), filme, contexto)
         }
+        const voz = args.includes('--voz') && args[args.indexOf('--voz') + 1]
+        const nomes = ['', '-legenda-pt', '-legenda-en'].map((nome) => path.join(saida, `${filme.nome}${nome}`))
+        if (voz) narrar(nomes.map((nome) => [`${nome}.mp4`, `${nome}-narrada.mp4`]), voz, falas(filme, 'pt'), duracao(filme))
       }
       console.log(`[midia] ${filme.nome}: ${duracao(filme).toFixed(1)} s de filme em ${Math.round((Date.now() - inicio) / 1000)} s`)
     }

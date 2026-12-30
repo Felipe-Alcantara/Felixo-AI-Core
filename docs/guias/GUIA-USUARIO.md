@@ -930,6 +930,12 @@ gravada. Terminais abertos continuam de onde estavam.
 **Tema** é claro, escuro, alto contraste ou **Sistema**, que segue o do computador. Qualquer tema funciona com
 qualquer estilo. A cor de moldura que você escolhe para um bloco vale em todos.
 
+**Importar tema…** aceita um arquivo só com cores, feito por qualquer pessoa. A prévia mostra como fica e avisa se
+algum texto ficaria difícil de ler; nada muda antes de **Usar este tema**. As cores do terminal vêm junto e valem nos
+terminais abertos, sem reiniciar o agente. **Exportar tema atual** salva um modelo para você criar o seu: o
+[guia de temas](GUIA-TEMAS.md) cabe em uma página. Se um tema deixar a tela ilegível, use o menu **Exibir → Voltar ao
+tema padrão** ou `Ctrl+Alt+Shift+T` (`⌘⌥⇧T` no macOS).
+
 ### Modo Performance em computador mais fraco
 
 Em **Configurações**, o **Modo Performance** desliga o céu animado, o minimapa,

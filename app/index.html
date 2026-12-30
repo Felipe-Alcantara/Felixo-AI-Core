@@ -17,6 +17,16 @@
         if (temaSalvo === 'system') {
           temaSalvo = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         }
+        // Tema importado (temas-importados.ts): a base dele e o fundo da tela de abertura. As outras cores vêm com o React.
+        if (temaSalvo && temaSalvo.indexOf('tema:') === 0) {
+          var temaImportado = JSON.parse(window.localStorage.getItem('felixo-ai-core.temas') || '[]').find(function (tema) {
+            return 'tema:' + tema.name + '/' + tema.author === temaSalvo
+          })
+          temaSalvo = temaImportado && temaImportado.base
+          if (temaImportado && /^#[0-9a-f]{6}$/.test(temaImportado.colors.background)) {
+            document.documentElement.style.setProperty('--boot-fundo', temaImportado.colors.background)
+          }
+        }
         if (temaSalvo === 'light' || temaSalvo === 'high_contrast') {
           document.documentElement.dataset.theme = temaSalvo
         }
@@ -47,7 +57,7 @@
       body {
         min-height: 100%;
         margin: 0;
-        background: #090909;
+        background: var(--boot-fundo, #090909);
       }
 
       #boot-fallback {
@@ -61,7 +71,7 @@
         gap: 0.7rem;
         padding: 1.5rem;
         color: #ffffff;
-        background: #090909;
+        background: var(--boot-fundo, #090909);
         font: 14px/1.5 system-ui, sans-serif;
         text-align: center;
       }
@@ -95,7 +105,7 @@
       html[data-theme='light'] body,
       html[data-theme='light'] #boot-fallback {
         color: #1b1b1d;
-        background: #f3f3f1;
+        background: var(--boot-fundo, #f3f3f1);
       }
 
       html[data-theme='light'] #boot-fallback-message {

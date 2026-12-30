@@ -389,6 +389,7 @@ Os recursos do dia a dia têm guias próprios, para este README ficar no essenci
 | Guia | O que cobre |
 |------|-------------|
 | [Guia do canvas](./docs/guias/GUIA-CANVAS.md) | Organizar os blocos, área útil e foco, remover a seleção, identidade das inserções de prompt e máquinas com poucas CPUs ou mais de uma placa de vídeo. |
+| [Guia de temas](./docs/guias/GUIA-TEMAS.md) | Criar, importar e compartilhar um tema de cores, com o terminal. |
 | [Guia de contas, limites e diagnóstico das CLIs](./docs/guias/GUIA-CONTAS-E-LIMITES.md) | Ver e trocar a conta da CLI oficial, diagnóstico das CLIs, **Limites e uso por conta**, conta por terminal e cadeia de contas. |
 | [Guia da sincronização do Felixo System Design](./docs/guias/GUIA-SYSTEM-DESIGN.md) | Como o guia obrigatório é sincronizado e quando o Git pode pedir login. |
 | [Guia de auditoria de dependências e SBOM](./docs/guias/GUIA-DEPENDENCIAS-E-SBOM.md) | O que o CI audita, o SBOM e como repetir localmente. |

@@ -87,3 +87,37 @@ test('o IPC grava só tema válido e repinta as janelas abertas', () => {
   assert.deepEqual(gravado, [['app.theme', 'light']])
   assert.deepEqual(cores, ['#f3f3f1'])
 })
+
+test('tema importado: a janela abre e repinta com o fundo dele, e o espelho devolve a lista', () => {
+  const handlers = {}
+  const gravado = new Map()
+  const cores = []
+  const settingsRepository = { get: (k) => gravado.get(k) ?? null, set: (k, v) => gravado.set(k, v) }
+  registerWindowThemeIpc({
+    ipcMain: { on: (canal, fn) => { handlers[canal] = fn }, handle: (canal, fn) => { handlers[canal] = fn } },
+    settingsRepository,
+    listWindows: () => [{ isDestroyed: () => false, setBackgroundColor: (c) => cores.push(c) }],
+    nativeTheme: null,
+  })
+  const papel = { name: 'Papel', author: 'Felixo', base: 'light', colors: { background: '#f3ecdf' } }
+
+  assert.deepEqual(handlers['settings:get-custom-themes'](), [])
+  handlers['settings:set-custom-themes']({}, [papel])
+  handlers['settings:set-theme']({}, 'tema:Papel/Felixo')
+  assert.deepEqual(cores, ['#f3ecdf'])
+  assert.equal(readWindowBackground(settingsRepository), '#f3ecdf')
+  assert.equal(handlers['settings:get-theme'](), 'tema:Papel/Felixo')
+  assert.deepEqual(handlers['settings:get-custom-themes'](), [papel])
+
+  // Importar de novo o tema em uso repinta; cor que não é #rrggbb cai na base; fora da lista, o padrão.
+  handlers['settings:set-custom-themes']({}, [{ ...papel, colors: { background: 'url(x)' } }])
+  assert.deepEqual(cores, ['#f3ecdf', '#f3f3f1'])
+  handlers['settings:set-custom-themes']({}, [])
+  assert.equal(readWindowBackground(settingsRepository), '#09090b')
+
+  // Lista grande demais, ou que não é lista, não é gravada.
+  handlers['settings:set-custom-themes']({}, Array(51).fill(papel))
+  handlers['settings:set-custom-themes']({}, [{ name: 'x'.repeat(900_000) }])
+  handlers['settings:set-custom-themes']({}, 'x')
+  assert.deepEqual(gravado.get('app.customThemes'), [])
+})

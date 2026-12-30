@@ -41,6 +41,7 @@ const { applyWindowGuards } = require('./windows/window-guards.cjs')
 const { registerWindowZoom } = require('./services/window-zoom-shortcuts.cjs')
 const { registerFullScreenIpc } = require('./windows/full-screen.cjs')
 const { instalarMenuDoApp } = require('./windows/app-menu.cjs')
+const { registerDefaultTheme } = require('./windows/default-theme.cjs')
 const { registerCliIpcHandlers } = require('./services/ipc-handlers.cjs')
 const {
   registerOfficialCliAccountIpcHandlers,
@@ -477,11 +478,13 @@ if (Number.isInteger(devtoolsPort) && devtoolsPort > 0 && devtoolsPort <= 65535)
   // vir daqui. Exclusivo desta instância — o app normal do usuário nunca
   // recebe FELIXO_DEVTOOLS_PORT e mantém o sandbox do Chromium ativo.
   app.commandLine.appendSwitch('no-sandbox')
-  // ATENÇÃO: este switch chega TARDE para a checagem do sandbox SUID, que roda ao
-  // iniciar o processo do navegador, antes deste arquivo (log real do CI em 20/09:
-  // "SUID sandbox helper binary was found, but is not configured correctly").
-  // Por isso `felixo devtools launch` também passa `--no-sandbox` na linha de
-  // comando no Linux; sem isso o Electron aborta e o CDP nunca abre.
+  // ATENÇÃO: este switch chega TARDE no Linux, onde o zygote já subiu antes deste arquivo. Por isso
+  // `felixo devtools launch` também passa `--no-sandbox` na linha de comando. Sem ela:
+  // - sandbox indisponível (runner Ubuntu): o Electron aborta na checagem do SUID e o CDP nunca abre;
+  // - sandbox funcionando, Electron 41 a 44: o renderer nasce preso no zygote, mas recebe daqui `--no-sandbox`,
+  //   abre /dev/shm direto em vez de pedir ao navegador e morre ("Unable to access /dev/shm"). A porta
+  //   segue aberta com a página muda, e todo `connectOverCDP` estoura em 30 s. Era o travamento de
+  //   14/09/2026, com qualquer playwright-core (rodadas 52721296804 e 52723746734). No 45 não morre mais.
 }
 
 if (isReleaseSmoke && process.env.FELIXO_RELEASE_SMOKE_USER_DATA) {
@@ -1876,6 +1879,7 @@ app.whenReady().then(async () => {
   registerOrchestratorSettingsIpcHandlers(appPaths, { database: storageDatabase })
   registerAppLocaleIpc({ ipcMain, settingsRepository })
   registerWindowThemeIpc({ ipcMain, settingsRepository, listWindows: () => BrowserWindow.getAllWindows() })
+  registerDefaultTheme({ getMainWindow: mainWindowLifecycle.current })
   registerContinueAfterUpdateIpc({ ipcMain, continueAfterUpdate })
   registerCloseBehaviorIpc({ ipcMain, settingsRepository, isTrayAvailable: () => Boolean(trayController?.disponivel()) })
   // Tutorial do canvas: estado no SQLite com compare-and-set. A instância de

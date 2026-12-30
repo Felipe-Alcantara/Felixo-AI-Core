@@ -26,6 +26,7 @@
 
 const { appText } = require('../core/app-locale.cjs')
 const { applyZoomAction } = require('../services/window-zoom-shortcuts.cjs')
+const { DEFAULT_THEME_ACCELERATOR, resetToDefaultTheme } = require('./default-theme.cjs')
 
 /**
  * Item de menu que aplica uma ação de zoom na janela focada.
@@ -129,6 +130,13 @@ function construirTemplateDoMenu({ plataforma = process.platform, nomeDoApp = 'F
       { role: 'reload', label: appText('Recarregar', 'Reload') },
       { role: 'forceReload', label: appText('Recarregar ignorando cache', 'Force reload') },
       { role: 'toggleDevTools', label: appText('Ferramentas de desenvolvedor', 'Developer tools') },
+      { type: 'separator' },
+      {
+        label: appText('Voltar ao tema padrão', 'Reset to default theme'),
+        accelerator: DEFAULT_THEME_ACCELERATOR,
+        registerAccelerator: false,
+        click: () => resetToDefaultTheme(),
+      },
       { type: 'separator' },
       itemDeZoom(appText('Aumentar zoom', 'Zoom in'), 'in', 'CmdOrCtrl+Plus'),
       itemDeZoom(appText('Diminuir zoom', 'Zoom out'), 'out', 'CmdOrCtrl+-'),

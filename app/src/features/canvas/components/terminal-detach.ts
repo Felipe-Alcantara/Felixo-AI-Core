@@ -145,7 +145,7 @@ export function detachTerminal({
 
   const doc = win.document
   doc.title = modo === 'pip' ? `${title} — picture-in-picture` : `${title} — Felixo AI Core`
-  doc.body.style.cssText = 'margin:0;overflow:hidden;background:#0a0a0a;display:flex;flex-direction:column;height:100vh'
+  doc.body.style.cssText = 'margin:0;overflow:hidden;background:var(--f-terminal-screen,#0a0a0a);display:flex;flex-direction:column;height:100vh'
   const stopStyles = clonarEstilos(document, doc)
   const barra = modo === 'pip' ? null : doc.createElement('div')
   if (barra) doc.body.appendChild(barra)

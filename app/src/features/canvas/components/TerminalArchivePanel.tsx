@@ -12,6 +12,7 @@ import {
 } from '../terminal/terminal-output-archive'
 import { translate } from '../../i18n/i18n-store'
 import { useI18n } from '../../i18n/useI18n'
+import { aoMudarTemaAtivo, coresDoXterm } from '../../shared/theme/temas-importados'
 
 type TerminalArchivePanelProps = {
   ptySessionId: string
@@ -76,7 +77,7 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
       scrollOnEraseInDisplay: true,
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
       fontSize: 13,
-      theme: { background: '#0b0f14' },
+      ...coresDoXterm(),
       // A saída pode ter vindo de um .fxcanvas importado: link OSC 8 não abre daqui.
       linkHandler: { activate: () => {} },
     })
@@ -94,7 +95,9 @@ export function TerminalArchivePanel({ ptySessionId, onClose }: TerminalArchiveP
     const observer = new ResizeObserver(fit)
     observer.observe(mount)
     terminalRef.current = terminal
+    const pararDeSeguirOTema = aoMudarTemaAtivo(() => Object.assign(terminal.options, coresDoXterm()))
     return () => {
+      pararDeSeguirOTema()
       observer.disconnect()
       terminalRef.current = null
       terminal.dispose()
