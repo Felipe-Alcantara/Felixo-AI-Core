@@ -410,6 +410,10 @@ test('sessionLaunch com confirmRisky grava as regras ask num arquivo próprio; s
       'mcp__*__*send*',
       'mcp__*__*delete*',
       'mcp__*__*buy*',
+      // Felixo Notion MCP: os nomes das ferramentas são em português.
+      'mcp__*__*apagar*',
+      'mcp__*__*limpar*',
+      'mcp__*__*substituir_conteudo*',
       // Stripe pelo conector ou plugin da pessoa: a escrita genérica também pergunta.
       'mcp__*__*stripe_api_write*',
       'mcp__*__*graphql_mutation*',

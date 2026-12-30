@@ -33,8 +33,8 @@ const MCP_ACTIONS = [
   // Mandar mensagem e publicar.
   'send', 'reply', 'forward', 'publish', 'posts_create', 'create_post', 'cross_post', 'post_message', 'schedule_message',
   'create*comment', 'add*comment',
-  // Apagar.
-  'delete', 'remove', 'trash',
+  // Apagar (os nomes em português são do Felixo Notion MCP; `remover_coluna` já casa com `remove`).
+  'delete', 'remove', 'trash', 'apagar', 'limpar', 'substituir_conteudo',
   // Código.
   'push', 'merge', 'create_pull_request', 'create_or_update_file',
   // Mudar DNS (Porkbun): um erro tira site e e-mail do ar. Os verbos separam da leitura (`list_dns_records`).
