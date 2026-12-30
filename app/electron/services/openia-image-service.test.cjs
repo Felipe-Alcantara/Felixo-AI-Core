@@ -165,7 +165,7 @@ test('argumentos do filho seguem o contrato REAL do Openia (prompt em --prompt=,
   assert.equal(args[args.indexOf('--request-id') + 1], 'req-000002')
   assert.equal(args[args.indexOf('--cancel-file') + 1], path.join(h.runsDir, 'req-000002.cancel'))
   assert.equal(args[args.indexOf('--timeout') + 1], '100')
-  assert.equal(args[args.indexOf('--retries') + 1], '1')
+  assert.equal(args[args.indexOf('--retries') + 1], '0', 'cada confirmação de custo vale no máximo uma cobrança')
   assert.ok(request.signal instanceof AbortSignal)
   assert.equal(request.cancelFile, path.join(h.runsDir, 'req-000002.cancel'))
   assert.equal('input' in request, false, 'o Openia não lê o prompt por stdin')
@@ -822,6 +822,16 @@ test('limite de gasto da chave tem mensagem própria: a chave está certa, o lim
   assert.notEqual(MESSAGES.key_limit, MESSAGES.authentication_error)
   assert.notEqual(MESSAGES.key_limit, MESSAGES.insufficient_credits)
   assert.doesNotMatch(MESSAGES.key_limit, /recusad|rejeitad/)
+})
+
+test('provedor de imagem fora do ar (500, 502, 503) tem mensagem própria: é esperar, não há o que corrigir no Openia', async () => {
+  const h = harness({ runImage: async () => ({ started: true, ok: false, exitCode: 7, stdout: failureEnvelope('provider_unavailable') }) })
+  const result = await h.service.generate({ prompt: 'x', model: MODEL })
+  assert.equal(result.code, 'provider_unavailable')
+  assert.match(result.message, /fora do ar/)
+  assert.equal(JSON.stringify(result).includes(SECRET), false)
+  assert.equal(h.notified.length, 0)
+  assert.equal(mapFailure(7, 'provider_unsupported'), 'generation_failed', 'as outras falhas de saída 7 continuam genéricas')
 })
 
 test('Openia antigo (sem o comando image): código 2 sem envelope + versão abaixo de 0.2.0 vira openia_outdated', async () => {
