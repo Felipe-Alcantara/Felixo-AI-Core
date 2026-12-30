@@ -163,18 +163,24 @@ async function fitView(page) {
   await sleep(1000)
 }
 
+const activityCommand = () => `echo sessao-longa-heap-${Date.now()}`
+
 /** Uma linha a mais que o maior histórico visual do xterm (`TERMINAL_SCROLLBACK`, 20 mil). */
 const FILL_LINES = 20_001
 
 /**
  * Enche a tela e o histórico de cada terminal, como num canvas usado há horas.
  * Com eles vazios, cada `echo` da carga acrescenta linhas (DOM e buffer) que o
- * app deve mesmo guardar, e isso se confunde com retenção.
+ * app deve mesmo guardar, e isso se confunde com retenção. A tela termina com o
+ * próprio `echo` da carga: uma linha com o prompt colorido tem mais nós que uma
+ * linha de número, e trocar uma pela outra também pareceria crescimento.
  */
 async function fillTerminals(page, terminalIds) {
+  const write = (id, data) => page.evaluate((input) => window.felixo.pty.write(input), { sessionId: `canvas:${id}`, data })
   for (const id of terminalIds) {
-    await page.evaluate(({ sessionId, data }) => window.felixo.pty.write({ sessionId, data }), { sessionId: `canvas:${id}`, data: `seq ${FILL_LINES}\r` })
+    await write(id, `seq ${FILL_LINES}\r`)
     await page.locator(`.react-flow__node[data-id="${id}"]`, { hasText: String(FILL_LINES - 1) }).waitFor({ timeout: 60_000 })
+    await write(id, `${activityCommand()}\r`.repeat(40))
   }
 }
 
@@ -188,7 +194,7 @@ async function simulateActivityBurst(page, terminalId) {
   await page.locator(`[data-terminal-expand-trigger="${terminalId}"]`).first().dispatchEvent('click')
   await drawer.waitFor({ state: 'visible' })
   await drawer.locator('.xterm-helper-textarea').first().focus()
-  await page.keyboard.type(`echo sessao-longa-heap-${Date.now()}`)
+  await page.keyboard.type(activityCommand())
   await page.keyboard.press('Enter')
   await sleep(200)
   await drawer.locator('[aria-label="Fechar terminal"]').first().click()
