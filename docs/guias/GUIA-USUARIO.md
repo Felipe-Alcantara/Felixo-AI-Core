@@ -2763,7 +2763,8 @@ lugar: o cartão do bloco mostra o motivo e você escolhe.
 (padrão de qualidade, identidade no canvas, skills e prompts do preset): ele é
 digitado sem Enter, como na abertura, na conversa retomada ou na nova. A passagem
 de responsabilidade e o primeiro pedido não se repetem. Quando o app usa
-`/resume` (lista da CLI), só o comando é digitado.
+`/resume` (lista da CLI), só o comando é digitado. Numa conversa grande, o Claude
+pode perguntar como retomar: responda primeiro, e o texto é digitado depois.
 
 **Os quatro desfechos.**
 
