@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
+import { soltarAusentes } from '../canvas/components/janelas-encaixadas'
 import { useCanvasNotifications } from '../canvas/hooks/useCanvasNotifications'
 import { useCanvasProjects } from '../canvas/hooks/useCanvasProjects'
 import type { CanvasFlowNode } from '../canvas/hooks/useCanvasPersistence'
@@ -104,6 +105,8 @@ function Console() {
     // A conversa rola sozinha até o fim.
     if (!('conversa' in visao)) rolagem.current?.scrollTo({ top: 0 })
   }, [visao])
+  // Aqui não há mesa: a janela de outro programa que estava encaixada volta para a pessoa.
+  useEffect(() => soltarAusentes([]), [])
   // Arquivo que o sistema mandou abrir: fica guardado até o canvas voltar.
   useEffect(() => window.felixo?.fileOpen?.onOpened(() => avisar(t('texto.arquivoAberto'))), [avisar, t])
 
@@ -140,7 +143,12 @@ function Console() {
     if (!agentes.pronto) return avisar(t('texto.carregando'))
     if (comando.tipo === 'continuar' || comando.tipo === 'dispensar') {
       const semConversa = comando.tipo === 'dispensar' ? (retomada?.unlinked.length ?? 0) : 0
-      if (!retomada || retomada.run || retomada.interrupted.length + semConversa === 0) return avisar(t('texto.retomada.nada'))
+      if (!retomada || retomada.run || retomada.interrupted.length + semConversa === 0) {
+        // Ninguém parou no meio, e as conversas já voltaram com os agentes: "continuar" leva até elas.
+        const comConversa = comando.tipo === 'continuar' ? terminais.filter((node) => isSchedulableAgent(node.data.command, node.data.args)) : []
+        if (comConversa.length === 1) return agirNoAgente(comConversa[0], { tipo: 'agente', numero: numeroDe(comConversa[0].id), acao: 'conversar', texto: '' })
+        return avisar(t(comConversa.length > 1 ? 'texto.retomada.jaVoltaram' : 'texto.retomada.nada'))
+      }
       return comando.tipo === 'continuar' ? retomada.resume() : retomada.dismiss()
     }
     if (comando.tipo === 'agente-novo') return setVisao({ novo: true })

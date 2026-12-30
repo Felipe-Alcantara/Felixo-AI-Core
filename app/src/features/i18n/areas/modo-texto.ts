@@ -71,6 +71,7 @@ export const MODO_TEXTO_PT = {
   'texto.retomada.interrompidos': 'No meio do trabalho quando o app fechou: {nomes}. Digite "continuar" para cada um seguir de onde parou, ou "dispensar".',
   'texto.retomada.semConversa': 'Também estavam trabalhando, mas sem conversa para retomar: {nomes}. Digite "dispensar" para tirar o aviso.',
   'texto.retomada.nada': 'Não há agente esperando para continuar.',
+  'texto.retomada.jaVoltaram': 'Ninguém parou no meio do trabalho: as conversas já voltaram. Digite o número do agente para seguir a dele.',
 
   'texto.aviso.agentes': 'Esperando você: {lista}. Digite o número para ver, ou "limpar".',
 
@@ -251,6 +252,7 @@ export const MODO_TEXTO_EN: Record<keyof typeof MODO_TEXTO_PT, string> = {
   'texto.retomada.interrompidos': 'In the middle of work when the app closed: {nomes}. Type "continue" for each one to pick up where it stopped, or "dismiss".',
   'texto.retomada.semConversa': 'Also working, but with no conversation to resume: {nomes}. Type "dismiss" to clear this notice.',
   'texto.retomada.nada': 'No agent is waiting to continue.',
+  'texto.retomada.jaVoltaram': 'Nobody stopped in the middle of work: the conversations are already back. Type the agent number to go on with it.',
 
   'texto.aviso.agentes': 'Waiting for you: {lista}. Type the number to see it, or "clear".',
 
