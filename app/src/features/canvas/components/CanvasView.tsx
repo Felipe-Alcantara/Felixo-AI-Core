@@ -970,6 +970,17 @@ function CanvasInner({
     },
     [miniMapLabels],
   )
+  // Estável de propósito: criado no render, ficava preso no `exportAll` memorizado, e cada geração
+  // do canvas segurava a anterior (quatro por abrir e fechar da gaveta, para sempre).
+  const resetAfterTransfer = useCallback(() => {
+    commitDrawerPanes('clear')
+    // Limpar/importar descarta os blocos: não há gatilho para devolver foco
+    // nem cartão na faixa da gaveta para preservar — solta na hora.
+    drawerCloseGenerationRef.current += 1
+    const generation = drawerCloseGenerationRef.current
+    dispatchNodeMountLatch({ type: 'drawer-closed', generation, settle: false })
+    setActiveTool(null)
+  }, [commitDrawerPanes])
   const {
     isClearing,
     isBusy,
@@ -990,15 +1001,7 @@ function CanvasInner({
     setEdges,
     locked: canvasLocked,
     ready: hydrated && edgesHydrated,
-    onReset: () => {
-      commitDrawerPanes('clear')
-      // Limpar/importar descarta os blocos: não há gatilho para devolver foco
-      // nem cartão na faixa da gaveta para preservar — solta na hora.
-      drawerCloseGenerationRef.current += 1
-      const generation = drawerCloseGenerationRef.current
-      dispatchNodeMountLatch({ type: 'drawer-closed', generation, settle: false })
-      setActiveTool(null)
-    },
+    onReset: resetAfterTransfer,
   })
   useEffect(() => {
     isBusyRef.current = isBusy
@@ -1816,8 +1819,6 @@ function CanvasInner({
             onOpenWindow: openTerminalInWindow,
             onDetails: setDetailsTerminalId,
             onRunInTerminal: runInTerminal,
-            onSessionStarted: (nodeId: string, startedAt: number) =>
-              updateNodeData(nodeId, { sessionStartedAt: startedAt }),
             onAgentSession: handleAgentSession,
             onResumeFailure: handleResumeFailure,
             onResumeAction: handleResumeAction,

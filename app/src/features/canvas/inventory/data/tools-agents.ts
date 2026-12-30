@@ -2066,7 +2066,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: "label={t('semPerguntar.liberarTudoDe', { agente: nome })}",
         kind: 'toggle',
-        effect: 'Liberar tudo daquele agente grava a lista inteira de ações (não um curinga: ação nova numa versão futura volta a perguntar); desligar tira tudo, inclusive as contas do GitHub',
+        effect: 'Liberar tudo daquele agente grava a lista inteira de ações (não um curinga: ação nova numa versão futura volta a perguntar); desligar volta à escolha de antes (ações e contas do GitHub), ou tira tudo se a pessoa mexeu numa chave depois de liberar',
         failure: 'Recusa do main aparece em vermelho e a chave não muda',
       },
       {

@@ -3273,7 +3273,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
 | `t('semPerguntar.voltarTudo')` (button) | clique | Voltar a perguntar tudo: agent-permissions:set com liberar=false para cada agente que tem algo liberado; só aparece quando há o que desfazer | Recusa do main aparece em vermelho | — |
-| `label={t('semPerguntar.liberarTudoDe', { agente: nome })}` (toggle) | clique | Liberar tudo daquele agente grava a lista inteira de ações (não um curinga: ação nova numa versão futura volta a perguntar); desligar tira tudo, inclusive as contas do GitHub | Recusa do main aparece em vermelho e a chave não muda | — |
+| `label={t('semPerguntar.liberarTudoDe', { agente: nome })}` (toggle) | clique | Liberar tudo daquele agente grava a lista inteira de ações (não um curinga: ação nova numa versão futura volta a perguntar); desligar volta à escolha de antes (ações e contas do GitHub), ou tira tudo se a pessoa mexeu numa chave depois de liberar | Recusa do main aparece em vermelho e a chave não muda | — |
 | `label={`${nome}: ${agentActionLabel(acao)}`}` (toggle) | clique | Libera ou volta a perguntar um tipo de pedido; vale na hora, inclusive para o pedido que já estava esperando | Recusa do main aparece em vermelho e a chave não muda | — |
 
 ### Usar outro repositório ou branch como fonte do System Design (Configurações)

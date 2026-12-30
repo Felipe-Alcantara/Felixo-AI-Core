@@ -1,6 +1,7 @@
 'use strict'
 
 const { randomBytes } = require('node:crypto')
+const fs = require('node:fs')
 const path = require('node:path')
 
 const { createEncryptedFile } = require('../core/encrypted-file.cjs')
@@ -38,6 +39,7 @@ function agenteDoComando(command) {
 
 const acaoDe = (acao, conta) => (conta ? `${acao}:${conta.toLowerCase()}` : acao)
 const acaoValida = (acao) => ACOES_LIBERAVEIS.includes(acao) || ACAO_COM_CONTA.test(acao)
+const temTudo = (acoes) => ACOES_LIBERAVEIS.every((acao) => acoes.includes(acao))
 
 /**
  * Aceite que o painel mandou sozinho (`automatico: true`), sem clique, de um pedido que não está liberado agora:
@@ -61,10 +63,11 @@ const SEM_PERMISSOES = Object.freeze({ anotar: () => ({}), liberado: () => false
  * @param {{ userData: string, safeStorage: object, getMainWindow?: () => object | null, ipcMain?: { handle: Function }, fileSystem?: object, platform?: string }} options
  */
 function createAgentPermissions({ userData, safeStorage, getMainWindow, ipcMain, ...arquivoOptions }) {
-  const arquivo = createEncryptedFile({ safeStorage, filePath: path.join(userData, ARQUIVO), ...arquivoOptions })
+  const filePath = path.join(userData, ARQUIVO)
+  const arquivo = createEncryptedFile({ safeStorage, filePath, ...arquivoOptions })
   const ouvintes = new Set()
   /** Nasce perguntando tudo: é o que vale enquanto o arquivo não abre, e para quem nunca mexeu. */
-  let dados = { segredo: randomBytes(32).toString('hex'), liberado: {} }
+  let dados = { segredo: randomBytes(32).toString('hex'), liberado: {}, antes: {} }
   /** `false`: o sistema não cifrou, e a escolha vale só até fechar o app. */
   let persistente = true
 
@@ -77,16 +80,30 @@ function createAgentPermissions({ userData, safeStorage, getMainWindow, ipcMain,
     }
   }
 
+  /** Sem o arquivo tudo pergunta: melhor do que uma permissão desfeita voltar na próxima abertura. */
+  function apagar() {
+    try {
+      fs.unlinkSync(filePath)
+    } catch {
+      // Já não existe.
+    }
+  }
+
+  /** As ações de cada agente que ainda valem, do que veio do arquivo. */
+  function lerAcoes(porAgente) {
+    const lidas = {}
+    for (const agente of AGENTES) {
+      const acoes = Array.isArray(porAgente?.[agente]) ? porAgente[agente].filter((acao) => typeof acao === 'string' && acaoValida(acao)) : []
+      if (acoes.length > 0) lidas[agente] = acoes
+    }
+    return lidas
+  }
+
   async function carregar() {
     try {
       const lido = JSON.parse(await arquivo.carregar())
       if (!/^[0-9a-f]{64}$/.test(lido?.segredo)) throw new Error('Arquivo de permissões sem segredo.')
-      const liberado = {}
-      for (const agente of AGENTES) {
-        const acoes = Array.isArray(lido.liberado?.[agente]) ? lido.liberado[agente].filter((acao) => typeof acao === 'string' && acaoValida(acao)) : []
-        if (acoes.length > 0) liberado[agente] = acoes
-      }
-      dados = { segredo: lido.segredo, liberado }
+      dados = { segredo: lido.segredo, liberado: lerAcoes(lido.liberado), antes: lerAcoes(lido.antes) }
       avisar()
     } catch (error) {
       // Ilegível (chaveiro travado, arquivo mexido) não é regravado: pode abrir da próxima vez.
@@ -98,7 +115,8 @@ function createAgentPermissions({ userData, safeStorage, getMainWindow, ipcMain,
   function listar() {
     return {
       acoes: ACOES_LIBERAVEIS,
-      agentes: AGENTES.map((agente) => ({ agente, liberadas: dados.liberado[agente] ?? [] })),
+      // `antes`: a escolha que "Liberar tudo" cobriu, e que desligar a chave devolve.
+      agentes: AGENTES.map((agente) => ({ agente, liberadas: dados.liberado[agente] ?? [], antes: dados.antes[agente] ?? [] })),
       persistente,
     }
   }
@@ -119,15 +137,22 @@ function createAgentPermissions({ userData, safeStorage, getMainWindow, ipcMain,
     if (!AGENTES.includes(agente) || !Array.isArray(acoes) || !acoes.every((acao) => typeof acao === 'string' && acaoValida(acao)) || typeof liberar !== 'boolean') {
       throw new Error('Permissão desconhecida.')
     }
-    const atuais = new Set(dados.liberado[agente] ?? [])
+    const escolha = dados.liberado[agente] ?? []
+    const atuais = new Set(escolha)
     for (const acao of acoes) {
       if (liberar) atuais.add(acao)
       else atuais.delete(acao)
     }
-    const { [agente]: _antes, ...outros } = dados.liberado
-    dados = { ...dados, liberado: atuais.size > 0 ? { ...outros, [agente]: [...atuais] } : outros }
+    // "Liberar tudo" guarda a escolha que cobriu; qualquer outra mudança é uma decisão nova, e não há o que devolver.
+    const antes = !(liberar && temTudo(acoes)) ? [] : temTudo(escolha) ? (dados.antes[agente] ?? []) : escolha
+    const trocar = (porAgente, lista) => {
+      const { [agente]: _sai, ...outros } = porAgente
+      return lista.length > 0 ? { ...outros, [agente]: lista } : outros
+    }
+    dados = { ...dados, liberado: trocar(dados.liberado, [...atuais]), antes: trocar(dados.antes, antes) }
     avisar()
     await gravar()
+    if (!persistente && !liberar) apagar()
     return listar()
   }
 

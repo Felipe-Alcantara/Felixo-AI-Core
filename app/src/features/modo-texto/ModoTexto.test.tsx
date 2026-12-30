@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MockTerminalSessionStore } from '../canvas/terminal/mock-terminal-session-store'
 import { PerformanceModeProvider } from '../shared/performance/PerformanceModeProvider'
 import { ThemeProvider } from '../shared/theme/ThemeProvider'
+import { encaixar } from '../canvas/components/janelas-encaixadas'
 import { ModoTexto } from './ModoTexto'
 import { terminalRunRegistry } from '../canvas/services/terminal-run-registry'
 import { esquecerModoInterfaceParaTestes, lerModoInterface, trocarModoInterface } from './modo-interface'
@@ -22,13 +23,13 @@ const NOVA = conversa('22222222-2222-4222-8222-222222222222')
 // O registro de quem já subiu vale para o arquivo inteiro: quem sobe ou para usa um id só dele.
 const comConversa = (id = 'terminal-a', extra: object = {}) => ({ ...agente, id, data: { ...agente.data, cwd: 'C:/projeto', agentSession: VELHA, ...extra } })
 
-type Preparo = { falha?: boolean; terminal?: typeof agente; vivas?: object[]; atualizou?: boolean }
+type Preparo = { falha?: boolean; terminal?: typeof agente; outros?: (typeof agente)[]; vivas?: object[]; atualizou?: boolean }
 
-function abrir({ falha = false, terminal = agente, vivas = [{ sessionId: 'canvas:terminal-a', lastOutputAt: 1 }], atualizou = false }: Preparo = {}) {
+function abrir({ falha = false, terminal = agente, outros = [], vivas = [{ sessionId: 'canvas:terminal-a', lastOutputAt: 1 }], atualizou = false }: Preparo = {}) {
   const ouvintes = new Set<(evento: object) => void>()
   const saidas = new Set<(evento: object) => void>()
   const canvas = {
-    list: vi.fn(async () => (falha ? { ok: false, message: 'disco' } : { ok: true, nodes: [terminal, nota] })),
+    list: vi.fn(async () => (falha ? { ok: false, message: 'disco' } : { ok: true, nodes: [terminal, ...outros, nota] })),
     listEdges: vi.fn(async () => ({ ok: true, edges: [{ id: 'e1', source: 'note-b', target: 'terminal-a' }] })),
     save: vi.fn(async (node: unknown) => ({ ok: true, node })),
     delete: vi.fn(async () => ({ ok: true })),
@@ -51,11 +52,12 @@ function abrir({ falha = false, terminal = agente, vivas = [{ sessionId: 'canvas
     spawn: vi.fn(),
   }
   const agentsAfterUpdate = { get: async () => ({ ok: true, enabled: true, continueNow: atualizou }), done: vi.fn(async () => ({ ok: true })) }
-  window.felixo = { platform: 'win32', canvas, pty, agentsAfterUpdate, devtools: { mockPty: true } } as unknown as typeof window.felixo
+  const sync = vi.fn(async () => ({ shortcutOk: true }))
+  window.felixo = { platform: 'win32', canvas, pty, agentsAfterUpdate, windowDock: { sync, onEvent: () => () => {} }, devtools: { mockPty: true } } as unknown as typeof window.felixo
   Element.prototype.scrollTo ??= () => {}
   const tela = render(<ThemeProvider><PerformanceModeProvider><ModoTexto /></PerformanceModeProvider></ThemeProvider>)
   const emitir = (data: string) => act(async () => saidas.forEach((ouvir) => ouvir({ sessionId: 'canvas:terminal-a', data })))
-  return { canvas, pty, tela, emitir, trocarConversa: (evento: object) => act(async () => ouvintes.forEach((ouvir) => ouvir(evento))) }
+  return { canvas, pty, sync, tela, emitir, trocarConversa: (evento: object) => act(async () => ouvintes.forEach((ouvir) => ouvir(evento))) }
 }
 
 async function digitar(texto: string) {
@@ -131,6 +133,38 @@ describe('ModoTexto', () => {
     const salvos = canvas.save.mock.calls.map(([node]) => node as { data: { workMark?: unknown } })
     expect(salvos.length).toBeGreaterThan(0)
     expect(salvos.at(-1)?.data.workMark).toBeUndefined()
+  })
+
+  it('"continuar" sem ninguém no meio do trabalho leva à conversa que voltou', async () => {
+    abrir({ terminal: comConversa('terminal-volta'), vivas: [] })
+    await waitFor(() => expect(subidas).toHaveBeenCalledTimes(1))
+    await digitar('continuar')
+    await waitFor(() => expect(document.querySelector('[data-modo-texto-conversa="terminal-volta"]')).toBeTruthy())
+    expect(pedidos).not.toHaveBeenCalled()
+  })
+
+  it('"continuar" com vários agentes, e nenhum no meio do trabalho, diz como abrir a conversa', async () => {
+    abrir({ terminal: comConversa('terminal-um'), outros: [comConversa('terminal-dois')], vivas: [] })
+    await waitFor(() => expect(subidas).toHaveBeenCalledTimes(2))
+    await digitar('continuar')
+    expect(screen.getByText(/as conversas já voltaram. Digite o número do agente/)).toBeTruthy()
+  })
+
+  it('com o aviso na tela, "continuar" dentro da conversa vale para todos, e não como mensagem deste agente', async () => {
+    abrir({ terminal: comConversa('terminal-a1', trabalhando()), outros: [comConversa('terminal-a2', trabalhando())], vivas: [] })
+    await waitFor(() => expect(screen.getByText(/No meio do trabalho quando o app fechou/)).toBeTruthy())
+    await digitar('1')
+    const mensagem = await screen.findByLabelText(/Mensagem para/)
+    fireEvent.change(mensagem, { target: { value: 'continuar' } })
+    fireEvent.keyDown(mensagem, { key: 'Enter' })
+    await waitFor(() => expect(pedidos).toHaveBeenCalledTimes(2))
+    expect(coladas).not.toHaveBeenCalled()
+  })
+
+  it('ao entrar, solta a janela de outro programa que estava encaixada na mesa', async () => {
+    encaixar('painel-1', { id: '77', title: 'Bloco de notas', app: 'notepad' })
+    const { sync } = abrir()
+    await waitFor(() => expect(sync).toHaveBeenLastCalledWith(expect.objectContaining({ windows: [] })))
   })
 
   it('guarda o ponto de quem trabalha sem ter sido aberto aqui, para a próxima abertura continuar', async () => {

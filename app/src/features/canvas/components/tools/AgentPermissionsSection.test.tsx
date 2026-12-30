@@ -7,9 +7,9 @@ import type { AgentKind, AgentPermissions } from '../../types'
 const ACOES = ['canvas-escrever', 'pagina-agir']
 
 /** O main de mentira: guarda e devolve como `agent-permissions.cjs`. */
-function montar(liberadasDoClaude: string[] = [], persistente = true) {
+function montar(liberadasDoClaude: string[] = [], persistente = true, antesDoClaude: string[] = []) {
   const estado = new Map<AgentKind, string[]>([['claude', liberadasDoClaude], ['codex', []]])
-  const listar = (): AgentPermissions => ({ acoes: ACOES, agentes: [...estado].map(([agente, liberadas]) => ({ agente, liberadas })), persistente })
+  const listar = (): AgentPermissions => ({ acoes: ACOES, agentes: [...estado].map(([agente, liberadas]) => ({ agente, liberadas, antes: agente === 'claude' ? antesDoClaude : [] })), persistente })
   const set = vi.fn(async ({ agente, acoes, liberar }: { agente: AgentKind; acoes: string[]; liberar: boolean }) => {
     const antes = (estado.get(agente) ?? []).filter((acao) => !acoes.includes(acao))
     estado.set(agente, liberar ? [...antes, ...acoes] : antes)
@@ -44,6 +44,13 @@ describe('O que os agentes fazem sem perguntar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Voltar a perguntar tudo' }))
     await waitFor(() => expect(linha('claude')).toContain('Pergunta sempre'))
+  })
+
+  it('desligar "Liberar tudo" tira só o que ele acrescentou à escolha de antes', async () => {
+    const { set, linha } = montar(['canvas-escrever', 'pagina-agir', 'github-comando:trabalho'], true, ['canvas-escrever', 'github-comando:trabalho'])
+    fireEvent.click(await screen.findByRole('switch', { name: 'Liberar tudo: Claude', hidden: true }))
+    await waitFor(() => expect(linha('claude')).toContain('Liberado: 2'))
+    expect(set).toHaveBeenLastCalledWith({ agente: 'claude', acoes: ['pagina-agir'], liberar: false })
   })
 
   it('mostra a conta do GitHub liberada pelo cartão e deixa tirar só ela', async () => {

@@ -13,6 +13,11 @@ export function sortByName(projects: CanvasProject[]): CanvasProject[] {
   return [...projects].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
 }
 
+/** O nome da pasta, com a barra de qualquer sistema. */
+export function folderName(folder: string): string {
+  return folder.split(/[\\/]/).filter(Boolean).pop() ?? folder
+}
+
 export function useCanvasProjects() {
   const [projects, setProjects] = useState<CanvasProject[]>([])
 
@@ -50,7 +55,7 @@ export function useCanvasProjects() {
     const picked =
       repos.length > 0
         ? repos
-        : [{ name: folder.split('/').filter(Boolean).pop() ?? folder, path: folder }]
+        : [{ name: folderName(folder), path: folder }]
 
     const existingByPath = new Map(projects.map((project) => [project.path, project.id]))
     const ids: string[] = []

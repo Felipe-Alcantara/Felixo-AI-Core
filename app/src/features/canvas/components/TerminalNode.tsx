@@ -86,7 +86,6 @@ type TerminalNodeDataWithHandlers = TerminalNodeData & {
   onDetails?: (nodeId: string) => void
   /** Abre um terminal comum rodando um comando (o mesmo do "rodar arquivo" do painel Projetos). */
   onRunInTerminal?: (options: RunFileOptions) => void
-  onSessionStarted?: (nodeId: string, startedAt: number) => void
   onAgentSession?: (nodeId: string, reference: AgentSessionReference) => void
   /** A CLI recusou a retomada deste spawn (conversa inexistente ou login). */
   onResumeFailure?: (
@@ -130,7 +129,6 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
   const snapshot = useSessionSnapshot(id)
   const metadata = useSessionMetadata(id)
   const { deleteElements } = useReactFlow()
-  const onSessionStarted = nodeData.onSessionStarted
   const onAgentSession = nodeData.onAgentSession
   const onResumeFailure = nodeData.onResumeFailure
   const onSessionEnsured = nodeData.onSessionEnsured
@@ -226,9 +224,9 @@ function TerminalNodeComponent({ id, data, selected, height }: NodeProps) {
 
   useEffect(() => {
     if (metadata?.startedAt != null && metadata.startedAt !== nodeData.sessionStartedAt) {
-      onSessionStarted?.(id, metadata.startedAt)
+      onDataChange?.(id, { sessionStartedAt: metadata.startedAt })
     }
-  }, [id, metadata?.startedAt, onSessionStarted, nodeData.sessionStartedAt])
+  }, [id, metadata?.startedAt, onDataChange, nodeData.sessionStartedAt])
 
   // Keep a body-free provenance record on the canvas node. The live snapshot
   // retains `content` for the terminal/details runtime, while persistence gets

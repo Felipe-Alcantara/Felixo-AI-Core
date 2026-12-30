@@ -4,6 +4,7 @@
 // janelas que o próprio teste abre).
 
 const assert = require('node:assert/strict')
+const { spawn } = require('node:child_process')
 const { test } = require('node:test')
 const { createWindowLab, sameRect } = require('../../__fixtures__/window-dock-lab.cjs')
 const { createWindowsDockAdapter } = require('./window-dock-win32.cjs')
@@ -94,4 +95,25 @@ test('encaixa, acompanha, minimiza e devolve janelas de verdade', { skip: proces
   // O Felixo saindo: a entrada fecha e o ajudante devolve o que sobrou.
   adapter.dispose()
   await until('fechar devolve a que sobrou', state(extra), (s) => sameRect(s, extraOriginal))
+})
+
+test('o Felixo cai com uma janela encaixada: ela volta ao lugar', { skip: process.platform !== 'win32', timeout: 120_000 }, async (t) => {
+  const lab = createWindowLab()
+  t.after(() => lab.close())
+  const host = await lab.call('create', { title: 'felixo-teste-mesa', x: 20, y: 20, width: 900, height: 700 })
+  const target = await lab.call('create', { title: 'felixo-teste-alvo', x: 250, y: 220, width: 500, height: 380 })
+  const state = () => lab.call('state', { hwnd: target })
+  const original = await state()
+
+  // Outro processo faz o papel do Felixo, para poder ser derrubado.
+  const felixo = spawn(process.execPath, ['-e', `
+    const { createWindowsDockAdapter } = require(${JSON.stringify(require.resolve('./window-dock-win32.cjs'))})
+    const adapter = createWindowsDockAdapter({ hostHandle: () => '${host}' })
+    adapter.dock('${target}').then(() => adapter.place('${target}', { x: 100, y: 120, width: 600, height: 420 }))
+    setInterval(() => {}, 1000)
+  `], { windowsHide: true, stdio: 'ignore' })
+  t.after(() => felixo.kill())
+  await until('encaixar', state, (s) => !sameRect(s, original), 40_000)
+  felixo.kill('SIGKILL')
+  await until('devolver depois da queda', state, (s) => !s.iconic && sameRect(s, original))
 })

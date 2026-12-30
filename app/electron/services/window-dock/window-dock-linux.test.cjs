@@ -108,6 +108,37 @@ test('minimizada pela própria barra, fica até o painel pedir de novo; programa
   await assert.rejects(dock.handle('dock', { id: '5', host }), /closed/)
 })
 
+test('a janela que a pessoa reabre não é minimizada de novo pelo Felixo', async (t) => {
+  const { driver, dock, host, editor, app } = setup(t)
+  await dock.handle('dock', { id: '5', host })
+  await dock.handle('place', { id: '5', rect: RECT, host })
+  await dock.tick()
+
+  // O Felixo a minimizou (saiu da tela cheia, modo texto, bandeja) e a pessoa clicou nela na barra de tarefas.
+  for (const minimizar of [() => dock.handle('minimize', { id: '5' }), () => (app.minimized = true)]) {
+    await minimizar()
+    await dock.tick()
+    await dock.tick()
+    assert.equal(editor.minimized, true)
+    editor.minimized = false
+    await dock.tick()
+    await dock.tick()
+    assert.equal(editor.minimized, false)
+    app.minimized = false
+    await dock.handle('place', { id: '5', rect: RECT, host })
+    await dock.tick()
+  }
+
+  // Minimizada por ela mesma: reaberta, volta a acompanhar o painel.
+  editor.minimized = true
+  await dock.tick()
+  Object.assign(editor, { minimized: false, x: 0 })
+  await dock.tick()
+  await dock.tick()
+  assert.deepEqual([editor.minimized, editor.x], [false, 110])
+  assert.equal(driver.calls.filter((call) => call === 'hide').length, 2)
+})
+
 test('arrastada, só volta quando para; tamanho mínimo maior que o painel avisa e não vira laço', async (t) => {
   const { driver, dock, host, editor, events } = setup(t, { minSize: 700 })
   await dock.handle('dock', { id: '5', host })

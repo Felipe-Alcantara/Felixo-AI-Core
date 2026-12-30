@@ -1849,7 +1849,9 @@ body[data-felixo-avisos$="esquerdo"] > .felixo-notice-stack {
   left: 1rem;
 }
 
-body[data-felixo-avisos^="superior"] > .felixo-notice-stack {
+/* No modo texto, embaixo ficam os avisos e a linha de comando: um cartão ali escondia o "digite continuar". */
+body[data-felixo-avisos^="superior"] > .felixo-notice-stack,
+body:has([data-modo-texto]) > .felixo-notice-stack {
   bottom: auto;
   top: 1rem;
   flex-direction: column;

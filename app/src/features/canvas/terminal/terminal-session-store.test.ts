@@ -2340,6 +2340,54 @@ describe('TerminalSessionStore: saída antes da resposta do spawn', () => {
     expect(harness.writes.some((data) => data.includes('\r'))).toBe(false)
   })
 
+  // Medido no Claude Code 2.1.358 (30/12/2026): numa conversa grande parada há dias, a CLI redesenha os pedidos
+  // antigos com o marcador da entrada e, embaixo, pergunta como retomar. "2" começaria outra conversa.
+  describe('com o Claude perguntando como retomar uma conversa grande', () => {
+    const CONVERSA = ['❯ Pedido antigo', '● Resposta antiga.', '─'.repeat(60), '']
+    const MENU = ['  Resume this conversation?', '  ❯ 1. Resume', '    2. Start a new conversation', '  enter to confirm · esc to resume']
+    const ENTRADA = ['❯ ', '─'.repeat(60)]
+    const tela = (...linhas: string[]) => `\x1b[2J\x1b[H${linhas.join('\r\n')}`
+    const escritas = () => harness!.writes.filter((data) => data.trim() !== '')
+
+    beforeEach(() => {
+      harness = createHarness(CONTEXT, 'claude', true, false, 1, {
+        cwd: '/tmp',
+        resumeAgentSession: true,
+        agentSession: { version: 1, provider: 'claude', sessionId: 'claude-session-123', cwd: '/tmp', capturedAt: 123 },
+      })
+    })
+
+    it('o contexto espera a resposta da pessoa, mesmo depois do prazo de emergência', async () => {
+      // No macOS os pedidos antigos chegam num pedaço e o menu em outro.
+      harness!.feed(tela(...CONVERSA))
+      await vi.advanceTimersByTimeAsync(300)
+      harness!.feed(MENU.join('\r\n'))
+      await vi.advanceTimersByTimeAsync(90_000)
+      expect(escritas()).toEqual([])
+
+      harness!.feed(tela(...CONVERSA, ...ENTRADA))
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(contextWrites(harness!.writes)).toHaveLength(1)
+    })
+
+    it('o menu que abre depois da escrita não leva o contexto embora', async () => {
+      harness!.feed(tela(...CONVERSA, ...ENTRADA))
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(contextWrites(harness!.writes)).toHaveLength(1)
+
+      harness!.feed(tela(...CONVERSA, ...MENU))
+      await vi.advanceTimersByTimeAsync(90_000)
+      expect(contextWrites(harness!.writes)).toHaveLength(1)
+
+      ;(harness!.store as unknown as { sessions: Map<string, { terminal: { input: (data: string) => void } }> }).sessions
+        .get(SESSION_ID)!
+        .terminal.input('\r')
+      harness!.feed(tela(...CONVERSA, ...ENTRADA))
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(contextWrites(harness!.writes)).toHaveLength(2)
+    })
+  })
+
   it('não passa o UUID persistido ao Gemini quando a retomada automática não é segura', async () => {
     harness = createHarness('')
     harness.store.restart(SESSION_ID, {
