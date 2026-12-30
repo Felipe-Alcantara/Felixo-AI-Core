@@ -2340,6 +2340,25 @@ describe('TerminalSessionStore: saída antes da resposta do spawn', () => {
     expect(harness.writes.some((data) => data.includes('\r'))).toBe(false)
   })
 
+  // Medido no Claude Code 2.1.358 (30/12/2026): numa conversa grande parada há dias, a CLI redesenha os pedidos
+  // antigos com o marcador da entrada e, embaixo, pergunta como retomar. "2" começaria outra conversa.
+  it('com o Claude perguntando como retomar, o contexto espera a resposta da pessoa', async () => {
+    harness = createHarness(CONTEXT, 'claude', true, false, 1, {
+      cwd: '/tmp',
+      resumeAgentSession: true,
+      agentSession: { version: 1, provider: 'claude', sessionId: 'claude-session-123', cwd: '/tmp', capturedAt: 123 },
+    })
+    const conversa = ['❯ Pedido antigo', '● Resposta antiga.', '─'.repeat(60)]
+    harness.feed([...conversa, '  Resume this conversation?', '  ❯ 1. Resume', '    2. Start a new conversation', '  enter to confirm · esc to resume'].join('\r\n'))
+    // Passa do prazo de emergência (60 s): a pessoa pode demorar a escolher.
+    await vi.advanceTimersByTimeAsync(90_000)
+    expect(harness.writes.filter((data) => data.trim() !== '')).toEqual([])
+
+    harness.feed(`\x1b[2J\x1b[H${[...conversa, '❯ ', '─'.repeat(60)].join('\r\n')}`)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(contextWrites(harness.writes)).toHaveLength(1)
+  })
+
   it('não passa o UUID persistido ao Gemini quando a retomada automática não é segura', async () => {
     harness = createHarness('')
     harness.store.restart(SESSION_ID, {

@@ -2773,7 +2773,9 @@ export class TerminalSessionStore {
       // aprovação de ferramenta, não esta tela), e o contexto inicial era
       // digitado dentro do menu "No, exit / Yes, I trust this folder" em vez
       // de na entrada do REPL — a sessão começava sem contexto nenhum.
-      const blockedByDecisionScreen = looksLikeApprovalPrompt(viewport)
+      // O menu de retomar uma conversa grande do Claude não traz pergunta que a
+      // heurística conheça: quem o denuncia é a seleção no lugar da entrada.
+      const blockedByDecisionScreen = looksLikeApprovalPrompt(viewport) || inputLine?.menu === true
       // O Codex 0.158+ desenha o compositor antes de decidir se precisa de uma
       // tela protegida; texto digitado ali o fazia sair com "timed out
       // discarding buffered terminal input". Ver `CodexStartupState`.

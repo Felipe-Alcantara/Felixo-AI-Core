@@ -137,6 +137,17 @@ function readInputLines(viewport: string, marker: RegExp): string[] {
 }
 
 /**
+ * O que está de pé no fim da tela: o último marcador. Os de cima são pedidos
+ * antigos, que a CLI redesenha com o mesmo marcador ao retomar uma conversa —
+ * e na retomada de uma conversa grande o Claude põe um menu embaixo deles.
+ */
+function readActiveLine(viewport: string, marker: RegExp): 'input' | 'menu' | 'none' {
+  const content = readInputLines(viewport, marker).at(-1)
+  if (content === undefined) return 'none'
+  return MENU_ITEM.test(content) || UNNUMBERED_DECISION_OPTION.test(content) ? 'menu' : 'input'
+}
+
+/**
  * O composer do Codex já está de pé — ou seja, é ele que vai receber o que
  * escrevermos.
  *
@@ -151,9 +162,7 @@ function readInputLines(viewport: string, marker: RegExp): string[] {
  * o mesmo marcador (`› 1. Yes, continue`) e é uma decisão, não a entrada.
  */
 export function hasCodexInteractivePrompt(viewport: string): boolean {
-  return readInputLines(viewport, CODEX_INPUT_LINE).some(
-    (content) => !MENU_ITEM.test(content) && !UNNUMBERED_DECISION_OPTION.test(content),
-  )
+  return readActiveLine(viewport, CODEX_INPUT_LINE) === 'input'
 }
 
 /**
@@ -184,9 +193,7 @@ export function hasEmptyCodexInput(viewport: string): boolean {
  * nos dois casos a tela é um diálogo de decisão, não a entrada.
  */
 export function hasClaudeInteractivePrompt(viewport: string): boolean {
-  return readInputLines(viewport, CLAUDE_INPUT_LINE).some(
-    (content) => !MENU_ITEM.test(content) && !UNNUMBERED_DECISION_OPTION.test(content),
-  )
+  return readActiveLine(viewport, CLAUDE_INPUT_LINE) === 'input'
 }
 
 /**
@@ -210,14 +217,16 @@ export function hasEmptyClaudeInput(viewport: string): boolean {
  * - `ready`: aceita texto escrito programaticamente.
  * - `visible`: está na tela, com ou sem texto nela.
  * - `empty`: está na tela e ninguém escreveu nela.
+ * - `menu`: no lugar dela há um menu; texto ali se perde ou escolhe uma opção.
  *
- * As três são perguntas diferentes e cada uma decide uma coisa: quando escrever
- * o texto inicial, se ainda vale esperar, e se o texto chegou.
+ * São perguntas diferentes e cada uma decide uma coisa: quando escrever o texto
+ * inicial, se ainda vale esperar, e se o texto chegou.
  */
 export type InputLineState = {
   ready: boolean
   visible: boolean
   empty: boolean
+  menu: boolean
 }
 
 /**
@@ -231,7 +240,12 @@ const INPUT_LINE_READERS: Record<string, (viewport: string) => InputLineState> =
   claude: (viewport) => {
     const visible = hasClaudeInteractivePrompt(viewport)
 
-    return { ready: visible, visible, empty: visible && hasEmptyClaudeInput(viewport) }
+    return {
+      ready: visible,
+      visible,
+      empty: visible && hasEmptyClaudeInput(viewport),
+      menu: readActiveLine(viewport, CLAUDE_INPUT_LINE) === 'menu',
+    }
   },
   codex: (viewport) => {
     // Mesma leitura do Claude: o composer de pé é o sinal de prontidão. A
@@ -239,7 +253,12 @@ const INPUT_LINE_READERS: Record<string, (viewport: string) => InputLineState> =
     // ninguém, e esperar a linha vazia era esperar para sempre.
     const visible = hasCodexInteractivePrompt(viewport)
 
-    return { ready: visible, visible, empty: visible && hasEmptyCodexInput(viewport) }
+    return {
+      ready: visible,
+      visible,
+      empty: visible && hasEmptyCodexInput(viewport),
+      menu: readActiveLine(viewport, CODEX_INPUT_LINE) === 'menu',
+    }
   },
 }
 

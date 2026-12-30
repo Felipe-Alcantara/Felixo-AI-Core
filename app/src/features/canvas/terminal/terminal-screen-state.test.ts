@@ -440,6 +440,7 @@ describe('readInputLineState', () => {
       ready: true,
       visible: true,
       empty: true,
+      menu: false,
     })
   })
 
@@ -448,6 +449,7 @@ describe('readInputLineState', () => {
       ready: true,
       visible: true,
       empty: false,
+      menu: false,
     })
   })
 
@@ -462,6 +464,7 @@ describe('readInputLineState', () => {
       ready: false,
       visible: false,
       empty: false,
+      menu: true,
     })
   })
 
@@ -470,6 +473,7 @@ describe('readInputLineState', () => {
       ready: true,
       visible: true,
       empty: true,
+      menu: false,
     })
   })
 
@@ -478,6 +482,7 @@ describe('readInputLineState', () => {
       ready: true,
       visible: true,
       empty: false,
+      menu: false,
     })
   })
 
@@ -486,6 +491,7 @@ describe('readInputLineState', () => {
       ready: true,
       visible: true,
       empty: false,
+      menu: false,
     })
   })
 
@@ -498,12 +504,60 @@ describe('readInputLineState', () => {
       ready: false,
       visible: false,
       empty: false,
+      menu: true,
     })
   })
 
   it('responde "não sei" para CLI cuja entrada não sabemos reconhecer', () => {
     expect(readInputLineState('gemini', '❯ qualquer coisa')).toBeUndefined()
     expect(readInputLineState(undefined, CLAUDE_READY)).toBeUndefined()
+  })
+})
+
+// Claude Code 2.1.358 e 2.1.304 retomando uma conversa grande e parada há dias, medidos em 30/12/2026.
+const PEDIDOS_ANTIGOS = [
+  '❯ Pedido 1 da conversa grande de teste',
+  '● Resposta 1 da conversa grande de teste.',
+  '❯ Pedido 2 da conversa grande de teste',
+  '● Resposta 2 da conversa grande de teste.',
+  '─'.repeat(60),
+]
+const MENU_DE_RETOMADA = [
+  ...PEDIDOS_ANTIGOS,
+  '  Resume this conversation?',
+  '  This conversation has been inactive for 2d 23h 54m and is 260.1k tokens long. Resuming it will',
+  '  use about 21% of your 5-hour usage limit.',
+  '  ❯ 1. Resume',
+  '    2. Start a new conversation  Claude can look this one up if you refer to it later',
+  '  enter to confirm · esc to resume',
+].join('\n')
+const MENU_DO_RESUMO = [
+  ...PEDIDOS_ANTIGOS,
+  '  This session is 2d 23h old and 260.1k tokens.',
+  '  Resuming the full session will consume a substantial portion of your usage limits. We recommend',
+  '  resuming from a summary.',
+  '  ❯ 1. Resume from summary (recommended)',
+  '    2. Resume full session as-is',
+  "    3. Don't ask me again",
+  '  Enter to confirm · Esc to cancel',
+].join('\n')
+
+describe('menu da retomada de uma conversa grande do Claude', () => {
+  it.each([
+    ['retomar ou começar outra', MENU_DE_RETOMADA],
+    ['retomar pelo resumo', MENU_DO_RESUMO],
+  ])('%s: os pedidos antigos acima do menu não contam como entrada', (_nome, tela) => {
+    expect(readInputLineState('claude', tela)).toEqual({ ready: false, visible: false, empty: false, menu: true })
+  })
+
+  it('com o menu respondido, a entrada abaixo dos pedidos antigos volta a valer', () => {
+    const tela = [...PEDIDOS_ANTIGOS, '❯ ', '─'.repeat(60)].join('\n')
+    expect(readInputLineState('claude', tela)).toEqual({ ready: true, visible: true, empty: true, menu: false })
+  })
+
+  it('pedido antigo que começa com número não é menu', () => {
+    const tela = ['❯ 1. arrume o teste', '● Feito.', '─'.repeat(60), '❯ '].join('\n')
+    expect(readInputLineState('claude', tela)).toMatchObject({ ready: true, menu: false })
   })
 })
 
