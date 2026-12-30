@@ -163,6 +163,21 @@ async function fitView(page) {
   await sleep(1000)
 }
 
+/** Uma linha a mais que o maior histórico visual do xterm (`TERMINAL_SCROLLBACK`, 20 mil). */
+const FILL_LINES = 20_001
+
+/**
+ * Enche a tela e o histórico de cada terminal, como num canvas usado há horas.
+ * Com eles vazios, cada `echo` da carga acrescenta linhas (DOM e buffer) que o
+ * app deve mesmo guardar, e isso se confunde com retenção.
+ */
+async function fillTerminals(page, terminalIds) {
+  for (const id of terminalIds) {
+    await page.evaluate(({ sessionId, data }) => window.felixo.pty.write({ sessionId, data }), { sessionId: `canvas:${id}`, data: `seq ${FILL_LINES}\r` })
+    await page.locator(`.react-flow__node[data-id="${id}"]`, { hasText: String(FILL_LINES - 1) }).waitFor({ timeout: 60_000 })
+  }
+}
+
 /**
  * Digita um texto benigno num terminal, pela gaveta lateral, e fecha a gaveta:
  * só com ela fechada a cada rajada um DOM que cresce é retenção do ciclo
@@ -268,10 +283,11 @@ async function runLongSession(options, deps = {}) {
     await createWebviews(page, options.webviews, port)
     await createMiscNodes(page)
     await fitView(page)
+    const terminalIds = await listNodeIds(page, ['terminal-'])
+    await fillTerminals(page, terminalIds)
     await sleep(2000)
     await checkpoint('02-fixture-criada')
 
-    const terminalIds = await listNodeIds(page, ['terminal-'])
     const deadline = Date.now() + options.durationMinutes * 60_000
     const plannedBursts = Math.floor((options.durationMinutes * 60_000) / options.sampleIntervalMs)
     const stableAfter = Math.min(options.terminals, Math.floor(plannedBursts / 3))
