@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { sortByName, type CanvasProject } from './useCanvasProjects'
+import { folderName, sortByName, type CanvasProject } from './useCanvasProjects'
 
 function project(name: string): CanvasProject {
   return { id: name, name, path: `/tmp/${name}` }
 }
+
+describe('folderName', () => {
+  it('a pasta sem repositório entra na lista com o nome dela, também no Windows', () => {
+    expect(folderName('C:\\Users\\ana\\Projeto Café')).toBe('Projeto Café')
+    expect(folderName('/home/ana/Projeto Café/')).toBe('Projeto Café')
+    expect(folderName('/')).toBe('/')
+  })
+})
 
 describe('sortByName', () => {
   it('orders projects alphabetically regardless of arrival order', () => {
