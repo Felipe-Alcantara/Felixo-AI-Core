@@ -3729,8 +3729,9 @@ e no build do repositorio:
   invisiveis do Windows 10/11. Minimiza, nunca esconde: menu ou dialogo sobre o painel, arrasto de painel, saida da
   tela cheia, zoom em outro painel, Felixo minimizado ou na bandeja. Aviso de baixo vai para um canto livre
   (`posicionarAvisos`) ou, sem canto, sai pelo sistema. O atalho de voltar (`globalShortcut`) so fica registrado
-  enquanto ha janela encaixada. Fechada a entrada do ajudante (o Felixo saiu), ele devolve cada janela; morto junto
-  com o app, as janelas continuam normais e na barra de tarefas. Nada e gravado (o identificador nao sobrevive) e
+  enquanto ha janela encaixada. Fechada a entrada do ajudante (o Felixo saiu ou caiu), ele devolve cada janela. Ele
+  sobe pelo `cmd` porque o Windows encerra com o app os filhos diretos do Node (o "job" da libuv), mas nao os netos.
+  Morto junto com o app (a arvore inteira encerrada), as janelas continuam normais e na barra de tarefas. Nada e gravado (o identificador nao sobrevive) e
   titulos de janela nao vao para log. Prova com janelas de verdade: `window-dock-win32.integration.test.cjs` e o
   passo "janela encaixada" do smoke do mosaico (`electron/__fixtures__/window-dock-lab.*`).
 - **Encaixe no macOS** (`window-dock-darwin.cjs` e `.jxa`, fora do asar): o ajudante e um `osascript` (JavaScript
