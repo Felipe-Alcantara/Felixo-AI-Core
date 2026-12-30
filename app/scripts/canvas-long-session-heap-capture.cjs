@@ -11,11 +11,21 @@
  * canvas de produção; o próprio "Limpar canvas" faz parte do roteiro, então
  * rodar aqui contra dados reais destruiria trabalho do usuário.
  *
- * Roteiro (task): baseline → fixture criada → carga estabilizada →
- * estado degradado (fim da duração) → depois de remover terminais/webviews →
- * depois de "Limpar canvas". Um .heapsnapshot + métricas CDP + RSS real da
- * árvore de processos (`ps` no Linux; `Win32_Process` pelo PowerShell no
- * Windows, desde 11/11/2026) em cada checkpoint; diff entre checkpoints ao final.
+ * Roteiro: baseline → fixture criada → carga estabilizada (cada terminal já
+ * recebeu uma rajada) → estado degradado (fim da duração) → depois de remover
+ * terminais/webviews → depois de "Limpar canvas". Em cada checkpoint, um
+ * .heapsnapshot, as métricas CDP e o RSS da árvore de processos (`ps` no
+ * Linux; `Win32_Process` pelo PowerShell no Windows); entre eles, uma amostra
+ * por rajada em `samples.jsonl`, de onde sai a tendência por hora.
+ *
+ * A sessão inteira usa UMA conexão CDP. Cada conexão do Playwright cria no
+ * renderer um mundo isolado (um contexto V8 completo) que só some quando a
+ * página navega: um comando `felixo devtools` por ação, como o roteiro fazia
+ * até 30/12/2026, somava quatro contextos por minuto ao heap que ele media.
+ *
+ * `--packaged=<executável>` mede o app como a pessoa o recebe. Pela fonte (sem
+ * ele), o React de desenvolvimento grava um `PerformanceMeasure` por
+ * componente renderizado e nunca os apaga: o heap cresce sem o app reter nada.
  */
 
 const fs = require('node:fs')
@@ -30,7 +40,7 @@ const heapAnalysis = require('./heap-snapshot-analysis.cjs')
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function parseArgs(argv) {
-  const options = { terminals: 6, webviews: 2, durationMinutes: 30, sampleIntervalMs: 60_000, outDir: null }
+  const options = { terminals: 6, webviews: 2, durationMinutes: 30, sampleIntervalMs: 60_000, outDir: null, packaged: '' }
   for (const arg of argv) {
     const [key, value] = arg.split('=')
     if (key === '--terminals') options.terminals = Number(value)
@@ -38,6 +48,7 @@ function parseArgs(argv) {
     else if (key === '--duration-minutes') options.durationMinutes = Number(value)
     else if (key === '--sample-interval-ms') options.sampleIntervalMs = Number(value)
     else if (key === '--out-dir') options.outDir = value
+    else if (key === '--packaged') options.packaged = value
     else if (key !== undefined) throw new Error(`Opção desconhecida: ${arg}`)
   }
   if (!options.outDir) throw new Error('--out-dir é obrigatório.')
@@ -73,172 +84,257 @@ function readProcessTable(deps = {}) {
   return parsePsOutput(output)
 }
 
-async function captureCheckpoint(name, { outDir, mainPid, deps = {} }) {
-  const heapFile = path.join(outDir, 'snapshots', `${name}.heapsnapshot`)
-  await devtools.executarDevtools(['heap-snapshot', heapFile])
-  const metricsResult = await devtools.executarDevtools(['metrics'])
-  const metrics = JSON.parse(metricsResult.saida)
+/** Heap (depois de uma coleta forçada), nós e listeners do renderer, mais o RSS da árvore de processos. */
+async function measure(session, { mainPid, deps }) {
+  await session.send('HeapProfiler.collectGarbage')
+  const { metrics } = await session.send('Performance.getMetrics')
   const processes = readProcessTable(deps)
-  const pids = collectDescendantPids(mainPid, processes)
-  const rss = summarizeRss(processes, pids)
-  const checkpoint = { name, at: new Date().toISOString(), heapFile, metrics, rss }
+  return {
+    at: new Date().toISOString(),
+    metrics: devtools.metricsListToObject(metrics),
+    rss: summarizeRss(processes, collectDescendantPids(mainPid, processes)),
+  }
+}
+
+async function captureCheckpoint(name, { outDir, page, session, mainPid, deps = {} }) {
+  const heapFile = path.join(outDir, 'snapshots', `${name}.heapsnapshot`)
+  await devtools.captureHeapSnapshot(page, heapFile)
+  const checkpoint = { name, heapFile, ...(await measure(session, { mainPid, deps })) }
+  const { metrics, rss } = checkpoint
   fs.mkdirSync(path.join(outDir, 'checkpoints'), { recursive: true })
   fs.writeFileSync(path.join(outDir, 'checkpoints', `${name}.json`), `${JSON.stringify(checkpoint, null, 2)}\n`)
   process.stdout.write(`[checkpoint] ${name}: heap ${(metrics.JSHeapUsedSize / 1024 / 1024).toFixed(1)} MiB · nós DOM ${metrics.Nodes} · listeners ${metrics.JSEventListeners} · RSS total ${rss.totalMiB} MiB (${rss.processCount} processos)\n`)
   return checkpoint
 }
 
+/** Ids gravados no canvas: com a virtualização, o DOM só tem os blocos à vista. */
+async function listNodeIds(page, prefixes) {
+  const ids = await page.evaluate(async () => (await window.felixo.canvas.list()).nodes.map((node) => node.id))
+  return ids.filter((id) => prefixes.some((prefix) => id.startsWith(prefix)))
+}
+
+async function waitForNodeCount(page, prefixes, expected) {
+  const deadline = Date.now() + 30_000
+  let ids = await listNodeIds(page, prefixes)
+  while (ids.length !== expected && Date.now() < deadline) {
+    await sleep(250)
+    ids = await listNodeIds(page, prefixes)
+  }
+  if (ids.length !== expected) throw new Error(`Esperava ${expected} bloco(s) ${prefixes.join('/')} no canvas e há ${ids.length}.`)
+  return ids
+}
+
 /**
- * Força o provider para "Nenhum (shell)" antes de cada terminal — nunca uma
- * CLI real, para não acender uma sessão de agente de verdade (custo de quota,
- * ruído) só para gerar carga de fixture. Cobre as duas variantes de UI já
- * vistas em produção: o `<select>` nativo do binário empacotado mais antigo e
- * o combobox `FelixoSelect` (`role=combobox`) da fonte atual.
+ * Força "Nenhum (shell)" antes de cada terminal: nunca uma CLI real, para não
+ * acender uma sessão de agente de verdade só para gerar carga de fixture.
  */
-async function selectShellProvider() {
-  const nativeResult = await devtools.executarDevtools(['eval', `(function(){
-    var select = document.querySelectorAll('select')[0];
-    if (!select) return 'NO_NATIVE_SELECT';
-    var option = Array.from(select.options).find(function(o){ return o.textContent.trim() === 'Nenhum (shell)'; });
-    if (!option) return 'NO_SHELL_OPTION';
-    var setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
-    setter.call(select, option.value);
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-    return 'ok-native';
-  })()`])
-  if (nativeResult.saida.includes('ok-native')) return
-  await devtools.executarDevtools(['click', '[aria-label="Agente"]'])
-  await sleep(150)
-  await devtools.executarDevtools(['click-text', 'Nenhum (shell)'])
-}
-
-async function createTerminals(count) {
+async function createTerminals(page, count) {
   for (let index = 0; index < count; index += 1) {
-    await devtools.executarDevtools(['click', '[aria-label="Configurar novo agente"]'])
-    await sleep(200)
-    await selectShellProvider()
+    await page.locator('[aria-label="Configurar novo agente"]').first().click()
+    await page.locator('[aria-label="Agente"]').first().click()
     await sleep(150)
-    await devtools.executarDevtools(['click-text', 'Abrir agente'])
-    await sleep(400)
+    await page.getByText('Nenhum (shell)', { exact: true }).first().click()
+    await page.getByText('Abrir agente', { exact: true }).first().click()
+    await waitForNodeCount(page, ['terminal-'], index + 1)
   }
 }
 
-async function createWebviews(count, port) {
+async function createWebviews(page, count, port) {
   for (let index = 0; index < count; index += 1) {
-    await devtools.executarDevtools(['click-text', 'Página Web'])
-    await sleep(150)
-    await devtools.executarDevtools(['type', `http://127.0.0.1:${port}/webview-${index}`])
-    await devtools.executarDevtools(['press', 'Enter'])
-    await sleep(400)
+    await page.getByRole('button', { name: 'Página Web' }).first().click()
+    await page.locator('input[aria-label="Endereço do site"]').fill(`http://127.0.0.1:${port}/webview-${index}`)
+    await page.keyboard.press('Enter')
+    await waitForNodeCount(page, ['webpage-'], index + 1)
   }
 }
 
-async function createMiscNodes() {
+async function createMiscNodes(page) {
   for (const label of ['Novo bloco', 'Grupo']) {
-    try {
-      await devtools.executarDevtools(['click-text', label])
-      await sleep(150)
-      await devtools.executarDevtools(['press', 'Enter'])
-      await sleep(300)
-    } catch (error) {
-      process.stdout.write(`[fixture] "${label}" não pôde ser criado, ignorado (${error.message}).\n`)
+    await page.getByText(label, { exact: true }).first().click()
+    await sleep(150)
+    await page.keyboard.press('Enter')
+    await sleep(300)
+  }
+}
+
+/** Todos os blocos à vista (e montados): sem isso a contagem de nós segue a virtualização, não a carga. */
+async function fitView(page) {
+  await page.getByRole('button', { name: 'Enquadrar', exact: true }).first().click()
+  await sleep(1000)
+}
+
+const activityCommand = () => `echo sessao-longa-heap-${Date.now()}`
+
+/** Uma linha a mais que o maior histórico visual do xterm (`TERMINAL_SCROLLBACK`, 20 mil). */
+const FILL_LINES = 20_001
+
+/**
+ * Enche a tela e o histórico de cada terminal, como num canvas usado há horas.
+ * Com eles vazios, cada `echo` da carga acrescenta linhas (DOM e buffer) que o
+ * app deve mesmo guardar, e isso se confunde com retenção. A tela termina com o
+ * próprio `echo` da carga: uma linha com o prompt colorido tem mais nós que uma
+ * linha de número, e trocar uma pela outra também pareceria crescimento.
+ */
+async function fillTerminals(page, terminalIds) {
+  const write = (id, data) => page.evaluate((input) => window.felixo.pty.write(input), { sessionId: `canvas:${id}`, data })
+  for (const id of terminalIds) {
+    await write(id, `seq ${FILL_LINES}\r`)
+    await page.locator(`.react-flow__node[data-id="${id}"]`, { hasText: String(FILL_LINES - 1) }).waitFor({ timeout: 60_000 })
+    await write(id, `${activityCommand()}\r`.repeat(40))
+  }
+}
+
+/**
+ * Digita um texto benigno num terminal, pela gaveta lateral, e fecha a gaveta:
+ * só com ela fechada a cada rajada um DOM que cresce é retenção do ciclo
+ * abrir/fechar, e não "ninguém fechou ainda".
+ */
+async function simulateActivityBurst(page, terminalId) {
+  const drawer = page.locator('[data-canvas-terminal-drawer]')
+  await page.locator(`[data-terminal-expand-trigger="${terminalId}"]`).first().dispatchEvent('click')
+  await drawer.waitFor({ state: 'visible' })
+  await drawer.locator('.xterm-helper-textarea').first().focus()
+  await page.keyboard.type(activityCommand())
+  await page.keyboard.press('Enter')
+  await sleep(200)
+  await drawer.locator('[aria-label="Fechar terminal"]').first().click()
+  await drawer.waitFor({ state: 'hidden' })
+}
+
+/** Remove um a um pelo botão do bloco; quem abre a sessão aceita a confirmação de terminal vivo. */
+async function removeAllTerminalAndWebviewNodes(page) {
+  await fitView(page)
+  const ids = await listNodeIds(page, ['terminal-', 'webpage-'])
+  for (const id of ids) {
+    await page.locator(`.react-flow__node[data-id="${id}"] button[aria-label="Remover nó"]`).first().dispatchEvent('click')
+  }
+  await waitForNodeCount(page, ['terminal-', 'webpage-'], 0)
+  return ids
+}
+
+/** Aciona "Limpar" e confirma no diálogo. */
+async function clearCanvasWithConfirm(page) {
+  await page.getByText('Limpar', { exact: true }).first().click()
+  await page.getByRole('button', { name: 'Limpar canvas', exact: true }).click()
+  await waitForNodeCount(page, [''], 0)
+}
+
+/** Reta de mínimos quadrados sobre as amostras: valor ajustado no começo, no fim e variação por hora (absoluta e em %). */
+function trend(samples, pick) {
+  const start = Date.parse(samples[0]?.at)
+  const points = samples.map((sample) => [(Date.parse(sample.at) - start) / 3_600_000, pick(sample)])
+  const mean = (index) => points.reduce((sum, point) => sum + point[index], 0) / points.length
+  const [meanX, meanY] = [mean(0), mean(1)]
+  const spread = points.reduce((sum, [x]) => sum + (x - meanX) ** 2, 0)
+  if (!(spread > 0)) return null
+  const perHour = points.reduce((sum, [x, y]) => sum + (x - meanX) * (y - meanY), 0) / spread
+  const first = meanY - perHour * meanX
+  return { first, last: first + perHour * points.at(-1)[0], perHour, percentPerHour: (perHour / first) * 100 }
+}
+
+const MEASURES = [
+  ['Heap JS (MiB)', (sample) => sample.metrics.JSHeapUsedSize / 1024 / 1024, 1],
+  ['Nós DOM', (sample) => sample.metrics.Nodes, 0],
+  ['Listeners', (sample) => sample.metrics.JSEventListeners, 0],
+  ['Contextos V8', (sample) => sample.metrics.V8PerContextDatas, 0],
+  ['RSS da árvore (MiB)', (sample) => sample.rss.totalMiB, 0],
+  ['Processos', (sample) => sample.rss.processCount, 0],
+]
+
+/** Checkpoints lado a lado e a tendência na carga estabilizada, em Markdown. */
+function formatSummary(checkpoints, trends) {
+  const lines = [
+    `| Checkpoint | ${MEASURES.map(([label]) => label).join(' | ')} |`,
+    `| --- |${' ---: |'.repeat(MEASURES.length)}`,
+    ...checkpoints.map((checkpoint) => `| ${checkpoint.name} | ${MEASURES.map(([, pick, digits]) => pick(checkpoint).toFixed(digits)).join(' | ')} |`),
+  ]
+  if (trends) {
+    lines.push('', '| Carga estabilizada | começo | fim | por hora | % por hora |', '| --- | ---: | ---: | ---: | ---: |')
+    for (const [label, , digits] of MEASURES) {
+      const value = trends[label]
+      if (value) lines.push(`| ${label} | ${value.first.toFixed(digits)} | ${value.last.toFixed(digits)} | ${value.perHour.toFixed(2)} | ${value.percentPerHour.toFixed(1)}% |`)
     }
   }
-}
-
-/**
- * Digita um texto benigno num terminal — carga de "atividade" sem depender de
- * CLI real. Clicar no card do terminal abre o drawer lateral
- * (`TerminalDrawer`, ver `.felixo-terminal-drawer`); fechar explicitamente no
- * fim do burst é o que separa "ninguém fechou ainda" (carga esperada) de uma
- * retenção real — se o DOM do drawer continuar crescendo mesmo fechando
- * sempre, o vazamento é do próprio ciclo abrir/fechar, não da falta de uso.
- */
-async function simulateActivityBurst() {
-  await devtools.executarDevtools(['click-text', 'aguardando'])
-  await devtools.executarDevtools(['type', `echo sessao-longa-heap-${Date.now()}`])
-  await devtools.executarDevtools(['press', 'Enter'])
-  await sleep(200)
-  await devtools.executarDevtools(['click', '[aria-label="Fechar terminal"]']).catch(() => {})
-}
-
-async function removeAllTerminalAndWebviewNodes() {
-  const result = await devtools.executarDevtools(['eval', `(function(){
-    var ids = Array.from(document.querySelectorAll('.react-flow__node'))
-      .map(function(n){ return n.getAttribute('data-id'); })
-      .filter(function(id){ return id && (id.startsWith('terminal-') || id.startsWith('webpage-')); });
-    var removed = [];
-    ids.forEach(function(id){
-      var node = document.querySelector('.react-flow__node[data-id="' + id + '"]');
-      var btn = node && node.querySelector('button[aria-label="Remover nó"]');
-      if (btn) { btn.click(); removed.push(id); }
-    });
-    return JSON.stringify(removed);
-  })()`])
-  return JSON.parse(result.saida)
-}
-
-/** Aciona "Limpar" e confirma no diálogo, numa única conexão CDP. */
-async function clearCanvasWithConfirm() {
-  const state = devtools.readState({})
-  const { browser, page } = await devtools.connect(state, {})
-  try {
-    await page.getByText('Limpar', { exact: true }).first().click()
-    await page.getByRole('button', { name: 'Limpar canvas', exact: true }).click()
-    await sleep(1000)
-  } finally {
-    await browser.close()
-  }
+  return lines.join('\n')
 }
 
 async function runLongSession(options, deps = {}) {
   fs.mkdirSync(options.outDir, { recursive: true })
+  const driver = deps.devtools ?? devtools
   const { server, port } = await startFixtureServer()
-  const report = { options, startedAt: new Date().toISOString(), checkpoints: [] }
+  const report = { options, startedAt: new Date().toISOString(), checkpoints: [], failedBursts: [] }
+  const samples = []
+  let browser
   try {
-    const launchResult = await devtools.executarDevtools(['launch'])
+    const launchResult = await driver.executarDevtools(
+      ['launch', ...(options.packaged ? ['--packaged', options.packaged] : [])],
+      { env: { FELIXO_AUTO_INSTALL_CLIS: '0', FELIXO_DISABLE_AUTO_UPDATE: '1' } },
+    )
     if (launchResult.codigo !== 0) throw new Error(`Falha ao abrir a sessão DevTools: ${launchResult.erro}`)
-    const state = devtools.readState({})
-    const mainPid = state.pid
+    const state = driver.readState({})
+    const connection = await driver.connect(state, {})
+    browser = connection.browser
+    const { page } = connection
+    page.on('dialog', (dialog) => void dialog.accept())
+    const session = await page.context().newCDPSession(page)
+    await session.send('Performance.enable')
+    const context = { outDir: options.outDir, page, session, mainPid: state.pid, deps }
+    const checkpoint = async (name) => report.checkpoints.push(await captureCheckpoint(name, context))
 
-    report.checkpoints.push(await captureCheckpoint('01-baseline', { outDir: options.outDir, mainPid, deps }))
-
-    await createTerminals(options.terminals)
-    await createWebviews(options.webviews, port)
-    await createMiscNodes()
+    await page.locator('.react-flow').first().waitFor({ state: 'visible' })
     await sleep(2000)
-    report.checkpoints.push(await captureCheckpoint('02-fixture-criada', { outDir: options.outDir, mainPid, deps }))
+    await checkpoint('01-baseline')
 
-    const durationMs = options.durationMinutes * 60_000
-    const deadline = Date.now() + durationMs
+    await createTerminals(page, options.terminals)
+    await createWebviews(page, options.webviews, port)
+    await createMiscNodes(page)
+    await fitView(page)
+    const terminalIds = await listNodeIds(page, ['terminal-'])
+    await fillTerminals(page, terminalIds)
+    await sleep(2000)
+    await checkpoint('02-fixture-criada')
+
+    const deadline = Date.now() + options.durationMinutes * 60_000
+    const plannedBursts = Math.floor((options.durationMinutes * 60_000) / options.sampleIntervalMs)
+    const stableAfter = Math.min(options.terminals, Math.floor(plannedBursts / 3))
     let burstCount = 0
+    let stableFrom = 0
     while (Date.now() < deadline) {
-      const remainingMs = deadline - Date.now()
-      const waitMs = Math.min(options.sampleIntervalMs, remainingMs)
-      if (waitMs <= 0) break
-      await sleep(waitMs)
-      if (options.terminals > 0) {
-        try { await simulateActivityBurst(); burstCount += 1 } catch { /* alternância idle/ativo tolera falha isolada de digitação */ }
+      await sleep(Math.min(options.sampleIntervalMs, deadline - Date.now()))
+      if (terminalIds.length > 0) {
+        try {
+          await simulateActivityBurst(page, terminalIds[burstCount % terminalIds.length])
+        } catch (error) {
+          report.failedBursts.push({ at: new Date().toISOString(), message: error.message })
+          await page.keyboard.press('Escape').catch(() => {})
+        }
+        burstCount += 1
       }
-      const processes = readProcessTable(deps)
-      const pids = collectDescendantPids(mainPid, processes)
-      const sample = { at: new Date().toISOString(), rss: summarizeRss(processes, pids) }
-      fs.appendFileSync(path.join(options.outDir, 'rss-samples.jsonl'), `${JSON.stringify(sample)}\n`)
+      await sleep(1000)
+      const sample = await measure(session, context)
+      samples.push(sample)
+      fs.appendFileSync(path.join(options.outDir, 'samples.jsonl'), `${JSON.stringify(sample)}\n`)
+      if (stableFrom === 0 && samples.length === stableAfter) {
+        await checkpoint('03-carga-estabilizada')
+        stableFrom = samples.length
+      }
     }
     report.activityBursts = burstCount
+    const stable = samples.slice(stableFrom)
+    report.trends = Object.fromEntries(MEASURES.map(([label, pick]) => [label, trend(stable, pick)]))
 
-    report.checkpoints.push(await captureCheckpoint('03-estado-degradado', { outDir: options.outDir, mainPid, deps }))
+    await checkpoint('04-estado-degradado')
 
-    const removed = await removeAllTerminalAndWebviewNodes()
+    report.removedNodeIds = await removeAllTerminalAndWebviewNodes(page)
     await sleep(2000)
-    report.removedNodeIds = removed
-    report.checkpoints.push(await captureCheckpoint('04-apos-remocao', { outDir: options.outDir, mainPid, deps }))
+    await checkpoint('05-apos-remocao')
 
-    await clearCanvasWithConfirm()
+    await clearCanvasWithConfirm(page)
     await sleep(2000)
-    report.checkpoints.push(await captureCheckpoint('05-apos-limpar-canvas', { outDir: options.outDir, mainPid, deps }))
+    await checkpoint('06-apos-limpar-canvas')
   } finally {
-    await devtools.executarDevtools(['quit'])
+    await browser?.close().catch(() => {})
+    await driver.executarDevtools(['quit'])
     server.close()
   }
 
@@ -256,7 +352,7 @@ async function runLongSession(options, deps = {}) {
   report.diffs = diffs
   fs.writeFileSync(path.join(options.outDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`)
 
-  const markdown = ['# Sessão longa de heap do Canvas real', '', `Opções: ${JSON.stringify(options)}`, '']
+  const markdown = ['# Sessão longa de heap do Canvas real', '', `Opções: ${JSON.stringify(options)}`, `Rajadas: ${report.activityBursts} (${report.failedBursts.length} com falha)`, '', formatSummary(report.checkpoints, report.trends), '']
   for (const { from, to, diff } of diffs) {
     markdown.push(heapAnalysis.formatDiff(diff, from, to, 512 * 1024), '')
   }
@@ -272,7 +368,7 @@ async function main(argv) {
   return report
 }
 
-module.exports = { captureCheckpoint, clearCanvasWithConfirm, createTerminals, createWebviews, parseArgs, readProcessTable, removeAllTerminalAndWebviewNodes, runLongSession, startFixtureServer }
+module.exports = { formatSummary, parseArgs, readProcessTable, runLongSession, startFixtureServer, trend }
 
 if (require.main === module) {
   main(process.argv.slice(2)).catch((error) => {
