@@ -47,7 +47,7 @@ Um tema é um arquivo de texto com nome e cores. Não tem CSS nem código, entã
 
 Sem `terminal`, ele usa o fundo e o texto do app. Os agentes também escrevem com cores próprias, feitas para fundo escuro: com um tema importado, o app ajusta as que ficariam ilegíveis no fundo do seu terminal.
 
-O papel das notas, os desenhos, o ícone do app e o Excalidraw não mudam com o tema.
+O papel das notas, os traços dos desenhos, a moldura que você escolheu para um bloco, o ícone do app e o Excalidraw não mudam com o tema.
 
 ## A tela ficou ilegível?
 
