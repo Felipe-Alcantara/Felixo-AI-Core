@@ -40,7 +40,7 @@ A interface mostra esse preço e **pede confirmação antes de gerar** (seção 
 
 ```
 openia image --json --model <empresa/modelo> --prompt=<texto> --output-dir <pasta> \
-             --request-id <id> --cancel-file <arquivo> --timeout 100 --retries 1
+             --request-id <id> --cancel-file <arquivo> --timeout 100 --retries 0
 ```
 
 - **Prompt**: em `--prompt=<texto>` (colado ao `=`, então nunca é lido como opção, mesmo começando com `-`).
@@ -54,7 +54,9 @@ openia image --json --model <empresa/modelo> --prompt=<texto> --output-dir <past
   `^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$` (nunca começa com `-` nem `_`).
 - **`--cancel-file`**: arquivo cuja existência cancela a operação (cooperativo). Fica FORA da pasta de saída
   (`userData/openia-image-runs/<id>.cancel`).
-- **`--timeout` / `--retries`**: 100 s por chamada e 1 tentativa extra; o teto do Felixo é 240 s.
+- **`--timeout` / `--retries`**: 100 s e uma tentativa só; o teto do Felixo é 240 s. Sem repetição porque o OpenRouter
+  não documenta o `Idempotency-Key` para imagem: repetir depois do tempo esgotado pode cobrar duas vezes por uma
+  confirmação de custo. O `openia mcp` faz o mesmo.
 - Sem `--count`, `--format` etc.: padrões do Openia (1 imagem). Sem stdin e sem stderr (descartado).
 
 ### stdout: um envelope JSON versionado (`version: 1`)

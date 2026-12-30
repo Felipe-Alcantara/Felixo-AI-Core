@@ -165,7 +165,7 @@ test('argumentos do filho seguem o contrato REAL do Openia (prompt em --prompt=,
   assert.equal(args[args.indexOf('--request-id') + 1], 'req-000002')
   assert.equal(args[args.indexOf('--cancel-file') + 1], path.join(h.runsDir, 'req-000002.cancel'))
   assert.equal(args[args.indexOf('--timeout') + 1], '100')
-  assert.equal(args[args.indexOf('--retries') + 1], '1')
+  assert.equal(args[args.indexOf('--retries') + 1], '0', 'cada confirmação de custo vale no máximo uma cobrança')
   assert.ok(request.signal instanceof AbortSignal)
   assert.equal(request.cancelFile, path.join(h.runsDir, 'req-000002.cancel'))
   assert.equal('input' in request, false, 'o Openia não lê o prompt por stdin')

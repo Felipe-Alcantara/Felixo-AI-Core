@@ -40,12 +40,13 @@ const IMAGE_MODELS_URL = 'https://openrouter.ai/api/v1/images/models'
 const CATALOG_TIMEOUT_MS = 10_000
 const CATALOG_MAX_BYTES = 2 * 1024 * 1024
 const CATALOG_CACHE_MS = 10 * 60_000
-// Openia: 100 s por tentativa e 1 tentativa extra (`--timeout`/`--retries`); o teto do Felixo dá folga.
+// Openia: 100 s e uma tentativa só (`--timeout`/`--retries`); o teto do Felixo dá folga.
 const IMAGE_TIMEOUT_MS = 240_000
 // `openia --version` é instantâneo; o prazo só cobre um Python lento para abrir.
 const VERSION_TIMEOUT_MS = 8_000
 const OPENIA_CALL_TIMEOUT_S = 100
-const OPENIA_RETRIES = 1
+// Repetir depois do tempo esgotado pode cobrar duas vezes por uma confirmação de custo (o `openia mcp` também não repete).
+const OPENIA_RETRIES = 0
 const MAX_PROMPT_CHARS = 4_000
 const MAX_CONCURRENT = 2
 const MAX_FILES = 4
