@@ -256,7 +256,8 @@
                 "properties": {
                   "pacote": {
                     "type": "string",
-                    "pattern": "^https://[^\\s]+\\.whl$"
+                    "description": "Um .whl, ou o código-fonte de um commit inteiro no GitHub (ramo e tag mudam de conteúdo).",
+                    "pattern": "^https://([^\\s]+\\.whl|github\\.com/[^/\\s]+/[^/\\s]+/archive/[0-9a-f]{40}\\.tar\\.gz)$"
                   }
                 }
               }

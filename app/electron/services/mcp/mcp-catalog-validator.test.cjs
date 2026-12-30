@@ -277,4 +277,9 @@ test('versão 2: avançado, aceite de termos e job longo entram no servidor; whe
   assert.match(wheel({ ...certa, sha256: undefined }), /sha256/)
   assert.match(wheel({ ...certa, arvoreTravada: undefined }), /arvoreTravada/)
   assert.match(wheel({ ...certa, pacote: 'http://exemplo.org/x.whl' }), /pacote/)
+  // Código-fonte só de um commit inteiro do GitHub: ramo e tag mudam de conteúdo.
+  const fonte = (ref, dono = 'github.com/dono') => wheel({ ...certa, pacote: `https://${dono}/coisa/archive/${ref}.tar.gz` })
+  assert.equal(fonte('a'.repeat(40)), '')
+  for (const solto of ['refs/heads/main', 'main', 'v1.0.0', 'a'.repeat(7)]) assert.match(fonte(solto), /pacote/, solto)
+  assert.match(fonte('a'.repeat(40), 'exemplo.org/dono'), /pacote/)
 })
