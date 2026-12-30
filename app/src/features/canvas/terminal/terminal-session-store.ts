@@ -104,7 +104,6 @@ import {
   cleanPrompt,
   codexOpensProvisionalComposer,
   hasCodexInteractivePrompt,
-  isBusyBelowInput,
   isBusyScreen,
   isClaudeAutoContinueArmed,
   isClaudeAutoContinueCancelled,
@@ -2783,16 +2782,12 @@ export class TerminalSessionStore {
       const codexStillStarting = this.isCodexStillStarting(session, viewport)
       // Na retomada os pedidos antigos chegam antes da entrada, ou do menu acima, e
       // têm o mesmo marcador: só vale a tela que já parou de mudar.
-      const resuming = session.launchOptions.resumeAgentSession === true
-      const stillRedrawing = resuming && quietFor < INITIAL_TEXT_READY_QUIET_MS
-      // Escolhido "retomar pelo resumo", o Claude resume a conversa antes: o que é
-      // digitado nesse meio-tempo chega pela metade (medido no 2.1.304).
-      const summarizing = resuming && session.command === 'claude' && isBusyBelowInput(viewport)
+      const stillRedrawing =
+        session.launchOptions.resumeAgentSession === true && quietFor < INITIAL_TEXT_READY_QUIET_MS
       const processLooksReady =
         !blockedByDecisionScreen &&
         !codexStillStarting &&
         !stillRedrawing &&
-        !summarizing &&
         session.paintedOutput &&
         (inputLine ? inputLine.ready : quietFor >= INITIAL_TEXT_READY_QUIET_MS)
       // Sem sinal do chat, o prazo de emergência ainda vale, mas só com um
@@ -2801,7 +2796,6 @@ export class TerminalSessionStore {
       // dígitos do contexto escolheriam uma opção.
       const fallbackReady =
         !blockedByDecisionScreen &&
-        !summarizing &&
         (!codexStillStarting || inputLine?.visible === true) &&
         elapsed >= (inputLine ? INITIAL_TEXT_INPUT_WAIT_MS : INITIAL_TEXT_MAX_WAIT_MS)
 

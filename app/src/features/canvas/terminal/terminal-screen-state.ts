@@ -148,15 +148,6 @@ function readActiveLine(viewport: string, marker: RegExp): 'input' | 'menu' | 'n
 }
 
 /**
- * O rodapé abaixo da entrada do Claude diz que ele trabalha (ex.: resumindo a
- * conversa). Só o rodapé: a conversa acima pode citar as mesmas palavras.
- */
-export function isBusyBelowInput(viewport: string): boolean {
-  const lines = viewport.replace(ANSI_ESCAPE, '').split('\n')
-  return isBusyScreen(lines.slice(lines.findLastIndex((line) => CLAUDE_INPUT_LINE.test(line)) + 1).join('\n'))
-}
-
-/**
  * O composer do Codex já está de pé — ou seja, é ele que vai receber o que
  * escrevermos.
  *
