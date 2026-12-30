@@ -1982,8 +1982,8 @@ funcionando sem ele.
   a linha de comando nem os arquivos das CLIs, mesmo que você marque "Também gravar nas CLIs
   do sistema".
 - **Desinstalar** apaga o servidor, a chave guardada e o cadastro. O Python que o app
-  baixou fica, porque serve aos outros MCPs. Se criou uma integração só para os agentes,
-  revogue-a no Notion.
+  baixou fica na pasta de dados dele (de 220 a 340 MB em disco), porque serve a todos os
+  MCPs em Python. Se criou uma integração só para os agentes, revogue-a no Notion.
 
 #### WhatsApp Business (conta comercial, oficial da Meta)
 
