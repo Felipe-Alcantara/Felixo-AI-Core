@@ -270,7 +270,11 @@ function Console() {
       responder(digitado)
       return
     }
-    if (conversando) {
+    const comando = lerComando(digitado)
+    // O aviso na tela manda digitar "continuar" ou "dispensar": dentro da conversa também vale para todos.
+    const comAviso = retomada && !retomada.run && retomada.interrupted.length + retomada.unlinked.length > 0
+    const respondeAoAviso = comAviso && (comando.tipo === 'continuar' || comando.tipo === 'dispensar')
+    if (conversando && !respondeAoAviso) {
       enviarNaConversa(conversando, digitado).catch(falhou)
       return
     }
@@ -280,7 +284,7 @@ function Console() {
       avisar(`> ${digitado.trim()}`)
     }
     if (formulario.current) return formulario.current.executar(digitado)
-    executar(lerComando(digitado)).catch(falhou)
+    executar(comando).catch(falhou)
   }
 
   const aoTeclar = (event: KeyboardEvent<HTMLInputElement>) => {

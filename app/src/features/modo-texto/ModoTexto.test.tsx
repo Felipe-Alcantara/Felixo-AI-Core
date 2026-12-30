@@ -150,6 +150,17 @@ describe('ModoTexto', () => {
     expect(screen.getByText(/as conversas já voltaram. Digite o número do agente/)).toBeTruthy()
   })
 
+  it('com o aviso na tela, "continuar" dentro da conversa vale para todos, e não como mensagem deste agente', async () => {
+    abrir({ terminal: comConversa('terminal-a1', trabalhando()), outros: [comConversa('terminal-a2', trabalhando())], vivas: [] })
+    await waitFor(() => expect(screen.getByText(/No meio do trabalho quando o app fechou/)).toBeTruthy())
+    await digitar('1')
+    const mensagem = await screen.findByLabelText(/Mensagem para/)
+    fireEvent.change(mensagem, { target: { value: 'continuar' } })
+    fireEvent.keyDown(mensagem, { key: 'Enter' })
+    await waitFor(() => expect(pedidos).toHaveBeenCalledTimes(2))
+    expect(coladas).not.toHaveBeenCalled()
+  })
+
   it('ao entrar, solta a janela de outro programa que estava encaixada na mesa', async () => {
     encaixar('painel-1', { id: '77', title: 'Bloco de notas', app: 'notepad' })
     const { sync } = abrir()
