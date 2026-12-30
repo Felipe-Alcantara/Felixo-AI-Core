@@ -63,6 +63,17 @@ test('no Windows a barra de menu volta: o Electron guarda o estado dela depois d
   }
 })
 
+test('no Linux, trazer para a frente a janela em tela cheia não a tira dela', () => {
+  for (const [platformName, visivel, cheia, esperado] of [['linux', true, true, 'focus'], ['linux', false, true, 'show'], ['linux', true, false, 'show'], ['win32', true, true, 'show']]) {
+    const janela = janelaFalsa()
+    const chamadas = []
+    Object.assign(janela, { cheia, isVisible: () => visivel, show: () => chamadas.push('show'), focus: () => chamadas.push('focus') })
+    registerFullScreen(janela, { platformName })
+    janela.show()
+    assert.deepEqual(chamadas, [esperado], `${platformName} ${visivel} ${cheia}`)
+  }
+})
+
 test('Esc, F11 com modificador e soltar a tecla seguem para o terminal', () => {
   const janela = janelaFalsa()
   registerFullScreen(janela, { platformName: 'win32' })

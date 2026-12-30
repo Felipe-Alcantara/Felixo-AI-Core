@@ -37,6 +37,12 @@ function registerFullScreen(browserWindow, { platformName = process.platform } =
     }
     browserWindow.webContents.send(CANAL_MUDOU, cheia)
   }
+  if (platformName === 'linux') {
+    // No Linux, `show()` na janela já à vista a tira da tela cheia se ela estava maximizada (o Electron pede
+    // "maximizada" de novo). Quem a chama só quer trazê-la para a frente: a pergunta do Sair, um aviso, a segunda abertura.
+    const show = browserWindow.show
+    browserWindow.show = () => (browserWindow.isVisible() && browserWindow.isFullScreen() ? browserWindow.focus() : show.call(browserWindow))
+  }
   browserWindow.on('enter-full-screen', () => aoMudar(true))
   browserWindow.on('leave-full-screen', () => aoMudar(false))
   browserWindow.webContents.on('before-input-event', (event, input) => {
