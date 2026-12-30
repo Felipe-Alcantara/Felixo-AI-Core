@@ -7,6 +7,7 @@ import {
   hasCodexInteractivePrompt,
   hasEmptyClaudeInput,
   hasEmptyCodexInput,
+  isBusyBelowInput,
   isBusyScreen,
   isClaudeAutoContinueArmed,
   isClaudeAutoContinueCancelled,
@@ -558,6 +559,15 @@ describe('menu da retomada de uma conversa grande do Claude', () => {
   it('pedido antigo que começa com número não é menu', () => {
     const tela = ['❯ 1. arrume o teste', '● Feito.', '─'.repeat(60), '❯ '].join('\n')
     expect(readInputLineState('claude', tela)).toMatchObject({ ready: true, menu: false })
+  })
+})
+
+describe('isBusyBelowInput', () => {
+  it('lê o trabalho no rodapé da entrada, não na conversa que cita as mesmas palavras', () => {
+    const entrada = ['─'.repeat(60), '❯ ', '─'.repeat(60)]
+    const rodape = '  ⏵⏵ auto mode on (shift+tab to cycle)'
+    expect(isBusyBelowInput([...entrada, `${rodape} · esc to interrupt`].join('\n'))).toBe(true)
+    expect(isBusyBelowInput(['● O rodapé mostra "esc to interrupt".', ...entrada, rodape].join('\n'))).toBe(false)
   })
 })
 

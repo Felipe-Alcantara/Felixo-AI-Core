@@ -2370,6 +2370,19 @@ describe('TerminalSessionStore: saída antes da resposta do spawn', () => {
       expect(contextWrites(harness!.writes)).toHaveLength(1)
     })
 
+    // Medido no 2.1.304: o que é digitado enquanto a CLI resume a conversa chega pela metade.
+    it('escolhido o resumo, o contexto espera a conversa ser resumida', async () => {
+      harness!.feed(tela(...CONVERSA, ...MENU))
+      await vi.advanceTimersByTimeAsync(5_000)
+      harness!.feed(tela('✻ Compacting conversation… (3s)', '─'.repeat(60), ...ENTRADA, '  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt'))
+      await vi.advanceTimersByTimeAsync(90_000)
+      expect(escritas()).toEqual([])
+
+      harness!.feed(tela('❯ /compact', '  ⎿  Compacted', '─'.repeat(60), ...ENTRADA, '  ⏵⏵ auto mode on (shift+tab to cycle)'))
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(contextWrites(harness!.writes)).toHaveLength(1)
+    })
+
     it('o menu que abre depois da escrita não leva o contexto embora', async () => {
       harness!.feed(tela(...CONVERSA, ...ENTRADA))
       await vi.advanceTimersByTimeAsync(1_000)
