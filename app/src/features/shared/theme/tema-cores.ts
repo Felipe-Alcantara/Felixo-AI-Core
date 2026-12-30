@@ -180,7 +180,8 @@ export function variaveisDoTema(cores: CoresCompletas, telaDoTerminal: string): 
   const { background, surface, elevated, border, text, mutedText, accent, onAccent } = cores
   const claro = eClaro(background, text)
   const fundos = [background, surface, elevated]
-  const apagado = legivel(misturar(mutedText, background, 0.25), fundos, text)
+  // O último fundo é o do campo dentro de um menu: tinta fraca por cima do degrau mais alto.
+  const apagado = legivel(misturar(mutedText, background, 0.25), [...fundos, misturar(elevated, text, 0.06)], text)
   const tinta = canais(text).join(' ')
   const neutros: Record<number, string> = {
     50: text,

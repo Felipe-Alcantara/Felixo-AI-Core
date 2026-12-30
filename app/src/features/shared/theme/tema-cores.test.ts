@@ -93,7 +93,8 @@ describe('a folha do tema', () => {
       // Sombras: pretas em qualquer tema; a força vem de `--f-shade`.
       /shadow/,
     ]
-    const conhecidas = new Set([...cssDoTema(criar({ colors: CORES_BASE.dark })).matchAll(/(--[\w-]+):/g)].map(([, nome]) => nome))
+    // O contorno no minimapa só existe em dois estilos, e tem bloco próprio na folha.
+    const conhecidas = new Set([...Object.keys(variaveisDoTema(CORES_BASE.dark, '#000000')), '--f-minimap-node-stroke'])
     const arquivos = ['../../../index.css', ...['acabamento', 'ilhas', 'barras', 'discreto', 'classico'].map((nome) => `./estilos/${nome}.css`)]
     const faltando = new Set<string>()
     for (const arquivo of arquivos) {

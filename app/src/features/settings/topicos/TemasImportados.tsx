@@ -28,9 +28,11 @@ const [PASTA, RAMO, COMANDO] = ['~/app', 'main', '$ npm test']
 /** Importar, experimentar e exportar temas de cor. A lista dos importados fica com os outros temas, em `ThemeField`. */
 export function TemasImportados() {
   const { t, locale } = useI18n()
-  const { resolvedTheme, setTheme } = useAppTheme()
+  const { theme, resolvedTheme, setTheme } = useAppTheme()
   const [previa, setPrevia] = useState<{ tema: Tema; avisos: AvisoDoTema[] } | null>(null)
-  const [recado, setRecado] = useState<{ erro: boolean; texto: string } | null>(null)
+  // Com `tema`, o recado só vale enquanto aquele tema está em uso.
+  const [recado, setRecado] = useState<{ erro: boolean; texto: string; tema?: string } | null>(null)
+  const entrada = useRef<HTMLInputElement>(null)
   const numero = (valor: number) => valor.toLocaleString(locale, { maximumFractionDigits: 1 })
 
   const mostrar = (leitura: LeituraDoTema) => {
@@ -71,8 +73,14 @@ export function TemasImportados() {
     const id = guardarTema(tema)
     if (!id) return setRecado({ erro: true, texto: t('aparencia.temas.erro.cheio', { total: TEMAS_MAXIMO }) })
     setTheme(id)
+    fecharPrevia()
+    setRecado({ erro: false, texto: t('aparencia.temas.emUso', { nome: tema.name }), tema: id })
+  }
+
+  // O botão que estava em foco sai junto com a prévia: o foco volta para quem a abriu.
+  const fecharPrevia = () => {
     setPrevia(null)
-    setRecado({ erro: false, texto: t('aparencia.temas.emUso', { nome: tema.name }) })
+    entrada.current?.focus()
   }
 
   return (
@@ -81,7 +89,7 @@ export function TemasImportados() {
         <label className="felixo-btn felixo-settings-btn cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-accent)">
           <Upload size={14} aria-hidden="true" />
           {t('aparencia.temas.importar')}
-          <input type="file" accept=".json,application/json" className="sr-only" onChange={(event) => void importar(event)} />
+          <input ref={entrada} type="file" accept=".json,application/json" className="sr-only" onChange={(event) => void importar(event)} />
         </label>
         <button type="button" onClick={() => void exportar()} className="felixo-btn felixo-settings-btn">
           <Download size={14} aria-hidden="true" />
@@ -94,12 +102,12 @@ export function TemasImportados() {
           </button>
         ))}
       </div>
-      {recado && (
+      {recado && (!recado.tema || recado.tema === theme) && (
         <p role={recado.erro ? 'alert' : 'status'} className="felixo-settings-notice" data-tone={recado.erro ? 'error' : 'ok'}>
           {recado.texto}
         </p>
       )}
-      {previa && <Previa key={idDoTema(previa.tema)} {...previa} numero={numero} onUsar={() => usar(previa.tema)} onCancelar={() => setPrevia(null)} />}
+      {previa && <Previa key={idDoTema(previa.tema)} {...previa} numero={numero} onUsar={() => usar(previa.tema)} onCancelar={fecharPrevia} />}
       <p className="text-xs leading-relaxed text-zinc-400">
         {t('aparencia.temas.saida', { atalho: formatShortcutKeys('Mod+Alt+Shift+T', window.felixo?.platform ?? 'win32') })}{' '}
         <a href={GUIA_URL} target="_blank" rel="noreferrer" className="text-zinc-200 underline underline-offset-2">

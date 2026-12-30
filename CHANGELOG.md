@@ -6,6 +6,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Novidades
 
+- **Temas de cor feitos por qualquer pessoa:** em Configurações → Aparência → Tema você importa um arquivo só com cores, vê a prévia antes de usar, exporta o tema atual como modelo e remove o que não quer mais. O tema vale nos quatro estilos, nas janelas soltas e nos terminais já abertos, sem reiniciar nenhum agente, e o app avisa quando um texto ficaria difícil de ler. Dois exemplos vêm prontos (Maré e Papel) e "Como criar um tema" abre um guia de uma página. Se um tema deixar a tela ilegível, use Exibir → Voltar ao tema padrão ou Ctrl+Alt+Shift+T.
 - **O agente lê o bloco Tarefas Notion:** ele passa a ver as tarefas guardadas da última sincronização, pelo mesmo comando que lê notas e terminais do canvas.
 - **Registro do que os agentes fazem:** o fim de cada sessão e o resultado de cada revisão ficam anotados num arquivo no seu computador, com nomes, o assunto do último commit, datas e custo, sem o que você digitou.
 - **Openia 0.4.0:** as chaves passam a ficar na sua pasta de usuário e continuam lá quando o Openia ou o Python são atualizados.

@@ -108,6 +108,11 @@
     stroke: rgb(var(--f-ink-rgb) / 0.08);
   }
 
+  /* O xterm pinta de preto a folga em volta da tela; no Clássico ninguém trocava. */
+  .xterm .xterm-viewport {
+    background-color: var(--f-terminal-screen);
+  }
+
   /* A tela do terminal tem tinta própria (`.felixo-paleta-escura`), clara ou escura conforme o fundo do tema. */
   .felixo-agent-scrollbar {
     background: rgb(var(--f-ink-rgb) / 0.05);

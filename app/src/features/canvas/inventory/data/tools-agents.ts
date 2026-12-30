@@ -1052,7 +1052,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     layer: 'modal',
     owner: 'src/features/settings/topicos/Aparencia.tsx',
     states: {
-      normal: 'Primeiro o Estilo (Colorido, Preto e branco, Discreto, Clássico): um cartão por estilo, com miniatura no claro ou escuro ligado agora, rádio e uma linha de resumo; escolher grava localStorage felixo-ai-core.estilo e troca o data-visual do <html> na hora, sem recarregar e sem mexer no tema. Depois o Tema: um cartão por tema (Sistema, Escuro, Claro, Alto contraste), com miniatura e rádio, e o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora. Escolher um tema: useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura. Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado. Zoom da interface: diminuir, porcentagem atual (role=status), aumentar e voltar a 100%, com o mesmo passo e os mesmos limites do atalho; o processo principal aplica e grava, e a porcentagem acompanha também o atalho e o menu Exibir',
+      normal: 'Primeiro o Estilo (Colorido, Preto e branco, Discreto, Clássico): um cartão por estilo, com miniatura no claro ou escuro ligado agora, rádio e uma linha de resumo; escolher grava localStorage felixo-ai-core.estilo e troca o data-visual do <html> na hora, sem recarregar e sem mexer no tema. Depois o Tema: um cartão por tema (Sistema, Escuro, Claro, Alto contraste), com miniatura e rádio, e o selo "Vale agora"; em Sistema uma linha role=status diz o tema que o sistema pede agora. Escolher um tema: useAppTheme.setTheme grava localStorage felixo-ai-core.theme (a única fonte da escolha) e o ThemeProvider aplica data-theme na hora: "Sistema" resolve por prefers-color-scheme e acompanha a mudança do sistema sem recarregar; o processo principal recebe o espelho (settings:set-theme → SQLite app.theme) só para pintar o fundo da janela e devolvê-lo se o localStorage chegar vazio (settings:get-theme); o script do <head> do index.html aplica o tema salvo (inclusive "Sistema") antes do React montar. No Claro, a tela do terminal (gaveta, prévia do bloco e painel do chat) e o desenho continuam escuros por .felixo-paleta-escura. Sem localStorage a escolha vale só para a sessão (theme-storage engole o erro de propósito) e o boot segue no escuro; valor desconhecido nunca é aplicado. Os temas importados entram na mesma lista (elemento settings-temas-importados). Zoom da interface: diminuir, porcentagem atual (role=status), aumentar e voltar a 100%, com o mesmo passo e os mesmos limites do atalho; o processo principal aplica e grava, e a porcentagem acompanha também o atalho e o menu Exibir',
     },
     controls: [
       {
@@ -1082,7 +1082,7 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     persistence: [
       'localStorage felixo-ai-core.estilo (colorido, preto-e-branco, discreto ou classico; ausente ou desconhecido vale colorido)',
-      'localStorage felixo-ai-core.theme (fonte única: dark, light, high_contrast ou system)',
+      'localStorage felixo-ai-core.theme (fonte única: dark, light, high_contrast, system ou tema:<nome>/<autor> de um importado)',
       'processo principal: settings do SQLite app.theme (espelho para o fundo da janela; não é lido como escolha, só recupera um localStorage vazio)',
       'processo principal: settings do SQLite window.zoomLevel (zoom da janela, reaplicado a cada carga; sem gravar, vale só até fechar o app)',
     ],
@@ -1098,6 +1098,71 @@ export const agentToolSurfaces: InventoryElement[] = [
     ],
     gaps: [],
     overlap: 'Tópico dentro do diálogo Configurações (z-60), sem camada própria; o menu do FelixoSelect abre em portal z-1000',
+  },
+  {
+    id: 'settings-temas-importados',
+    name: 'Temas importados (Configurações → Aparência → Tema)',
+    layer: 'modal',
+    owner: 'src/features/settings/topicos/TemasImportados.tsx',
+    states: {
+      normal: 'Embaixo dos cartões de tema: "Importar tema…" (label com input file .json), "Exportar tema atual", os dois exemplos prontos (Maré e Papel) e a linha que ensina a sair de um tema ilegível, com o link do guia. Escolher um arquivo ou um exemplo abre a prévia, sem mudar nada: uma amostra do app e do terminal nas cores do tema, os pares abaixo de 4,5:1 com os nomes das chaves e o que do arquivo ficou de fora. "Usar este tema" guarda, aplica na hora (folha <style id="felixo-tema"> e data-tema-proprio no <html>, por cima dos quatro estilos) e repinta os terminais abertos e as janelas soltas. O tema importado vira um cartão na lista de temas, com o botão de remover',
+      empty: 'Sem tema importado só os quatro do app aparecem na lista',
+      error: 'Arquivo que passa de 16 KB, não é JSON, não é tema do Felixo, é de outra versão, está sem nome ou sem base, ou não traz cor nenhuma: role=alert com o motivo, e nada muda. Chave desconhecida e cor que não é #rrggbb são ignoradas com aviso',
+    },
+    controls: [
+      {
+        locator: "t('aparencia.temas.exportar')",
+        kind: 'button',
+        effect: 'files:save-text grava o tema em uso como arquivo completo (<nome>.felixo-theme.json); com um tema do app, um modelo com as cores de fábrica dele',
+        failure: 'Falha ao gravar: role=alert com o motivo; cancelar o diálogo não muda nada',
+        test: { file: 'src/features/settings/topicos/TemasImportados.test.tsx' },
+      },
+      {
+        locator: 'EXEMPLOS.map((exemplo)',
+        kind: 'button',
+        effect: 'Abre a prévia do exemplo, como se o arquivo tivesse sido importado',
+        failure: 'sem falha própria',
+        test: { file: 'src/features/settings/topicos/TemasImportados.test.tsx' },
+      },
+      {
+        locator: "t('aparencia.temas.usar')",
+        kind: 'button',
+        effect: 'Guarda o tema (o mesmo nome e autor é atualizado) e passa a usá-lo; o foco volta para "Importar tema…"',
+        failure: 'Com 50 temas guardados, pede para remover um',
+        test: { file: 'src/features/settings/topicos/TemasImportados.test.tsx' },
+      },
+      {
+        locator: "t('aparencia.temas.cancelar')",
+        kind: 'button',
+        effect: 'Fecha a prévia sem guardar nada',
+        failure: 'sem falha própria',
+        test: { file: 'src/features/settings/topicos/TemasImportados.test.tsx' },
+      },
+      {
+        locator: "t('aparencia.temas.remover', { nome: tema.name })",
+        kind: 'button',
+        effect: 'Pede confirmação e tira o tema da lista; se era o que estava em uso, o app volta ao Escuro',
+        failure: 'sem falha própria',
+        test: { file: 'src/features/settings/topicos/TemasImportados.test.tsx' },
+      },
+    ],
+    persistence: [
+      'localStorage felixo-ai-core.temas (lista dos temas importados, conferida de novo a cada abertura)',
+      'localStorage felixo-ai-core.theme (tema:<nome>/<autor> quando um deles está em uso)',
+      'processo principal: settings do SQLite app.customThemes (espelho da lista: pinta o fundo da janela e recupera um localStorage vazio)',
+    ],
+    ipc: ['settings:set-custom-themes', 'settings:get-custom-themes', 'settings:reset-theme', 'files:save-text'],
+    dependsOn: ['useAppTheme', 'ThemeProvider', 'temas-importados', 'tema-arquivo', 'tema-cores'],
+    tests: [
+      { file: 'src/features/settings/topicos/TemasImportados.test.tsx' },
+      { file: 'src/features/shared/theme/tema-arquivo.test.ts' },
+      { file: 'src/features/shared/theme/tema-cores.test.ts' },
+      { file: 'src/features/shared/theme/temas-importados.test.tsx' },
+      { file: 'src/features/canvas/terminal/terminal-tema.test.ts' },
+      { file: 'electron/windows/default-theme.test.cjs' },
+    ],
+    gaps: [],
+    overlap: 'Dentro do tópico Aparência das Configurações (z-60), sem camada própria. Tema ilegível: o menu Exibir → "Voltar ao tema padrão" (desenhado pelo sistema) e Ctrl+Alt+Shift+T voltam ao Escuro de qualquer janela',
   },
   {
     id: 'preset-launch-dialog',
