@@ -808,7 +808,8 @@ function CampoConta({
       <label htmlFor={`${prefixo}-account`} className={ROTULO}>
         {t('agentes.conta.rotulo')}
       </label>
-      <div className="mb-3 flex items-center gap-1.5">
+      {/* Na barra estreita, "Remover" desce: ao lado dele, a lista mostrava só a primeira letra de cada conta. */}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5">
         <FelixoSelect
           id={`${prefixo}-account`}
           value={config.accountId}
@@ -866,7 +867,7 @@ function CampoConta({
           menuLabel={t('agentes.conta.disponiveis')}
           aria-label={t('agentes.conta.rotulo')}
           invalid={Boolean(problemaDeConta)}
-          className="min-w-0 flex-1"
+          className="min-w-0 grow basis-40"
         />
 
         {contaAtual && (
