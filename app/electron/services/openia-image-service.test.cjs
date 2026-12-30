@@ -824,6 +824,16 @@ test('limite de gasto da chave tem mensagem própria: a chave está certa, o lim
   assert.doesNotMatch(MESSAGES.key_limit, /recusad|rejeitad/)
 })
 
+test('provedor de imagem fora do ar (500, 502, 503) tem mensagem própria: é esperar, não há o que corrigir no Openia', async () => {
+  const h = harness({ runImage: async () => ({ started: true, ok: false, exitCode: 7, stdout: failureEnvelope('provider_unavailable') }) })
+  const result = await h.service.generate({ prompt: 'x', model: MODEL })
+  assert.equal(result.code, 'provider_unavailable')
+  assert.match(result.message, /fora do ar/)
+  assert.equal(JSON.stringify(result).includes(SECRET), false)
+  assert.equal(h.notified.length, 0)
+  assert.equal(mapFailure(7, 'provider_unsupported'), 'generation_failed', 'as outras falhas de saída 7 continuam genéricas')
+})
+
 test('Openia antigo (sem o comando image): código 2 sem envelope + versão abaixo de 0.2.0 vira openia_outdated', async () => {
   const semComando = { started: true, ok: false, exitCode: 2, stdout: '' }
   const versoes = []

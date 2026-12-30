@@ -31,6 +31,7 @@ const os = require('node:os')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
 const { ipcMain } = require('electron')
+const { appText } = require('../core/app-locale.cjs')
 const { resolveOpeniaSpawn, runOpeniaCommand } = require('./openia-service.cjs')
 const { runSupervisedProcess } = require('../core/supervised-process.cjs')
 const { MAX_ATTACHMENT_BYTES, isPathInside, sanitizeGeneratedImageMetadata } = require('./file-attachments-ipc-handlers.cjs')
@@ -79,6 +80,12 @@ const MESSAGES = Object.freeze({
   openia_outdated: 'O Openia instalado não gera imagem: é preciso a versão 0.2.0 ou mais nova. Atualize o Openia e tente de novo.',
   model_unavailable: 'O modelo escolhido não está disponível para gerar imagem agora.',
   network_error: 'Falha de rede ao falar com o OpenRouter.',
+  get provider_unavailable() {
+    return appText(
+      'O provedor deste modelo está fora do ar. Tente de novo em alguns minutos ou escolha outro modelo.',
+      'The provider for this model is down. Try again in a few minutes or choose another model.',
+    )
+  },
   generation_failed: 'O Openia não conseguiu gerar a imagem.',
   invalid_output: 'O Openia devolveu um resultado que o Felixo não aceita.',
   save_failed: 'Não foi possível salvar a imagem gerada.',
@@ -128,11 +135,14 @@ const ERROR_CODE_TO_FAILURE = new Map([
  * O `key_limit` (Openia depois de 0.2.1) é o 403 "Key limit exceeded": a chave
  * é válida e a conta tem saldo, só o limite de gasto da própria chave acabou —
  * a ação é aumentar esse limite, não adicionar créditos nem trocar a chave.
+ * O `provider_unavailable` (saída 7) é o 500, 502 ou 503 do OpenRouter: passa
+ * sozinho, ao contrário das outras falhas de saída 7.
  */
 const REFINED_ERROR_CODES = new Map([
   ['account_limit', 'insufficient_credits'],
   ['minimum_balance', 'insufficient_credits'],
   ['key_limit', 'key_limit'],
+  ['provider_unavailable', 'provider_unavailable'],
 ])
 
 /** Primeira versão do Openia com `openia image`. */

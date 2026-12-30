@@ -22,6 +22,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 ### Correções
 
 - Listar as conversas para retomar e encerrar uma sessão não travam mais o app.
+- **Gerar imagem:** quando o provedor do modelo está fora do ar, o painel diz isso e sugere esperar ou trocar de modelo, em vez de só avisar que não deu certo.
 - A integração do Claude com o Chrome não se perde quando o arquivo de regras fica de fora.
 - **A sua resposta chega ao agente:** permitir um pedido depois de alguns minutos não se perde mais. O agente que pede de novo continua no mesmo pedido, sem criar outro aviso e sem fazer a ação duas vezes, e, se ele já tinha parado de esperar, o app avisa no terminal dele que você respondeu.
 - **Avisos dos agentes em dia:** pedidos para escrever numa nota ou digitar em outro terminal agora aparecem nas aprovações pendentes (antes só com o painel "Pedidos de escrita" aberto). O aviso some quando o pedido vence, quando você fecha o terminal que pediu ou quando a permissão é respondida no próprio terminal.
