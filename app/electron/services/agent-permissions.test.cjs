@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const { montarPermissoes } = require('../__fixtures__/agent-permissions.cjs')
+const { chaveiro, montarPermissoes } = require('../__fixtures__/agent-permissions.cjs')
 const { ACOES_LIBERAVEIS, agenteDoComando, createAgentPermissions } = require('./agent-permissions.cjs')
 const { ACOES_ACEITAS } = require('./fetch-all/agent-requests.cjs')
 
@@ -36,6 +36,40 @@ test('liberado vale para todo terminal daquele agente, depois de reabrir o app e
 
   await depois.definir({ agente: 'claude', acoes: ['canvas-escrever'], liberar: false })
   assert.equal((await reabrir()).liberado(doClaude), false)
+})
+
+test('desfazer "Liberar tudo" devolve a escolha de antes, também depois de reabrir o app', async () => {
+  const { permissoes, reabrir } = await montarPermissoes()
+  const doClaude = (api) => api.listar().agentes[0]
+  await permissoes.definir({ agente: 'claude', acoes: ['canvas-escrever', 'github-comando:trabalho'], liberar: true })
+  await permissoes.definir({ agente: 'claude', acoes: ACOES_LIBERAVEIS, liberar: true })
+  assert.deepEqual(doClaude(permissoes).antes, ['canvas-escrever', 'github-comando:trabalho'])
+
+  // O que a tela manda ao desligar a chave: tudo o que está ligado, menos o que já estava antes.
+  const depois = await reabrir()
+  const { liberadas, antes } = doClaude(depois)
+  await depois.definir({ agente: 'claude', acoes: liberadas.filter((acao) => !antes.includes(acao)), liberar: false })
+  assert.deepEqual(doClaude(await reabrir()), { agente: 'claude', liberadas: ['canvas-escrever', 'github-comando:trabalho'], antes: [] })
+})
+
+test('quem mexe numa permissão só depois de "Liberar tudo" decidiu de novo: não há mais o que devolver', async () => {
+  const { permissoes } = await montarPermissoes()
+  await permissoes.definir({ agente: 'claude', acoes: ['canvas-escrever'], liberar: true })
+  await permissoes.definir({ agente: 'claude', acoes: ACOES_LIBERAVEIS, liberar: true })
+  await permissoes.definir({ agente: 'claude', acoes: ['canvas-escrever'], liberar: false })
+  assert.deepEqual(permissoes.listar().agentes[0].antes, [])
+})
+
+test('desfazer com o chaveiro travado não deixa no disco a permissão de antes', async () => {
+  let travado = false
+  const cofre = chaveiro()
+  const safeStorage = { ...cofre, encryptStringAsync: async (texto) => { if (travado) throw new Error('trancado'); return cofre.encryptStringAsync(texto) } }
+  const { permissoes, reabrir } = await montarPermissoes({ safeStorage })
+  await permissoes.definir({ agente: 'claude', acoes: ACOES_LIBERAVEIS, liberar: true })
+  travado = true
+  await permissoes.definir({ agente: 'claude', acoes: ACOES_LIBERAVEIS, liberar: false })
+  travado = false
+  assert.ok((await reabrir()).listar().agentes.every(({ liberadas }) => liberadas.length === 0))
 })
 
 test('"liberar tudo" nunca alcança o que o projeto sempre confirma', async () => {

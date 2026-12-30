@@ -40,6 +40,22 @@ describe('TerminalNode: abrir ao lado', () => {
   })
 })
 
+describe('TerminalNode: início da sessão', () => {
+  it('grava a hora de início no bloco, e não regrava a que já está lá', () => {
+    const onDataChange = vi.fn()
+    montar([], undefined, { onDataChange })
+    const inicio = onDataChange.mock.calls.find(([, patch]) => 'sessionStartedAt' in patch)
+    expect(inicio).toEqual(['n1', { sessionStartedAt: expect.any(Number) }])
+    cleanup()
+
+    onDataChange.mockClear()
+    vi.spyOn(Date, 'now').mockReturnValue(5_000)
+    montar([], undefined, { onDataChange, sessionStartedAt: 5_000 })
+    vi.restoreAllMocks()
+    expect(onDataChange.mock.calls.filter(([, patch]) => 'sessionStartedAt' in patch)).toEqual([])
+  })
+})
+
 describe('TerminalNode: Remote Control', () => {
   it('mostra o estado e só oferece abrir quando há link', () => {
     montar([])

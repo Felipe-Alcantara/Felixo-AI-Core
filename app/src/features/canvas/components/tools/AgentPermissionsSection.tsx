@@ -69,7 +69,7 @@ export function AgentPermissionsSection() {
         <p className="mt-2 text-xs text-(--color-warning)">{t('semPerguntar.soAgora')}</p>
       )}
 
-      {permissions?.agentes.map(({ agente, liberadas }) => {
+      {permissions?.agentes.map(({ agente, liberadas, antes }) => {
         const nome = agentKindName(agente)
         const tudo = permissions.acoes.every((acao) => liberadas.includes(acao))
         // As contas do GitHub liberadas uma a uma pelo cartão entram depois das ações fixas.
@@ -90,7 +90,8 @@ export function AgentPermissionsSection() {
               <span>{t('semPerguntar.liberarTudo')}</span>
               <FelixoToggle
                 checked={tudo}
-                onChange={(liberar) => void change(agente, liberar ? permissions.acoes : liberadas, liberar)}
+                // Desligar devolve o que a pessoa tinha escolhido antes de liberar tudo.
+                onChange={(liberar) => void change(agente, liberar ? permissions.acoes : liberadas.filter((acao) => !antes.includes(acao)), liberar)}
                 label={t('semPerguntar.liberarTudoDe', { agente: nome })}
               />
             </div>

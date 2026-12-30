@@ -8,6 +8,7 @@
  * travada nunca segura o processo principal, que só escreve num cano.
  */
 
+const childProcess = require('node:child_process')
 const path = require('node:path')
 const { createHelperPipe } = require('./window-dock-helper.cjs')
 const { appText } = require('../../core/app-locale.cjs')
@@ -24,11 +25,15 @@ const MENSAGENS = {
   },
 }
 
-function createWindowsDockAdapter({ spawn, env = process.env, ownPid = process.pid, hostHandle }) {
+function createWindowsDockAdapter({ spawn = childProcess.spawn, env = process.env, ownPid = process.pid, hostHandle }) {
+  const system = path.join(env.SystemRoot || 'C:\\Windows', 'System32')
+  const powershell = path.join(system, 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const pipe = createHelperPipe({
-    spawn,
-    command: path.join(env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-    args: ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT],
+    // Se o Felixo cai, o Windows encerra junto os filhos diretos do Node (o "job" da libuv), mas não os netos: pelo
+    // `cmd` o ajudante sobra, vê a entrada fechar e devolve as janelas.
+    spawn: (command, args, options) => spawn(command, args, { ...options, windowsVerbatimArguments: true }),
+    command: path.join(system, 'cmd.exe'),
+    args: ['/d', '/s', '/c', `""${powershell}" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "${SCRIPT}""`],
     messages: MENSAGENS,
   })
   const { send, sendIfRunning } = pipe

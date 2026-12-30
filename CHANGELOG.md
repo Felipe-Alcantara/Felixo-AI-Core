@@ -24,6 +24,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 ### Correções
 
 - **Parar nas ações de risco:** o Claude também espera o seu sim antes de apagar, limpar ou trocar o corpo inteiro de uma página pelo Felixo Notion MCP, que passa a ter ferramentas com nome em português.
+- O canvas não acumula mais memória a cada vez que você abre e fecha a gaveta de um terminal.
 - Listar as conversas para retomar e encerrar uma sessão não travam mais o app.
 - **Gerar imagem:** quando o provedor do modelo está fora do ar, o painel diz isso e sugere esperar ou trocar de modelo, em vez de só avisar que não deu certo. E cada confirmação de preço vale uma cobrança no máximo: se o tempo esgotar, o app não repete o pedido sozinho.
 - A integração do Claude com o Chrome não se perde quando o arquivo de regras fica de fora.
@@ -34,10 +35,18 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Abrir e fechar com animação:** diálogos, menus, balões, seções dos painéis, cartões de pedido dos agentes e avisos do rodapé agora saem com uma animação curta em vez de sumir de uma vez, e os que também apareciam de uma vez ganharam a entrada. A troca entre canvas e chat clareia a tela. Com o Modo Performance ou "reduzir movimento", continua sem animação.
 - **Prompts por cima da tela cheia:** com os terminais maximizados ou em tela cheia, os Prompts e os outros painéis abrem por cima deles, e o atalho de abrir Prompts funciona também com o cursor dentro do terminal.
 - **Guias depois de reiniciar o terminal:** "Reiniciar terminal" volta a entregar ao agente os guias de abertura (padrão de qualidade, identidade, skills e preset), também quando ele retoma a conversa. O texto fica digitado, esperando o seu Enter.
+- **Guias numa conversa grande do Claude:** quando o Claude pergunta como retomar (a conversa inteira, o resumo ou uma nova), os guias esperam a sua resposta e são digitados depois dela. Antes caíam dentro da pergunta e se perdiam.
 - **Contas sem reiniciar o app:** contas do GitHub e das CLIs que você adiciona, renomeia, remove ou define como padrão nas Configurações aparecem na hora nos seletores.
+- **Nome da conta no painel de agente:** com uma conta escolhida, o campo e a lista de contas mostravam só a primeira letra de cada nome; agora o nome aparece.
 - **Fotos das contas do GitHub:** em Configurações > GitHub elas voltam a aparecer no app instalado, em vez da imagem quebrada.
 - **Agentes fora da tela também voltam:** depois de atualizar (e no botão "Retomar workflow"), o agente cujo bloco estava fora da tela agora abre e continua; antes ele só subia quando você ia até o bloco.
 - **Fechar logo depois de atualizar:** se o app for fechado antes de os agentes voltarem, a abertura seguinte continua sozinha em vez de perguntar.
+- **Desfazer "Liberar tudo":** desligar a chave devolve o que você já tinha escolhido para aquele agente, em vez de apagar tudo. E uma permissão desfeita com o chaveiro do sistema travado não volta mais na abertura seguinte.
+- **Janela encaixada no Linux:** quando você reabre pela barra de tarefas a janela que o Felixo minimizou, ela fica aberta. Antes ele a minimizava de novo no mesmo instante. No macOS, a que você minimiza não volta mais sozinha.
+- **Janela encaixada quando o app cai, no Windows:** se o Felixo travar ou for encerrado à força, a janela de outro programa volta ao lugar e tamanho de antes; ela ficava do tamanho do painel, ou minimizada. Passar para o modo texto também a devolve.
+- **Sair da tela cheia:** no Windows a barra de menu volta a aparecer. E, se o app foi fechado em tela cheia, sair dela na abertura seguinte devolve o tamanho de antes, maximizado se era o caso. No Linux, um aviso ou a pergunta de sair não tira mais o app da tela cheia.
+- **"continuar" no modo texto:** os cartões de aviso não cobrem mais a linha que manda digitar `continuar`. E, se ninguém parou no meio do trabalho, `continuar` abre a conversa que voltou. Digitado dentro de uma conversa, com o aviso na tela, ele vale para todos os agentes.
+- **Nome da pasta no Windows:** uma pasta sem repositório Git entra em Projetos com o nome dela, e não com o caminho inteiro.
 
 ## Atualização de 22 de dezembro de 2026 (reúne o que entrou desde 25/11)
 

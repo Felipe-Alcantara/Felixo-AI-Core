@@ -28,20 +28,51 @@ function apertar(janela, input) {
 }
 
 for (const platformName of ['win32', 'linux']) {
-  test(`${platformName}: F11 entra e sai, esconde a barra de menu e avisa a interface`, () => {
+  test(`${platformName}: F11 entra e sai, esconde a barra de menu e avisa a interface`, async () => {
     const janela = janelaFalsa()
     registerFullScreen(janela, { platformName })
 
     assert.equal(apertar(janela), true)
     assert.equal(janela.cheia, true)
+    await new Promise(setImmediate)
     assert.equal(janela.menu, false)
 
     assert.equal(apertar(janela), true)
     assert.equal(janela.cheia, false)
+    await new Promise(setImmediate)
     assert.equal(janela.menu, true)
     assert.deepEqual(janela.enviados, [['window-full-screen:changed', true], ['window-full-screen:changed', false]])
   })
 }
+
+test('no Windows a barra de menu volta: o Electron guarda o estado dela depois de avisar', async () => {
+  const janela = janelaFalsa()
+  // O que o Electron faz sozinho: avisa, lê a visibilidade, esconde; na saída avisa e repõe o que leu.
+  let antes
+  janela.setFullScreen = (cheia) => {
+    janela.emit(cheia ? 'enter-full-screen' : 'leave-full-screen')
+    janela.cheia = cheia
+    if (cheia) antes = janela.menu
+    janela.menu = cheia ? false : antes
+  }
+  registerFullScreen(janela, { platformName: 'win32' })
+  for (const visivel of [false, true, false, true]) {
+    apertar(janela)
+    await new Promise(setImmediate)
+    assert.equal(janela.menu, visivel)
+  }
+})
+
+test('no Linux, trazer para a frente a janela em tela cheia não a tira dela', () => {
+  for (const [platformName, visivel, cheia, esperado] of [['linux', true, true, 'focus'], ['linux', false, true, 'show'], ['linux', true, false, 'show'], ['win32', true, true, 'show']]) {
+    const janela = janelaFalsa()
+    const chamadas = []
+    Object.assign(janela, { cheia, isVisible: () => visivel, show: () => chamadas.push('show'), focus: () => chamadas.push('focus') })
+    registerFullScreen(janela, { platformName })
+    janela.show()
+    assert.deepEqual(chamadas, [esperado], `${platformName} ${visivel} ${cheia}`)
+  }
+})
 
 test('Esc, F11 com modificador e soltar a tecla seguem para o terminal', () => {
   const janela = janelaFalsa()
@@ -62,11 +93,12 @@ test('segurar o F11 não fica alternando', () => {
   assert.equal(janela.cheia, true)
 })
 
-test('macOS: o F11 é do sistema e a barra de menu não é mexida', () => {
+test('macOS: o F11 é do sistema e a barra de menu não é mexida', async () => {
   const janela = janelaFalsa()
   registerFullScreen(janela, { platformName: 'darwin' })
   assert.equal(apertar(janela), false)
   janela.setFullScreen(true)
+  await new Promise(setImmediate)
   assert.equal(janela.menu, true)
   assert.deepEqual(janela.enviados, [['window-full-screen:changed', true]])
 })

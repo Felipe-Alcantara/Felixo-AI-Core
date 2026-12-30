@@ -45,6 +45,8 @@ function scaleRect(rect, k, origin = { x: 0, y: 0 }) {
   }
 }
 
+const sameRect = (a, b) => ['x', 'y', 'width', 'height'].every((key) => a[key] === b?.[key])
+
 function readRect(rect) {
   const values = rect && [rect.x, rect.y, rect.width, rect.height]
   if (!values || !values.every(Number.isFinite) || rect.width < 1 || rect.height < 1) return null
@@ -62,6 +64,8 @@ function readRect(rect) {
 function createWindowDockService({ adapter, toScreen = (rect) => rect, notify = () => {}, globalShortcut, focusHost }) {
   /** id -> retângulo do painel (`null`: minimizada) */
   const docked = new Map()
+  /** id -> o último lugar pedido ao sistema */
+  const placed = new Map()
   let hostVisible = true
   let wanted = null
   let registered = null
@@ -84,8 +88,9 @@ function createWindowDockService({ adapter, toScreen = (rect) => rect, notify = 
 
   function apply(id) {
     const rect = docked.get(id)
-    const done = rect && hostVisible ? adapter.place(id, toScreen(rect)) : adapter.minimize(id)
-    done.catch(ignore)
+    if (!rect || !hostVisible) return void adapter.minimize(id).catch(ignore)
+    placed.set(id, toScreen(rect))
+    adapter.place(id, placed.get(id)).catch(ignore)
   }
 
   function forget(id, event) {
@@ -136,7 +141,8 @@ function createWindowDockService({ adapter, toScreen = (rect) => rect, notify = 
     /** O Felixo mudou de lugar ou de tamanho. */
     reposition() {
       if (!hostVisible) return
-      for (const [id, rect] of docked) if (rect) apply(id)
+      // No mesmo lugar não há o que pedir: `place` reabriria a janela que a pessoa acabou de minimizar.
+      for (const [id, rect] of docked) if (rect && !sameRect(toScreen(rect), placed.get(id))) apply(id)
     },
     releaseAll() {
       if (docked.size === 0) return
