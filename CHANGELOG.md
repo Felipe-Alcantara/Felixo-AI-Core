@@ -21,6 +21,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 
 ### Correções
 
+- O canvas não acumula mais memória a cada vez que você abre e fecha a gaveta de um terminal.
 - Listar as conversas para retomar e encerrar uma sessão não travam mais o app.
 - A integração do Claude com o Chrome não se perde quando o arquivo de regras fica de fora.
 - **A sua resposta chega ao agente:** permitir um pedido depois de alguns minutos não se perde mais. O agente que pede de novo continua no mesmo pedido, sem criar outro aviso e sem fazer a ação duas vezes, e, se ele já tinha parado de esperar, o app avisa no terminal dele que você respondeu.

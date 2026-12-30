@@ -20,6 +20,22 @@ describe('arrasto de bloco', () => {
   })
 })
 
+// Uma função criada no render e guardada num cache segura a geração inteira do canvas que a criou, que segura as
+// anteriores pelos outros caches: eram quatro gerações a mais por abrir e fechar da gaveta, para sempre. Os dois elos
+// abaixo precisam estar cortados juntos (medido em 30/12/2026: com um só, a corrente continua).
+describe('gerações do canvas retidas', () => {
+  const FUNCAO_NO_RENDER = /\bon[A-Z]\w*:\s*(\(|async\b|function\b|\w+\s*=>)/
+
+  it.each([
+    ['o data dos blocos', /const nodeDataById = useMemo\([\s\S]*?return dataById/, 'onDataChange: updateNodeData'],
+    ['o Limpar/Exportar/Importar', /useCanvasTransfer\(\{[\s\S]*?\n {2}\}\)/, 'cancelPendingSaves'],
+  ])('%s não guarda função criada no render', (_, trecho, contem) => {
+    const fonte = lerFonte('CanvasView.tsx').match(trecho)?.[0]
+    expect(fonte).toContain(contem)
+    expect(fonte).not.toMatch(FUNCAO_NO_RENDER)
+  })
+})
+
 describe('pílula de zoom', () => {
   it('Enquadrar usa a área útil (callback do canvas), não o fitView direto', () => {
     const pilula = lerFonte('CanvasZoomPill.tsx')
