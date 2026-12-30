@@ -36,6 +36,10 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Fechar logo depois de atualizar:** se o app for fechado antes de os agentes voltarem, a abertura seguinte continua sozinha em vez de perguntar.
 - **Desfazer "Liberar tudo":** desligar a chave devolve o que você já tinha escolhido para aquele agente, em vez de apagar tudo. E uma permissão desfeita com o chaveiro do sistema travado não volta mais na abertura seguinte.
 - **Janela encaixada no Linux:** quando você reabre pela barra de tarefas a janela que o Felixo minimizou, ela fica aberta. Antes ele a minimizava de novo no mesmo instante.
+- **Janela encaixada quando o app cai, no Windows:** se o Felixo travar ou for encerrado à força, a janela de outro programa volta ao lugar e tamanho de antes; ela ficava do tamanho do painel, ou minimizada. Passar para o modo texto também a devolve.
+- **Sair da tela cheia:** no Windows a barra de menu volta a aparecer. E, se o app foi fechado em tela cheia, sair dela na abertura seguinte devolve o tamanho de antes, maximizado se era o caso.
+- **"continuar" no modo texto:** os cartões de aviso não cobrem mais a linha que manda digitar `continuar`. E, se ninguém parou no meio do trabalho, `continuar` abre a conversa que voltou.
+- **Nome da pasta no Windows:** uma pasta sem repositório Git entra em Projetos com o nome dela, e não com o caminho inteiro.
 
 ## Atualização de 22 de dezembro de 2026 (reúne o que entrou desde 25/11)
 
