@@ -13,6 +13,8 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
+const { appText } = require('../../core/app-locale.cjs')
+
 const NOTION_IDS = ['notion', 'notion-oauth', 'felixo-notion']
 const ID_COM_CHAVE = 'notion'
 const ID_FELIXO = 'felixo-notion'
@@ -72,7 +74,7 @@ function ambienteDoNotion(params, registry) {
   const id = link
     ? /[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.exec(link.split(/[?#]/)[0].replace(/\/+$/, ''))?.[0]
     : registry.list().find((server) => server.id === ID_FELIXO)?.env?.NOTION_DATABASE_ID
-  if (link && !id) throw new Error('Esse link não é de um database do Notion. Abra o database no Notion, copie o link e cole aqui.')
+  if (link && !id) throw new Error(appText('Esse link não é de um database do Notion. Abra o database no Notion, copie o link e cole aqui.', 'That link is not a Notion database. Open the database in Notion, copy the link and paste it here.'))
   return id ? { NOTION_DATABASE_ID: id } : {}
 }
 

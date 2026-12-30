@@ -349,6 +349,7 @@ describe('catálogo de MCPs (tela)', () => {
     const tela = screen.getByRole('group', { name: /Instalação de Felixo Notion/ })
     // Antes de baixar: o tamanho e o que acontece no yolo.
     expect(tela.textContent).toContain('cerca de 60 MB')
+    expect(tela.textContent).toContain('nada é gravado nos arquivos das CLIs')
     expect(tela.textContent).toContain('No modo yolo as ferramentas que agem fora ficam de fora do agente')
     fireEvent.click(screen.getByRole('checkbox', { name: /Li os riscos/ }))
     await clicar('Instalar')

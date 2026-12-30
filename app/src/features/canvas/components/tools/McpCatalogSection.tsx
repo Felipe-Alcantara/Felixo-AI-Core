@@ -576,7 +576,7 @@ function McpInstallFlow({ item, onClose }: { item: McpCatalogItem; onClose: () =
           <p className="mt-1 text-xs text-zinc-400">
             {felixo.autorizacao.tipo.startsWith('conta-')
               ? t('mcp.segredo.conta')
-              : bloqueadas.length > 0 || liberadas.length > 0
+              : bloqueadas.length > 0 || liberadas.length > 0 || felixo.exigeConfirmacao
                 ? t('mcp.segredo.soApp')
                 : felixo.confirmacao
                 ? t('mcp.segredo.confirmacao')
