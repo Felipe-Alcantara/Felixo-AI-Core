@@ -34,6 +34,8 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 - **Fotos das contas do GitHub:** em Configurações > GitHub elas voltam a aparecer no app instalado, em vez da imagem quebrada.
 - **Agentes fora da tela também voltam:** depois de atualizar (e no botão "Retomar workflow"), o agente cujo bloco estava fora da tela agora abre e continua; antes ele só subia quando você ia até o bloco.
 - **Fechar logo depois de atualizar:** se o app for fechado antes de os agentes voltarem, a abertura seguinte continua sozinha em vez de perguntar.
+- **Desfazer "Liberar tudo":** desligar a chave devolve o que você já tinha escolhido para aquele agente, em vez de apagar tudo. E uma permissão desfeita com o chaveiro do sistema travado não volta mais na abertura seguinte.
+- **Janela encaixada no Linux:** quando você reabre pela barra de tarefas a janela que o Felixo minimizou, ela fica aberta. Antes ele a minimizava de novo no mesmo instante.
 
 ## Atualização de 22 de dezembro de 2026 (reúne o que entrou desde 25/11)
 

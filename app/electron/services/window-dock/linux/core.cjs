@@ -75,13 +75,16 @@ function createLinuxDock({ driver, emit = () => {}, tickMs = TICK_MS }) {
       const win = byId.get(id)
       // Encaixada há pouco: a tela ainda não disse se é para mostrar ou minimizar.
       if (item.shown === undefined) continue
-      // Minimizada pela própria barra de título: fica assim até o painel mudar.
-      if (item.shown && item.settled && win.minimized) item.shown = false
       if (!item.shown || !origin) {
         Object.assign(item, { settled: false, tries: 0 })
-        if (!win.minimized) await driver.hide(win).catch(ignore)
+        // Só até ela sumir uma vez: se a pessoa a reabrir, é para usar, e esconder de novo a prenderia.
+        if (win.minimized) item.hidden = true
+        else if (!item.hidden) await driver.hide(win).catch(ignore)
         continue
       }
+      item.hidden = false
+      // Minimizada pela própria barra de título: fica assim até a pessoa a reabrir ou o painel mudar.
+      if (item.settled && win.minimized) continue
       const target = {
         x: Math.round(origin.x + item.rect.x),
         y: Math.round(origin.y + item.rect.y),
@@ -164,8 +167,7 @@ function createLinuxDock({ driver, emit = () => {}, tickMs = TICK_MS }) {
       const item = items.get(id)
       if (!item) return
       host = next ?? host
-      if (!item.shown) item.settled = false
-      Object.assign(item, { shown: true, rect })
+      Object.assign(item, { shown: true, settled: false, rect })
       await check()
     },
     async minimize({ id }) {
