@@ -145,7 +145,7 @@ for (const maximizada of [false, true]) {
       const estado = resolveWindowState(guardado.get(MAIN_WINDOW_STATE_KEY), [{ workArea: TELA }], { workArea: TELA }, COMUM)
       const reaberta = janelaDoSistema(estado.bounds)
       registerWindowStatePersistence(reaberta, configuracoes)
-      revealWhenPainted(reaberta, estado, { schedule: () => {} })
+      revealWhenPainted(reaberta, estado, { schedule: () => {}, platformName: 'win32' })
       reaberta.emit('ready-to-show')
       assert.equal(reaberta.cheia, true)
       reaberta.emit('close')
@@ -177,6 +177,15 @@ test('a janela só aparece depois do primeiro quadro pronto, já maximizada', ()
   assert.deepEqual(win.chamadas, ['maximize', 'show'])
   agendados[0]()
   assert.deepEqual(win.chamadas, ['maximize', 'show'], 'o limite de tempo não mostra de novo')
+})
+
+test('maximizada e em tela cheia: só o Windows recebe os dois pedidos', () => {
+  for (const [platformName, chamadas] of [['win32', ['maximize', 'fullscreen', 'show']], ['linux', ['fullscreen', 'show']], ['darwin', ['fullscreen', 'show']]]) {
+    const win = janelaOculta()
+    revealWhenPainted(win, { isMaximized: true, isFullScreen: true }, { schedule: () => {}, platformName })
+    win.emit('ready-to-show')
+    assert.deepEqual(win.chamadas, chamadas, platformName)
+  }
 })
 
 test('sem o primeiro quadro, o limite de tempo mostra a janela assim mesmo', () => {

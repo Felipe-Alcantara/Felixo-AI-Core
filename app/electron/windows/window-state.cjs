@@ -100,8 +100,9 @@ function captureWindowState(browserWindow) {
   return { bounds, isMaximized, isFullScreen }
 }
 
-function applyWindowState(browserWindow, state) {
-  if (state.isMaximized) browserWindow.maximize()
+function applyWindowState(browserWindow, state, platformName = process.platform) {
+  // Com a tela cheia, só no Windows: lá o "maximizada" é lido antes de ela entrar. No Linux os dois juntos a perdiam.
+  if (state.isMaximized && (!state.isFullScreen || platformName === 'win32')) browserWindow.maximize()
   if (!state.isFullScreen) return
   browserWindow.setFullScreen(true)
   // A janela que nasce em tela cheia não tem para onde voltar: o sistema a deixava do tamanho da tela.
@@ -123,12 +124,12 @@ const REVEAL_TIMEOUT_MS = 3_000
  * renderer desenhar deixava, às vezes, a janela preta até recarregar (Windows e
  * macOS, 26/11/2026). O limite de tempo garante que ela nunca fique invisível.
  */
-function revealWhenPainted(browserWindow, state, { schedule = (fn, ms) => setTimeout(fn, ms).unref?.() } = {}) {
+function revealWhenPainted(browserWindow, state, { schedule = (fn, ms) => setTimeout(fn, ms).unref?.(), platformName } = {}) {
   let revealed = false
   const reveal = () => {
     if (revealed || browserWindow.isDestroyed()) return
     revealed = true
-    applyWindowState(browserWindow, state)
+    applyWindowState(browserWindow, state, platformName)
     browserWindow.show()
   }
   browserWindow.once('ready-to-show', reveal)
