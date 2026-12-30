@@ -6,6 +6,7 @@ const {
 } = require('../services/external-links.cjs')
 const { registerMainWindowNavigationGuard } = require('../services/navigation-guard.cjs')
 const { registerWindowZoomShortcuts } = require('../services/window-zoom-shortcuts.cjs')
+const { registerDefaultThemeShortcut } = require('./default-theme.cjs')
 const { registerWindowFocusBridge } = require('../services/window-focus-bridge.cjs')
 const { registerWebviewLifecycle } = require('../services/webview-lifecycle.cjs')
 const { webviewHistory } = require('../services/webview-history.cjs')
@@ -39,6 +40,7 @@ function applyWindowGuards(browserWindow, { electronShell, onWebviewPopup, abrir
     openExternal,
   })
   registerWindowZoomShortcuts(browserWindow)
+  registerDefaultThemeShortcut(browserWindow)
   registerWebviewLifecycle(browserWindow, {
     onPopupCreated: onWebviewPopup,
     // O bloco que passou do limite de popups mostra o aviso (WebpageNode).

@@ -1888,6 +1888,11 @@ declare global {
         setTheme?: (theme: string) => void
         /** O espelho do tema no processo principal (`app.theme`): só para recuperar a escolha quando o localStorage chega vazio. */
         getTheme?: () => Promise<string | null>
+        /** O espelho dos temas importados (`app.customThemes`), com a mesma finalidade. */
+        setCustomThemes?: (themes: unknown[]) => void
+        getCustomThemes?: () => Promise<unknown[]>
+        /** "Voltar ao tema padrão" no menu Exibir ou no atalho; devolve a função que para de ouvir. */
+        onResetTheme?: (callback: () => void) => () => void
       }
       updates?: {
         getStatus: () => Promise<CliInvokeResult & { status?: UpdateStatus }>

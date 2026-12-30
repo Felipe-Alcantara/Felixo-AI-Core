@@ -1,0 +1,154 @@
+/* Tema importado (`data-tema-proprio` no <html>, `temas-importados.ts`). As variáveis já chegam na cor do tema; aqui
+   fica o que os estilos escrevem com cor literal, no escuro e no claro. Por último, com `:root` dobrado, para vencer
+   também as versões do claro (`:root[data-theme='light'] .x`) e o fundo do boot em index.html. */
+
+:root:root[data-tema-proprio],
+:root:root[data-tema-proprio] body {
+  background: var(--f-core-black-deep);
+}
+
+/* Texto terciário e os cinzas que o diálogo de Configurações redefine: o tom do tema, já conferido em 4,5:1. */
+:root:root[data-tema-proprio] :is([data-felixo-settings-dialog], .felixo-usage) {
+  --color-zinc-500: var(--f-core-muted);
+  --color-zinc-600: var(--f-core-muted);
+}
+
+:root:root[data-tema-proprio] :is(.text-zinc-600, .placeholder\:text-zinc-600) {
+  --color-zinc-600: var(--f-core-muted);
+}
+
+:root:root[data-tema-proprio] {
+  .markdown-content :is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-title, .hljs-title.function_, .hljs-function .hljs-title) {
+    color: var(--color-violet-300);
+  }
+
+  .markdown-content :is(.hljs-tag, .hljs-name) {
+    color: var(--color-sky-300);
+  }
+
+  /* Rótulos e textos de apoio. */
+  :is(
+    .felixo-field-label,
+    .felixo-select-chevron,
+    .felixo-select-menu-label,
+    .felixo-select-search,
+    .felixo-select-option.is-disabled,
+    .felixo-select-option-icon,
+    .felixo-select-option-description,
+    .felixo-select-option-meta,
+    .felixo-select-empty,
+    .felixo-checkbox-meta,
+    .felixo-composer-hints,
+    .felixo-sidebar-session-time,
+    .felixo-sidebar-model-vendor,
+    .felixo-activity-empty
+  ) {
+    color: var(--f-core-muted);
+  }
+
+  /* `:is()` não aceita pseudo-elemento: os dois de `placeholder` precisam da regra própria. */
+  .felixo-select-search input::placeholder,
+  .felixo-composer textarea::placeholder {
+    color: var(--f-core-muted);
+  }
+
+  .felixo-composer-hints strong {
+    color: var(--f-core-secondary);
+  }
+
+  .felixo-select-option:not(.is-disabled) {
+    color: var(--f-core-white-soft);
+  }
+
+  .felixo-checkbox::before {
+    border-right-color: var(--f-core-black-deep);
+    border-bottom-color: var(--f-core-black-deep);
+  }
+
+  .felixo-composer {
+    background: var(--color-composer);
+  }
+
+  :is(.felixo-secondary-action, .felixo-file-picker-button) {
+    background: var(--control-bg);
+    color: var(--f-core-white-soft);
+  }
+
+  :is(.felixo-secondary-action:hover:not(:disabled), .felixo-file-picker-button:hover, .felixo-file-picker-button:focus-visible) {
+    background: var(--control-bg-hover);
+  }
+
+  .felixo-sidebar-danger:hover {
+    border-color: color-mix(in srgb, var(--color-error) 30%, transparent);
+    background: color-mix(in srgb, var(--color-error) 12%, transparent);
+  }
+
+  .felixo-switch {
+    background-color: rgb(var(--f-ink-rgb) / 0.2);
+  }
+
+  :is(.felixo-settings-item, .felixo-settings-btn:not(.felixo-settings-btn-primary, .felixo-settings-btn-danger, .felixo-settings-btn-quiet)) {
+    background: var(--f-fill);
+  }
+
+  .felixo-usage-tabs > button[aria-selected='true'] {
+    background: var(--f-fill-active);
+  }
+
+  .felixo-canvas-ambient,
+  [data-felixo-canvas-ready] > .relative.h-full.min-w-0.flex-1 {
+    background-color: var(--f-core-black-deep);
+  }
+
+  .felixo-activity-rail {
+    background: var(--f-fill);
+  }
+
+  .felixo-topbar-ambient path {
+    stroke: rgb(var(--f-ink-rgb) / 0.08);
+  }
+
+  /* A tela do terminal tem tinta própria (`.felixo-paleta-escura`), clara ou escura conforme o fundo do tema. */
+  .felixo-agent-scrollbar {
+    background: rgb(var(--f-ink-rgb) / 0.05);
+  }
+
+  .felixo-agent-scrollbar__thumb {
+    background: rgb(var(--f-ink-rgb) / 0.34);
+  }
+
+  .felixo-agent-scrollbar__thumb:hover {
+    background: rgb(var(--f-ink-rgb) / 0.5);
+  }
+
+  .felixo-agent-scrollbar[data-dragging] .felixo-agent-scrollbar__thumb {
+    background: rgb(var(--f-ink-rgb) / 0.65);
+  }
+
+  .felixo-paleta-escura.bg-\[\#111110\] {
+    background: var(--f-terminal-screen);
+  }
+
+  .felixo-paleta-escura .bg-\[\#242423\] {
+    background: var(--f-surface-floating);
+  }
+}
+
+/* Os degradês fixos do Clássico. */
+:root:root[data-tema-proprio][data-visual='classico'] {
+  :is(.felixo-canvas-topbar, .felixo-workbench-sidebar, .felixo-elements-inspector) {
+    background: var(--f-surface-sidebar);
+  }
+
+  :is(.felixo-sidebar-header, .felixo-elements-inspector > div:first-child) {
+    background: transparent;
+  }
+
+  .felixo-command-trigger {
+    background: var(--control-bg);
+  }
+
+  .felixo-command-trigger:is(:hover, :focus-visible) {
+    background: var(--control-bg-hover);
+  }
+}

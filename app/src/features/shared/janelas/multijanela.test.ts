@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TerminalSessionStore } from '../../canvas/terminal/terminal-session-store'
+import mare from '../theme/exemplos/mare.felixo-theme.json'
+import papel from '../theme/exemplos/papel.felixo-theme.json'
+import type { Tema } from '../theme/tema-arquivo'
+import { aplicarTemaProprio } from '../theme/temas-importados'
 import { AUX_FRAME_PREFIX, abrirJanelaAuxiliar, acompanharJanela, clonarEstilos, documentoDe, estaEmJanelaAuxiliar, janelaDe } from './multijanela'
 
 function outraJanela(): Document {
@@ -109,6 +113,27 @@ describe('clonarEstilos', () => {
       delete raiz.dataset.visual
     }
   })
+})
+
+it('a janela solta ganha o tema importado, segue a troca e o perde junto com a principal', async () => {
+  const aux = document.implementation.createHTMLDocument('aux')
+  const parar = clonarEstilos(document, aux)
+  const proximaTarefa = () => new Promise((resolve) => setTimeout(resolve, 0))
+  try {
+    for (const tema of [papel, mare] as Tema[]) {
+      aplicarTemaProprio(tema)
+      await proximaTarefa()
+      expect(aux.documentElement.hasAttribute('data-tema-proprio')).toBe(true)
+      expect(aux.head.textContent).toContain(`--marca: ${tema.colors.accent}`)
+    }
+    aplicarTemaProprio(null)
+    await proximaTarefa()
+    expect(aux.documentElement.hasAttribute('data-tema-proprio')).toBe(false)
+    expect(aux.head.textContent).not.toContain('--marca')
+  } finally {
+    parar()
+    aplicarTemaProprio(null)
+  }
 })
 
 describe('TerminalSessionStore: hostOf / moveTo (um dono por xterm vivo)', () => {

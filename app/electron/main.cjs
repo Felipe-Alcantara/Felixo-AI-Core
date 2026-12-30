@@ -41,6 +41,7 @@ const { applyWindowGuards } = require('./windows/window-guards.cjs')
 const { registerWindowZoom } = require('./services/window-zoom-shortcuts.cjs')
 const { registerFullScreenIpc } = require('./windows/full-screen.cjs')
 const { instalarMenuDoApp } = require('./windows/app-menu.cjs')
+const { registerDefaultTheme } = require('./windows/default-theme.cjs')
 const { registerCliIpcHandlers } = require('./services/ipc-handlers.cjs')
 const {
   registerOfficialCliAccountIpcHandlers,
@@ -1876,6 +1877,7 @@ app.whenReady().then(async () => {
   registerOrchestratorSettingsIpcHandlers(appPaths, { database: storageDatabase })
   registerAppLocaleIpc({ ipcMain, settingsRepository })
   registerWindowThemeIpc({ ipcMain, settingsRepository, listWindows: () => BrowserWindow.getAllWindows() })
+  registerDefaultTheme({ getMainWindow: mainWindowLifecycle.current })
   registerContinueAfterUpdateIpc({ ipcMain, continueAfterUpdate })
   registerCloseBehaviorIpc({ ipcMain, settingsRepository, isTrayAvailable: () => Boolean(trayController?.disponivel()) })
   // Tutorial do canvas: estado no SQLite com compare-and-set. A instância de

@@ -1,0 +1,43 @@
+{
+  "format": "felixo-theme",
+  "version": 1,
+  "name": "Maré",
+  "author": "Felixo",
+  "base": "dark",
+  "colors": {
+    "background": "#0b1722",
+    "surface": "#102130",
+    "elevated": "#182e3f",
+    "border": "#2b4a5f",
+    "text": "#e6f1f7",
+    "mutedText": "#9fbccb",
+    "accent": "#4fd1c5",
+    "onAccent": "#04211f",
+    "info": "#6cb6ff",
+    "success": "#7bd88f",
+    "warning": "#f2c66d",
+    "error": "#ff8f8f"
+  },
+  "terminal": {
+    "background": "#0a141d",
+    "text": "#dcebf3",
+    "cursor": "#4fd1c5",
+    "selection": "#1f4a5c",
+    "black": "#1d3342",
+    "red": "#ff8f8f",
+    "green": "#7bd88f",
+    "yellow": "#f2c66d",
+    "blue": "#6cb6ff",
+    "magenta": "#d3a4f5",
+    "cyan": "#4fd1c5",
+    "white": "#c6d8e2",
+    "brightBlack": "#6f8a9a",
+    "brightRed": "#ffb0b0",
+    "brightGreen": "#a2e8b1",
+    "brightYellow": "#f8da9b",
+    "brightBlue": "#9dceff",
+    "brightMagenta": "#e3c5fa",
+    "brightCyan": "#86e4db",
+    "brightWhite": "#f4fafd"
+  }
+}

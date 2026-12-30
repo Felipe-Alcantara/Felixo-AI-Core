@@ -1,9 +1,11 @@
-/**
- * `system` segue o tema do sistema (`prefers-color-scheme`); os outros três são
- * as paletas de fato (`ResolvedTheme`), as únicas que existem em `data-theme`.
- */
-export type AppTheme = 'dark' | 'light' | 'high_contrast' | 'system'
-export type ResolvedTheme = Exclude<AppTheme, 'system'>
+/** Um tema que a pessoa importou (`temas-importados.ts`): vale a base dele em `data-theme`, com as cores dele por cima. */
+export type TemaImportadoId = `tema:${string}`
+
+/** As paletas de fato, as únicas que existem em `data-theme`. */
+export type ResolvedTheme = 'dark' | 'light' | 'high_contrast'
+
+/** `system` segue o tema do sistema (`prefers-color-scheme`). */
+export type AppTheme = ResolvedTheme | 'system' | TemaImportadoId
 
 /**
  * Fonte única da escolha do tema: o localStorage do renderer, lido também pelo
@@ -17,6 +19,8 @@ export const THEME_STORAGE_KEY = 'felixo-ai-core.theme'
 export const SYSTEM_DARK_QUERY = '(prefers-color-scheme: dark)'
 
 const APP_THEMES: readonly AppTheme[] = ['dark', 'light', 'high_contrast', 'system']
+
+export const isTemaImportado = (value: unknown): value is TemaImportadoId => typeof value === 'string' && value.startsWith('tema:')
 
 /** A escolha gravada, ou `null` quando não há nenhuma válida (primeira abertura, dados limpos). */
 export function readStoredTheme(): AppTheme | null {
@@ -41,11 +45,11 @@ export function saveTheme(theme: AppTheme) {
 }
 
 export function isAppTheme(value: unknown): value is AppTheme {
-  return (APP_THEMES as readonly unknown[]).includes(value)
+  return (APP_THEMES as readonly unknown[]).includes(value) || isTemaImportado(value)
 }
 
 /** A paleta que vale agora: "Sistema" vira escuro ou claro conforme o sistema. */
-export function resolveTheme(theme: AppTheme, systemPrefersDark: boolean): ResolvedTheme {
+export function resolveTheme(theme: Exclude<AppTheme, TemaImportadoId>, systemPrefersDark: boolean): ResolvedTheme {
   if (theme !== 'system') return theme
   return systemPrefersDark ? 'dark' : 'light'
 }

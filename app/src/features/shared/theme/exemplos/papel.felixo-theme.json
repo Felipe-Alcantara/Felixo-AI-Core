@@ -1,0 +1,43 @@
+{
+  "format": "felixo-theme",
+  "version": 1,
+  "name": "Papel",
+  "author": "Felixo",
+  "base": "light",
+  "colors": {
+    "background": "#f3ecdf",
+    "surface": "#fbf6ec",
+    "elevated": "#efe6d5",
+    "border": "#d3c4aa",
+    "text": "#2f2a24",
+    "mutedText": "#645a4c",
+    "accent": "#9a3b26",
+    "onAccent": "#fffaf2",
+    "info": "#225e8c",
+    "success": "#3f6212",
+    "warning": "#7a4d05",
+    "error": "#a12c2c"
+  },
+  "terminal": {
+    "background": "#faf5ea",
+    "text": "#2f2a24",
+    "cursor": "#9a3b26",
+    "selection": "#e3d3b4",
+    "black": "#2f2a24",
+    "red": "#a12c2c",
+    "green": "#3f6212",
+    "yellow": "#7a4d05",
+    "blue": "#225e8c",
+    "magenta": "#7d3c86",
+    "cyan": "#1b6a68",
+    "white": "#645a4c",
+    "brightBlack": "#756a5a",
+    "brightRed": "#b43a30",
+    "brightGreen": "#4d7318",
+    "brightYellow": "#8a5a08",
+    "brightBlue": "#2f6c9e",
+    "brightMagenta": "#8d4a96",
+    "brightCyan": "#237a77",
+    "brightWhite": "#4a4238"
+  }
+}
