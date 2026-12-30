@@ -10,6 +10,9 @@
  * - a imagem vai para a pasta vigiada do bloco, e dali vira bloco no canvas
  *   (`generated-media-watcher.cjs`).
  *
+ * A ponte da chave serve também ao Felixo Notion MCP: no ambiente do terminal ela iria, em texto, para
+ * o `shell_snapshots` do Codex (medido no 0.180.0) e para a conversa de quem rodasse um `env`.
+ *
  * shortcut: tira a chave do caminho do agente, não do alcance dele: outro processo da mesma pessoa
  * ainda lê o ambiente do servidor. Barreira de verdade pede sandbox; até lá, quem segura o gasto é
  * o limite da chave no OpenRouter, que o servidor exige.
@@ -26,6 +29,7 @@ const os = require('node:os')
 const path = require('node:path')
 
 const ORIGEM = 'catalogo:openia'
+const COM_PONTE = new Set([ORIGEM, 'catalogo:felixo-notion'])
 const BILHETE = 'FELIXO_OPENIA_BILHETE'
 const SAIDA = 'OPENIA_MCP_SAIDA'
 const TAMANHO_DO_BILHETE = 36
@@ -69,7 +73,7 @@ function createOpeniaMcp({ pastaDoBloco, platformName = process.platform, execPa
     const novo = net.createServer(atender)
     servidor = novo
     novo.on('error', (error) => {
-      console.warn(`[felixo] canal do Openia: ${error.message}`)
+      console.warn(`[felixo] canal das chaves de MCP: ${error.message}`)
       if (servidor === novo) servidor = null
     })
     novo.listen(canal, () => {
@@ -78,13 +82,13 @@ function createOpeniaMcp({ pastaDoBloco, platformName = process.platform, execPa
     novo.unref()
   }
 
-  /** O Openia como vai para a sessão do agente, sem a chave; os outros MCPs passam como vieram. */
+  /** Um MCP da ponte como vai para a sessão do agente, sem a chave; os outros passam como vieram. */
   function entregar(server, sessionId) {
-    if (server.origem !== ORIGEM) return server
+    if (!COM_PONTE.has(server.origem)) return server
     abrirCanal()
     const bilhete = randomUUID()
     bilhetes.set(bilhete, { segredos: server.secretValues, emUso: false })
-    const pasta = pastaDoBloco(sessionId)
+    const pasta = server.origem === ORIGEM ? pastaDoBloco(sessionId) : ''
     return {
       ...server,
       comando: execPath,
@@ -113,7 +117,7 @@ function ponte([canal, comando, ...args]) {
   let filho = null
   const recusada = () => {
     if (filho) return // O app fechou com o agente aberto: o servidor segue com a chave que já tem.
-    process.stderr.write('O app não entregou a chave do OpenRouter. Abra o agente de novo pelo Felixo AI Core.\n')
+    process.stderr.write('O app não entregou a chave deste MCP. Abra o agente de novo pelo Felixo AI Core.\n')
     process.exit(1)
   }
   conexao.setEncoding('utf8')
@@ -127,7 +131,7 @@ function ponte([canal, comando, ...args]) {
     process.stdin.pipe(filho.stdin)
     filho.stdout.pipe(process.stdout)
     filho.on('error', (error) => {
-      process.stderr.write(`Não foi possível abrir o Openia: ${error.message}\n`)
+      process.stderr.write(`Não foi possível abrir o servidor do MCP: ${error.message}\n`)
       process.exit(1)
     })
     filho.on('close', (codigo) => process.exit(codigo ?? 1))

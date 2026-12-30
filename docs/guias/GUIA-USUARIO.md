@@ -1978,9 +1978,9 @@ funcionando sem ele.
 - **Em modo yolo o agente só lê**, como nas outras entradas do Notion, e o **Claude que já
   tem o conector do claude.ai** não recebe este: desligue **claude.ai Notion** em `/mcp` e
   abra o agente de novo.
-- **A chave** fica no cofre do app e chega ao agente pelo ambiente do terminal: não vai para a
-  linha de comando nem para os arquivos das CLIs, mesmo que você marque "Também gravar nas
-  CLIs do sistema".
+- **A chave** fica no cofre do app e só chega ao servidor: não vai para o ambiente do agente,
+  a linha de comando nem os arquivos das CLIs, mesmo que você marque "Também gravar nas CLIs
+  do sistema".
 - **Desinstalar** apaga o servidor, a chave guardada e o cadastro. O Python que o app
   baixou fica, porque serve aos outros MCPs. Se criou uma integração só para os agentes,
   revogue-a no Notion.

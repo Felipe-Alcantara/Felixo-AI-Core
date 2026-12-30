@@ -1557,11 +1557,12 @@ dado guardado por mais de 30 dias (III.E.4.c) nem raspagem (III.E.6).
 do Blender): endereço https, `sha256`, `arvoreTravada` e `python`; o zip é aberto
 pelo Python do ambiente e `comando` é o módulo rodado com `python -P -m`.
 
-A `openia` (`instalacao.tipo: "wheel"`) é a única cuja chave não vai para o ambiente
-do terminal: o agente abre a ponte de `openia-mcp.cjs`, que busca a chave no app por
+A `openia` (`instalacao.tipo: "wheel"`) e a `felixo-notion` são as únicas cuja chave não vai
+para o ambiente do terminal: o agente abre a ponte de `openia-mcp.cjs`, que busca a chave no app por
 um canal local (pipe nomeado no Windows, socket nos outros) com um bilhete que serve a
-um servidor por vez e morre com o terminal. Ela usa `confirmacao` e lista só o Claude em
-`agentes`. A imagem e o recibo (`openia-image-<id>.json`, com o envelope do Openia, a
+um servidor por vez e morre com o terminal. No ambiente a chave não fica só na memória: o
+Codex 0.180 copia o ambiente do terminal, em texto, para `shell_snapshots` no `CODEX_HOME`.
+A `openia` usa `confirmacao` e lista só o Claude em `agentes`. A imagem e o recibo (`openia-image-<id>.json`, com o envelope do Openia, a
 descrição e o `custoUsd`) vão para a pasta vigiada do bloco; `readImageReceipt`
 (`openia-image-service.cjs`) os confere. O teto, a estimativa e o "não repetir" ficam no
 servidor, no repositório do Openia. Ao subir a versão: publique o wheel numa Release do
@@ -1570,10 +1571,10 @@ Openia, troque `version`, `pacote`, `versao` e `sha256`, e refaça
 
 A `felixo-notion` (Felixo Notion MCP) instala o código-fonte de um commit da `main`, porque
 o pacote ainda não está no PyPI. O que ela tem de próprio está em `notion-mcp.cjs`: a chave
-vem da conexão do bloco Tarefas (a tela manda só o id) ou do campo; o agente abre
-`felixo-notion-chave.py`, no Python da instalação com `-I`, que passa a chave de
-`NOTION_MCP_TOKEN` para `NOTION_TOKEN`; e o link do database vira `NOTION_DATABASE_ID`, que
-não é segredo. `exigeConfirmacao` tira tudo o que grava do modo yolo e impede gravar o MCP
+vem da conexão do bloco Tarefas (a tela manda só o id) ou do campo; a ponte da `openia` a
+leva ao servidor, e o que ela abre é `felixo-notion-chave.py`, no Python da instalação com
+`-I`, que a passa de `NOTION_MCP_TOKEN` para `NOTION_TOKEN`; e o link do database vira
+`NOTION_DATABASE_ID`, que não é segredo. `exigeConfirmacao` tira tudo o que grava do modo yolo e impede gravar o MCP
 nas CLIs, onde a chave ficaria em texto. Ela entra em `NOTION_IDS`: um Notion só por agente.
 Ao subir a versão: troque o commit em `pacote`, `version` e `versao` (`<versão do
 pyproject>+<commit curto>`), o `sha256` e os endereços de `fontes`; refaça

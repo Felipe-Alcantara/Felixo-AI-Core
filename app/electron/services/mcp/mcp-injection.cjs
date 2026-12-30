@@ -278,8 +278,8 @@ function texto(value) {
 const sessionFileName = (sessionId) => String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')
 
 /**
- * @param {(server: object, sessionId: string) => object} [options.entregarOpenia] - Troca o Openia pela
- *   ponte que busca a chave no app (`openia-mcp.cjs`).
+ * @param {(server: object, sessionId: string) => object} [options.entregarOpenia] - Troca o Openia e o
+ *   Felixo Notion pela ponte que busca a chave no app (`openia-mcp.cjs`).
  * @param {boolean} [options.deferCleanup] - Há agentes que podem ter continuado vivos
  *   (serviço de terminais): a limpeza espera o app saber quais (`limparSobras`).
  */

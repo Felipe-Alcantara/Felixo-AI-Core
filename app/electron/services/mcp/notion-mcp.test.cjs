@@ -13,6 +13,7 @@ const { createMcpCatalog, getBundledMcpCatalogDir } = require('./mcp-catalog.cjs
 const { registerMcpIpcHandlers } = require('./mcp-ipc-handlers.cjs')
 const { checkMcpHealth } = require('./mcp-health.cjs')
 const { completarSegredos, instalarChave, notionDoClaude } = require('./notion-mcp.cjs')
+const { createOpeniaMcp } = require('./openia-mcp.cjs')
 const { RISKY_ASK_RULES } = require('../claude-ask-risky-rules.cjs')
 
 const safeStorage = assincrono({
@@ -208,11 +209,13 @@ test('Felixo Notion: abre o conjunto essencial com a chave da conexão e o datab
   assert.equal(fs.existsSync(path.join(userData, 'mcp', 'servidores', 'felixo-notion')), false)
 })
 
-test('Felixo Notion nas três CLIs: a chave só no ambiente, o que grava pede o sim no Claude e em yolo o agente só lê', async () => {
+test('Felixo Notion nas três CLIs: a chave não passa pelo agente, o que grava pede o sim no Claude e em yolo o agente só lê', async (t) => {
   const { userData, registry, chamar } = montar()
   await chamar('mcp-catalog:prepare', { id: 'felixo-notion' })
   await chamar('mcp-catalog:finish', { id: 'felixo-notion', conexaoNotion: 'c1', podeEscrever: true })
-  const build = createMcpInjection({ registry, userData })
+  const ponte = createOpeniaMcp({ pastaDoBloco: () => 'pasta-do-bloco' })
+  t.after(() => ponte.encerrar())
+  const build = createMcpInjection({ registry, userData, entregarOpenia: ponte.entregar })
   gravar(path.join(userData, '.gemini', 'settings.json'), {})
 
   for (const providerId of ['claude', 'codex', 'gemini']) {
@@ -224,10 +227,10 @@ test('Felixo Notion nas três CLIs: a chave só no ambiente, o que grava pede o 
           : providerId === 'gemini' ? path.join(injecao.env.GEMINI_CLI_HOME, '.gemini', 'settings.json')
             : null
       const tudo = `${injecao.args.join(' ')} ${arquivo ? fs.readFileSync(arquivo, 'utf8') : ''}`
-      assert.equal(tudo.includes(CHAVE), false, providerId)
-      assert.ok(Object.values(injecao.env).includes(CHAVE), providerId)
-      assert.equal('NOTION_TOKEN' in injecao.env, false)
-      assert.ok(tudo.includes('essencial'), providerId)
+      // Nem no ambiente: o Codex copia o do terminal, em texto, para `shell_snapshots`.
+      assert.equal(`${tudo} ${JSON.stringify(injecao.env)}`.includes(CHAVE), false, providerId)
+      assert.ok(tudo.includes('openia-mcp.cjs') && tudo.includes('essencial'), providerId)
+      assert.equal(tudo.includes('OPENIA_MCP_SAIDA'), false)
       const nomes = tudo.split(/__|[^a-z_]+/)
       for (const tool of ['apagar_bloco', 'criar', 'limpar']) assert.equal(nomes.includes(tool), yolo, `${providerId} ${tool} yolo=${yolo}`)
       assert.equal(tudo.includes('buscar'), false)
