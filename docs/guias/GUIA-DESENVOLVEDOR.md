@@ -1581,10 +1581,10 @@ do terminal da task abre sem essas flags.
 
 **Todo Codex que o app abre leva `--no-daemon`** (`codexNoDaemonArgs`, em `pty-process-manager.cjs`; a
 partir da 0.156.0). O TUI do Codex sobe um servidor com o ambiente do primeiro terminal e o divide com
-os seguintes. Medido no app empacotado (0.180.0, macOS e Linux): o comando do segundo bloco via o
+os seguintes. Medido no app empacotado (0.180.0, nos três sistemas): o comando do segundo bloco via o
 `FELIXO_TERMINAL_ID`, o crachá, a pasta de mídia e o papel do primeiro, o pedido saía assinado por ele e
-fechar o primeiro recusava o pedido do segundo. No Windows o Codex só sobe esse servidor sem direito de
-administrador, e aí acontece igual. Ao mexer nisso:
+fechar o primeiro recusava o pedido do segundo. No Windows, o Codex aberto como administrador não sobe
+esse servidor: a prova precisa de um usuário comum. Ao mexer nisso:
 
 - O servidor segura a conversa por 60 s depois de o último terminal sair, e um Codex com `--no-daemon`
   que a retome antes disso para em "This conversation is open in another app". Ali um texto enviado a

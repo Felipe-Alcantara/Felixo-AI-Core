@@ -2234,8 +2234,8 @@ function resolveWindowsCodexPath(command, env, exists = fs.existsSync) {
 /**
  * O TUI do Codex sobe um daemon com o ambiente do primeiro terminal e o divide com os seguintes: o
  * comando do segundo bloco via o `FELIXO_TERMINAL_ID` e o crachá do primeiro, e o pedido dele saía em
- * nome do outro (medido na 0.180.0 no macOS e no Linux e na 0.181.0-alpha.34 no Windows). Por isso
- * todo Codex do app abre com `--no-daemon`, um servidor por bloco.
+ * nome do outro (medido na 0.180.0, nos três sistemas; no Windows, só sem direito de administrador).
+ * Por isso todo Codex do app abre com `--no-daemon`, um servidor por bloco.
  *
  * Sem a flag, uma pasta de conta também não abriria: o socket do daemon passa do limite do sistema
  * ("path must be shorter than SUN_LEN"; medido no Windows, 64 caracteres abrem e 65 falham).
