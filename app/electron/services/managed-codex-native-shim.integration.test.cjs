@@ -120,7 +120,8 @@ test('o agente Codex abre com console pelo atalho nativo, sem passar pelo node d
   const ambienteOriginal = { cli: process.env.FELIXO_CLI_PATHS, path: process.env.PATH }
   process.env.FELIXO_CLI_PATHS = layout.nativeBin
   process.env.PATH = [layout.nativeBin, layout.packagesBin, layout.runtimeBin, ambienteOriginal.path].join(';')
-  const manager = new PtyProcessManager()
+  // O Node no lugar do codex.exe não conhece o `--no-daemon`, que o Codex antigo também não recebe.
+  const manager = new PtyProcessManager({ getCliVersion: () => '0.155.0' })
   let saida = ''
 
   try {
