@@ -551,6 +551,7 @@ test('Windows resolves the Codex shim before the first PTY attempt', () => {
     '/s',
     '/c',
     resolvedPath,
+    '--no-daemon',
     '--model',
     'gpt-5.6-luna',
   ])
@@ -711,7 +712,7 @@ test('terminal do Claude nasce com a status line do app só nele: --settings ant
     // que no Gmail do claude.ai pediria confirmação. Outro provider fica como estava.
     assert.deepEqual(calls[1].args, [GOOGLE_SEM_CONFIRMACAO, '--settings', '/meu.json'])
     assert.equal(calls[1].options.env.FELIXO_PTY_SESSION_ID, undefined)
-    assert.deepEqual(calls[2].args, ['--model', 'x'])
+    assert.deepEqual(calls[2].args, ['--no-daemon', '--model', 'x'])
     assert.equal(calls[2].options.env.FELIXO_PTY_SESSION_ID, undefined)
     assert.deepEqual(calls[3].args, [GOOGLE_SEM_CONFIRMACAO])
   } finally {
@@ -1677,7 +1678,7 @@ test('Windows: command with args that exits almost immediately retries with the 
   first.fakePty.emitExit({ exitCode: 1 })
 
   assert.equal(spawnCalls.length, 2)
-  assert.deepEqual(spawnCalls[1].args, ['/d', '/s', '/c', 'codex'])
+  assert.deepEqual(spawnCalls[1].args, ['/d', '/s', '/c', 'codex', '--no-daemon'])
   assert.equal(manager.get('term-10'), second.fakePty)
   // The failed first attempt's exit is swallowed — the caller only hears
   // about the outcome of the retry, not the throwaway failed attempt.
@@ -2775,9 +2776,9 @@ test('Codex com a chave do Notion abre sem copiar o ambiente em arquivo e sem o 
     const daTask = { command: 'codex', notionConnectionId: 'conn-1' }
     assert.deepEqual(argsDe(daTask), ['--no-daemon', ...semCopia, '--yolo'])
     assert.deepEqual(argsDe({ ...daTask, args: ['resume', 'id-1', '--no-daemon'] }), [...semCopia, 'resume', 'id-1', '--no-daemon'])
-    // Sem a chave, o Codex abre como a pessoa o deixou; outro agente nem conhece as flags.
-    assert.deepEqual(argsDe({ command: 'codex' }), ['--yolo'])
-    assert.deepEqual(argsDe({ ...daTask, notionConnectionId: 'inexistente' }), ['--yolo'])
+    // Sem a chave, a cópia do ambiente fica como a pessoa a deixou; outro agente nem conhece as flags.
+    assert.deepEqual(argsDe({ command: 'codex' }), ['--no-daemon', '--yolo'])
+    assert.deepEqual(argsDe({ ...daTask, notionConnectionId: 'inexistente' }), ['--no-daemon', '--yolo'])
     assert.deepEqual(argsDe({ ...daTask, command: 'gemini' }), ['--yolo'])
     // Até a 0.155 não há servidor dividido, e a CLI recusa a flag dele.
     versao = '0.155.0'
@@ -2787,18 +2788,14 @@ test('Codex com a chave do Notion abre sem copiar o ambiente em arquivo e sem o 
   }
 })
 
-test('Codex com pasta de perfil longa sobe com --no-daemon; pasta curta e outras CLIs ficam como estavam', () => {
-  // Medido no Windows (Codex 0.171.0-alpha.12): 64 caracteres abrem o TUI, 65 falham com SUN_LEN.
-  const longa = '/perfis/' + 'x'.repeat(80)
-  assert.deepEqual(codexNoDaemonArgs('codex', { CODEX_HOME: longa }, []), ['--no-daemon'])
-  assert.deepEqual(codexNoDaemonArgs('codex', { CODEX_HOME: longa }, ['--no-daemon']), [])
-  assert.deepEqual(codexNoDaemonArgs('codex', { CODEX_HOME: 'x'.repeat(60) }, []), [])
-  assert.deepEqual(codexNoDaemonArgs('codex', undefined, []), [])
-  assert.deepEqual(codexNoDaemonArgs('claude', { CODEX_HOME: longa }, []), [])
+test('todo Codex sobe com --no-daemon, uma vez só; outras CLIs e o Codex antigo ficam como estavam', () => {
+  for (const comando of ['codex', 'codex.cmd', 'C:\\npm\\codex.exe']) assert.deepEqual(codexNoDaemonArgs(comando, []), ['--no-daemon'], comando)
+  assert.deepEqual(codexNoDaemonArgs('codex', ['--no-daemon']), [])
+  assert.deepEqual(codexNoDaemonArgs('claude', []), [])
   // Até a 0.155 a CLI recusa a flag e o bloco não abriria; sem versão lida, a flag segue.
-  assert.deepEqual(codexNoDaemonArgs('codex', { CODEX_HOME: longa }, [], '0.155.0'), [])
+  assert.deepEqual(codexNoDaemonArgs('codex', [], '0.155.0'), [])
   for (const versao of ['0.156.0', '0.180.0-alpha.27', '1.0.0', null]) {
-    assert.deepEqual(codexNoDaemonArgs('codex', { CODEX_HOME: longa }, [], versao), ['--no-daemon'], String(versao))
+    assert.deepEqual(codexNoDaemonArgs('codex', [], versao), ['--no-daemon'], String(versao))
   }
 })
 
@@ -2811,29 +2808,23 @@ test('OpenCode 2+ sobe com servidor próprio; a 1.x e a versão não lida saem s
   assert.deepEqual(openCodeArgs('claude', '2.1.300', ['--auto']), ['--auto'])
 })
 
-test('o spawn do Codex com conta de pasta longa põe --no-daemon antes do resume', () => {
+test('o spawn do Codex põe --no-daemon antes do resume, com e sem conta', () => {
   const { spawnPty, calls } = createFakePty()
-  const longa = '/perfis/codex/' + 'x'.repeat(100)
   let versao = null
   const manager = new PtyProcessManager({
     spawnPty,
     getCliVersion: () => versao,
-    buildAccountEnv: (accountId) => (accountId === 'conta-longa' ? { CODEX_HOME: longa } : {}),
+    buildAccountEnv: (accountId) => (accountId === 'conta-1' ? { CODEX_HOME: '/perfis/codex/1' } : {}),
   })
 
   try {
-    manager.spawn('sessao-longa', {
-      command: 'codex',
-      args: ['resume', '11111111-2222-4333-8444-555555555555'],
-      accountId: 'conta-longa',
-    })
-    manager.spawn('sessao-sem-conta', { command: 'codex', args: ['resume', '11111111-2222-4333-8444-555555555555'] })
+    const args = ['resume', '11111111-2222-4333-8444-555555555555']
+    manager.spawn('sessao-com-conta', { command: 'codex', args, accountId: 'conta-1' })
+    manager.spawn('sessao-sem-conta', { command: 'codex', args })
 
-    const argsLonga = calls[0].args.join(' ')
-    assert.match(argsLonga, /--no-daemon.*resume 11111111/)
-    assert.doesNotMatch(calls[1].args.join(' '), /--no-daemon/)
+    for (const call of calls) assert.match(call.args.join(' '), /--no-daemon.*resume 11111111/)
     versao = '0.155.0'
-    manager.spawn('sessao-antiga', { command: 'codex', accountId: 'conta-longa' })
+    manager.spawn('sessao-antiga', { command: 'codex', accountId: 'conta-1' })
     assert.doesNotMatch(calls[2].args.join(' '), /--no-daemon/)
   } finally {
     manager.killAll({ force: true })
@@ -3025,7 +3016,7 @@ test('sem o arquivo de regras o Claude segue com o --chrome do padrão, sem dupl
       ['--chrome'],
       ['--chrome'],
       ['--no-chrome'],
-      [],
+      ['--no-daemon'],
       [],
     ])
   } finally {

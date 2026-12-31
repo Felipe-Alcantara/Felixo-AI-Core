@@ -3035,11 +3035,21 @@ retomada. Medido no app instalado com uma pasta de 156 caracteres; com 25, a CLI
 abriu normalmente. Medido de novo em 17/11/2026, com a CLI direto (sem o app), no
 Windows: abre com até 64 caracteres na pasta e falha a partir de 65. A versão
 0.171.0-alpha.11 também falha com 156, e a 0.171.0-alpha.12 falha a partir de 65 (medido em
-18/11/2026). As pastas de conta do app passam desse limite, então o app acrescenta
-`--no-daemon` ao Codex quando a pasta de conta é longa: com a flag, o terminal abre
-e retoma normalmente (medido com 156 caracteres, também antes do `resume`). Num
-Codex anterior ao 0.156.0 o app não acrescenta a flag: essa CLI não a conhece e
-recusaria abrir.
+18/11/2026). As pastas de conta do app passam desse limite, mas o app abre todo
+Codex com `--no-daemon`: com a flag, o terminal abre e retoma normalmente (medido
+com 156 caracteres, também antes do `resume`). Num Codex anterior ao 0.156.0 o app
+não acrescenta a flag: essa CLI não a conhece e recusaria abrir.
+
+O `--no-daemon` também dá a cada bloco o próprio servidor do Codex. Sem ele, os
+blocos dividem um servidor em segundo plano, e o comando de um roda como se fosse
+de outro. O que muda para você:
+
+- Fechar o bloco no meio de um comando para o comando.
+- O menu `/daemon` aparece desconectado dentro do bloco.
+- Uma conversa aberta num Codex fora do app não abre ao mesmo tempo no bloco: a tela
+  diz "This conversation is open in another app". Feche-a lá; ela é liberada em
+  cerca de um minuto. Nos primeiros 90 segundos o app tenta de novo sozinho; depois
+  disso o bloco aparece esperando você, e a tecla `r` tenta outra vez.
 
 O Gemini CLI apaga sozinho, ao abrir, as conversas com mais de 30 dias e as que
 ele não consegue ler (a opção `general.sessionRetention` das configurações dele,

@@ -92,8 +92,19 @@ export function looksLikeApprovalPrompt(text: string): boolean {
     HERMES_SETUP_PROMPT.test(text) ||
     APPROVAL_OPTION_LINE.test(text) ||
     (NUMBERED_OPTION_LIST.test(text) && CONFIRMATION_PHRASE.test(text)) ||
-    isCodexTrustPrompt(text)
+    isCodexTrustPrompt(text) ||
+    isCodexConversationLocked(text)
   )
+}
+
+/**
+ * O Codex abriu uma conversa que outro processo dele ainda segura: no lugar da entrada fica "This conversation is
+ * open in another app", com `r` para tentar de novo e `f` para bifurcar. Só o fim da tela conta: o mesmo texto
+ * citado na conversa fica acima da entrada.
+ */
+export function isCodexConversationLocked(viewport: string): boolean {
+  const end = compactWords(viewport.split('\n').filter((line) => line.trim()).slice(-5).join('\n'))
+  return end.includes('openinanotherapp') && end.includes('rretry')
 }
 
 /**

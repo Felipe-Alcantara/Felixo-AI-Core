@@ -3853,6 +3853,35 @@ describe('TerminalSessionStore: estado que a CLI anuncia (OSC 7501 e título)', 
     expect(harness.store.getSnapshot(SESSION_ID)?.statusSource).not.toBe('osc7501')
   })
 
+  describe('conversa do Codex presa em outro processo dele', () => {
+    const LOCKED = '\x1b[2J\x1b[H› conserte o teste\r\n🔒 This conversation is open in another app\r\nClose it there and press R to continue here.\r\nr retry  f fork  ctrl+c/q exit'
+    const activity = () => harness?.store.getSnapshot(SESSION_ID)?.activity
+
+    beforeEach(async () => {
+      harness = createHarness('', 'codex')
+      await vi.advanceTimersByTimeAsync(0)
+      harness.feed(LOCKED)
+    })
+
+    it('não fica pronto para receber texto e tenta de novo até ela abrir', async () => {
+      await vi.advanceTimersByTimeAsync(4_000)
+      expect(activity()).toBe('working')
+      expect(harness?.writes).not.toContain('r')
+
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(harness?.writes.filter((w) => w === 'r')).toHaveLength(1)
+      harness?.feed('\x1b[2J\x1b[H› conserte o teste\r\n• Pronto.\r\n› Ask Codex to do anything\r\n? for shortcuts')
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(activity()).toBe('idle')
+      expect(harness?.writes.filter((w) => w === 'r')).toHaveLength(1)
+    })
+
+    it('aberta de verdade em outro lugar, vira uma decisão da pessoa depois de 90 s', async () => {
+      await vi.advanceTimersByTimeAsync(100_000)
+      expect(activity()).toBe('waiting_approval')
+    })
+  })
+
   it('o assunto vem do título, sem glifo nem controle', async () => {
     harness = createHarness('', 'claude')
     await vi.advanceTimersByTimeAsync(0)

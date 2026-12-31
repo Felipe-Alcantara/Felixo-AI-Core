@@ -77,6 +77,7 @@ import {
   dropRepeatedYoloFlags,
   withoutCodexYoloFlags,
 } from '../services/agent-launch-options'
+import { codexLockStep } from './codex-conversation-lock'
 import { createResumeOutcomeDetector, type ResumeOutcomeDetector } from './resume-outcome-detector'
 import type { SessionMetadata } from './session-metadata'
 import { pasteIntoTerminal } from './terminal-paste'
@@ -2703,6 +2704,12 @@ export class TerminalSessionStore {
           // The CLI is still showing its "working" banner — only its elapsed-time
           // counter is ticking, which the signature check normalizes away. Stay
           // 'working' instead of settling to idle/green while it's still busy.
+          this.scheduleIdleCheck(session)
+          return
+        }
+        const lock = codexLockStep(session, viewport, quietFor)
+        if (lock !== 'open') {
+          if (lock === 'retry') this.writePtySafely(session, 'r', { automatic: true })
           this.scheduleIdleCheck(session)
           return
         }

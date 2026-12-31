@@ -1574,10 +1574,26 @@ ambiente de um processo curto da CLI. "Também gravar nas CLIs do sistema" grava
 
 A exceção é a chave do bloco Tarefas Notion: a CLI `notion-tasks` só a lê de `NOTION_TOKEN`, então
 ela vai ao ambiente do terminal da task. Ali o Codex abre com `-c features.shell_snapshot=false`
-(não copia o ambiente) e `--no-daemon`: sem a segunda, o servidor que ele divide entre os terminais
-nasce com a chave e a passa aos seguintes, e a primeira para numa tela de conflito com esse servidor.
+(não copia o ambiente), além do `--no-daemon` de todo Codex do app: sem ele, a primeira para numa
+tela de conflito com o servidor dividido.
 O que sobra: um `env` do agente grava a chave na conversa, e um `codex` que outro agente rode dentro
 do terminal da task abre sem essas flags.
+
+**Todo Codex que o app abre leva `--no-daemon`** (`codexNoDaemonArgs`, em `pty-process-manager.cjs`; a
+partir da 0.156.0). O TUI do Codex sobe um servidor com o ambiente do primeiro terminal e o divide com
+os seguintes. Medido no app empacotado (0.180.0, nos três sistemas): o comando do segundo bloco via o
+`FELIXO_TERMINAL_ID`, o crachá, a pasta de mídia e o papel do primeiro, o pedido saía assinado por ele e
+fechar o primeiro recusava o pedido do segundo. No Windows, o Codex aberto como administrador não sobe
+esse servidor: a prova precisa de um usuário comum. Ao mexer nisso:
+
+- O servidor segura a conversa por 60 s depois de o último terminal sair, e um Codex com `--no-daemon`
+  que a retome antes disso para em "This conversation is open in another app". Ali um texto enviado a
+  bifurca (`f`), e o pedido de continuar de depois da atualização se perdia assim. Por isso
+  `scheduleIdleCheck` (`terminal-session-store.ts`) mantém o bloco como trabalhando e aperta `r` até abrir.
+- Fica de fora: um `codex` digitado num terminal comum do app, ou rodado por outro agente, abre sem a
+  flag e ainda divide o servidor. Os blocos de agente não entram nele.
+- Memória por bloco a mais, sem MCP: 38 MB contra 20 MB no Linux, 45 contra 22 no macOS e 50 contra 34 no
+  Windows. Em troca sai o servidor (30 a 240 MB, uma vez).
 
 A `openia` (`instalacao.tipo: "wheel"`) gasta dinheiro: o bilhete dela serve a um servidor por
 vez. Ela usa `confirmacao` e lista só o Claude em `agentes`. A imagem e o recibo (`openia-image-<id>.json`, com o envelope do Openia, a

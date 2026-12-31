@@ -527,7 +527,7 @@ class PtyProcessManager {
       ? createPtyLaunchSpec(
           command,
           juntarDisallowedTools([
-            ...codexNoDaemonArgs(requestedCommand, accountEnv, launchArgs, this.knownCliVersion('codex'), comChaveDoNotion),
+            ...codexNoDaemonArgs(requestedCommand, launchArgs, this.knownCliVersion('codex')),
             // Sem isto o Codex copia o ambiente, com a chave, em texto para `shell_snapshots` (macOS e Linux).
             ...(comChaveDoNotion && isCodexCommand(requestedCommand) ? ['-c', 'features.shell_snapshot=false'] : []),
             ...(mcp?.args ?? []),
@@ -2232,40 +2232,23 @@ function resolveWindowsCodexPath(command, env, exists = fs.existsSync) {
 }
 
 /**
- * O TUI do Codex sobe um daemon com socket em `<CODEX_HOME>/app-server-control/
- * app-server-control.sock` (43 caracteres além da pasta). O caminho de um socket
- * AF_UNIX cabe em 107 bytes no Windows e no Linux e em 103 no macOS; a pasta de
- * perfil de uma conta do app passa disso, e o bloco nem abre ("path must be
- * shorter than SUN_LEN"). Medido no Windows com o Codex 0.171.0-alpha.12:
- * 64 caracteres abrem, 65 falham; com `--no-daemon` abrem com 156. A pasta de
- * conta sempre passa do limite, então o que poupa a CLI antiga é a versão: a
- * flag existe desde a 0.156.0, e a 0.155.0 recusa o argumento e nem abre
- * (medido no Linux, macOS e Windows em 22/12/2026).
- * shortcut: o limite é o menor entre os sistemas (macOS); com 100 caracteres e sem
- * a flag, a 0.171.0 e a 0.179.0 abriram nas máquinas do GitHub, então ela fica
- * por segurança onde o SUN_LEN já foi visto.
+ * O TUI do Codex sobe um daemon com o ambiente do primeiro terminal e o divide com os seguintes: o
+ * comando do segundo bloco via o `FELIXO_TERMINAL_ID` e o crachá do primeiro, e o pedido dele saía em
+ * nome do outro (medido na 0.180.0, nos três sistemas; no Windows, só sem direito de administrador).
+ * Por isso todo Codex do app abre com `--no-daemon`, um servidor por bloco.
  *
- * O daemon também nasce com o ambiente do primeiro terminal e atende os seguintes. Um terminal com
- * segredo próprio no ambiente fica fora dele: medido na 0.180.0 (macOS e Linux), a chave do Notion de
- * uma task ia para o `shell_snapshots` de todo Codex aberto depois, e a segunda task usava a da primeira.
- */
-const CODEX_DAEMON_SOCKET_SUFFIX = 43
-const CODEX_MIN_SOCKET_PATH_LIMIT = 103
-
-/**
+ * Sem a flag, uma pasta de conta também não abriria: o socket do daemon passa do limite do sistema
+ * ("path must be shorter than SUN_LEN"; medido no Windows, 64 caracteres abrem e 65 falham).
+ * A flag existe desde a 0.156.0; a 0.155.0 a recusa e nem abre (medido nos três sistemas em 22/12/2026).
+ *
  * @param {string} command
- * @param {Record<string, string> | undefined} accountEnv - Ambiente da conta (só ele traz o CODEX_HOME do perfil).
  * @param {string[]} args
  * @param {string | null} [version] - Versão lida do Codex; sem ela, vale a CLI atual.
- * @param {boolean} [hasSecret] - O ambiente deste terminal leva um segredo só dele.
  * @returns {string[]}
  */
-function codexNoDaemonArgs(command, accountEnv, args, version, hasSecret = false) {
-  const home = accountEnv?.CODEX_HOME
-  const longHome = typeof home === 'string' && home.length + CODEX_DAEMON_SOCKET_SUFFIX > CODEX_MIN_SOCKET_PATH_LIMIT
-  if (!isCodexCommand(command) || !(hasSecret || longHome)) return []
-  if (Number(/^0\.(\d+)/.exec(version ?? '')?.[1]) < 156) return []
-  return args.includes('--no-daemon') ? [] : ['--no-daemon']
+function codexNoDaemonArgs(command, args, version) {
+  if (!isCodexCommand(command) || args.includes('--no-daemon')) return []
+  return Number(/^0\.(\d+)/.exec(version ?? '')?.[1]) < 156 ? [] : ['--no-daemon']
 }
 
 function isOpenCodeCommand(command) {
