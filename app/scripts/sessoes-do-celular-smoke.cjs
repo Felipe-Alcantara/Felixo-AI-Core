@@ -130,12 +130,15 @@ const answerWith = (app, button) =>
   app.main(`(() => { const { dialog } = require('electron'); globalThis.asked ??= 0; dialog.showMessageBox = async () => { globalThis.asked += 1; return { response: ${button} } }; return true })()`)
 const asked = (app) => app.main('globalThis.asked ?? 0')
 
+/** O app segura a suspensão do computador? O número do bloqueio muda a cada vez que ele liga. */
+const awake = (app) => app.main("[...Array(100).keys()].some((id) => require('electron').powerSaveBlocker.isStarted(id))")
+
 const block = (app, title) => app.page.locator('.react-flow__node-phone-session').filter({ has: app.page.locator(`input[value*="${title}"]`) })
 /** O canvas só desenha o que está à vista: o bloco novo nasce num lugar livre, que pode ficar fora dela. */
 const blockAppears = (app, title) =>
   until(`o bloco "${title}"`, async () => {
     if (await block(app, title).count()) return true
-    await app.page.locator('[data-felixo-tour-anchor="canvas-zoom"] button').nth(2).dispatchEvent('click')
+    await app.page.getByRole('button', { name: 'Enquadrar todos os blocos' }).dispatchEvent('click')
     await sleep(600)
     return false
   }, 30_000)
@@ -149,6 +152,7 @@ const closeSettings = (app) => app.page.evaluate(() => window.dispatchEvent(new 
 const toggle = (app) => settings(app).getByRole('switch', { name: 'Sessões do celular' })
 
 async function quit(app) {
+  await sleep(2_000) // os ganchos da abertura terminam: interrompidos pela saída, contariam como erro
   const before = living().map(({ pid }) => pid)
   await app.main("(() => { setTimeout(() => require('electron').app.quit(), 50); return true })()")
   await until('o app sair', () => !alive(app.pid), 40_000)
@@ -198,7 +202,7 @@ async function run() {
   const { args, cwd } = living('servidor')[0]
   assert.equal(fs.realpathSync(cwd), fs.realpathSync(PROJECTS))
   assert.deepEqual([args[0], args[args.indexOf('--permission-mode') + 1]], ['remote-control', 'default'])
-  assert.equal(await app.main("require('electron').powerSaveBlocker.isStarted(0)"), true, 'o computador não pode dormir')
+  await until('o app segurar a suspensão', () => awake(app))
   await openSettings(app)
   // No Windows o Claude de mentira é um .cmd: o PID seria o do cmd.exe, e o app não mostra a memória dele.
   await settings(app).getByText(WINDOWS ? '2 projetos · No ar' : /2 projetos · No ar · \d+ MB de memória/).waitFor()
@@ -226,7 +230,7 @@ async function run() {
   phone('conversa-2', { pessoa: 'Outra coisa' })
   await blockAppears(app, 'Outra coisa')
   const doomed = await block(app, 'Outra coisa').getAttribute('data-id')
-  await block(app, 'Outra coisa').getByRole('button', { name: 'Remover bloco' }).dispatchEvent('click')
+  await block(app, 'Outra coisa').locator('[data-felixo-remover-bloco]').dispatchEvent('click')
   await app.page.locator(`.react-flow__node[data-id="${doomed}"]`).waitFor({ state: 'detached' })
   phone('conversa-2', { pessoa: 'Ainda aí?' })
   await sleep(4_000)
@@ -255,7 +259,7 @@ async function run() {
   await toggle(app).click()
   await until('o servidor encerrar', () => living().length === 0, 20_000)
   await until('a chave desligar', async () => (await toggle(app).getAttribute('aria-checked')) === 'false')
-  assert.equal(await app.main("require('electron').powerSaveBlocker.isStarted(0)"), false, 'desligada, o computador pode dormir')
+  assert.equal(await awake(app), false, 'desligada, o computador pode dormir')
   await closeSettings(app)
   await inBlock(app, 'Arrume o login', 'Encerrado')
   await inBlock(app, 'Arrume o login', 'Pronto, o login funciona.')
