@@ -2834,7 +2834,7 @@ O que quem mexer aqui precisa saber:
   atendia; o `--continue` traria só a primeira e sairia no fim dela. E o app nunca usa
   `--no-create-session-in-dir`, que faria o Claude arquivá-las.
 - Estado no SQLite: `app.phoneSessions` (escolhas), `app.phoneSessionsKnown` (conversas que já
-  viraram bloco, até 200) e `app.phoneServers` (PIDs no ar).
+  viraram bloco, até 200) e `app.phoneServers` (PIDs e regras do que está no ar).
 
 Prova no app empacotado: `scripts/sessoes-do-celular-smoke.cjs`, com o `claude` de mentira de
 `electron/__fixtures__/claude-de-mentira.cjs`.
