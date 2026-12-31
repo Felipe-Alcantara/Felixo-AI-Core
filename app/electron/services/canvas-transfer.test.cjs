@@ -325,6 +325,17 @@ test('bloco de conversa do Claude por chave viaja sem conta, pasta, contexto nem
   })
 })
 
+test('bloco da sessão do celular viaja só com o nome: a conversa é desta pessoa e desta máquina', () => {
+  const bundle = createCanvasBundle(
+    validSource({
+      nodes: [{ id: 'phone-session-1', type: 'phone-session', position: { x: 0, y: 0 }, data: { label: 'Celular · Oi', orderIndex: 2, phoneSessionId: 'sessao-1' } }],
+      edges: [],
+      files: [],
+    }),
+  )
+  assert.deepEqual(bundle.nodes[0].data, { label: 'Celular · Oi', orderIndex: 2 })
+})
+
 test('lote do orquestrador viaja sem a conexão nem o corpo das tasks do Notion', () => {
   const typed = { id: 'b', titulo: 'escrita à mão', state: 'waiting', contexto: 'detalhe' }
   const bundle = createCanvasBundle(

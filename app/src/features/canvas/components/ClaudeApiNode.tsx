@@ -18,6 +18,7 @@ import {
 } from '../services/claude-api-images'
 import type { ClaudeApiNodeData } from '../types'
 import { DeferredMarkdownContent } from '../../shared/components/DeferredMarkdownContent'
+import { useStickToBottom } from '../hooks/useStickToBottom'
 import { NodeHeader } from './NodeHeader'
 import { useI18n } from '../../i18n/useI18n'
 import { ExitPresence } from '../../shared/components/ExitPresence'
@@ -278,8 +279,7 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
   const { t } = useI18n()
   const { deleteElements } = useReactFlow()
   const nodeData = data as ClaudeApiNodeDataWithHandlers
-  const listRef = useRef<HTMLDivElement | null>(null)
-  const stickToBottom = useRef(true)
+  const { listRef, contentRef, stickToBottomRef, listProps } = useStickToBottom()
 
   // Hidrata antes do primeiro render que lê a conversa.
   if (!claudeApiConversations.has(id)) {
@@ -326,25 +326,6 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
     void claudeApiConversations.warm(id, startParams())
   }, [id, nodeData.apiAccountId, nodeData.apiCwd, startParams])
 
-  // Gruda no fim enquanto a pessoa não rolou para cima. Um ResizeObserver no
-  // conteúdo, e não só um efeito por mensagem: o Markdown carrega depois
-  // (Suspense) e cresce sem mudar a lista, o que deixava a rolagem parada
-  // no meio da conversa ao abrir o bloco.
-  const contentRef = useRef<HTMLDivElement | null>(null)
-  useEffect(() => {
-    const list = listRef.current
-    const content = contentRef.current
-    if (!list || !content) return
-    const stick = () => {
-      if (stickToBottom.current) list.scrollTop = list.scrollHeight
-    }
-    stick()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(stick)
-    observer.observe(content)
-    return () => observer.disconnect()
-  }, [])
-
   const busy = conversation.status !== 'idle'
   const [noticeVersion, setNoticeVersion] = useState(0)
   const [rememberCost, setRememberCost] = useState(false)
@@ -353,7 +334,7 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
   const ready = Boolean(nodeData.apiAccountId) && Boolean(nodeData.apiCwd)
 
   const submit = (text: string, images: ClaudeApiAttachment[] = []) => {
-    stickToBottom.current = true
+    stickToBottomRef.current = true
     const command = parseClaudeApiSlashCommand(text)
     if (command && images.length > 0) {
       claudeApiConversations.notice(
@@ -433,17 +414,7 @@ function ClaudeApiNodeComponent({ id, data, selected }: NodeProps) {
 
       <div
         ref={listRef}
-        onWheel={() => {
-          // Rolar com a roda é intenção da pessoa: decide pela posição depois do gesto.
-          window.requestAnimationFrame(() => {
-            const el = listRef.current
-            if (el) stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
-          })
-        }}
-        onScroll={(event) => {
-          const el = event.currentTarget
-          stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
-        }}
+        {...listProps}
         className="felixo-sidebar-scroll nodrag nowheel nopan min-h-0 flex-1 select-text overflow-y-auto overflow-x-hidden overscroll-contain text-xs"
         aria-live="polite"
       >

@@ -21,6 +21,7 @@ const NODE_TYPES = new Set([
   'diagram',
   'cloud-session',
   'claude-api',
+  'phone-session',
 ])
 
 function createCanvasRepository(database) {

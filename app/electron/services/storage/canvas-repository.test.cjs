@@ -415,6 +415,29 @@ test('canvas repository persists claude-api nodes across a restart', () => {
   }
 })
 
+test('canvas repository persists phone session nodes across a restart', () => {
+  // Migração 033: sem ela o CHECK recusa o bloco e ele some ao reabrir o app.
+  const databaseDir = createTempDir('felixo-canvas-celular-')
+
+  try {
+    const database = createStorageDatabase({ databaseDir })
+    createCanvasRepository(database).save({
+      id: 'phone-session-1',
+      type: 'phone-session',
+      position: { x: 1, y: 2 },
+      data: { label: 'Celular · Oi', phoneSessionId: 'sessao-1' },
+    })
+    database.close()
+
+    const reopened = createStorageDatabase({ databaseDir })
+    const [node] = createCanvasRepository(reopened).list()
+    assert.deepEqual([node.type, node.data.phoneSessionId], ['phone-session', 'sessao-1'])
+    reopened.close()
+  } finally {
+    removeTempDir(databaseDir)
+  }
+})
+
 test('canvas repository persists diagram nodes across a restart', () => {
   // Migração 032: sem ela o CHECK recusa o bloco e ele some ao reabrir o app.
   const databaseDir = createTempDir('felixo-canvas-diagram-')

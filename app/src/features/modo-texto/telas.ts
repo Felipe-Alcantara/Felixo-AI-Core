@@ -38,6 +38,7 @@ const TIPOS: Record<string, MessageKey> = {
   terminal: 'texto.tipo.terminal', note: 'texto.tipo.nota', group: 'texto.tipo.grupo', file: 'texto.tipo.arquivo',
   webpage: 'texto.tipo.pagina', notionTasks: 'texto.tipo.notion', n8nExecutions: 'texto.tipo.n8n', drawing: 'texto.tipo.desenho',
   excalidrawDrawing: 'texto.tipo.desenho', diagram: 'texto.tipo.diagrama', 'cloud-session': 'texto.tipo.nuvem', 'claude-api': 'texto.tipo.conversa',
+  'phone-session': 'texto.tipo.celular',
 }
 
 export function tipoDoBloco(node: CanvasFlowNode): string {

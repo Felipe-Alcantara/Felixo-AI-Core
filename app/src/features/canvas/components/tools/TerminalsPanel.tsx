@@ -28,6 +28,7 @@ import {
   Pencil,
   PenTool,
   Send,
+  Smartphone,
   StickyNote,
   Terminal as TerminalIcon,
   Workflow,
@@ -125,6 +126,7 @@ const TYPE_ICON: Record<CanvasNodeType, typeof TerminalIcon> = {
   n8nExecutions: Workflow,
   'cloud-session': Cloud,
   'claude-api': KeyRound,
+  'phone-session': Smartphone,
 }
 
 function elementTitle(node: Node<CanvasNodeData>) {

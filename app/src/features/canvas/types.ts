@@ -24,6 +24,7 @@ export type CanvasNodeType =
   | 'diagram'
   | 'cloud-session'
   | 'claude-api'
+  | 'phone-session'
 
 /** Onde uma task de um lote do orquestrador está. */
 export type OrchestrationTaskState = 'waiting' | 'running' | 'done' | 'failed'
@@ -441,6 +442,12 @@ export type ClaudeApiNodeData = {
   apiConversation?: PersistedClaudeApiConversation
 }
 
+/** Conversa começada no celular. O bloco só guarda qual é: as mensagens ficam no arquivo do Claude. */
+export type PhoneSessionNodeData = {
+  label?: string
+  phoneSessionId?: string
+}
+
 export type NoteColor = 'amber' | 'emerald' | 'sky' | 'rose' | 'zinc'
 
 export type NoteNodeData = {
@@ -541,6 +548,7 @@ export type CanvasNodeData = TerminalNodeData &
   DiagramNodeData &
   CloudSessionNodeData &
   ClaudeApiNodeData &
+  PhoneSessionNodeData &
   OrderedNodeData &
   FramedNodeData
 
