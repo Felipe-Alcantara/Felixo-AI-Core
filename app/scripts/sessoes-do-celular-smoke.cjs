@@ -60,7 +60,11 @@ const alive = (pid) => {
 const born = (role) =>
   (fs.existsSync(path.join(CONTROL, 'servidores.log')) ? fs.readFileSync(path.join(CONTROL, 'servidores.log'), 'utf8') : '')
     .split('\n').filter(Boolean).map((line) => JSON.parse(line)).filter((item) => !role || item.papel === role)
-const living = (role) => born(role).filter(({ pid }) => alive(pid))
+/** Só o último registro de cada PID: o Windows reaproveita o número de um processo que já saiu. */
+const living = (role) => {
+  const latest = new Map(born().map((item) => [item.pid, item]))
+  return [...latest.values()].filter((item) => (!role || item.papel === role) && alive(item.pid))
+}
 
 /** O celular: cada chamada é o que a pessoa escreveu, ou o que o Claude fez, numa conversa. */
 let messages = 0
