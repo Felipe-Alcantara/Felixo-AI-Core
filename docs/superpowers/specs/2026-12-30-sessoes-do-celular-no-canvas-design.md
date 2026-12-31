@@ -1,6 +1,6 @@
 # Sessões criadas no celular aparecem no canvas
 
-Data: 2026-12-30. Tamanho: projeto médio. Aguardando aprovação.
+Data: 2026-12-30. Tamanho: projeto médio. Aprovado pelo Felipe em 30/12/2026.
 
 ## O que é e por quê
 
@@ -65,7 +65,7 @@ Desligar a função, tirar uma pasta, trocar a conta ou desligar o acesso total 
 
 ### Computador acordado
 
-O **+** só funciona com o computador acordado. (A decidir: o app impede a suspensão enquanto a função está ligada, ou só avisa.)
+O **+** só funciona com o computador acordado. Enquanto a função está ligada, o app impede a suspensão, também na bateria (`powerSaveBlocker`), e a seção avisa que isso gasta bateria. A tela pode apagar normalmente.
 
 ## Como funciona
 
