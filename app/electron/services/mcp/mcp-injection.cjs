@@ -124,6 +124,7 @@ function hooksDesligados(env, cwd, fileSystem) {
  * expande `${VAR}` no `command`, `args`, `env`, `url` e `headers` do
  * `--mcp-config`, entao o arquivo leva so `${FELIXO_MCP_<ID>_<NOME>}` e o valor
  * vai pelo ambiente do terminal: o segredo nunca chega ao disco nem ao argv.
+ * Num terminal de agente, `entregar` ja trocou a chave por um bilhete (`openia-mcp.cjs`).
  */
 function claudeInjection(servers, file, travas = path.join(path.dirname(file), '..', 'travas')) {
   const mcpServers = {}
@@ -278,12 +279,12 @@ function texto(value) {
 const sessionFileName = (sessionId) => String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')
 
 /**
- * @param {(server: object, sessionId: string) => object} [options.entregarOpenia] - Troca o Openia e o
- *   Felixo Notion pela ponte que busca a chave no app (`openia-mcp.cjs`).
+ * @param {(server: object, sessionId: string) => object} [options.entregar] - Tira a chave do MCP do
+ *   que vai para o agente: quem a usa a busca no app (`openia-mcp.cjs`).
  * @param {boolean} [options.deferCleanup] - Há agentes que podem ter continuado vivos
  *   (serviço de terminais): a limpeza espera o app saber quais (`limparSobras`).
  */
-function createMcpInjection({ registry, userData, owned = () => new Set(), entregarOpenia = (server) => server, fileSystem = fs, deferCleanup = false } = {}) {
+function createMcpInjection({ registry, userData, owned = () => new Set(), entregar = (server) => server, fileSystem = fs, deferCleanup = false } = {}) {
   const sessionsDir = path.join(userData, 'mcp', 'sessions')
   const travas = path.join(userData, 'mcp', 'travas')
   const geminiHomes = path.join(userData, 'mcp', 'gemini-homes')
@@ -364,7 +365,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), entre
       pedidos = pedidos.map((server) => (avisoDeSoLeitura(server) ? soLeitura(server) : server))
     }
     // Só aqui, na sessão: o cadastro gravado segue sem as ferramentas que esperam confirmação.
-    pedidos = pedidos.map((server) => entregarOpenia(comConfirmacao(server, { userData }), sessionId))
+    pedidos = pedidos.map((server) => entregar(comConfirmacao(server, { userData }), sessionId))
     // Sem confirmação a CLI não pergunta nada, e o Codex ainda aceita sozinho a pergunta do próprio
     // servidor: o MCP que a exige entra sem as ferramentas que agem fora.
     const livre = semConfirmacao(pedido) || (providerId === 'codex' && codexNuncaPergunta(terminalEnv, cwd, fileSystem))
@@ -403,9 +404,14 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), entre
     if (pedidos.length === 0) return peloPlugin.length > 0 || recusa.length > 0 ? comRecusa(semNada) : null
 
     const safeName = sessionFileName(sessionId)
+    const fechar = () => pedidos.forEach((server) => server.aoFechar?.())
     if (providerId === 'gemini') {
       const pronto = buildGeminiHome({ servers: pedidos, env: terminalEnv, root: geminiHomes, name: safeName, fileSystem })
-      return comRecusa({ ...semNada, ...pronto, ignorados: [...peloPlugin, ...(pronto?.ignorados ?? [])] })
+      const dispose = () => {
+        fechar()
+        pronto.dispose?.()
+      }
+      return comRecusa({ ...semNada, ...pronto, env: { ...pronto.env, ...semProxyLocal(pedidos, terminalEnv) }, dispose, ignorados: [...peloPlugin, ...(pronto.ignorados ?? [])] })
     }
 
     const daPessoa = providerId === 'codex' ? codexConfigNames(terminalEnv, cwd, fileSystem) : new Set()
@@ -439,7 +445,7 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), entre
       fileSystem.writeFileSync(entry.path, entry.content, { encoding: 'utf8', mode: 0o600 })
     }
     const dispose = () => {
-      for (const server of servers) server.aoFechar?.()
+      fechar()
       for (const entry of files.filter((item) => !item.permanente)) {
         try {
           fileSystem.unlinkSync(entry.path)
@@ -448,8 +454,16 @@ function createMcpInjection({ registry, userData, owned = () => new Set(), entre
         }
       }
     }
-    return comRecusa({ args, env, ignorados, dispose, ...extra, ...(perguntar ? { perguntar } : {}), ...(ask.length ? { ask } : {}) })
+    return comRecusa({ args, env: { ...env, ...semProxyLocal(servers, terminalEnv) }, ignorados, dispose, ...extra, ...(perguntar ? { perguntar } : {}), ...(ask.length ? { ask } : {}) })
   }
+}
+
+/** Com um proxy no ambiente, a CLI mandaria a ele também o endereço do app em 127.0.0.1. */
+function semProxyLocal(servers, env) {
+  const temProxy = ['HTTP_PROXY', 'http_proxy', 'ALL_PROXY', 'all_proxy'].some((nome) => env[nome])
+  if (!temProxy || !servers.some((server) => server.peloApp)) return {}
+  const lista = [env.NO_PROXY || env.no_proxy, '127.0.0.1'].filter(Boolean).join(',')
+  return { NO_PROXY: lista, no_proxy: lista }
 }
 
 /**

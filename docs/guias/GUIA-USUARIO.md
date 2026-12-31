@@ -890,6 +890,8 @@ ao reabrir, cada terminal volta com a tela e segue de onde estava, sem perguntar
   os agentes seguem trabalhando enquanto isso.
 - Depois de uma atualização no Windows, um agente pode perder um conector (MCP) que rodava
   dentro do app; `/mcp` no terminal o liga de novo.
+- O conector que usa senha ou chave a recebe do app que abriu o agente. Se ele parar de
+  responder depois que o app fechou ou reabriu, feche o agente e abra de novo.
 
 ### Rotinas do computador
 
@@ -1249,8 +1251,8 @@ requests sem você criar token. Antes, conecte a sua conta em **Configurações 
 GitHub** (o app mostra um código e abre a página do GitHub). Depois, em
 **Configurações → Integrações → Catálogo → GitHub**, siga **Ver e instalar**: o app
 baixa o programa oficial, confere a assinatura dele e **usa a conta já conectada**,
-sem nada para colar. O acesso fica no cofre do app e só chega ao agente pelo
-ambiente do terminal; não é gravado nos arquivos das CLIs.
+sem nada para colar. O acesso fica no cofre do app e vai direto ao programa do GitHub:
+não passa pelo agente nem é gravado nos arquivos das CLIs.
 
 - **Só leitura por padrão.** Escolha **GitHub** em **MCPs do agente**. Com a proteção do GitHub
   (lockdown) ligada, o agente não cria, não muda e não apaga nada.
@@ -1568,8 +1570,8 @@ pede um projeto seu no Google Cloud, sem terminal.
   descrição e visibilidade) e pede o seu sim; o próprio yutu pergunta mais uma vez.
   No yolo o YouTube entra só para consulta.
 - Inserir intervalo de anúncio na live e denunciar vídeos nunca chegam ao agente.
-- O agente recebe o login no ambiente do terminal; um comando dele consegue ler.
-  Para revogar, use <https://myaccount.google.com/permissions>.
+- O login vai do app direto ao programa do YouTube, sem passar pelo agente. Mas um agente
+  com terminal roda como você, e nada o impede de procurar esse login. Para revogar, use <https://myaccount.google.com/permissions>.
 - A cota é do seu projeto: 10.000 unidades por dia e 100 envios de vídeo.
 - Quem envia pede a visibilidade: peça "não listado" e publique depois de conferir.
 - Só os agentes em terminal abertos pelo app recebem este MCP.
@@ -2342,8 +2344,9 @@ O que vale saber:
 
 - O agente recebe **todas** as ferramentas do MCP. No modo yolo, ele as usa sem
   perguntar, inclusive as que enviam, publicam, gastam ou apagam.
-- As senhas vão no ambiente do terminal do agente. Isso as tira dos arquivos e da
-  linha de comando, mas um agente com acesso ao terminal consegue lê-las.
+- As senhas vão do app direto ao servidor do MCP, sem passar pelo agente: não ficam nos
+  arquivos das CLIs, na linha de comando nem na conversa. Não é uma barreira contra um
+  agente mal-intencionado: com acesso ao terminal, ele roda como você e ainda pode alcançá-las.
 - Servidor que pede login no navegador: no **Claude**, digite `/mcp` na sessão,
   escolha o servidor e **Authenticate**. No **Codex**, use **Entrar pelo Codex** na
   linha do MCP (escolha a conta, se tiver mais de uma). Cada agente guarda o próprio

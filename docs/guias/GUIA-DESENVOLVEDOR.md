@@ -1557,12 +1557,23 @@ dado guardado por mais de 30 dias (III.E.4.c) nem raspagem (III.E.6).
 do Blender): endereço https, `sha256`, `arvoreTravada` e `python`; o zip é aberto
 pelo Python do ambiente e `comando` é o módulo rodado com `python -P -m`.
 
-A `openia` (`instalacao.tipo: "wheel"`) e a `felixo-notion` são as únicas cuja chave não vai
-para o ambiente do terminal: o agente abre a ponte de `openia-mcp.cjs`, que busca a chave no app por
-um canal local (pipe nomeado no Windows, socket nos outros) com um bilhete que serve a
-um servidor por vez e morre com o terminal. No ambiente a chave não fica só na memória: o
-Codex 0.180 copia o ambiente do terminal, em texto, para `shell_snapshots` no `CODEX_HOME`.
-A `openia` usa `confirmacao` e lista só o Claude em `agentes`. A imagem e o recibo (`openia-image-<id>.json`, com o envelope do Openia, a
+Chave de MCP não vai para o ambiente do terminal, seja do catálogo, do registro ou cadastrada
+pela pessoa. No ambiente ela não fica só na memória: o Codex 0.180 copia o ambiente, em texto, para
+`shell_snapshots` no `CODEX_HOME` (macOS e Linux) ao abrir, e um `env` do agente a grava na conversa.
+Quem troca a chave por um bilhete, que morre com o terminal, é `entregar`, em `openia-mcp.cjs`:
+
+- **programa (`stdio`)**: o agente abre a ponte do mesmo arquivo, que busca a chave no app por um
+  canal local (pipe nomeado no Windows, socket nos outros) e a entrega só ao servidor;
+- **endereço (`http`)**: o agente fala com o app em `127.0.0.1`, com o bilhete no cabeçalho
+  `X-Felixo-Bilhete`, e o app repassa o pedido ao servidor com a chave. Vale enquanto o app que
+  abriu o agente estiver no ar.
+
+Continuam fora disso, sem gravar a chave em arquivo (medido): o chat do Gemini, que a recebe na
+mensagem `session/new` do ACP, e a consulta do estado dos MCPs em cada conta, que a leva no
+ambiente de um processo curto da CLI. "Também gravar nas CLIs do sistema" grava em texto porque a pessoa pediu.
+
+A `openia` (`instalacao.tipo: "wheel"`) gasta dinheiro: o bilhete dela serve a um servidor por
+vez. Ela usa `confirmacao` e lista só o Claude em `agentes`. A imagem e o recibo (`openia-image-<id>.json`, com o envelope do Openia, a
 descrição e o `custoUsd`) vão para a pasta vigiada do bloco; `readImageReceipt`
 (`openia-image-service.cjs`) os confere. O teto, a estimativa e o "não repetir" ficam no
 servidor, no repositório do Openia. Ao subir a versão: publique o wheel numa Release do
@@ -1571,7 +1582,7 @@ Openia, troque `version`, `pacote`, `versao` e `sha256`, e refaça
 
 A `felixo-notion` (Felixo Notion MCP) instala o código-fonte de um commit da `main`, porque
 o pacote ainda não está no PyPI. O que ela tem de próprio está em `notion-mcp.cjs`: a chave
-vem da conexão do bloco Tarefas (a tela manda só o id) ou do campo; a ponte da `openia` a
+vem da conexão do bloco Tarefas (a tela manda só o id) ou do campo; a ponte a
 leva ao servidor, e o que ela abre é `felixo-notion-chave.py`, no Python da instalação com
 `-I`, que a passa de `NOTION_MCP_TOKEN` para `NOTION_TOKEN`; e o link do database vira
 `NOTION_DATABASE_ID`, que não é segredo. `exigeConfirmacao` tira tudo o que grava do modo yolo e impede gravar o MCP

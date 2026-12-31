@@ -4,8 +4,8 @@
  * @module n8n-mcp
  * O servidor MCP do n8n para os agentes do canvas (task 3fa91f95-497e-81c0). O token pessoal vem
  * da tela do n8n (Settings → Instance-level MCP → Connect a client → API key) e entra no registro
- * central de MCP, cifrado: dali o app já o entrega a Claude, Codex e Gemini pelo ambiente do
- * terminal, sem gravar na configuração das CLIs.
+ * central de MCP, cifrado: dali o app já o põe nos pedidos de Claude, Codex e Gemini, sem passar
+ * pelo agente nem gravar na configuração das CLIs (ver `openia-mcp.cjs`).
  *
  * Dois cadastros, para a trava valer por preset sem mexer no caminho do `mcpIds`:
  * - `n8n`: ler e executar; criar, editar, publicar e arquivar ficam fora da sessão;

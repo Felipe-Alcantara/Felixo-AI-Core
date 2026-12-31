@@ -1387,7 +1387,7 @@ app.whenReady().then(async () => {
   openiaMcp = createOpeniaMcp({ pastaDoBloco: generatedMedia.folderFor })
   mcpInjection = createMcpInjection({
     registry: mcpRegistry,
-    entregarOpenia: openiaMcp.entregar,
+    entregar: openiaMcp.entregar,
     owned: (cli, env) => mcpCliSync?.owned(cli, env) ?? new Set(),
     userData: appPaths.userData,
     deferCleanup: agentKeeper.mayHaveSessions(),
