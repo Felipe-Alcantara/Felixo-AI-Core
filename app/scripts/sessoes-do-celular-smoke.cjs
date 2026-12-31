@@ -122,7 +122,7 @@ async function openApp(env) {
       replies.set((id += 1), resolve)
       socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, includeCommandLineAPI: true, returnByValue: true, awaitPromise: true } }))
     })
-  return { browser, page, main, pid: await main('process.pid') }
+  return { browser, page, main, detach: () => socket.close(), pid: await main('process.pid') }
 }
 
 /** O botão da próxima pergunta nativa, e quantas já apareceram. */
@@ -156,6 +156,7 @@ async function quit(app) {
   const before = living().map(({ pid }) => pid)
   // O `require` do inspetor só existe durante a avaliação: o `app` sai dela antes do relógio.
   await app.main("(() => { const { app } = require('electron'); setTimeout(() => app.quit(), 50); return true })()")
+  app.detach() // com o inspetor ligado, o Node espera por ele antes de sair
   await until('o app sair', () => !alive(app.pid), 40_000)
   await app.browser.close().catch(() => {})
   assert.deepEqual(before.filter(alive), [], 'sobrou servidor ou conversa depois de sair do app')

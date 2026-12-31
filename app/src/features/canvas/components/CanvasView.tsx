@@ -2285,7 +2285,7 @@ function CanvasInner({
   }, [addImageNodeFromArtifact])
 
   useGeneratedMediaNodes({ ready: hydrated, nodesRef, addNode, addImageNode: addImageNodeFromArtifact })
-  usePhoneSessionNodes({ ready: hydrated && !loadFailed, nodes, addNode, removeNode: (id) => onNodesChange([{ id, type: 'remove' }]) })
+  usePhoneSessionNodes({ ready: hydrated && !loadFailed, nodes, addNode, removeNode: (id) => (commitDrawerPanes({ type: 'close-pane', id }), onNodesChange([{ id, type: 'remove' }])) })
 
   const pickAndOpenImageFile = useCallback(async () => {
     const picked = await resultadoDeIpc(() => window.felixo?.files?.pickImage?.(), translate('blocos.view.falhaImagem'))
