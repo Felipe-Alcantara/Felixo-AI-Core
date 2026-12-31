@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const test = require('node:test')
-const { readClaudeConversation, readConversationFile } = require('./claude-conversation-transcript.cjs')
+const { createConversationReader, readClaudeConversation, readConversationFile } = require('./claude-conversation-transcript.cjs')
 
 // Formas de linha tiradas de uma conversa real do Claude Code, com o texto trocado.
 const FIXTURE = path.join(__dirname, '../__fixtures__/claude-session.jsonl')
@@ -97,4 +97,89 @@ test('a status line manda na conversa atual, mas só a deste processo', async (t
   // Captura de antes do Reiniciar: não é deste processo.
   const stale = await readClaudeConversation({ ...target, spawnedAt: Date.parse('2026-12-01T11:00:00.000Z') })
   assert.equal(stale.text, 'Usuário:\nantes do /clear')
+})
+
+const says = (text) => `${JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text }] } })}\n`
+const uses = (id, name, input) => `${JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } })}\n`
+const result = (id, content = 'ok') => `${JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content }] } })}\n`
+
+/** Um arquivo de conversa que cresce, como o que o Claude grava. */
+function growingFile(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-ao-vivo-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  return path.join(root, `${SESSION}.jsonl`)
+}
+
+test('ao vivo: devolve as mensagens dos dois lados e uma linha por ferramenta', async (t) => {
+  const file = growingFile(t)
+  fs.writeFileSync(file, line('Arrume o login') + says('Vou olhar.') + uses('t1', 'Read', { file_path: 'auth/login.ts' }) + result('t1'))
+  const { items, omitted, asking } = await createConversationReader(file).read()
+  assert.deepEqual(items, [
+    { id: 1, role: 'user', text: 'Arrume o login' },
+    { id: 2, role: 'assistant', text: 'Vou olhar.' },
+    { id: 3, role: 'tool', name: 'Read', text: 'auth/login.ts' },
+  ])
+  assert.equal(omitted, 0)
+  assert.equal(asking, false)
+})
+
+test('ao vivo: a segunda leitura acrescenta sem repetir, e a linha cortada no meio de um acento espera o resto', async (t) => {
+  const file = growingFile(t)
+  fs.writeFileSync(file, line('Oi'))
+  const reader = createConversationReader(file)
+  await reader.read()
+
+  const answer = Buffer.from(says('Não há erro.'), 'utf8')
+  const half = answer.indexOf(Buffer.from('ã', 'utf8')) + 1 // no meio dos dois bytes do "ã"
+  fs.appendFileSync(file, answer.subarray(0, half))
+  assert.deepEqual((await reader.read()).items.map((item) => item.text), ['Oi'])
+
+  fs.appendFileSync(file, answer.subarray(half))
+  assert.deepEqual((await reader.read()).items, [
+    { id: 1, role: 'user', text: 'Oi' },
+    { id: 2, role: 'assistant', text: 'Não há erro.' },
+  ])
+})
+
+test('ao vivo: duas leituras pedidas juntas não dobram a conversa', async (t) => {
+  const file = growingFile(t)
+  fs.writeFileSync(file, line('Oi') + says('Olá'))
+  const reader = createConversationReader(file)
+  const [first, second] = await Promise.all([reader.read(), reader.read()])
+  assert.equal(first.items.length, 2)
+  assert.equal(second.items.length, 2)
+})
+
+test('ao vivo: arquivo que encolheu recomeça do zero', async (t) => {
+  const file = growingFile(t)
+  fs.writeFileSync(file, line('Primeira') + says('Resposta comprida para o arquivo ficar maior.'))
+  const reader = createConversationReader(file)
+  await reader.read()
+  fs.writeFileSync(file, line('Outra'))
+  assert.deepEqual((await reader.read()).items.map((item) => item.text), ['Outra'])
+})
+
+test('ao vivo: conversa comprida guarda só o fim e conta o que saiu', async (t) => {
+  const file = growingFile(t)
+  fs.writeFileSync(file, Array.from({ length: 5 }, (_, index) => says(`fala ${index + 1}`)).join(''))
+  const { items, omitted } = await createConversationReader(file, { limit: 2 }).read()
+  assert.deepEqual(items.map((item) => item.text), ['fala 4', 'fala 5'])
+  assert.equal(omitted, 3)
+})
+
+test('ao vivo: sabe quando o Claude espera resposta a uma pergunta e quando a conversa andou', async (t) => {
+  const file = growingFile(t)
+  fs.writeFileSync(file, line('Escolha a cor') + uses('q1', 'AskUserQuestion', {}))
+  const reader = createConversationReader(file)
+  const waiting = await reader.read()
+  assert.equal(waiting.asking, true)
+
+  fs.appendFileSync(file, result('q1', 'Verde'))
+  const answered = await reader.read()
+  assert.equal(answered.asking, false)
+  assert.ok(answered.results > waiting.results)
+})
+
+test('ao vivo: sem o arquivo, a leitura falha para quem chama poder dizer isso', async (t) => {
+  await assert.rejects(createConversationReader(growingFile(t)).read())
 })
