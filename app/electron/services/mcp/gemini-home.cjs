@@ -6,7 +6,7 @@
  * pasta de administrador (medido no 0.72). Resta apontar `GEMINI_CLI_HOME` para
  * uma pasta do app em que tudo é atalho para o `~/.gemini` verdadeiro (login,
  * conversas, extensões), menos o `settings.json`: uma cópia com os MCPs do app.
- * O segredo vai no ambiente do terminal e o arquivo leva só `${VAR}`.
+ * O segredo (no terminal, o bilhete de `openia-mcp.cjs`) vai no ambiente e o arquivo leva só `${VAR}`.
  */
 
 const crypto = require('node:crypto')

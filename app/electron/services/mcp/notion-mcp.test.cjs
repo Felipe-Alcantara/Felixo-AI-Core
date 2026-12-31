@@ -215,7 +215,7 @@ test('Felixo Notion nas três CLIs: a chave não passa pelo agente, o que grava 
   await chamar('mcp-catalog:finish', { id: 'felixo-notion', conexaoNotion: 'c1', podeEscrever: true })
   const ponte = createOpeniaMcp({ pastaDoBloco: () => 'pasta-do-bloco' })
   t.after(() => ponte.encerrar())
-  const build = createMcpInjection({ registry, userData, entregarOpenia: ponte.entregar })
+  const build = createMcpInjection({ registry, userData, entregar: ponte.entregar })
   gravar(path.join(userData, '.gemini', 'settings.json'), {})
 
   for (const providerId of ['claude', 'codex', 'gemini']) {
@@ -229,7 +229,7 @@ test('Felixo Notion nas três CLIs: a chave não passa pelo agente, o que grava 
       const tudo = `${injecao.args.join(' ')} ${arquivo ? fs.readFileSync(arquivo, 'utf8') : ''}`
       // Nem no ambiente: o Codex copia o do terminal, em texto, para `shell_snapshots`.
       assert.equal(`${tudo} ${JSON.stringify(injecao.env)}`.includes(CHAVE), false, providerId)
-      assert.ok(tudo.includes('openia-mcp.cjs') && tudo.includes('essencial'), providerId)
+      assert.ok(tudo.includes('openia-mcp.cjs'), providerId)
       assert.equal(tudo.includes('OPENIA_MCP_SAIDA'), false)
       const nomes = tudo.split(/__|[^a-z_]+/)
       for (const tool of ['apagar_bloco', 'criar', 'limpar']) assert.equal(nomes.includes(tool), yolo, `${providerId} ${tool} yolo=${yolo}`)

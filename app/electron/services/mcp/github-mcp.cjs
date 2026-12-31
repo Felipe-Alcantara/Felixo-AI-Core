@@ -12,7 +12,7 @@
  *   mesmo molde do n8n. Mesmo então apagar não chega ao agente, e mesclar e enviar arquivos só
  *   chegam atrás de uma confirmação no app (`github-mcp-confirm.cjs`);
  * - nada disso passa pelo `~/.claude.json`, `config.toml` nem `settings.json`: o token vai para o
- *   cofre do registro e dali só para o ambiente do terminal (ver `mcp-injection.cjs`).
+ *   cofre do registro e dali só para o servidor (ver `openia-mcp.cjs`).
  */
 
 const { execFile } = require('node:child_process')

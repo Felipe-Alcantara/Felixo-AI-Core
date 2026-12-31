@@ -25,6 +25,7 @@ Resumo do que muda no Felixo AI Core, escrito para quem usa o app. Cada bloco co
 ### Correções
 
 - **Parar nas ações de risco:** o Claude também espera o seu sim antes de apagar, limpar ou trocar o corpo inteiro de uma página pelo Felixo Notion MCP, que passa a ter ferramentas com nome em português.
+- **Senhas e chaves dos MCPs:** elas não passam mais pelo agente. Antes, no macOS e no Linux, o Codex as copiava em texto para um arquivo dele ao abrir, e em qualquer sistema elas iam parar na conversa se o agente listasse o ambiente. Agora o app as entrega direto ao servidor de cada MCP, do catálogo ou cadastrado por você. As cópias que o Codex já fez ficam na pasta `shell_snapshots` dele e ele as apaga alguns dias depois da última conversa; na dúvida, troque a chave.
 - O canvas não acumula mais memória a cada vez que você abre e fecha a gaveta de um terminal.
 - Listar as conversas para retomar e encerrar uma sessão não travam mais o app.
 - **Gerar imagem:** quando o provedor do modelo está fora do ar, o painel diz isso e sugere esperar ou trocar de modelo, em vez de só avisar que não deu certo. E cada confirmação de preço vale uma cobrança no máximo: se o tempo esgotar, o app não repete o pedido sozinho.
