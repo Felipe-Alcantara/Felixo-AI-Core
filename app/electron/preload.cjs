@@ -917,6 +917,26 @@ contextBridge.exposeInMainWorld('felixo', {
   },
   // Agente na nuvem: o main cria a sessão e valida cada pedido; o renderer só
   // entrega o que a pessoa confirmou no cartão.
+  // Conversas começadas no celular (services/phone-sessions/).
+  phoneSessions: {
+    status: () => ipcRenderer.invoke('phone-sessions:status'),
+    configure: (patch) => ipcRenderer.invoke('phone-sessions:configure', patch),
+    pickFolder: () => ipcRenderer.invoke('phone-sessions:pick-folder'),
+    retry: (folder) => ipcRenderer.invoke('phone-sessions:retry', folder),
+    list: () => ipcRenderer.invoke('phone-sessions:list'),
+    placed: (id) => ipcRenderer.invoke('phone-sessions:placed', id),
+    conversation: (id) => ipcRenderer.invoke('phone-sessions:conversation', id),
+    onChanged: (callback) => {
+      const handler = () => callback()
+      ipcRenderer.on('phone-sessions:changed', handler)
+      return () => ipcRenderer.removeListener('phone-sessions:changed', handler)
+    },
+    onSession: (callback) => {
+      const handler = (_event, session) => callback(session)
+      ipcRenderer.on('phone-sessions:session', handler)
+      return () => ipcRenderer.removeListener('phone-sessions:session', handler)
+    },
+  },
   cloudSession: {
     launch: (params) => ipcRenderer.invoke('cloud-session:launch', params),
     followUp: (params) => ipcRenderer.invoke('cloud-session:follow-up', params),

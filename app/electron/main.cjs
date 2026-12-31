@@ -16,6 +16,7 @@ const {
   nativeImage,
   net,
   powerMonitor,
+  powerSaveBlocker,
   protocol,
   safeStorage,
   screen,
@@ -52,6 +53,9 @@ const { PtyProcessManager, isClaudeCommandName } = require('./services/pty-proce
 const { createMcpRegistry } = require('./services/mcp/mcp-registry.cjs')
 const { createMcpInjection } = require('./services/mcp/mcp-injection.cjs')
 const { createPtyHostKeeper, registerPtyHostIpc } = require('./services/pty-host-keeper.cjs')
+const { createPhoneSessions } = require('./services/phone-sessions/phone-sessions-service.cjs')
+const { registerPhoneSessionsIpc } = require('./services/phone-sessions/phone-sessions-ipc.cjs')
+const { resolveNativeClaude } = require('./services/cloud-session/cloud-session-executable.cjs')
 const { getManagedCliLayout } = require('./core/managed-cli-paths.cjs')
 const { createCanvasRepository } = require('./services/storage/canvas-repository.cjs')
 const { createContinueAfterUpdate, registerContinueAfterUpdateIpc } = require('./core/continue-after-update.cjs')
@@ -82,7 +86,7 @@ const { createAccountChainRepository } = require('./services/storage/account-cha
 const { createAgentUsageRepository } = require('./services/storage/agent-usage-repository.cjs')
 const { acaoDaSessao, gravarAcao } = require('./services/agent-action-log.cjs')
 const { createAgentSessionLogRepository } = require('./services/storage/agent-session-log-repository.cjs')
-const { getProfileDir, isClaudeRemoteControlAvailable, listPresentInheritedCredentialNames } = require('./services/cli-account-profiles.cjs')
+const { applyProfileEnv, getProfileDir, isClaudeRemoteControlAvailable, listPresentInheritedCredentialNames } = require('./services/cli-account-profiles.cjs')
 const {
   createClaudeApiSessionManager,
 } = require('./services/claude-api/claude-api-session-manager.cjs')
@@ -381,6 +385,7 @@ let ptyOutputArchive = null
 let cliAutoInstall = null
 let agentUsageWatching = null
 let cloudSessionService = null
+let phoneSessions = null
 let claudeApiSessions = null
 let notionHandlers = null
 let agentBrowserWatching = null
@@ -1961,6 +1966,41 @@ app.whenReady().then(async () => {
     shell: automationShell ?? shell,
   })
 
+  // Conversas começadas no celular: um `claude remote-control` por pasta escolhida (desligado por padrão).
+  phoneSessions = createPhoneSessions({
+    settings: settingsRepository,
+    baseDir: path.join(appPaths.userData, 'phone-sessions'),
+    homeDir: require('node:os').homedir(),
+    listProjects: projectsHandlers.listProjectRoots,
+    validateAccount: (accountId) =>
+      cliAccounts.isApiKeyAccount(accountId)
+        ? { ok: false, message: appText('O celular precisa de uma conta do Claude com login; chave de API não serve.', "Your phone needs a Claude account with a login; an API key won't work.") }
+        : cliAccounts.validateAccount(accountId, 'claude'),
+    // Também no Login do sistema: com uma chave de API herdada, o Claude recusa o Remote Control.
+    buildEnv: (accountId) =>
+      applyProfileEnv(createCliEnv(), { providerId: 'claude', profileEnv: accountId ? cliAccounts.buildEnv(accountId, 'claude') : {} }),
+    getVersion: () => agentCliVersions.get('claude'),
+    gmailComEnvio: () => readGmailComEnvio(settingsRepository),
+    nodeDir: () => claudeStatusline.nodeDir(),
+    resolveClaude: (env) => resolveNativeClaude({ env }).command,
+    ask: (pergunta) => criarPerguntaNativa(getMainWindow())(pergunta),
+    powerSaveBlocker,
+    emit: (channel, payload) => {
+      const target = getMainWindow()
+      if (target && !target.isDestroyed()) target.webContents.send(channel, payload)
+    },
+  })
+  registerPhoneSessionsIpc({
+    ipcMain,
+    service: phoneSessions,
+    pickFolder: async () => {
+      const title = appText('Pasta que o celular pode abrir', 'Folder your phone can open')
+      const { canceled, filePaths } = await (automationProjectDialog ?? dialog).showOpenDialog(getMainWindow(), { title, properties: ['openDirectory'] })
+      return canceled ? null : (filePaths[0] ?? null)
+    },
+  })
+  void phoneSessions.start().catch((error) => logQaEvent({ level: 'error', scope: 'phone-sessions', message: error.message }))
+
   // Bloco de conversa do Claude por chave de API: um `claude -p` por bloco,
   // no ambiente da conta (perfil + ANTHROPIC_API_KEY), sem as credenciais
   // herdadas do app.
@@ -2077,6 +2117,8 @@ app.on('will-quit', (event) => {
   // este handler roda de novo. Os timers param antes, para nada nascer durante a espera.
   cliAutoInstall?.stop()
   if (holdQuitForInstalls(event, app)) return
+  // As conversas do celular rodam em servidores do app: nenhum fica no ar sem ele.
+  if (phoneSessions?.holdQuit(event, app)) return
   // No "Sair" o serviço de terminais encerra antes de o app terminar; atualização e reinício só o soltam.
   if (agentKeeper?.holdQuit(event, app)) return
   // Os terminais encerram já aqui, com o resto do app de pé: no Windows a saída espera o aviso de fim de cada shell,

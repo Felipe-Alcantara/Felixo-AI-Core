@@ -721,6 +721,26 @@ test('terminal do Claude nasce com a status line do app só nele: --settings ant
   }
 })
 
+test('claude remote-control nasce sem opção antes do verbo: com uma, o Claude recusa subir', () => {
+  const { spawnPty, calls } = createFakePty()
+  const manager = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    claudeSessionLaunch: () => ({ settingsPath: '/dados/s.json', args: ['--chrome'] }),
+    buildMcpInjection: () => ({ args: ['--mcp-config', '/dados/mcp.json'], env: {}, dispose() {} }),
+  })
+  // O `--settings` depois do verbo já é o do app (phone-sessions-service.cjs), com as mesmas regras.
+  const args = ['remote-control', '--spawn', 'same-dir', '--settings', '/dados/server-a.json']
+  try {
+    manager.spawn('canvas-celular', { command: 'claude', args })
+    assert.deepEqual(calls[0].args, args)
+    // Quem exige as regras do preset continua não abrindo sem elas.
+    assert.throws(() => manager.spawn('canvas-risco', { command: 'claude', args, confirmRisky: true }), /ações de risco/)
+  } finally {
+    for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
+  }
+})
+
 test('padrão da aba Config: o app pede a conta do terminal e põe flag e variável da CLI sem passar por cima do que a pessoa pediu', () => {
   const { spawnPty, calls } = createFakePty()
   const pedidos = []

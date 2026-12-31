@@ -311,6 +311,8 @@ class PtyProcessManager {
     if (options.command && !isClaudeCommandName(options.command)) {
       return withoutCapture('só o Claude Code aceita essas regras')
     }
+    // O servidor do Remote Control não sobe com opção antes do verbo; as regras dele vêm no `--settings` dele.
+    if (args[0] === 'remote-control' && options.confirmRisky !== true && options.systemRecipesOnly !== true) return args
     if (args.some((arg) => arg === '--settings' || String(arg).startsWith('--settings='))) {
       return withoutCapture('o comando já traz --settings, que impede o app de ligar as regras')
     }
@@ -374,7 +376,7 @@ class PtyProcessManager {
   /** Args/env dos MCPs do registro para este terminal; null se nao ha o que injetar. */
   injectMcp(sessionId, options, providerId, env, args) {
     // Sem ids ainda se consulta o registro: há MCP marcado "em todo agente".
-    if (!this.buildMcpInjection || !options.command) return null
+    if (!this.buildMcpInjection || !options.command || args[0] === 'remote-control') return null
     const provider = providerId ?? resolveProviderIdForCommand(options.command)
     const injection = this.buildMcpInjection({
       ids: Array.isArray(options.mcpIds) ? options.mcpIds.filter((id) => typeof id === 'string') : [],
