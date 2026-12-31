@@ -8,7 +8,8 @@
  *
  * Quem testa faz o papel do celular pela pasta `FELIXO_FAKE_CLAUDE_DIR`:
  * - `servidores.log`: uma linha por servidor e por sessão que nasceu (`{ papel, pid, cwd, args }`);
- * - `recusar.txt`: enquanto existir, o servidor imprime o texto dele e sai com 1;
+ * - `recusar.txt`: enquanto existir, o servidor imprime o texto dele e sai com 1. Num terminal ele pergunta,
+ *   e um "y" apaga o arquivo e sobe, como o Claude faz com a confiança na pasta;
  * - `celular/<nome>.json`: `{ cwd, sessao, passos }`, consumido pelo servidor daquela pasta. Passos:
  *   `{ pessoa }`, `{ claude }`, `{ ferramenta, entrada }`, `{ resultado }`, `{ gancho, dados }`.
  */
@@ -33,10 +34,24 @@ else process.exit(0)
 
 function server() {
   const refusal = path.join(CONTROL, 'recusar.txt')
+  if (fs.existsSync(refusal) && process.stdin.isTTY) {
+    const question = readline.createInterface({ input: process.stdin, output: process.stdout })
+    question.question(`Trust ${process.cwd()}? [y/N] `, (answer) => {
+      question.close()
+      if (answer.trim().toLowerCase() !== 'y') process.exit(1)
+      fs.unlinkSync(refusal)
+      serve()
+    })
+    return
+  }
   if (fs.existsSync(refusal)) {
     console.error(fs.readFileSync(refusal, 'utf8'))
     process.exit(1)
   }
+  serve()
+}
+
+function serve() {
   log('servidor')
   const settings = fs.readFileSync(option('--settings'), 'utf8')
   const sessions = new Map()
@@ -87,7 +102,12 @@ function session() {
 
   const fire = (event, data) => {
     const input = JSON.stringify({ session_id: id, transcript_path: file, cwd: process.cwd(), permission_mode: option('--permission-mode'), hook_event_name: event, ...data })
-    for (const { command } of (hooks[event] ?? []).flatMap((group) => group.hooks)) spawnSync(command, { shell: true, input, windowsHide: true })
+    // No Windows o Claude roda os ganchos pelo Git Bash; quem testa diz onde ele está.
+    const bash = process.env.FELIXO_FAKE_CLAUDE_BASH
+    for (const { command } of (hooks[event] ?? []).flatMap((group) => group.hooks)) {
+      const run = bash ? spawnSync(bash, ['-c', command], { input, windowsHide: true }) : spawnSync(command, { shell: true, input, windowsHide: true })
+      if (run.status !== 0) fs.appendFileSync(path.join(CONTROL, 'ganchos-com-erro.log'), `${event} ${run.status} ${run.stderr}\n`)
+    }
   }
   const write = (type, content) =>
     fs.appendFileSync(file, `${JSON.stringify({ type, sessionId: id, cwd: process.cwd(), message: { role: type, content } })}\n`)
