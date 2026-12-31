@@ -94,6 +94,19 @@ function createOpeniaMcp({ pastaDoBloco, platformName = process.platform, execPa
 
   let porta = 0
   const repasse = http.createServer((pedido, resposta) => {
+    const falhou = (error) => {
+      if (resposta.headersSent) return resposta.destroy()
+      resposta.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' }).end(`O app não alcançou o servidor deste MCP (${error.code ?? 'erro desconhecido'}).`)
+    }
+    try {
+      repassar(pedido, resposta, falhou)
+    } catch (error) {
+      // Chave com letra que não cabe num cabeçalho: o Node recusa na hora, e aqui é o processo do app.
+      falhou(error)
+    }
+  })
+
+  function repassar(pedido, resposta, falhou) {
     const { [CABECALHO.toLowerCase()]: bilhete, host: _host, connection: _conexao, ...cabecalhos } = pedido.headers
     const destino = remotos.get(bilhete)
     if (!destino) return resposta.writeHead(403).end()
@@ -106,13 +119,10 @@ function createOpeniaMcp({ pastaDoBloco, platformName = process.platform, execPa
       veio.on('error', () => resposta.destroy())
       veio.pipe(resposta)
     })
-    saida.on('error', (error) => {
-      if (resposta.headersSent) return resposta.destroy()
-      resposta.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' }).end(`O app não alcançou o servidor deste MCP (${error.code ?? 'erro desconhecido'}).`)
-    })
+    saida.on('error', falhou)
     resposta.on('close', () => saida.destroy())
     pedido.pipe(saida)
-  })
+  }
   repasse.on('error', (error) => console.warn(`[felixo] repasse dos MCPs de endereço: ${error.message}`))
   const pronto = new Promise((resolve) => {
     repasse.listen(0, '127.0.0.1', () => {

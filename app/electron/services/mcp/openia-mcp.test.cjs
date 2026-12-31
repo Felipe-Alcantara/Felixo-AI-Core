@@ -222,6 +222,13 @@ test('MCP de endereço com chave: a CLI fala com o app, e só o servidor recebe 
   fechar()
   const fora = await fetch(url, { headers })
   assert.deepEqual([fora.status, (await fora.text()).includes(CHAVE)], [502, false])
+
+  // Letra que não cabe em cabeçalho HTTP: o erro volta à CLI, sem derrubar o app.
+  const app = createOpeniaMcp({ pastaDoBloco: () => '' })
+  t.after(() => app.encerrar())
+  await app.pronto
+  const torta = app.entregar({ id: 'torta', transporte: 'http', url, secretValues: { 'X-Api-Key': 'chave ✓' } }, 's')
+  assert.equal((await fetch(torta.url, { headers: torta.secretValues })).status, 502)
 })
 
 test('com proxy no ambiente, a CLI não manda a ele o que é para o app', async (t) => {
