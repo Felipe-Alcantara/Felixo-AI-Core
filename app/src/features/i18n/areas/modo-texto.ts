@@ -47,6 +47,7 @@ export const MODO_TEXTO_PT = {
   'texto.tipo.diagrama': 'diagrama',
   'texto.tipo.nuvem': 'agente na nuvem',
   'texto.tipo.conversa': 'conversa por chave de API',
+  'texto.tipo.celular': 'conversa do celular',
 
   'texto.estado.parado': 'parado',
   'texto.estado.rodando': 'rodando',
@@ -228,6 +229,7 @@ export const MODO_TEXTO_EN: Record<keyof typeof MODO_TEXTO_PT, string> = {
   'texto.tipo.diagrama': 'diagram',
   'texto.tipo.nuvem': 'cloud agent',
   'texto.tipo.conversa': 'API key conversation',
+  'texto.tipo.celular': 'phone conversation',
 
   'texto.estado.parado': 'stopped',
   'texto.estado.rodando': 'running',

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { loadAgentsFullAccess, updateAgentsFullAccess } from '../canvas/services/agents-full-access-preference'
+import { changeAgentsFullAccess, loadAgentsFullAccess } from '../canvas/services/agents-full-access-preference'
 import { LOCALES, setLocale, type AppLocale } from '../i18n/i18n-store'
 import type { MessageKey } from '../i18n/messages.pt-BR'
 import { useI18n } from '../i18n/useI18n'
@@ -62,9 +62,8 @@ export function useConfigTexto(): ItemDeConfig[] {
     },
     {
       chave: 'acesso', rotulo: t('texto.config.acesso'), atual: ligado(acessoTotal), opcoes: simNao,
-      gravar: (valor) => {
-        updateAgentsFullAccess(valor === 'sim')
-        setAcessoTotal(valor === 'sim')
+      gravar: async (valor) => {
+        if (await changeAgentsFullAccess(valor === 'sim')) setAcessoTotal(valor === 'sim')
         return null
       },
     },

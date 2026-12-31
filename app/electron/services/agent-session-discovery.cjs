@@ -463,7 +463,9 @@ function takeEntries(directory, entries, predicate, queue, result) {
   entries.sort((left, right) => (left.name < right.name ? 1 : left.name > right.name ? -1 : 0))
   for (const entry of entries) {
     const fullPath = path.join(directory, entry.name)
-    if (entry.isDirectory()) queue.push(fullPath)
+    // As conversas criadas no celular ficam em `<id>/remote-control/`: são do servidor do Remote Control.
+    // Retomar uma delas num terminal copia o histórico e abre uma segunda sessão no celular.
+    if (entry.isDirectory() && entry.name !== 'remote-control') queue.push(fullPath)
     else if (entry.isFile() && predicate(entry.name)) result.push(fullPath)
     if (result.length >= MAX_FILES) break
   }

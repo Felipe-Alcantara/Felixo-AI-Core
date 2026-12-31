@@ -66,6 +66,7 @@ import { NotionTasksNode } from './NotionTasksNode'
 import { N8nExecutionsNode } from './N8nExecutionsNode'
 import { CloudSessionNode } from './CloudSessionNode'
 import { ClaudeApiNode } from './ClaudeApiNode'
+import { PhoneSessionNode } from './PhoneSessionNode'
 import { claudeApiConversations } from '../services/claude-api-conversation-store'
 import { createDraft as createCloudSessionDraft } from '../services/cloud-session-state'
 import { TerminalDrawer, type TerminalDrawerPane } from './TerminalDrawer'
@@ -190,7 +191,7 @@ import {
 import { createCanvasConnectionIndex } from '../services/canvas-connection-index'
 import { releaseRemovedCanvasNodes } from '../services/canvas-node-removal'
 import { isTemporaryFile } from '../services/canvas-removal-guard'
-import { generatedMediaNode, imageNodeData } from '../services/generated-media-node'
+import { imageNodeData } from '../services/generated-media-node'
 import { CanvasProfilerBoundary } from '../services/canvas-performance-profiler.tsx'
 import { announceAgentCollaboration } from '../services/agent-collaboration-links'
 import { openAgentTeam } from '../services/agent-team-open'
@@ -219,7 +220,6 @@ import type {
   NewTerminalOptions,
   NewCloudSessionOptions,
 } from '../services/new-terminal-options'
-import { takePendingTerminal } from '../services/pending-terminal'
 import {
   resolveTerminalSpawnPlan,
   terminalSpawnCacheDeps,
@@ -273,6 +273,9 @@ import { SIDEBAR_ARRANGE_MODES, sidebarActionAllowedOn, sidebarActionFromEvent }
 import { useRouteHighlight } from '../hooks/useRouteHighlight'
 import { useFocusAfterLayout } from '../hooks/useFocusAfterLayout'
 import { useSafeViewport, type FlowPositionMapper } from '../hooks/useSafeViewport'
+import { useGeneratedMediaNodes } from '../hooks/useGeneratedMediaNodes'
+import { usePendingTerminal } from '../hooks/usePendingTerminal'
+import { usePhoneSessionNodes } from '../hooks/usePhoneSessionNodes'
 import { useWebpageOpeners } from '../hooks/useWebpageOpeners'
 import type {
   CanvasAgentLaunchTask,
@@ -1784,7 +1787,8 @@ function CanvasInner({
         node.type === 'n8nExecutions' ||
         node.type === 'drawing' ||
         node.type === 'excalidrawDrawing' ||
-        node.type === 'claude-api'
+        node.type === 'claude-api' ||
+        node.type === 'phone-session'
       ) {
         return reuseData(node.id, [node.data], () => ({
           ...node.data,
@@ -2280,23 +2284,8 @@ function CanvasInner({
     addImageNodeRef.current = addImageNodeFromArtifact
   }, [addImageNodeFromArtifact])
 
-  useEffect(() => {
-    // Só depois de carregar: o que chegou antes (ou com o canvas fechado) espera no preload.
-    if (!hydrated) return
-    const unsubscribe = window.felixo?.canvas?.onImageGenerated?.((artifact) => {
-      if (!artifact?.path) return
-      if (artifact.kind !== 'generated-media' && !artifact.agentNodeId) {
-        addImageNodeFromArtifact(artifact)
-        return
-      }
-      // Quem gerou foi um agente, enquanto a pessoa faz outra coisa: não muda a seleção nem a câmera.
-      const media = generatedMediaNode(nodesRef.current, artifact, getDefaultNodeSize('file', window.innerWidth))
-      const id = addNode('file', media.data, media.position)
-      // Vários guardados chegam juntos: o próximo não pode cair em cima deste.
-      nodesRef.current = [...nodesRef.current, { id, type: 'file', ...media }]
-    })
-    return () => unsubscribe?.()
-  }, [addImageNodeFromArtifact, addNode, hydrated])
+  useGeneratedMediaNodes({ ready: hydrated, nodesRef, addNode, addImageNode: addImageNodeFromArtifact })
+  usePhoneSessionNodes({ ready: hydrated && !loadFailed, nodes, addNode, removeNode: (id) => (commitDrawerPanes({ type: 'close-pane', id }), onNodesChange([{ id, type: 'remove' }])) })
 
   const pickAndOpenImageFile = useCallback(async () => {
     const picked = await resultadoDeIpc(() => window.felixo?.files?.pickImage?.(), translate('blocos.view.falhaImagem'))
@@ -2389,11 +2378,7 @@ function CanvasInner({
   useEffect(() => {
     openCloudTerminalRef.current = addTerminalNode
   }, [addTerminalNode])
-  // Terminal pedido no Chat ("Entrar" numa conta): só com os blocos salvos já na tela, senão a carga o apagaria.
-  useEffect(() => {
-    const requested = hydrated ? takePendingTerminal() : null
-    if (requested) addTerminalNode(requested)
-  }, [addTerminalNode, hydrated])
+  usePendingTerminal(hydrated, addTerminalNode)
 
   // Conta do Claude por chave de API: em vez do terminal, o bloco de
   // conversa. O contexto do canvas é o mesmo que o terminal receberia.
@@ -2971,6 +2956,7 @@ function CanvasInner({
       n8nExecutions: N8nExecutionsNode,
       'cloud-session': CloudSessionNode,
       'claude-api': ClaudeApiNode,
+      'phone-session': PhoneSessionNode,
     }),
     [],
   )

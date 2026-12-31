@@ -73,6 +73,7 @@ import type {
 import type { AccountChainBridge } from './features/shared/types/account-chain'
 import type { CloudSessionBridge } from './features/shared/types/cloud-session'
 import type { ClaudeApiBridge } from './features/shared/types/claude-api'
+import type { PhoneSessionsBridge } from './features/shared/types/phone-sessions'
 import type { CliPluginsBridge } from './features/shared/types/cli-plugins'
 import type { AndroidDeviceBridge } from './features/shared/types/android-device'
 import type { ExternalOpenFailure } from './features/shared/links/link-open-failure'
@@ -133,6 +134,7 @@ type PersistedCanvasNode = {
     | 'diagram'
     | 'cloud-session'
     | 'claude-api'
+    | 'phone-session'
   parentId?: string | null
   position: { x: number; y: number }
   width?: number | null
@@ -1711,6 +1713,7 @@ declare global {
        * serviço, o cartão mostra o recurso como indisponível.
        */
       cloudSession?: CloudSessionBridge
+      phoneSessions?: PhoneSessionsBridge
       claudeApi?: ClaudeApiBridge
       claudeTerminalDefaults?: {
         get: () => Promise<

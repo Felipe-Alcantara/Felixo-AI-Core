@@ -12,11 +12,12 @@ import { SystemDesignSettingsSection } from '../../shared/system-design/SystemDe
 import { useI18n } from '../../i18n/useI18n'
 import { PromptField, QualityStandardField } from '../InstrucoesAgentes'
 import { KeepAgentsAliveField } from '../KeepAgentsAliveField'
+import { PhoneSessionsSection } from '../PhoneSessionsSection'
 import { announceSettingsPromptSaved, useSettingsProjectDirectories } from '../settings-events'
 import { AdvancedOptions, TopicSection } from './comum'
 
 /**
- * Tópico Agentes: como os agentes nascem (acesso total), o que fazem no app sem perguntar, a pergunta rápida, o que o canvas entrega a eles
+ * Tópico Agentes: como os agentes nascem (acesso total), as sessões do celular, o que fazem no app sem perguntar, a pergunta rápida, o que o canvas entrega a eles
  * (padrão de qualidade com o Workflow como subopção, guias do System Design) e, nas opções avançadas, manter
  * os agentes vivos, o modelo e o esforço da pergunta rápida e as duas instruções de arquivo ligado a terminal. O Orquestrador
  * do Chat entra na Fase 3.
@@ -29,6 +30,10 @@ export function Agentes() {
     <div className="flex flex-col gap-3">
       <TopicSection id="agentes-acesso-total">
         <AgentsFullAccessSection />
+      </TopicSection>
+
+      <TopicSection id="sessoes-do-celular">
+        <PhoneSessionsSection />
       </TopicSection>
 
       <TopicSection id="agentes-sem-perguntar">

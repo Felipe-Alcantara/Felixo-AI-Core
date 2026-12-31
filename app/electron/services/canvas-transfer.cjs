@@ -145,6 +145,10 @@ function normalizeCanvasBundle(value) {
       })
       return { ...node, data: { ...node.data, orchestration: { ...node.data.orchestration, tasks } } }
     }
+    if (node.type === 'phone-session') {
+      const { phoneSessionId: _session, ...portable } = node.data ?? {}
+      return { ...node, data: portable }
+    }
     if (node.type === 'n8nExecutions') {
       // O filtro aponta para um workflow da instância desta pessoa; a marca de falhas é daqui.
       const data = node.data && typeof node.data === 'object' ? node.data : {}

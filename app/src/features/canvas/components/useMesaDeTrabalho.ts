@@ -23,6 +23,7 @@ const NOME_DO_BLOCO: Record<string, Parameters<typeof translate>[0]> = {
   diagram: 'blocos.diagrama.diagrama',
   'cloud-session': 'blocos.mesa.nuvem',
   'claude-api': 'blocos.mesa.claudeApi',
+  'phone-session': 'blocos.celular.nome',
 }
 
 /** O nome do bloco na mesa: o que a pessoa deu, o do arquivo, o começo do texto ou o tipo. */

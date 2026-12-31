@@ -434,6 +434,7 @@ function createClaudeStatuslineService({
     capturePath,
     sessionsDir,
     sessionLaunch,
+    nodeDir: gravarNodeDoApp,
     chromeArgs,
     install,
     readCapture,

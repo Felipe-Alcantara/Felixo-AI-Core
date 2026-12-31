@@ -125,7 +125,7 @@ describe('"Centralizar ao clicar" na lista Elementos', () => {
   afterEach(cleanup)
 
   // Um de cada: a escolha vale para todo tipo de elemento, não só para agentes.
-  const tipos = ['terminal', 'note', 'drawing', 'excalidrawDrawing', 'file', 'group', 'webpage', 'notionTasks', 'n8nExecutions', 'cloud-session', 'claude-api']
+  const tipos = ['terminal', 'note', 'drawing', 'excalidrawDrawing', 'file', 'group', 'webpage', 'notionTasks', 'n8nExecutions', 'cloud-session', 'claude-api', 'phone-session']
   const todos = tipos.map((tipo) => bloco(tipo, tipo, { label: `Bloco ${tipo}` })) as unknown as typeof nodes
 
   function montar() {

@@ -20,6 +20,7 @@ export const DEFAULT_SIZE: Record<
   diagram: { width: 960, height: 640 },
   'cloud-session': { width: 460, height: 560 },
   'claude-api': { width: 560, height: 640 },
+  'phone-session': { width: 460, height: 520 },
 }
 
 /**
@@ -46,6 +47,7 @@ export const NODE_MIN_SIZE: Record<CanvasNodeType, { width: number; height: numb
   diagram: { width: 360, height: 280 },
   'cloud-session': { width: 340, height: 320 },
   'claude-api': { width: 360, height: 340 },
+  'phone-session': { width: 300, height: 240 },
 }
 
 /** Áudio e vídeo são blocos de arquivo, mas o tocador, o caminho e o rodapé pedem mais altura que um texto. */

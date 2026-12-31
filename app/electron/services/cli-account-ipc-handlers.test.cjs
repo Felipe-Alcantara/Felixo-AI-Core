@@ -49,6 +49,13 @@ test('remoção de perfil retorna falha segura ao IPC', async () => {
   })
 })
 
+test('conta em uso pelas sessões do celular não é removida: a pasta de login sumiria com o servidor no ar', async () => {
+  handlers.clear()
+  const store = { remove: () => assert.fail('não pode apagar') }
+  registerCliAccountIpcHandlers({ store, removalProblem: (accountId) => (accountId === 'conta-1' ? 'Em uso pelo celular.' : null) })
+  assert.deepEqual(await handlers.get('cli-accounts:remove')(null, 'conta-1', { confirmed: true }), { ok: false, message: 'Em uso pelo celular.' })
+})
+
 test('remover sem confirmação devolve os terminais vivos e só repassa `true` estrito à loja', async () => {
   handlers.clear()
   const pedidos = []

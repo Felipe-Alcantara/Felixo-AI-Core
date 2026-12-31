@@ -56,6 +56,7 @@ describe('SIDE_HANDLE_NODE_TYPES', () => {
     diagram: 'DiagramNode.tsx',
     'cloud-session': 'CloudSessionNode.tsx',
     'claude-api': 'ClaudeApiNode.tsx',
+    'phone-session': 'PhoneSessionNode.tsx',
   }
 
   // A lista e os componentes andam juntos: um tipo na lista sem os handles

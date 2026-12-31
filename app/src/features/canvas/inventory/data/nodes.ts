@@ -598,6 +598,33 @@ export const nodeInventory: Record<CanvasNodeType, InventoryElement> = {
     overlap: `${NODE_OVERLAP_BASE} Padrão 720×480, mínimo 460×300. O FelixoSelect abre em portal, acima de tudo.`,
   },
 
+  'phone-session': {
+    id: 'bloco-sessao-do-celular',
+    name: 'Bloco Celular (conversa começada no app do Claude)',
+    layer: 'node',
+    owner: `${COMPONENTS}/PhoneSessionNode.tsx`,
+    states: {
+      normal: 'Mensagens dos dois lados e uma linha por ferramenta ("Leu auth/login.ts"), só leitura. No rodapé, o estado (Trabalhando, Esperando você no celular, Parado, Encerrado) e se o Claude age com acesso total ou pergunta no celular.',
+      loading: '"Carregando a conversa…" até a primeira leitura do arquivo do Claude.',
+      empty: 'Conversa sem mensagem não vira bloco; bloco importado de outro computador diz que a conversa não está neste.',
+      error: 'role="alert": "Não consegui ler esta conversa. Ela continua normal no celular."',
+    },
+    controls: [],
+    persistence: [
+      'canvas salvo (canvas_nodes tipo phone-session: label e phoneSessionId); a conversa fica no arquivo do Claude (projects/<pasta>/<id>/remote-control/<id>.jsonl)',
+      'processo principal: settings do SQLite app.phoneSessionsKnown (quais conversas já viraram bloco: a fechada não volta)',
+    ],
+    ipc: ['phone-sessions:list', 'phone-sessions:placed', 'phone-sessions:conversation', 'canvas:save', 'canvas:delete'],
+    dependsOn: ['useReactFlow', 'useStickToBottom', 'usePhoneSessionNodes (CanvasView)', 'phone-sessions-service.cjs'],
+    tests: [
+      { file: 'src/features/canvas/components/PhoneSessionNode.test.tsx' },
+      { file: 'src/features/canvas/hooks/usePhoneSessionNodes.test.tsx' },
+      { file: 'electron/services/phone-sessions/phone-sessions-service.test.cjs' },
+    ],
+    gaps: [],
+    overlap: `${NODE_OVERLAP_BASE} Padrão 460×520, mínimo 300×240. Nasce no lugar livre mais perto da vista, sem mudar a seleção nem a câmera.`,
+  },
+
   notionTasks: {
     id: 'bloco-tarefas-notion',
     name: 'Bloco Tarefas Notion (contêiner)',

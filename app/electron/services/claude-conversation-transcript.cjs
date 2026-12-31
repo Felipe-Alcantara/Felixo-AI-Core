@@ -79,16 +79,16 @@ function cleanUserText(value) {
   return args ? `${command[1]} ${args}` : command[1]
 }
 
-function summarizeTool(block) {
+function toolDetail(block) {
   const input = block.input && typeof block.input === 'object' ? block.input : {}
   const detail = TOOL_DETAIL_KEYS.map((key) => input[key]).find((value) => typeof value === 'string' && value.trim())
-  const short = detail ? detail.replace(/\s+/g, ' ').trim().slice(0, MAX_TOOL_SUMMARY_CHARS) : ''
-  return `[ferramenta ${block.name}${short ? `: ${short}` : ''}]`
+  return detail ? detail.replace(/\s+/g, ' ').trim().slice(0, MAX_TOOL_SUMMARY_CHARS) : ''
 }
 
 /**
- * Os trechos `[quem, texto]` de uma linha do arquivo. `questions` guarda os IDs
- * das perguntas ao usuário: a resposta vem como resultado de ferramenta.
+ * Os trechos `[quem, texto, ferramenta?]` de uma linha do arquivo; na ferramenta
+ * (o nome dela vem no terceiro), o texto é o resumo do pedido. `questions` guarda
+ * os IDs das perguntas ao usuário: a resposta vem como resultado de ferramenta.
  */
 function readEntry(entry, questions, hasEarlierText) {
   if (!entry || typeof entry !== 'object' || entry.isSidechain || entry.isMeta) return []
@@ -112,7 +112,7 @@ function readEntry(entry, questions, hasEarlierText) {
       }
       if (block?.type !== 'tool_use' || typeof block.name !== 'string') return []
       if (block.name === 'AskUserQuestion') questions.add(block.id)
-      return [['Claude', summarizeTool(block)]]
+      return [['Claude', toolDetail(block), block.name]]
     })
   }
 
@@ -157,7 +157,8 @@ async function readConversationFile(file, { maxChars = MAX_CONVERSATION_CHARS } 
       } catch {
         continue // linha em branco ou a última ainda sendo escrita
       }
-      for (const [who, text] of readEntry(entry, questions, output.length > 0)) {
+      for (const [who, said, tool] of readEntry(entry, questions, output.length > 0)) {
+        const text = tool ? `[ferramenta ${tool}${said ? `: ${said}` : ''}]` : said
         output.push(who === speaker ? text : `${output.length ? '\n' : ''}${who}:\n${text}`)
         speaker = who
       }
@@ -166,6 +167,81 @@ async function readConversationFile(file, { maxChars = MAX_CONVERSATION_CHARS } 
     await handle.close()
   }
   return output.length ? cutMiddle(output.join('\n'), maxChars) : null
+}
+
+const LIVE_LIMIT = 500
+const LIVE_CHUNK_BYTES = 1024 * 1024
+
+/**
+ * A conversa como lista de mensagens, para acompanhar ao vivo: cada leitura
+ * continua de onde a anterior parou. O arquivo só cresce; se encolher, recomeça.
+ *
+ * @param {string} file
+ * @param {{ limit?: number }} [options] - Quantas mensagens guardar (as últimas).
+ * @returns {{ read: () => Promise<{ items: Array<{ id: number, role: 'user' | 'assistant' | 'tool', text: string, name?: string }>,
+ *   omitted: number, asking: boolean, results: number }> }}
+ *   `asking`: o Claude fez uma pergunta que ainda não teve resposta. `results`: quantas linhas da pessoa
+ *   ou de resultado de ferramenta já passaram; subir quer dizer que uma espera acabou. Rejeita sem o arquivo.
+ */
+function createConversationReader(file, { limit = LIVE_LIMIT } = {}) {
+  let state
+  let queue = Promise.resolve()
+  const reset = () => {
+    state = { offset: 0, rest: Buffer.alloc(0), items: [], count: 0, questions: new Set(), open: new Set(), results: 0 }
+  }
+  reset()
+
+  function take(line) {
+    let entry
+    try {
+      entry = JSON.parse(line)
+    } catch {
+      return
+    }
+    for (const [who, text, tool] of readEntry(entry, state.questions, state.count > 0)) {
+      state.count += 1
+      state.items.push(
+        tool ? { id: state.count, role: 'tool', name: tool, text } : { id: state.count, role: who === 'Claude' ? 'assistant' : 'user', text },
+      )
+    }
+    if (state.items.length > limit) state.items.splice(0, state.items.length - limit)
+    const content = Array.isArray(entry?.message?.content) ? entry.message.content : []
+    for (const block of content) {
+      if (block?.type === 'tool_use' && state.questions.has(block.id)) state.open.add(block.id)
+      if (block?.type === 'tool_result') state.open.delete(block.tool_use_id)
+    }
+    if (entry?.type === 'user' && !entry.isSidechain) state.results += 1
+  }
+
+  async function readNew() {
+    const handle = await fs.promises.open(file, 'r')
+    try {
+      const { size } = await handle.stat()
+      if (size < state.offset) reset()
+      while (state.offset < size) {
+        const chunk = Buffer.alloc(Math.min(LIVE_CHUNK_BYTES, size - state.offset))
+        const { bytesRead } = await handle.read(chunk, 0, chunk.length, state.offset)
+        if (bytesRead === 0) break
+        state.offset += bytesRead
+        // Em bytes: o fim lido pode cortar uma linha, ou um caractere, ao meio.
+        const data = Buffer.concat([state.rest, chunk.subarray(0, bytesRead)])
+        const end = data.lastIndexOf(10) + 1
+        state.rest = data.subarray(end)
+        for (const line of data.toString('utf8', 0, end).split('\n')) if (line.trim()) take(line)
+      }
+    } finally {
+      await handle.close()
+    }
+    return { items: [...state.items], omitted: state.count - state.items.length, asking: state.open.size > 0, results: state.results }
+  }
+
+  return {
+    read() {
+      const reading = queue.then(readNew)
+      queue = reading.catch(() => {})
+      return reading
+    },
+  }
 }
 
 /**
@@ -186,4 +262,4 @@ async function readClaudeConversation(target) {
   }
 }
 
-module.exports = { MAX_CONVERSATION_CHARS, currentSessionId, findSessionFile, readClaudeConversation, readConversationFile }
+module.exports = { MAX_CONVERSATION_CHARS, createConversationReader, currentSessionId, findSessionFile, readClaudeConversation, readConversationFile }

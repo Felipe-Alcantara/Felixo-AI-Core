@@ -807,3 +807,22 @@ test('o nome da conversa do Gemini vem do summary ou da primeira mensagem regrav
     item.dispose()
   }
 })
+
+test('conversa criada no celular não é adotada por terminal nem entra na lista de retomar', async () => {
+  // O servidor do Remote Control grava em `<id>/remote-control/<id>.jsonl`. Retomá-la num terminal
+  // copiaria o histórico e abriria uma segunda sessão no celular.
+  const item = fixture()
+  try {
+    const sessionId = 'aaaaaaaa-1111-4222-8333-444444444444'
+    const project = path.join(item.root, '.claude', 'projects', item.cwd.split(path.sep).join('-').replace(/[^A-Za-z0-9_-]/g, '-'))
+    const file = path.join(project, sessionId, 'remote-control', `${sessionId}.jsonl`)
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, `${JSON.stringify({ type: 'user', sessionId, cwd: item.cwd, message: { role: 'user', content: 'do celular' } })}\n`)
+
+    const request = { command: 'claude', cwd: item.cwd, homeDir: item.root }
+    assert.equal(await discoverAgentSession({ ...request, startedAt: Date.now() }), null)
+    assert.deepEqual(await listAgentSessions(request), { folder: [], account: [] })
+  } finally {
+    item.dispose()
+  }
+})
