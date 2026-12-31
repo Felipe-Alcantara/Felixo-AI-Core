@@ -502,6 +502,8 @@ test('sem Node no computador, o comando da status line roda no Node do app e gra
 
     assert.equal(rodou.status, 0, rodou.stderr)
     assert.equal(JSON.parse(fs.readFileSync(path.join(launch.sessionsDir, 'canvas_1.json'), 'utf8')).agentSessionId, 'abc')
+    // Quem monta o próprio `--settings` (o servidor das sessões do celular) pede só a pasta.
+    assert.equal(env.service.nodeDir(), launch.pathDir)
     if (process.platform === 'win32') assert.match(fs.readFileSync(path.join(launch.pathDir, 'node'), 'utf8'), /^#!\/bin\/sh\nELECTRON_RUN_AS_NODE=1 exec '[^']+' "\$@"\n$/)
   } finally {
     fs.rmSync(env.root, { recursive: true, force: true })
