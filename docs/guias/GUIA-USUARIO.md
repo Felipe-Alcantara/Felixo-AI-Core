@@ -2796,6 +2796,48 @@ O que vale saber:
 - Ao exportar um canvas (`.fxcanvas`), o cartão leva só o nome e a tarefa, como
   rascunho: sessão, pasta, conta e mensagens ficam de fora.
 
+### Sessões do celular
+
+Comece um trabalho pelo celular e encontre a conversa no canvas do computador. No app do
+Claude, toque em **+**, escolha uma pasta do seu computador e escreva: em instantes aparece
+um bloco **Celular** com a conversa, que se atualiza sozinho.
+
+**Ligar** (só na primeira vez):
+
+1. No computador, abra **Configurações → Agentes → Sessões do celular** e ligue a chave.
+2. Escolha a **conta do Claude**. O celular precisa estar na mesma, com login do claude.ai e
+   plano pago; chave de API não serve.
+3. Adicione as **pastas que o celular pode abrir**. O app sugere as que juntam vários projetos
+   seus: uma pasta só, em vez de uma por projeto, gasta menos memória. Nela, diga o projeto na
+   primeira mensagem: “no Felixo AI Core, arrume o login”.
+4. Se a pasta mostrar **Precisa de você**, clique em **Responder no terminal** e responda `y` ao
+   que o Claude perguntar (se confia na pasta, se pode ligar o Remote Control). Em até 15
+   segundos a pasta entra no ar e o app encerra o que rodava nesse terminal.
+
+**No canvas**, o bloco nasce quando a primeira mensagem chega, com o começo dela no título. Ele
+mostra as mensagens dos dois lados, uma linha por ferramenta usada e o estado: *Trabalhando*,
+*Esperando você no celular*, *Parado* ou *Encerrado*. Ali você só lê; quem conversa é o celular.
+Fechar o bloco não encerra a conversa, e ele não volta sozinho.
+
+O que vale saber:
+
+- **Quem decide se o Claude pergunta antes de agir** é a opção **Agentes nascem com acesso
+  total**. Com ela ligada, quem tiver o app do seu celular executa comandos no seu computador.
+  Nos dois casos, mudar algo no Gmail, no Drive ou na Agenda pergunta, e enviar e-mail segue a
+  regra que você escolheu para os agentes.
+- **Desligar a função, tirar uma pasta, trocar a conta ou desligar o acesso total** encerra as
+  conversas do celular abertas ali. O app pergunta antes.
+- **O computador precisa estar acordado.** Com uma pasta no ar, o app não deixa ele dormir, nem
+  na bateria, e isso gasta carga. A tela pode apagar.
+- **Fechar o Felixo** encerra as sessões. Pela documentação do Claude, ao abrir de novo em até
+  cerca de 4 horas elas voltam a responder no celular; depois disso, a conversa fica no bloco, só
+  para leitura.
+- No celular aparece também **uma conversa vazia por pasta**. É o Claude que a cria.
+- As conversas do celular usam os MCPs que você configurou no próprio Claude, e não os
+  instalados pelo Felixo. Elas não aparecem na lista de retomar conversas do terminal.
+- Se o bloco disser que **não conseguiu ler a conversa**, o Claude mudou o formato do arquivo
+  dele. A conversa segue normal no celular; atualize o Felixo.
+
 ### Retomar conversas de agentes
 
 Enquanto um agente trabalha, o bloco anota qual conversa está aberta nele: o

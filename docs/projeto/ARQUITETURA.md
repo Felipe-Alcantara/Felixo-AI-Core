@@ -2797,6 +2797,46 @@ verificado, por isso ficam fora do cartão. A criação real de sessão foi conf
 Windows: no Linux e no macOS os testes automáticos rodam no CI (inclusive a prova do shell
 POSIX), mas o roteiro manual ainda não foi executado.
 
+## Sessões do celular (`claude remote-control`)
+
+A conversa que a pessoa começa no **+** do app do Claude vira um bloco `phone-session`. Desenho em
+[`2026-12-30-sessoes-do-celular-no-canvas-design.md`](../superpowers/specs/2026-12-30-sessoes-do-celular-no-canvas-design.md).
+Tudo mora em `electron/services/phone-sessions/`.
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `phone-sessions-service.cjs` | Configuração, conversas, estados, pergunta antes de encerrar, suspensão do computador e saída do app. |
+| `phone-server.cjs` | Um `claude remote-control` por pasta: sobe, religa com espera crescente (5 s, 15 s, 1 min, 5 min), reconhece o que só a pessoa resolve e encerra a árvore. |
+| `phone-server-settings.cjs` | O `--settings` do servidor: ganchos e as regras do Google que todo agente recebe. |
+| `phone-hook.cjs`, `phone-events.cjs` | O gancho grava um arquivo por evento em `userData/phone-sessions/eventos`; o app lê e apaga. |
+| `phone-folders.cjs` | Pastas sugeridas pelos projetos e a conferência da que a pessoa adiciona. |
+| `phone-orphans.cjs`, `phone-memory.cjs` | Encerra o servidor que sobrou de uma queda do app; mede a memória do que está no ar. |
+| `createConversationReader` (`claude-conversation-transcript.cjs`) | Lê do arquivo da conversa só o que é novo, em bytes. |
+| `PhoneSessionNode.tsx`, `usePhoneSessionNodes.ts` | O bloco (só leitura) e o nascimento dele. |
+
+O que quem mexer aqui precisa saber:
+
+- **A conversa fica em `projects/<pasta>/<id>/remote-control/<id>.jsonl`**, formato interno do
+  Claude. A descoberta e a lista de retomar não entram em pastas `remote-control`: retomar essa
+  conversa num terminal copia o histórico e cria uma segunda sessão no celular.
+- **O `--settings` não muda com o servidor no ar**: o Claude deixa de abrir sessões novas. O app só
+  regrava o arquivo quando o conteúdo mudou e o servidor está parado. Um gancho de evento que a
+  versão não conhece faz o servidor recusar o arquivo (por isso `Interrupt` só entra na 2.1.335+).
+- **Nenhuma opção antes do verbo `remote-control`**: o Claude recusa subir. O terminal em que a
+  pessoa responde a primeira vez nasce sem o que o app põe nos outros (`pty-process-manager.cjs`).
+- **O gancho não imprime nada**: a saída de um `UserPromptSubmit` entra na conversa da pessoa.
+- **"Esperando você" tem três fontes**, porque nem todas são garantidas nessas sessões: o gancho
+  `PermissionRequest`, o `Notification` (cerca de 6 s depois) e a pergunta em aberto no arquivo. A
+  espera acaba quando o arquivo ganha a resposta.
+- **Religar é o mesmo comando, sem `--continue`**: ele traz todas as conversas que o servidor
+  atendia; o `--continue` traria só a primeira e sairia no fim dela. E o app nunca usa
+  `--no-create-session-in-dir`, que faria o Claude arquivá-las.
+- Estado no SQLite: `app.phoneSessions` (escolhas), `app.phoneSessionsKnown` (conversas que já
+  viraram bloco, até 200) e `app.phoneServers` (PIDs no ar).
+
+Prova no app empacotado: `scripts/sessoes-do-celular-smoke.cjs`, com o `claude` de mentira de
+`electron/__fixtures__/claude-de-mentira.cjs`.
+
 ### Remote Control no bloco de terminal
 
 O estado vem da tela: `terminal/remote-control-detector.ts` procura, no começo de uma linha, o
