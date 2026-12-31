@@ -190,8 +190,8 @@ async function run() {
   assert.deepEqual([args[0], args[args.indexOf('--permission-mode') + 1]], ['remote-control', 'default'])
   assert.equal(await app.main("require('electron').powerSaveBlocker.isStarted(0)"), true, 'o computador não pode dormir')
   await openSettings(app)
-  await settings(app).getByText('No ar').waitFor()
-  await settings(app).getByText('MB de memória').waitFor()
+  // No Windows o Claude de mentira é um .cmd: o PID seria o do cmd.exe, e o app não mostra a memória dele.
+  await settings(app).getByText(WINDOWS ? '2 projetos · No ar' : /2 projetos · No ar · \d+ MB de memória/).waitFor()
   await shot(app, '2-no-ar')
   note('estado da pasta', await settings(app).locator('li').first().innerText())
   await closeSettings(app)

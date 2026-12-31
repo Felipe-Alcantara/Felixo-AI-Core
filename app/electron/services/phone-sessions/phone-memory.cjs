@@ -14,6 +14,8 @@ async function measureMemory(pid, { run = execFileAsync, platformName = process.
     : ['ps', ['-o', 'rss=', '-p', String(pid)]]
   try {
     const { stdout } = await run(file, args, { timeout: 10_000, windowsHide: true })
+    // Pelo atalho do npm sem o executável, o PID é do cmd.exe, e não do Claude.
+    if (windows && /^\s*"cmd\.exe"/i.test(stdout)) return null
     // No Windows a memória é a última coluna, com o separador de milhar do idioma do sistema.
     const column = windows ? (/"([^"]*)"\s*$/.exec(stdout)?.[1] ?? '') : stdout
     const kilobytes = Number(column.replace(/\D/g, ''))
