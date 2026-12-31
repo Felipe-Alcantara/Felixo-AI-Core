@@ -21,7 +21,7 @@
  * endereço com chave até ser reaberto; guardar porta e bilhetes se isso incomodar.
  *
  * Uso da ponte (montado por `entregar`):
- *   node openia-mcp.cjs <canal> <comando do MCP> [args...]
+ *   node openia-mcp.cjs <canal> [comando do MCP] [args...]
  */
 
 const { randomUUID } = require('node:crypto')
@@ -46,7 +46,7 @@ const TAMANHO_DO_BILHETE = 36
  * @param {(sessionId: string) => string} deps.pastaDoBloco pasta vigiada do terminal; `''` fora do canvas.
  */
 function createOpeniaMcp({ pastaDoBloco, platformName = process.platform, execPath = process.execPath }) {
-  /** bilhete → { segredos, umPorVez, emUso }. Vale enquanto o terminal existir. */
+  /** bilhete → { programa, segredos, umPorVez, emUso }. Vale enquanto o terminal existir. */
   const bilhetes = new Map()
   /** O mesmo para MCP de endereço: bilhete → { url, segredos }. À parte, porque aqui a chave não sai do app. */
   const remotos = new Map()
@@ -72,7 +72,7 @@ function createOpeniaMcp({ pastaDoBloco, platformName = process.platform, execPa
       entrada.emUso = entrada.umPorVez
       conexao.on('close', () => (entrada.emUso = false))
       conexao.resume()
-      conexao.write(`${JSON.stringify(entrada.segredos)}\n`)
+      conexao.write(`${JSON.stringify({ programa: entrada.programa, segredos: entrada.segredos })}\n`)
     })
   }
 
@@ -145,11 +145,15 @@ function createOpeniaMcp({ pastaDoBloco, platformName = process.platform, execPa
     abrirCanal()
     // A ponte gasta o ELECTRON_RUN_AS_NODE dela; o servidor que também roda no executável do app precisa do seu.
     const comoNode = server.env.ELECTRON_RUN_AS_NODE ? { ELECTRON_RUN_AS_NODE: server.env.ELECTRON_RUN_AS_NODE } : {}
-    bilhetes.set(bilhete, { segredos: { ...comoNode, ...server.secretValues }, umPorVez: server.origem === ORIGEM, emUso: false })
+    const programa = [server.comando, ...server.args]
+    // O comando vai pelo canal: a linha do Codex passa pelo cmd.exe no Windows, que para em 8191 letras.
+    // Com `${VAR}`, que só a CLI sabe trocar, ele segue na configuração.
+    const naConfig = programa.some((parte) => parte.includes('${')) ? programa : []
+    bilhetes.set(bilhete, { programa, segredos: { ...comoNode, ...server.secretValues }, umPorVez: server.origem === ORIGEM, emUso: false })
     return {
       ...server,
       comando: execPath,
-      args: [__filename, canal, server.comando, ...server.args],
+      args: [__filename, canal, ...naConfig],
       env: { ...server.env, ELECTRON_RUN_AS_NODE: '1', [BILHETE]: bilhete },
       secretValues: {},
       aoFechar: () => bilhetes.delete(bilhete),
@@ -173,7 +177,7 @@ function agenteDe(url) {
   return (agentes.https ??= new https.Agent({ proxyEnv: process.env, ca: [...tls.getCACertificates('default'), ...tls.getCACertificates('system')] }))
 }
 
-function ponte([canal, comando, ...args]) {
+function ponte([canal, ...naConfig]) {
   const env = { ...process.env }
   // O servidor não precisa saber que esta ponte roda no executável do app.
   delete env.ELECTRON_RUN_AS_NODE
@@ -192,7 +196,9 @@ function ponte([canal, comando, ...args]) {
   conexao.on('data', (parte) => {
     resposta += parte
     if (filho || !resposta.endsWith('\n')) return
-    filho = spawn(comando, args, { stdio: ['pipe', 'pipe', 'inherit'], env: { ...env, ...JSON.parse(resposta) }, windowsHide: true })
+    const { programa, segredos } = JSON.parse(resposta)
+    const [comando, ...args] = naConfig.length > 0 ? naConfig : programa
+    filho = spawn(comando, args, { stdio: ['pipe', 'pipe', 'inherit'], env: { ...env, ...segredos }, windowsHide: true })
     filho.stdin.on('error', () => {})
     process.stdin.pipe(filho.stdin)
     filho.stdout.pipe(process.stdout)

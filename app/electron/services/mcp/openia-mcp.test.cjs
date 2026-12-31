@@ -157,14 +157,21 @@ test('MCP de programa com chave, do catálogo ou da pessoa: nenhuma CLI a recebe
   const { abrir } = await cadastrados(t, [
     { id: 'meu', transporte: 'stdio', comando: process.execPath, args: ['-e', ECO], segredos: ['MINHA_CHAVE'] },
     { id: 'no-node-do-app', transporte: 'stdio', comando: process.execPath, args: ['-e', ECO], env: { ELECTRON_RUN_AS_NODE: '1' }, segredos: ['MINHA_CHAVE'] },
+    { id: 'com-variavel', transporte: 'stdio', comando: process.execPath, args: ['${CODIGO}'], segredos: ['MINHA_CHAVE'] },
   ])
   for (const providerId of ['codex', 'gemini', 'claude']) {
     const { args, env, config } = abrir(providerId)
     assert.equal(JSON.stringify([args, env, config]).includes(CHAVE), false, providerId)
     assert.match(`${args} ${config}`, /openia-mcp\.cjs/, providerId)
+    // No Windows a linha do Codex passa pelo cmd.exe, que para em 8191 letras: o comando do servidor não vai nela.
+    assert.equal(`${args} ${config}`.includes('MINHA_CHAVE'), false, providerId)
   }
 
+  const codigo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-eco-')), 'eco.cjs').replaceAll('\\', '/')
+  fs.writeFileSync(codigo, ECO)
   const sessao = abrir('claude')
+  // `${CODIGO}` está no terminal da pessoa, e quem o troca é a CLI.
+  sessao.env.CODIGO = codigo
   const servidor = async (id) => {
     const { command, args, env } = lida(sessao, id)
     const processo = spawn(command, args, { env: { ...process.env, ...env }, stdio: 'pipe' })
@@ -173,8 +180,8 @@ test('MCP de programa com chave, do catálogo ou da pessoa: nenhuma CLI a recebe
     return { processo, recebido: JSON.parse(recebido) }
   }
   // Duas cópias ao mesmo tempo, como num sub-agente do Codex.
-  const abertos = [await servidor('meu'), await servidor('meu'), await servidor('no-node-do-app')]
-  assert.deepEqual(abertos.map(({ recebido }) => recebido), [null, null, '1'].map((comoNode) => ({ chave: CHAVE, comoNode, bilhete: null })))
+  const abertos = [await servidor('meu'), await servidor('meu'), await servidor('no-node-do-app'), await servidor('com-variavel')]
+  assert.deepEqual(abertos.map(({ recebido }) => recebido), [null, null, '1', null].map((comoNode) => ({ chave: CHAVE, comoNode, bilhete: null })))
   for (const { processo } of abertos) {
     processo.stdin.end()
     await once(processo, 'close')
