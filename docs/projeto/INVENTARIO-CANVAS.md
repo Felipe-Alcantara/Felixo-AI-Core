@@ -29,8 +29,8 @@ controle foi lido no código e, quando há teste, o teste é citado na linha. Co
 
 ## Números
 
-- **Elementos:** 194 (12 blocos, 19 ferramentas, 163 outras superfícies)
-- **Controles:** 771, dos quais 184 com teste específico
+- **Elementos:** 196 (13 blocos, 19 ferramentas, 164 outras superfícies)
+- **Controles:** 777, dos quais 184 com teste específico
 - **Elementos sem nenhum teste:** 0
 - **Lacunas:** 89 (alto 2, médio 51, baixo 36), em 63 tasks
 
@@ -790,6 +790,24 @@ Sem controle próprio: as ações vêm de outros elementos.
 | --- | --- |
 | normal | Cabeçalho "Execuções do n8n" e o N8nExecutionsPanel rolando por dentro (nodrag nowheel nopan). Com falha nova, borda vermelha e a contagem no título. |
 | loading | Suspense do painel lazy: "Carregando…". |
+
+Sem controle próprio: as ações vêm de outros elementos.
+
+### Bloco Celular (conversa começada no app do Claude)
+
+- **ID:** `bloco-sessao-do-celular` · **Dono:** `src/features/canvas/components/PhoneSessionNode.tsx`
+- **Persistência:** canvas salvo (canvas_nodes tipo phone-session: label e phoneSessionId); a conversa fica no arquivo do Claude (projects/<pasta>/<id>/remote-control/<id>.jsonl); processo principal: settings do SQLite app.phoneSessionsKnown (quais conversas já viraram bloco: a fechada não volta)
+- **IPC:** `phone-sessions:list`, `phone-sessions:placed`, `phone-sessions:conversation`, `canvas:save`, `canvas:delete`
+- **Depende de:** `useReactFlow`, `useStickToBottom`, `usePhoneSessionNodes (CanvasView)`, `phone-sessions-service.cjs`
+- **Sobreposição:** Bloco do React Flow, sem z próprio: fica abaixo de toda superfície fixa (topbar e statusbar 18, dock e painéis 20/30, sidebar 26, menus 50+). O cartão é overflow-hidden, então nada que nasce dentro dele passa das bordas. Padrão 460×520, mínimo 300×240. Nasce no lugar livre mais perto da vista, sem mudar a seleção nem a câmera.
+- **Testes:** `src/features/canvas/components/PhoneSessionNode.test.tsx`, `src/features/canvas/hooks/usePhoneSessionNodes.test.tsx`, `electron/services/phone-sessions/phone-sessions-service.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Mensagens dos dois lados e uma linha por ferramenta ("Leu auth/login.ts"), só leitura. No rodapé, o estado (Trabalhando, Esperando você no celular, Parado, Encerrado) e se o Claude age com acesso total ou pergunta no celular. |
+| loading | "Carregando a conversa…" até a primeira leitura do arquivo do Claude. |
+| empty | Conversa sem mensagem não vira bloco; bloco importado de outro computador diz que a conversa não está neste. |
+| error | role="alert": "Não consegui ler esta conversa. Ela continua normal no celular." |
 
 Sem controle próprio: as ações vêm de outros elementos.
 
@@ -3242,10 +3260,10 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 - **ID:** `settings-agentes-acesso-total` · **Dono:** `src/features/canvas/components/tools/AgentsFullAccessSection.tsx`
 - **Persistência:** localStorage felixo:agents-full-access-default (on/off; sem valor, migra de felixo:last-agent-launch-preferences e grava)
-- **IPC:** nenhum
-- **Depende de:** `loadAgentsFullAccess`, `saveAgentsFullAccess`, `FelixoToggle`
+- **IPC:** `phone-sessions:configure`
+- **Depende de:** `loadAgentsFullAccess`, `changeAgentsFullAccess`, `FelixoToggle`
 - **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria
-- **Testes:** `src/features/canvas/services/agents-full-access-preference.test.ts`
+- **Testes:** `src/features/canvas/services/agents-full-access-preference.test.ts`, `src/features/canvas/components/tools/AgentsFullAccessSection.test.tsx`
 
 | Estado | Quando |
 | --- | --- |
@@ -3253,7 +3271,32 @@ Sem controle próprio: as ações vêm de outros elementos.
 
 | Controle | Gatilho | Efeito | Falha conhecida | Teste |
 | --- | --- | --- | --- | --- |
-| `label="Agentes nascem com acesso total"` (toggle) | clique | saveAgentsFullAccess grava on/off; é o valor inicial da caixa de acesso total (yolo) nos blocos de agente novos (useAgentConfig) e da caixa "Yolo no bloco novo" da troca de conta (AccountSwitchDialog); em cada abertura a pessoa ainda pode mudar; blocos já abertos não mudam | Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito) | — |
+| `label="Agentes nascem com acesso total"` (toggle) | clique | changeAgentsFullAccess grava on/off e vale também para as sessões do celular (com conversa aberta nelas, desligar abre a pergunta nativa antes); é o valor inicial da caixa de acesso total (yolo) nos blocos de agente novos (useAgentConfig) e da caixa "Yolo no bloco novo" da troca de conta (AccountSwitchDialog); em cada abertura a pessoa ainda pode mudar; blocos já abertos não mudam | Sem localStorage a escolha vale só até fechar o app (erro engolido de propósito) | — |
+
+### Sessões do celular (Configurações, tópico Agentes)
+
+- **ID:** `settings-sessoes-do-celular` · **Dono:** `src/features/settings/PhoneSessionsSection.tsx`
+- **Persistência:** processo principal: settings do SQLite app.phoneSessions (ligada, conta, pastas, acesso total) e app.phoneServers (PIDs, para encerrar o que sobrar de uma queda); userData/phone-sessions: o gancho, os eventos ainda não lidos e o --settings de cada servidor
+- **IPC:** `phone-sessions:status`, `phone-sessions:configure`, `phone-sessions:pick-folder`, `phone-sessions:retry`, `cli-accounts:list`
+- **Depende de:** `window.felixo.phoneSessions`, `SettingsHeader`, `FelixoToggle`, `resultadoDeIpc`, `loadAgentsFullAccess`, `requestTerminalOnCanvas`
+- **Sobreposição:** Seção dentro do diálogo Configurações (z-60), tópico Agentes, sem camada própria
+- **Testes:** `src/features/settings/PhoneSessionsSection.test.tsx`, `electron/services/phone-sessions/phone-sessions-service.test.cjs`, `electron/services/phone-sessions/phone-server.test.cjs`
+
+| Estado | Quando |
+| --- | --- |
+| normal | Desligada por padrão, só com a explicação. Ligada: conta do Claude, pastas no ar (projetos que cobrem, estado, memória medida e conversas abertas), pastas sugeridas, em qual modo o Claude do celular age e o aviso da bateria. |
+| error | role=alert: Claude Code antigo ou ausente, pasta que não abre (com o motivo) e mudança recusada. |
+| pending | Pasta "Abrindo…"; com a mudança em andamento, os controles ficam travados. Com conversa do celular aberta, desligar, tirar a pasta ou trocar a conta abre a pergunta nativa "Voltar / Mudar e encerrar". |
+| disabled | Sem a ponte do app, ou antes de o processo principal responder, a chave fica desabilitada. |
+
+| Controle | Gatilho | Efeito | Falha conhecida | Teste |
+| --- | --- | --- | --- | --- |
+| `label={title}` (toggle) | clique | phoneSessions.configure: ligar sobe um `claude remote-control` por pasta, segura a suspensão do computador e leva o acesso total de agora; desligar encerra todos. (desabilitado: Mudança em andamento, sem a ponte ou antes da primeira resposta.) | Falha mostra o motivo e a chave fica como estava; "Voltar" na pergunta também não muda nada. | — |
+| `onClick={() => answerInTerminal(folder)}` (button) | clique | Responder no terminal: fecha as Configurações e abre no canvas um terminal com o mesmo `claude remote-control`, para a pessoa confiar na pasta ou ligar o Remote Control. O app tenta de novo a cada 15 s por 10 min; quando a pasta entra no ar, encerra esse terminal. (desabilitado: Só aparece quando o Claude faz uma dessas duas perguntas.) | No Chat, o terminal espera o canvas ser aberto. | — |
+| `onClick={() => void bridge?.retry(folder.path)}` (button) | clique | Tentar de novo: sobe o servidor da pasta na hora, sem esperar a próxima tentativa. (desabilitado: Só aparece com a pasta fora do ar.) | Se cair de novo, a pasta volta a mostrar o motivo. | — |
+| `onClick={() => configure({ removeFolder: folder.path })}` (button) | clique | Remover: encerra o servidor da pasta e a tira da lista. (desabilitado: Mudança em andamento.) | Falha mostra o motivo e a pasta continua. | — |
+| `onClick={() => configure({ addFolder: folder.path })}` (button) | clique | Adicionar: põe no ar a pasta sugerida (a que agrupa vários projetos vem antes de um projeto só). (desabilitado: Mudança em andamento.) | Pasta que sumiu é recusada com o motivo. | — |
+| `onClick={() => void run(() => bridge?.pickFolder())}` (button) | clique | Escolher pasta…: abre o seletor nativo e põe a escolhida no ar. (desabilitado: Mudança em andamento.) | Pasta pessoal é recusada (o Claude não guarda a confiança nela); cancelar não muda nada. | — |
 
 ### O que os agentes fazem sem perguntar (Configurações)
 

@@ -71,7 +71,7 @@ function createPhoneServer({
   function failed(reason, message) {
     if (reason === 'trust' || reason === 'consent') {
       // A pessoa responde num terminal: a tentativa seguinte já encontra a resposta gravada pelo Claude.
-      if (answerTries < ANSWER_TRIES) later(ANSWER_DELAY_MS, launch)
+      if (answerTries < ANSWER_TRIES) later(ANSWER_DELAY_MS, () => launch({ quiet: true }))
       answerTries += 1
       set('blocked', { reason })
       return
@@ -85,7 +85,7 @@ function createPhoneServer({
     set('retrying', { reason, message })
   }
 
-  function launch() {
+  function launch({ quiet = false } = {}) {
     timer = null
     if (!wanted) return
     if (!fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
@@ -96,9 +96,15 @@ function createPhoneServer({
     const { signal } = abort
     const startedAt = now()
     let pid = null
-    set('starting')
     later(READY_MS, () => set('running', { pid }))
-    running = run(signal, (child) => (pid = child.pid ?? null)).then((result) => {
+    // À espera da pessoa, a pergunta continua na tela enquanto o app confere de novo.
+    const { state, reason, message } = quiet ? status : { state: 'starting' }
+    set(state, { reason: reason ?? null, message: message ?? '' })
+    const onChild = (child) => {
+      pid = child.pid ?? null
+      set(state, { ...status, pid })
+    }
+    running = run(signal, onChild).then((result) => {
       clearTimeoutFn(timer)
       if (!wanted || signal.aborted) return
       if (now() - startedAt >= STABLE_MS) failures = 0

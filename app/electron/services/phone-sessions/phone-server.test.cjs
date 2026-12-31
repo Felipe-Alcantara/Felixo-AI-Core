@@ -88,7 +88,8 @@ test('cada recusa do Claude vira um motivo que a tela sabe explicar', () => {
 test('sobe na pasta e conta como no ar depois de 4 segundos vivo', async (t) => {
   const { server, children, time, folder } = harness(t)
   server.start()
-  assert.equal(server.status().state, 'starting')
+  // O PID já vale aqui: se o app cair agora, a próxima abertura precisa saber o que encerrar.
+  assert.deepEqual([server.status().state, server.status().pid], ['starting', 100])
   assert.equal(children[0].spawnOptions.cwd, folder)
   await time.advance(4_000)
   assert.deepEqual([server.status().state, server.status().pid], ['running', 100])
@@ -124,6 +125,19 @@ test('à espera da resposta da pessoa: tenta de novo a cada 15 segundos, por 10 
   assert.deepEqual(time.pending(), [])
   server.retry()
   assert.equal(children.length, 42)
+  assert.equal(server.status().state, 'starting')
+})
+
+test('a tentativa automática não tira da tela a pergunta nem o botão de responder', async (t) => {
+  const { server, time, exit, states } = harness(t)
+  server.start()
+  await exit('Error: Workspace not trusted.')
+  states.length = 0
+  await time.advance(15_000)
+  assert.deepEqual([server.status().state, server.status().reason, server.status().pid], ['blocked', 'trust', 101])
+  await exit('Error: Workspace not trusted.')
+  await time.advance(15_000 + 4_000)
+  assert.deepEqual([...new Set(states)], ['blocked', 'running'])
 })
 
 test('sem login não fica tentando: espera a pessoa', async (t) => {

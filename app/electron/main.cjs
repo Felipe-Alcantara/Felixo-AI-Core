@@ -1984,6 +1984,11 @@ app.whenReady().then(async () => {
     nodeDir: () => claudeStatusline.nodeDir(),
     resolveClaude: (env) => resolveNativeClaude({ env }).command,
     ask: (pergunta) => criarPerguntaNativa(getMainWindow())(pergunta),
+    endAnswerTerminal: (settingsFile) => {
+      for (const { sessionId, args } of ptyHandlers?.manager?.listarSessoesVivas?.() ?? []) {
+        if (args?.includes(settingsFile)) ptyHandlers.manager.kill(sessionId, { force: true })
+      }
+    },
     powerSaveBlocker,
     emit: (channel, payload) => {
       const target = getMainWindow()

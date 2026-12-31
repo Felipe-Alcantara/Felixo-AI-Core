@@ -43,6 +43,17 @@ export function updateAgentsFullAccess(enabled: boolean): void {
   window.dispatchEvent(new CustomEvent<boolean>(CHANGED_EVENT, { detail: enabled }))
 }
 
+/**
+ * O mesmo, valendo também para as sessões do celular: desligar encerra as abertas, e o processo principal
+ * pergunta antes. Devolve `false` quando a pessoa disse "Voltar" e nada mudou.
+ */
+export async function changeAgentsFullAccess(enabled: boolean): Promise<boolean> {
+  const result = await window.felixo?.phoneSessions?.configure({ fullAccess: enabled }).catch(() => null)
+  if (result?.ok && result.cancelled) return false
+  updateAgentsFullAccess(enabled)
+  return true
+}
+
 export function onAgentsFullAccessChanged(listener: (enabled: boolean) => void): () => void {
   const handler = (event: Event) => listener((event as CustomEvent<boolean>).detail)
   window.addEventListener(CHANGED_EVENT, handler)

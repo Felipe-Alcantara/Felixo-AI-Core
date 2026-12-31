@@ -320,6 +320,27 @@ test('ligar o acesso total e adicionar pasta não interrompem ninguém; o modo e
   assert.equal(mode(env.up().find((server) => server.folder === env.folders[0])), 'bypassPermissions')
 })
 
+test('respondida a pergunta, o servidor do app sobe e o do terminal da resposta sai: seriam dois na mesma pasta', async (t) => {
+  const ended = []
+  const { servers, service } = await running(t, { service: { endAnswerTerminal: (settingsFile) => ended.push(settingsFile) } })
+  ended.length = 0
+  servers[0].become('blocked', 'trust')
+  const [{ terminalArgs }] = (await service.status()).folders
+  assert.deepEqual(terminalArgs, servers[0].launches[0].args)
+  assert.deepEqual(ended, [])
+  servers[0].become('running')
+  assert.deepEqual(ended, [terminalArgs[terminalArgs.indexOf('--settings') + 1]])
+})
+
+test('nova tentativa não regrava as regras: mudar o arquivo impediria sessões no servidor do terminal', async (t) => {
+  const { servers } = await running(t)
+  const { args } = servers[0].launches[0]
+  const file = args[args.indexOf('--settings') + 1]
+  fs.utimesSync(file, 1, 1)
+  servers[0].start()
+  assert.equal(fs.statSync(file).mtimeMs, 1_000)
+})
+
 test('o que sobrou de uma queda do app é encerrado antes de subir servidor novo', async (t) => {
   const store = new Map([['app.phoneServers', [{ pid: 9, settings: 'server-x.json' }]]])
   const env = harness(t, { store })

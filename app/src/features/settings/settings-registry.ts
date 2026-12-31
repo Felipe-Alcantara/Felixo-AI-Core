@@ -269,6 +269,14 @@ const ENTRADAS = [
     dono: `${TOOLS}/AgentsFullAccessSection.tsx`,
   },
   {
+    id: 'sessoes-do-celular',
+    topico: 'agentes',
+    quandoVale: 'agora',
+    avancada: false,
+    componente: 'PhoneSessionsSection',
+    dono: 'src/features/settings/PhoneSessionsSection.tsx',
+  },
+  {
     id: 'agentes-sem-perguntar',
     topico: 'agentes',
     quandoVale: 'agora',

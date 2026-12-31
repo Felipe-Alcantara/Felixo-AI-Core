@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ShieldAlert } from 'lucide-react'
 import { FelixoToggle } from '../../../shared/components/FelixoToggle'
 import { SettingsHeader } from '../../../settings/SettingsSection'
-import { loadAgentsFullAccess, updateAgentsFullAccess } from '../../services/agents-full-access-preference'
+import { changeAgentsFullAccess, loadAgentsFullAccess } from '../../services/agents-full-access-preference'
 import { useI18n } from '../../../i18n/useI18n'
 
 /**
@@ -13,9 +13,8 @@ export function AgentsFullAccessSection() {
   const { t } = useI18n()
   const [enabled, setEnabled] = useState(() => loadAgentsFullAccess())
 
-  function change(next: boolean) {
-    setEnabled(next)
-    updateAgentsFullAccess(next)
+  async function change(next: boolean) {
+    if (await changeAgentsFullAccess(next)) setEnabled(next)
   }
 
   return (
@@ -23,7 +22,7 @@ export function AgentsFullAccessSection() {
       <SettingsHeader
         icon={ShieldAlert}
         title={t('conta.acessoTotal.titulo')}
-        action={<FelixoToggle checked={enabled} onChange={change} label={t('conta.acessoTotal.titulo')} />}
+        action={<FelixoToggle checked={enabled} onChange={(next) => void change(next)} label={t('conta.acessoTotal.titulo')} />}
       >
         {t('conta.acessoTotal.ajuda')}
       </SettingsHeader>

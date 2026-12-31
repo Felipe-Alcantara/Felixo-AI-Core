@@ -47,6 +47,8 @@ const NEXT_STATE = { UserPromptSubmit: 'working', PermissionRequest: 'waiting', 
  * @param {(env: object) => string} options.resolveClaude
  * @param {(question: object) => Promise<number>} options.ask - Pergunta nativa; devolve o botão.
  * @param {(channel: string, payload: object) => void} options.emit
+ * @param {(settingsFile: string) => void} [options.endAnswerTerminal] - Encerra o terminal em que a pessoa
+ *   respondeu ao Claude: lá o mesmo comando deixou outro servidor no ar, na mesma pasta.
  */
 function createPhoneSessions({
   settings,
@@ -62,6 +64,7 @@ function createPhoneSessions({
   ask,
   powerSaveBlocker,
   emit,
+  endAnswerTerminal = () => {},
   measureMemory = measureProcessMemory,
   endOrphans = endLeftoverServers,
   observe = observeAgentRequests,
@@ -183,9 +186,12 @@ function createPhoneSessions({
 
   function prepare(entry) {
     entry.fullAccess = config.fullAccess
-    // Escrito só com o servidor parado: mudar o arquivo com ele no ar impede sessões novas.
-    const content = serverSettings({ command: hook.commandFor(entry.key), fullAccess: entry.fullAccess, gmailComEnvio: gmailComEnvio(), version })
-    fs.writeFileSync(entry.settingsFile, JSON.stringify(content), 'utf8')
+    // Mudar o arquivo com um servidor no ar impede sessões novas: só escreve o que mudou, e com ele parado.
+    const content = JSON.stringify(
+      serverSettings({ command: hook.commandFor(entry.key), fullAccess: entry.fullAccess, gmailComEnvio: gmailComEnvio(), version }),
+    )
+    const current = fs.existsSync(entry.settingsFile) ? fs.readFileSync(entry.settingsFile, 'utf8') : null
+    if (current !== content) fs.writeFileSync(entry.settingsFile, content, 'utf8')
     const env = buildEnv(config.accountId)
     const pathKey = getPathEnvKey(env)
     env[pathKey] = [env[pathKey], nodeDir()].filter(Boolean).join(path.delimiter)
@@ -211,8 +217,10 @@ function createPhoneSessions({
       folder,
       prepare: () => prepare(entry),
       onChange: () => {
-        if (!['starting', 'running'].includes(entry.server.status().state)) endSessions(key)
+        const { state } = entry.server.status()
+        if (!['starting', 'running'].includes(state)) endSessions(key)
         if (closing) return
+        if (state === 'running') endAnswerTerminal(entry.settingsFile)
         savePids()
         emit('phone-sessions:changed', {})
       },
