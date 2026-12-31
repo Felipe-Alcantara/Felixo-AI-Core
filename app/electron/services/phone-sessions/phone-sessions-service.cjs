@@ -127,6 +127,11 @@ function createPhoneSessions({
     if (session.file !== file) Object.assign(session, { file, reader: null, size: null, readable: false })
     Object.assign(session, { server, at, ...(mode ? { mode } : {}) })
     if (event === 'UserPromptSubmit') Object.assign(session, { promptAt: now(), late: false })
+    // Atrasado: o servidor desta conversa já saiu do ar (`blocked` é o do terminal em que a pessoa responde).
+    if (!['starting', 'running', 'blocked'].includes(servers.get(server)?.server.status().state)) {
+      session.state = 'ended'
+      return session
+    }
     if (event === 'SessionStart') {
       if (session.state === 'ended') session.state = 'idle'
     } else if (event === 'Notification') {
@@ -150,14 +155,14 @@ function createPhoneSessions({
     return reading
   }
 
-  async function doTick() {
-    const changed = new Set()
-    const events = hook ? takePhoneEvents(hook.eventsDir) : []
-    for (const event of events) {
-      const session = apply(event)
-      if (session) changed.add(session)
-    }
+  function takeEvents() {
+    const changed = new Set((hook ? takePhoneEvents(hook.eventsDir) : []).map(apply).filter(Boolean))
     if (changed.size > 0) saveSessions()
+    return changed
+  }
+
+  async function doTick() {
+    const changed = takeEvents()
     for (const session of openSessions()) {
       const size = fs.statSync(session.file, { throwIfNoEntry: false })?.size ?? null
       if (size !== null && size !== session.size) changed.add(session)
@@ -172,7 +177,7 @@ function createPhoneSessions({
       announce(session)
     }
     if (config.enabled && !supported() && now() - versionReadAt >= VERSION_RETRY_MS) await enqueue(sync)
-    if (accessPending().some((entry) => openSessions(entry.key).length === 0)) await enqueue(applyAccess)
+    if (outdated().some((entry) => openSessions(entry.key).length === 0)) await enqueue(applyRules)
   }
 
   const tick = () => {
@@ -182,13 +187,15 @@ function createPhoneSessions({
 
   // --- Servidores ---
 
-  const accessPending = () => [...servers.values()].filter((entry) => entry.fullAccess !== config.fullAccess)
+  /** Servidores que subiram com regras que já mudaram (acesso total, enviar e-mail). */
+  const outdated = () => [...servers.values()].filter((entry) => entry.fullAccess !== config.fullAccess || entry.sendsMail !== gmailComEnvio())
 
   function prepare(entry) {
     entry.fullAccess = config.fullAccess
+    entry.sendsMail = gmailComEnvio()
     // Mudar o arquivo com um servidor no ar impede sessões novas: só escreve o que mudou, e com ele parado.
     const content = JSON.stringify(
-      serverSettings({ command: hook.commandFor(entry.key), fullAccess: entry.fullAccess, gmailComEnvio: gmailComEnvio(), version }),
+      serverSettings({ command: hook.commandFor(entry.key), fullAccess: entry.fullAccess, gmailComEnvio: entry.sendsMail, version }),
     )
     const current = fs.existsSync(entry.settingsFile) ? fs.readFileSync(entry.settingsFile, 'utf8') : null
     if (current !== content) fs.writeFileSync(entry.settingsFile, content, 'utf8')
@@ -212,7 +219,7 @@ function createPhoneSessions({
 
   function addServer(folder) {
     const key = createHash('sha256').update(`${config.accountId}\n${folder}`).digest('hex').slice(0, 12)
-    const entry = { key, folder, settingsFile: path.join(baseDir, `server-${key}.json`), fullAccess: config.fullAccess, args: [] }
+    const entry = { key, folder, settingsFile: path.join(baseDir, `server-${key}.json`), fullAccess: config.fullAccess, sendsMail: gmailComEnvio(), args: [] }
     entry.server = createServer({
       folder,
       prepare: () => prepare(entry),
@@ -222,6 +229,7 @@ function createPhoneSessions({
         if (closing) return
         if (state === 'running') endAnswerTerminal(entry.settingsFile)
         savePids()
+        holdSleep()
         emit('phone-sessions:changed', {})
       },
     })
@@ -238,7 +246,8 @@ function createPhoneSessions({
   /** Deixa no ar o que a configuração pede, e só isso. */
   async function sync() {
     if (config.enabled) {
-      version = await getVersion()
+      // Leitura que falhou agora (o Claude sendo atualizado) não derruba quem está no ar.
+      version = (await getVersion()) ?? version
       versionReadAt = now()
     }
     const wanted = !closing && config.enabled && supported() ? config.folders : []
@@ -246,15 +255,16 @@ function createPhoneSessions({
     if (config.enabled && config.folders.length > 0 && !closing) open()
     else close()
     for (const folder of wanted) if (![...servers.values()].some((entry) => entry.folder === folder)) addServer(folder)
-    holdSleep(servers.size > 0)
+    holdSleep()
     emit('phone-sessions:changed', {})
   }
 
-  /** O modo novo entra em quem está sem conversa; quem tem espera ela acabar. */
-  async function applyAccess() {
-    for (const entry of accessPending()) {
-      if (closing || openSessions(entry.key).length > 0) continue
+  /** As regras novas entram em quem está sem conversa; quem tem espera ela acabar. */
+  async function applyRules() {
+    for (const entry of outdated()) {
+      if (openSessions(entry.key).length > 0) continue
       await entry.server.stop()
+      if (closing) return
       entry.server.start()
     }
   }
@@ -272,7 +282,9 @@ function createPhoneSessions({
     hook = watcher = interval = null
   }
 
-  function holdSleep(wanted) {
+  /** Acordado só com pasta de pé, ou voltando de uma queda; bloqueada à espera da pessoa, não. */
+  function holdSleep() {
+    const wanted = !closing && [...servers.values()].some((entry) => ['starting', 'running', 'retrying'].includes(entry.server.status().state))
     if (wanted && blocker === null) blocker = powerSaveBlocker.start('prevent-app-suspension')
     if (!wanted && blocker !== null) {
       powerSaveBlocker.stop(blocker)
@@ -313,7 +325,7 @@ function createPhoneSessions({
     settings.set(CONFIG_KEY, config)
     for (const entry of stopping) await removeServer(entry)
     await sync()
-    await applyAccess()
+    await applyRules()
     return { ok: true }
   }
 
@@ -351,26 +363,37 @@ function createPhoneSessions({
   }
 
   return {
-    async start() {
-      const leftovers = settings.get(PIDS_KEY) ?? []
-      if (leftovers.length > 0) {
-        await endOrphans(leftovers)
-        settings.set(PIDS_KEY, [])
-      }
-      if (!config.enabled) return
-      if (config.folders.length > 0) {
-        // Eventos que ficaram da última vez; o servidor deles não existe mais.
-        open()
-        await tick()
-        endSessions()
-      }
-      await enqueue(sync)
-    },
+    start: () =>
+      enqueue(async () => {
+        const leftovers = settings.get(PIDS_KEY) ?? []
+        if (leftovers.length > 0) {
+          await endOrphans(leftovers)
+          settings.set(PIDS_KEY, [])
+        }
+        if (!config.enabled) return
+        if (config.folders.length > 0) {
+          open()
+          takeEvents() // os que ficaram da última vez
+        }
+        await sync()
+      }),
     status,
     configure: (patch) => enqueue(() => change(patch)),
     retry(folder) {
       const entry = [...servers.values()].find((item) => sameFolder(item.folder, folder))
       entry?.server.retry()
+    },
+    /** A conta não pode sumir com o servidor do celular usando o login dela. */
+    usesAccount: (accountId) => config.enabled && config.accountId === accountId,
+    /**
+     * Um terminal com o nosso comando só vale enquanto o Claude espera a resposta: o bloco gravado no canvas
+     * o rodaria de novo na abertura seguinte, com o acesso daquele dia e mesmo com a função desligada.
+     */
+    mayRunInTerminal(args) {
+      const settingsFile = args.find((arg) => path.dirname(String(arg)) === baseDir)
+      if (!settingsFile) return true
+      const { state, reason } = [...servers.values()].find((entry) => entry.settingsFile === settingsFile)?.server.status() ?? {}
+      return state === 'blocked' && (reason === 'trust' || reason === 'consent')
     },
     /** As conversas que ainda não viraram bloco. */
     list: () => [...sessions.values()].filter((session) => !session.placed).map(({ id, title }) => ({ id, title })),
@@ -413,7 +436,7 @@ function createPhoneSessions({
     dispose() {
       closing = true
       close()
-      holdSleep(false)
+      holdSleep()
     },
   }
 }

@@ -2823,7 +2823,9 @@ O que quem mexer aqui precisa saber:
   regrava o arquivo quando o conteúdo mudou e o servidor está parado. Um gancho de evento que a
   versão não conhece faz o servidor recusar o arquivo (por isso `Interrupt` só entra na 2.1.335+).
 - **Nenhuma opção antes do verbo `remote-control`**: o Claude recusa subir. O terminal em que a
-  pessoa responde a primeira vez nasce sem o que o app põe nos outros (`pty-process-manager.cjs`).
+  pessoa responde a primeira vez nasce sem o que o app põe nos outros (`pty-process-manager.cjs`), e só
+  enquanto a pergunta está em aberto (`mayRunInTerminal`): gravado no canvas, o bloco poria o servidor
+  no ar na abertura seguinte, por fora da chave. Quando a pasta entra no ar, o app o encerra e o remove.
 - **O gancho não imprime nada**: a saída de um `UserPromptSubmit` entra na conversa da pessoa.
 - **"Esperando você" tem três fontes**, porque nem todas são garantidas nessas sessões: o gancho
   `PermissionRequest`, o `Notification` (cerca de 6 s depois) e a pergunta em aberto no arquivo. A

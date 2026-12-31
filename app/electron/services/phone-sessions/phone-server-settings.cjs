@@ -16,11 +16,13 @@ const MINIMUM_VERSION = '2.1.321'
 const INTERRUPT_VERSION = '2.1.335'
 
 function serverSettings({ command, fullAccess, gmailComEnvio, version }) {
+  // Só avisa: falhando, a ação segue (sem isto, no Windows sem Git Bash, a permissão seria negada).
+  const hook = { type: 'command', command, timeout: 10, onFailure: 'continue' }
   const knowsInterrupt = [0, 1].includes(compareCliVersions(version, INTERRUPT_VERSION))
   const events = knowsInterrupt ? EVENTS : EVENTS.filter((event) => event !== 'Interrupt')
   return {
     permissions: { ...googlePermissions(gmailComEnvio), defaultMode: fullAccess ? 'bypassPermissions' : 'default' },
-    hooks: Object.fromEntries(events.map((event) => [event, [{ hooks: [{ type: 'command', command, timeout: 10 }] }]])),
+    hooks: Object.fromEntries(events.map((event) => [event, [{ hooks: [hook] }]])),
   }
 }
 

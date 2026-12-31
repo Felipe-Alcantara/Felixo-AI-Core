@@ -12,9 +12,19 @@ const { appText } = require('../../core/app-locale.cjs')
 
 const pathOf = (platformName) => (platformName === 'win32' ? require('node:path').win32 : require('node:path').posix)
 
+/** No Windows e no macOS o disco não diferencia a caixa: `Proj` e `proj` são a mesma pasta. */
 function normalize(folder, platformName) {
   const resolved = pathOf(platformName).resolve(folder)
-  return platformName === 'win32' ? resolved.toLowerCase() : resolved
+  return platformName === 'linux' ? resolved : resolved.toLowerCase()
+}
+
+/** Pasta que existe agora. Disco de rede fora do ar faz o `stat` lançar, e não dizer que ela não existe. */
+function isDirectory(folder, fileSystem = fs) {
+  try {
+    return fileSystem.statSync(folder).isDirectory()
+  } catch {
+    return false
+  }
 }
 
 const sameFolder = (a, b, platformName = process.platform) => normalize(a, platformName) === normalize(b, platformName)
@@ -66,10 +76,10 @@ function folderProblem(folder, { homeDir, platformName = process.platform, fileS
       "Claude doesn't remember trust for your home folder. Choose a folder inside it.",
     )
   }
-  if (!pathOf(platformName).isAbsolute(folder) || !fileSystem.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
+  if (!pathOf(platformName).isAbsolute(folder) || !isDirectory(folder, fileSystem)) {
     return appText('Esta pasta não existe mais.', 'This folder no longer exists.')
   }
   return null
 }
 
-module.exports = { countProjects, folderProblem, sameFolder, suggestPhoneFolders }
+module.exports = { countProjects, folderProblem, isDirectory, sameFolder, suggestPhoneFolders }

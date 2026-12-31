@@ -92,7 +92,7 @@ describe('sessões do celular nas Configurações', () => {
     expect(screen.getByRole('alert').textContent).toContain(text)
     fireEvent.click(screen.getByRole('button', { name: 'Responder no terminal' }))
     expect(takePendingTerminal()).toEqual({
-      command: 'claude', args: terminalArgs, cwd: 'P:\\Github', accountId: 'c1', providerId: 'claude', label: 'Sessões do celular',
+      command: 'claude', args: terminalArgs, cwd: 'P:\\Github', accountId: 'c1', providerId: 'claude', label: 'Sessões do celular', launchMode: 'launcher',
     })
   })
 

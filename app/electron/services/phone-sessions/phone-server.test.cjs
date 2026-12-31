@@ -136,8 +136,31 @@ test('a tentativa automática não tira da tela a pergunta nem o botão de respo
   await time.advance(15_000)
   assert.deepEqual([server.status().state, server.status().reason, server.status().pid], ['blocked', 'trust', 101])
   await exit('Error: Workspace not trusted.')
-  await time.advance(15_000 + 4_000)
+  await time.advance(15_000 + 20_000)
   assert.deepEqual([...new Set(states)], ['blocked', 'running'])
+})
+
+test('"Tentar de novo" com a tentativa automática já no ar não sobe um segundo servidor', async (t) => {
+  const { server, children, time, exit } = harness(t)
+  server.start()
+  await exit('Error: Workspace not trusted.')
+  await time.advance(15_000)
+  server.retry()
+  assert.equal(children.length, 2)
+})
+
+test('depois de uma pergunta, só conta como no ar com a conexão feita ou 20 segundos vivo: recusa lenta não encerra o terminal da resposta', async (t) => {
+  const { server, children, time, exit } = harness(t)
+  server.start()
+  await exit('Error: Workspace not trusted.')
+  await time.advance(15_000 + 6_000)
+  assert.equal(server.status().state, 'blocked')
+  await exit('Error: Workspace not trusted.')
+  server.retry()
+  await time.advance(6_000)
+  assert.equal(server.status().state, 'starting')
+  children.at(-1).stdout.emit('data', 'Continue coding in the Claude app or https://claude.ai/code/session_1')
+  assert.equal(server.status().state, 'running')
 })
 
 test('sem login não fica tentando: espera a pessoa', async (t) => {
@@ -154,6 +177,23 @@ test('pasta que sumiu: não chama o Claude, avisa e tenta de novo depois (disco 
   assert.deepEqual([children.length, server.status().state, server.status().reason], [0, 'retrying', 'folder'])
   fs.mkdirSync(folder)
   await time.advance(5_000)
+  assert.equal(children.length, 1)
+})
+
+test('pasta de rede fora do ar (o sistema devolve erro, não "não existe") também espera e tenta de novo', async (t) => {
+  let offline = true
+  const { server, children, time } = harness(t, {
+    isDirectory: () => {
+      if (offline) throw Object.assign(new Error('UNKNOWN: unknown error, stat'), { code: 'UNKNOWN' })
+      return true
+    },
+  })
+  server.start()
+  assert.deepEqual([server.status().state, server.status().reason], ['retrying', 'folder'])
+  await time.advance(5_000)
+  assert.equal(server.status().state, 'retrying')
+  offline = false
+  await time.advance(15_000)
   assert.equal(children.length, 1)
 })
 

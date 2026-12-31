@@ -1281,6 +1281,13 @@ app.whenReady().then(async () => {
   registerCliAccountIpcHandlers({
     store: cliAccounts,
     claudeEnv: claudeTerminalEnv,
+    removalProblem: (accountId) =>
+      phoneSessions?.usesAccount(accountId)
+        ? appText(
+            'As sessões do celular usam esta conta. Troque a conta delas em Configurações → Agentes antes de removê-la.',
+            'Phone sessions use this account. Change their account in Settings → Agents before removing it.',
+          )
+        : null,
     onChanged: (accountWithNewKey) => {
       agentUsageService.announceAccountsChanged()
       announceAccountsChanged()
@@ -1471,6 +1478,7 @@ app.whenReady().then(async () => {
       resolveServiceSpawn: () => agentKeeper.spawn(),
       releaseSessionMcp: (sessionId) => mcpInjection.liberarSessao(sessionId),
       agentPass: agentPermissions.crachaPara,
+      mayRunRemoteControl: (args) => phoneSessions?.mayRunInTerminal(args) === true,
     }),
   })
   agentKeeper.start(ptyHandlers.manager)
@@ -1986,7 +1994,9 @@ app.whenReady().then(async () => {
     ask: (pergunta) => criarPerguntaNativa(getMainWindow())(pergunta),
     endAnswerTerminal: (settingsFile) => {
       for (const { sessionId, args } of ptyHandlers?.manager?.listarSessoesVivas?.() ?? []) {
-        if (args?.includes(settingsFile)) ptyHandlers.manager.kill(sessionId, { force: true })
+        if (!args?.includes(settingsFile)) continue
+        ptyHandlers.manager.kill(sessionId, { force: true })
+        getMainWindow()?.webContents.send('phone-sessions:answered', { nodeId: sessionId.replace(/^canvas:/, '') })
       }
     },
     powerSaveBlocker,

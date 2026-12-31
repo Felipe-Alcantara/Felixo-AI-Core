@@ -70,6 +70,8 @@ export type PhoneSessionsBridge = {
   conversation: (id: string) => Promise<PhoneConversation>
   /** A configuração ou o estado de alguma pasta mudou. */
   onChanged: (callback: () => void) => () => void
+  /** A pasta entrou no ar e o app encerrou o terminal em que a pessoa respondeu ao Claude. */
+  onAnswered: (callback: (terminal: { nodeId: string }) => void) => () => void
   /** Uma conversa andou (ou nasceu). */
   onSession: (callback: (session: { id: string }) => void) => () => void
 }

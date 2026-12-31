@@ -2068,7 +2068,7 @@ export const agentToolSurfaces: InventoryElement[] = [
       {
         locator: 'onClick={() => answerInTerminal(folder)}',
         kind: 'button',
-        effect: 'Responder no terminal: fecha as Configurações e abre no canvas um terminal com o mesmo `claude remote-control`, para a pessoa confiar na pasta ou ligar o Remote Control. O app tenta de novo a cada 15 s por 10 min; quando a pasta entra no ar, encerra esse terminal.',
+        effect: 'Responder no terminal: fecha as Configurações e abre no canvas um terminal com o mesmo `claude remote-control`, para a pessoa confiar na pasta ou ligar o Remote Control. O app tenta de novo a cada 15 s por 10 min; quando a pasta entra no ar, encerra e remove esse terminal.',
         failure: 'No Chat, o terminal espera o canvas ser aberto.',
         disabledWhen: 'Só aparece quando o Claude faz uma dessas duas perguntas.',
       },

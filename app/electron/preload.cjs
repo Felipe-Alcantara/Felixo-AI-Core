@@ -915,8 +915,6 @@ contextBridge.exposeInMainWorld('felixo', {
       return () => ipcRenderer.removeListener('agent-usage:session-changed', handler)
     },
   },
-  // Agente na nuvem: o main cria a sessão e valida cada pedido; o renderer só
-  // entrega o que a pessoa confirmou no cartão.
   // Conversas começadas no celular (services/phone-sessions/).
   phoneSessions: {
     status: () => ipcRenderer.invoke('phone-sessions:status'),
@@ -931,12 +929,19 @@ contextBridge.exposeInMainWorld('felixo', {
       ipcRenderer.on('phone-sessions:changed', handler)
       return () => ipcRenderer.removeListener('phone-sessions:changed', handler)
     },
+    onAnswered: (callback) => {
+      const handler = (_event, terminal) => callback(terminal)
+      ipcRenderer.on('phone-sessions:answered', handler)
+      return () => ipcRenderer.removeListener('phone-sessions:answered', handler)
+    },
     onSession: (callback) => {
       const handler = (_event, session) => callback(session)
       ipcRenderer.on('phone-sessions:session', handler)
       return () => ipcRenderer.removeListener('phone-sessions:session', handler)
     },
   },
+  // Agente na nuvem: o main cria a sessão e valida cada pedido; o renderer só
+  // entrega o que a pessoa confirmou no cartão.
   cloudSession: {
     launch: (params) => ipcRenderer.invoke('cloud-session:launch', params),
     followUp: (params) => ipcRenderer.invoke('cloud-session:follow-up', params),

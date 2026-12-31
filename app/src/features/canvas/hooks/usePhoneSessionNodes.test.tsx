@@ -6,6 +6,7 @@ import { usePhoneSessionNodes } from './usePhoneSessionNodes'
 
 let waiting: { id: string; title: string }[]
 let announce: () => void
+let answered: (terminal: { nodeId: string }) => void
 const placed = vi.fn(async (id: string) => {
   waiting = waiting.filter((session) => session.id !== id)
   return { ok: true }
@@ -17,10 +18,11 @@ function mount(options: { ready?: boolean; nodes?: { type: string; data: object 
     nodes.push({ type, data: data ?? {} })
     return `${type}-${nodes.length}`
   })
-  const hook = renderHook(({ ready }) => usePhoneSessionNodes({ ready, nodes: nodes as never, addNode: addNode as never }), {
+  const removeNode = vi.fn()
+  const hook = renderHook(({ ready }) => usePhoneSessionNodes({ ready, nodes: nodes as never, addNode: addNode as never, removeNode }), {
     initialProps: { ready: options.ready ?? true },
   })
-  return { ...hook, addNode, nodes }
+  return { ...hook, addNode, nodes, removeNode }
 }
 
 beforeEach(() => {
@@ -31,6 +33,7 @@ beforeEach(() => {
       list: async () => ({ ok: true, sessions: waiting }),
       placed,
       onSession: (callback: () => void) => ((announce = callback), () => {}),
+      onAnswered: (callback: typeof answered) => ((answered = callback), () => {}),
     },
   } as unknown as typeof window.felixo
 })
@@ -94,6 +97,12 @@ describe('blocos das sessões do celular', () => {
     // Um por vez: o lugar livre do segundo depende de o primeiro já estar no canvas.
     expect(afterFirst).toBe(1)
     expect(addNode).toHaveBeenCalledTimes(2)
+  })
+
+  it('respondida a pergunta, o bloco do terminal sai: reaberto, ele poria outro servidor no ar', async () => {
+    const { removeNode } = mount()
+    await act(async () => answered({ nodeId: 'terminal-1' }))
+    expect(removeNode.mock.calls).toEqual([['terminal-1']])
   })
 
   it('título comprido é cortado', async () => {

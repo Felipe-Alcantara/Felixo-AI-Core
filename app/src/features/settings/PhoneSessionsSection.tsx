@@ -67,6 +67,8 @@ export function PhoneSessionsSection() {
       accountId: status?.accountId ?? undefined,
       providerId: 'claude',
       label: t('config.reg.sessoes-do-celular.rotulo'),
+      // Sem o contexto que os agentes recebem ao abrir: ele cairia digitado dentro da pergunta.
+      launchMode: 'launcher',
     })
     closeSettings()
   }

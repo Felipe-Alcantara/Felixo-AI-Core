@@ -5,12 +5,13 @@ const { serverSettings } = require('./phone-server-settings.cjs')
 
 const build = (options) => serverSettings({ command: 'node "gancho.cjs"', fullAccess: false, gmailComEnvio: false, version: '2.1.358', ...options })
 
+// Sem o `continue`, um gancho que falha no Windows sem Git Bash nega a permissão que a pessoa daria.
 test('cada momento da conversa avisa o app', () => {
   const { hooks } = build()
   assert.deepEqual(Object.keys(hooks), [
     'SessionStart', 'UserPromptSubmit', 'PermissionRequest', 'Notification', 'Stop', 'StopFailure', 'SessionEnd', 'Interrupt',
   ])
-  assert.deepEqual(hooks.Stop, [{ hooks: [{ type: 'command', command: 'node "gancho.cjs"', timeout: 10 }] }])
+  assert.deepEqual(hooks.Stop, [{ hooks: [{ type: 'command', command: 'node "gancho.cjs"', timeout: 10, onFailure: 'continue' }] }])
 })
 
 test('Interrupt só entra na versão que o conhece: evento desconhecido faria o servidor recusar o arquivo', () => {

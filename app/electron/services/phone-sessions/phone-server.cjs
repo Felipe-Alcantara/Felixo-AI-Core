@@ -9,15 +9,18 @@
  * na própria pasta, desde que ele não tenha subido com `--no-create-session-in-dir`.
  */
 
-const fs = require('node:fs')
 const spawnChildProcess = require('cross-spawn')
 const { stripVTControlCharacters } = require('node:util')
 const { appText } = require('../../core/app-locale.cjs')
 const { killProcessTree } = require('../../core/process-tree.cjs')
 const { runSupervisedProcess } = require('../../core/supervised-process.cjs')
+const { isDirectory: folderExists } = require('./phone-folders.cjs')
 
-// O servidor não avisa que está pronto; as recusas saem em menos que isto.
+// Conta como no ar quando mostra o endereço da conexão ou passa este tempo vivo, sem recusar.
+const CONNECTED = /claude\.ai\/code/
 const READY_MS = 4_000
+// Com a pessoa respondendo num terminal, uma recusa lenta não pode passar por "no ar": o app o encerraria.
+const READY_AFTER_QUESTION_MS = 20_000
 const STABLE_MS = 60_000
 const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 300_000]
 const ANSWER_DELAY_MS = 15_000
@@ -45,6 +48,7 @@ function createPhoneServer({
   folder,
   prepare,
   onChange,
+  isDirectory = folderExists,
   spawn = spawnChildProcess,
   killTree = killProcessTree,
   setTimeoutFn = setTimeout,
@@ -88,7 +92,13 @@ function createPhoneServer({
   function launch({ quiet = false } = {}) {
     timer = null
     if (!wanted) return
-    if (!fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
+    let found = false
+    try {
+      found = isDirectory(folder)
+    } catch {
+      // Conta como não encontrada.
+    }
+    if (!found) {
       failed('folder', appText('A pasta não foi encontrada.', 'The folder was not found.'))
       return
     }
@@ -96,7 +106,7 @@ function createPhoneServer({
     const { signal } = abort
     const startedAt = now()
     let pid = null
-    later(READY_MS, () => set('running', { pid }))
+    later(status.state === 'blocked' ? READY_AFTER_QUESTION_MS : READY_MS, () => set('running', { pid }))
     // À espera da pessoa, a pergunta continua na tela enquanto o app confere de novo.
     const { state, reason, message } = quiet ? status : { state: 'starting' }
     set(state, { reason: reason ?? null, message: message ?? '' })
@@ -104,7 +114,12 @@ function createPhoneServer({
       pid = child.pid ?? null
       set(state, { ...status, pid })
     }
-    running = run(signal, onChild).then((result) => {
+    const onOutput = (text) => {
+      if (signal.aborted || status.state === 'running' || !CONNECTED.test(text)) return
+      clearTimeoutFn(timer)
+      set('running', { pid })
+    }
+    running = run(signal, onChild, onOutput).then((result) => {
       clearTimeoutFn(timer)
       if (!wanted || signal.aborted) return
       if (now() - startedAt >= STABLE_MS) failures = 0
@@ -114,7 +129,7 @@ function createPhoneServer({
     })
   }
 
-  async function run(signal, onChild) {
+  async function run(signal, onChild, onOutput) {
     try {
       const { command, args, env } = prepare()
       return await runSupervisedProcess({
@@ -124,6 +139,7 @@ function createPhoneServer({
         env,
         signal,
         outputLimit: 4_000,
+        onOutput,
         killTree,
         spawn: (...call) => {
           const child = spawn(...call)
@@ -146,7 +162,8 @@ function createPhoneServer({
     },
     /** A pessoa pediu para tentar agora, sem esperar o relógio. */
     retry() {
-      if (!wanted || !['blocked', 'retrying'].includes(status.state)) return
+      // Com `pid`, a tentativa automática já está no ar: outra deixaria dois servidores na pasta.
+      if (!wanted || status.pid || !['blocked', 'retrying'].includes(status.state)) return
       clearTimeoutFn(timer)
       this.start()
     },

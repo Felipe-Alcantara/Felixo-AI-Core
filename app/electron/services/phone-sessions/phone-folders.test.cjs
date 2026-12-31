@@ -37,6 +37,8 @@ test('pasta pessoal, raiz do disco e quem contém a pasta pessoal nunca são sug
 test('a mesma pasta escrita de outro jeito é a mesma, e no Windows a caixa não conta', () => {
   assert.equal(sameFolder('P:\\Github\\', 'p:\\github', 'win32'), true)
   assert.equal(sameFolder('/dados/Git', '/dados/git', 'linux'), false)
+  // O disco do macOS também não diferencia: seriam dois servidores na mesma pasta.
+  assert.equal(sameFolder('/Users/ana/Proj', '/Users/ana/proj', 'darwin'), true)
   assert.equal(countProjects('P:\\Github', ['p:\\github\\loja', 'P:\\Github2\\outro', 'P:\\Github'], 'win32'), 2)
 })
 
@@ -50,4 +52,6 @@ test('ao adicionar: recusa a pasta pessoal e a que não existe', (t) => {
   assert.match(folderProblem(homeDir, options), /pasta pessoal/)
   assert.match(folderProblem(path.join(homeDir, 'sumiu'), options), /não existe/)
   assert.match(folderProblem('relativa', options), /não existe/)
+  const offline = { statSync: () => { throw Object.assign(new Error('UNKNOWN'), { code: 'UNKNOWN' }) } }
+  assert.match(folderProblem(project, { ...options, fileSystem: offline }), /não existe/)
 })

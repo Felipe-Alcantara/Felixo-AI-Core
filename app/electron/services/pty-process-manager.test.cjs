@@ -728,6 +728,7 @@ test('claude remote-control nasce sem opção antes do verbo: com uma, o Claude 
     platform: fakePosixPlatform,
     claudeSessionLaunch: () => ({ settingsPath: '/dados/s.json', args: ['--chrome'] }),
     buildMcpInjection: () => ({ args: ['--mcp-config', '/dados/mcp.json'], env: {}, dispose() {} }),
+    mayRunRemoteControl: (pedido) => !pedido.includes('/dados/respondida.json'),
   })
   // O `--settings` depois do verbo já é o do app (phone-sessions-service.cjs), com as mesmas regras.
   const args = ['remote-control', '--spawn', 'same-dir', '--settings', '/dados/server-a.json']
@@ -736,6 +737,9 @@ test('claude remote-control nasce sem opção antes do verbo: com uma, o Claude 
     assert.deepEqual(calls[0].args, args)
     // Quem exige as regras do preset continua não abrindo sem elas.
     assert.throws(() => manager.spawn('canvas-risco', { command: 'claude', args, confirmRisky: true }), /ações de risco/)
+    // Bloco gravado no canvas: na abertura seguinte ele poria um servidor no ar por fora da chave.
+    assert.throws(() => manager.spawn('canvas-velho', { command: 'claude', args: ['remote-control', '--settings', '/dados/respondida.json'] }), /já foi respondida/)
+    assert.equal(calls.length, 1)
   } finally {
     for (const sessao of manager.listarSessoesVivas()) manager.kill(sessao.sessionId, { force: true })
   }

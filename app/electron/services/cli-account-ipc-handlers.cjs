@@ -41,6 +41,8 @@ function registerCliAccountIpcHandlers({
   onChanged = () => {},
   // Ambiente de um terminal Claude da conta (`null` = Login do sistema).
   claudeEnv = () => process.env,
+  // Por que a conta não pode sair agora; `null` quando pode.
+  removalProblem = () => null,
 } = {}) {
   // Sai daqui só sim ou não: o ambiente, que pode ter chave, nunca vai para o renderer.
   ipcMain.handle('cli-accounts:claude-remote-control', async (_event, accountId) => {
@@ -85,6 +87,8 @@ function registerCliAccountIpcHandlers({
   // Sem confirmação, a resposta é a lista dos terminais vivos na conta, para a
   // interface perguntar nomeando cada um; nada é apagado.
   ipcMain.handle('cli-accounts:remove', async (_event, accountId, options) => {
+    const problem = removalProblem(accountId)
+    if (problem) return { ok: false, message: problem }
     try {
       const result = await store.remove(accountId, readRemoveOptions(options))
 

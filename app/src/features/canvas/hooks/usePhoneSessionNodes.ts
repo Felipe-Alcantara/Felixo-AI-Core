@@ -10,6 +10,7 @@ type Options = {
   ready: boolean
   nodes: readonly Node[]
   addNode: (type: CanvasNodeType, data?: Record<string, unknown>) => string
+  removeNode: (nodeId: string) => void
 }
 
 /**
@@ -17,7 +18,8 @@ type Options = {
  * está longe do computador, ou fazendo outra coisa nele. Quem guarda o que já virou bloco é o processo
  * principal, para o bloco fechado não voltar.
  */
-export function usePhoneSessionNodes({ ready, nodes, addNode }: Options): void {
+export function usePhoneSessionNodes({ ready, nodes, addNode, removeNode }: Options): void {
+  const remove = useEffectEvent(removeNode)
   const place = useEffectEvent(({ id, title }: { id: string; title: string }) => {
     if (nodes.some((node) => node.type === 'phone-session' && (node.data as PhoneSessionNodeData).phoneSessionId === id)) return
     const short = title.length > TITLE_LENGTH ? `${title.slice(0, TITLE_LENGTH - 1)}…` : title
@@ -43,10 +45,13 @@ export function usePhoneSessionNodes({ ready, nodes, addNode }: Options): void {
       queue = queue.then(check).catch(() => {})
     }
     enqueue()
-    const stop = bridge.onSession(enqueue)
+    const stopSession = bridge.onSession(enqueue)
+    // O bloco do terminal da resposta já cumpriu o papel; guardado, ele rodaria o servidor de novo ao reabrir o app.
+    const stopAnswered = bridge.onAnswered(({ nodeId }) => remove(nodeId))
     return () => {
       cancelled = true
-      stop()
+      stopSession()
+      stopAnswered()
     }
   }, [ready])
 }

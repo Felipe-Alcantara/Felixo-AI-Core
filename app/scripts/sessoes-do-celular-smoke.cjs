@@ -131,6 +131,15 @@ const answerWith = (app, button) =>
 const asked = (app) => app.main('globalThis.asked ?? 0')
 
 const block = (app, title) => app.page.locator('.react-flow__node-phone-session').filter({ has: app.page.locator(`input[value*="${title}"]`) })
+/** O canvas só desenha o que está à vista: o bloco novo nasce num lugar livre, que pode ficar fora dela. */
+const blockAppears = (app, title) =>
+  until(`o bloco "${title}"`, async () => {
+    if (await block(app, title).count()) return true
+    await app.page.locator('[data-felixo-tour-anchor="canvas-zoom"] button').nth(2).dispatchEvent('click')
+    await sleep(600)
+    return false
+  }, 30_000)
+const savedBlocks = async (app, type) => (await app.page.evaluate(() => window.felixo.canvas.list())).nodes.filter((node) => node.type === type)
 const inBlock = (app, title, text) => block(app, title).getByText(text).first().waitFor({ state: 'attached', timeout: 20_000 })
 const shot = (app, name) => app.page.screenshot({ path: path.join(OUTPUT, `${name}.png`) }).catch(() => {})
 const settings = (app) => app.page.locator('[data-settings-id="sessoes-do-celular"]')
@@ -185,6 +194,7 @@ async function run() {
   await until('o servidor do terminal subir', () => born('servidor').length >= 1)
   await until('só o servidor do app no ar', () => born('servidor').length === 2 && living('servidor').length === 1, 60_000)
   assert.equal(living('servidor')[0].pid, born('servidor')[1].pid, 'quem fica é o do app')
+  await until('o bloco do terminal sair do canvas', async () => (await savedBlocks(app, 'terminal')).length === 0)
   const { args, cwd } = living('servidor')[0]
   assert.equal(fs.realpathSync(cwd), fs.realpathSync(PROJECTS))
   assert.deepEqual([args[0], args[args.indexOf('--permission-mode') + 1]], ['remote-control', 'default'])
@@ -195,11 +205,11 @@ async function run() {
   await shot(app, '2-no-ar')
   note('estado da pasta', await settings(app).locator('li').first().innerText())
   await closeSettings(app)
-  assert.equal(await app.page.locator('.react-flow__node-phone-session').count(), 0, 'sessão vazia não vira bloco')
+  assert.deepEqual(await savedBlocks(app, 'phone-session'), [], 'sessão vazia não vira bloco')
 
   // --- A conversa ao vivo ---
   phone('conversa-1', { pessoa: 'Arrume o login' })
-  await block(app, 'Arrume o login').waitFor({ state: 'attached', timeout: 20_000 })
+  await blockAppears(app, 'Arrume o login')
   await inBlock(app, 'Arrume o login', 'Trabalhando')
   phone('conversa-1', { claude: 'Vou olhar o **arquivo**.' }, { ferramenta: 'Read', entrada: { file_path: 'auth/login.ts' } }, { gancho: 'PermissionRequest' })
   await inBlock(app, 'Arrume o login', 'Leu auth/login.ts')
@@ -214,13 +224,14 @@ async function run() {
 
   // --- Bloco fechado não volta ---
   phone('conversa-2', { pessoa: 'Outra coisa' })
-  await block(app, 'Outra coisa').waitFor({ state: 'attached', timeout: 20_000 })
+  await blockAppears(app, 'Outra coisa')
   const doomed = await block(app, 'Outra coisa').getAttribute('data-id')
   await block(app, 'Outra coisa').getByRole('button', { name: 'Remover bloco' }).dispatchEvent('click')
   await app.page.locator(`.react-flow__node[data-id="${doomed}"]`).waitFor({ state: 'detached' })
   phone('conversa-2', { pessoa: 'Ainda aí?' })
   await sleep(4_000)
-  assert.equal(await app.page.locator('.react-flow__node-phone-session').count(), 1, 'o bloco fechado voltou')
+  assert.equal((await savedBlocks(app, 'phone-session')).length, 1, 'o bloco fechado voltou')
+  await blockAppears(app, 'Arrume o login')
 
   // --- O servidor cai e volta ---
   const [crashed] = living('servidor')
@@ -260,8 +271,9 @@ async function run() {
   // --- Reabrir: o bloco volta com o que está no disco, o fechado não, e a queda do app não deixa órfão ---
   app = await openApp(env)
   await answerWith(app, 1)
+  await blockAppears(app, 'Arrume o login')
   await inBlock(app, 'Arrume o login', 'Pronto, o login funciona.')
-  assert.equal(await app.page.locator('.react-flow__node-phone-session').count(), 1)
+  assert.equal((await savedBlocks(app, 'phone-session')).length, 1)
   await until('o servidor subir na abertura', () => living('servidor').length === 1, 30_000)
   await sleep(5_000)
   const [orphan] = living('servidor')

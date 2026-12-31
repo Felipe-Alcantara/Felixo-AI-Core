@@ -2811,8 +2811,8 @@ um bloco **Celular** com a conversa, que se atualiza sozinho.
    seus: uma pasta só, em vez de uma por projeto, gasta menos memória. Nela, diga o projeto na
    primeira mensagem: “no Felixo AI Core, arrume o login”.
 4. Se a pasta mostrar **Precisa de você**, clique em **Responder no terminal** e responda `y` ao
-   que o Claude perguntar (se confia na pasta, se pode ligar o Remote Control). Em até 15
-   segundos a pasta entra no ar e o app encerra o que rodava nesse terminal.
+   que o Claude perguntar (se confia na pasta, se pode ligar o Remote Control). Em menos de um
+   minuto a pasta entra no ar e o app fecha esse terminal.
 
 **No canvas**, o bloco nasce quando a primeira mensagem chega, com o começo dela no título. Ele
 mostra as mensagens dos dois lados, uma linha por ferramenta usada e o estado: *Trabalhando*,
@@ -2829,6 +2829,8 @@ O que vale saber:
   conversas do celular abertas ali. O app pergunta antes.
 - **O computador precisa estar acordado.** Com uma pasta no ar, o app não deixa ele dormir, nem
   na bateria, e isso gasta carga. A tela pode apagar.
+- **A conta em uso pelo celular** não pode ser removida do app: troque a conta das sessões do
+  celular antes.
 - **Fechar o Felixo** encerra as sessões. Pela documentação do Claude, ao abrir de novo em até
   cerca de 4 horas elas voltam a responder no celular; depois disso, a conversa fica no bloco, só
   para leitura.

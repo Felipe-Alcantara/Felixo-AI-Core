@@ -151,6 +151,23 @@ test('Claude antigo ou ausente: não sobe e diz a versão que falta', async (t) 
   }
 })
 
+test('versão que não deu para ler agora não derruba quem está no ar', async (t) => {
+  const env = await running(t)
+  await env.hook('UserPromptSubmit', { title: 'Oi' })
+  env.setup.version = null
+  await env.service.configure({ addFolder: env.folders[1] })
+  assert.deepEqual([env.up().length, await env.state(), env.questions.length], [2, 'working', 0])
+})
+
+test('conta em uso pelo celular não pode ser removida; desligada, pode', async (t) => {
+  const { service } = await running(t)
+  await service.configure({ accountId: 'outra' })
+  assert.equal(service.usesAccount('outra'), true)
+  assert.equal(service.usesAccount('terceira'), false)
+  await service.configure({ enabled: false })
+  assert.equal(service.usesAccount('outra'), false)
+})
+
 test('conta por chave de API é recusada', async (t) => {
   const { service } = await running(t)
   assert.deepEqual(await service.configure({ accountId: 'chave' }), { ok: false, message: 'Conta por chave de API não serve.' })
@@ -232,6 +249,18 @@ test('a vez termina parada; a sessão que acaba ou o servidor que cai, encerrada
   servers[0].become('running')
   await hook('SessionStart')
   assert.equal(await state(), 'idle')
+})
+
+test('evento que chega depois de o servidor sair não deixa a conversa trabalhando para sempre', async (t) => {
+  const { hook, service, state, servers, folders } = await running(t)
+  await service.configure({ addFolder: folders[1] })
+  await hook('UserPromptSubmit', { title: 'Oi' })
+  servers[0].become('retrying')
+  await hook('UserPromptSubmit', { title: 'Atrasado' })
+  assert.equal(await state(), 'ended')
+  await service.configure({ removeFolder: folders[0] })
+  await hook('PermissionRequest')
+  assert.equal(await state(), 'ended')
 })
 
 test('a conversa que anda avisa a janela; parada, não', async (t) => {
@@ -339,6 +368,60 @@ test('nova tentativa não regrava as regras: mudar o arquivo impediria sessões 
   fs.utimesSync(file, 1, 1)
   servers[0].start()
   assert.equal(fs.statSync(file).mtimeMs, 1_000)
+})
+
+test('mudar a regra de enviar e-mail vale no servidor assim que ele fica sem conversa', async (t) => {
+  let send = true
+  const env = await running(t, { service: { gmailComEnvio: () => send } })
+  const denied = () => {
+    const { args } = env.servers[0].launches.at(-1)
+    return Boolean(JSON.parse(fs.readFileSync(args[args.indexOf('--settings') + 1], 'utf8')).permissions.deny)
+  }
+  await env.hook('UserPromptSubmit', { title: 'Oi' })
+  send = false
+  await env.service.tick()
+  assert.equal(denied(), false)
+  await env.hook('SessionEnd')
+  assert.equal(denied(), true)
+})
+
+test('só o app abre o servidor dele num terminal, e só enquanto o Claude espera a resposta', async (t) => {
+  const { service, servers } = await running(t)
+  const { args } = servers[0].launches[0]
+  assert.equal(service.mayRunInTerminal(args), false)
+  servers[0].become('blocked', 'trust')
+  assert.equal(service.mayRunInTerminal(args), true)
+  servers[0].become('blocked', 'login')
+  assert.equal(service.mayRunInTerminal(args), false)
+  await service.configure({ enabled: false })
+  assert.equal(service.mayRunInTerminal(args), false)
+  // O da própria pessoa não é da conta do app.
+  assert.equal(service.mayRunInTerminal(['remote-control', '--settings', '/dela.json']), true)
+  assert.equal(service.mayRunInTerminal(['remote-control']), true)
+})
+
+test('o computador só fica acordado com pasta de pé: bloqueada, ele pode dormir', async (t) => {
+  const { servers, power } = await running(t)
+  servers[0].become('blocked', 'login')
+  assert.equal(power.on.size, 0)
+  servers[0].become('running')
+  assert.equal(power.on.size, 1)
+  // Rede que caiu: o app está religando, e dormir deixaria o celular sem volta.
+  servers[0].become('retrying')
+  assert.equal(power.on.size, 1)
+})
+
+test('mudança pedida com o app ainda abrindo espera a limpeza da abertura', async (t) => {
+  const store = new Map([['app.phoneServers', [{ pid: 9, settings: 'server-x.json' }]]])
+  let release
+  const env = harness(t, { store, service: { endOrphans: () => new Promise((resolve) => (release = resolve)) } })
+  const starting = env.service.start()
+  const change = env.service.configure({ enabled: true, addFolder: env.folders[0] })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(env.servers.length, 0)
+  release()
+  await Promise.all([starting, change])
+  assert.deepEqual(store.get('app.phoneServers').map(({ pid }) => pid), [50])
 })
 
 test('o que sobrou de uma queda do app é encerrado antes de subir servidor novo', async (t) => {

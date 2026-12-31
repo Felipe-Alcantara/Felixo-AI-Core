@@ -128,7 +128,7 @@ class PtyProcessManager {
    * @param {((sessionId: string) => void) | null} [dependencies.releaseSessionMcp] - Apaga os temporários de MCP de um terminal adotado.
    * @param {((sessionId: string, command?: string) => string) | null} [dependencies.agentPass] - Crachá com que o `felixo` deste terminal assina os pedidos (`agent-request-credential.cjs`).
    */
-  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, claudeChromeArgs = null, afterUpdateLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null , resolveServiceSpawn = null, releaseSessionMcp = null, agentPass = null } = {}) {
+  constructor({ spawnPty, now, platform: platformAdapter, logger, resolveCodexPath, discoverAgentSession: discover = discoverAgentSession, buildAccountEnv, validateAccount, createOutputWatcher = null, onOutputFailure = null, getCliVersion = null, outputArchive = null, claudeSessionLaunch = null, claudeChromeArgs = null, afterUpdateLaunch = null, statuslineSessionsDir = null, buildMcpInjection = null, buildNotionEnv = null, buildGithubEnv = null, logDiagnostic = null, buildMediaDir = null , resolveServiceSpawn = null, releaseSessionMcp = null, agentPass = null, mayRunRemoteControl = null } = {}) {
     this.sessions = new Map()
     // MCPs do registro central entram so no spawn (args, env, arquivo de sessao); nunca na config da CLI.
     this.buildMcpInjection = buildMcpInjection
@@ -161,6 +161,7 @@ class PtyProcessManager {
     // Captura de consumo por terminal do Claude (`--settings` + ID do terminal no ambiente).
     this.claudeSessionLaunch = typeof claudeSessionLaunch === 'function' ? claudeSessionLaunch : null
     this.claudeChromeArgs = typeof claudeChromeArgs === 'function' ? claudeChromeArgs : null
+    this.mayRunRemoteControl = typeof mayRunRemoteControl === 'function' ? mayRunRemoteControl : () => true
     this.statuslineSessionsDir = statuslineSessionsDir
     // O que a primeira abertura depois de uma atualização soma ao Claude retomado (core/continue-after-update.cjs).
     this.afterUpdateLaunch = afterUpdateLaunch
@@ -312,7 +313,10 @@ class PtyProcessManager {
       return withoutCapture('só o Claude Code aceita essas regras')
     }
     // O servidor do Remote Control não sobe com opção antes do verbo; as regras dele vêm no `--settings` dele.
-    if (args[0] === 'remote-control' && options.confirmRisky !== true && options.systemRecipesOnly !== true) return args
+    if (args[0] === 'remote-control' && options.confirmRisky !== true && options.systemRecipesOnly !== true) {
+      if (!this.mayRunRemoteControl(args)) throw new Error('Esta pergunta do Claude já foi respondida. Pode fechar este bloco.')
+      return args
+    }
     if (args.some((arg) => arg === '--settings' || String(arg).startsWith('--settings='))) {
       return withoutCapture('o comando já traz --settings, que impede o app de ligar as regras')
     }
