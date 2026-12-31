@@ -2756,6 +2756,37 @@ test('a conexão Notion do app entrega NOTION_TOKEN só ao terminal que a pediu'
   }
 })
 
+test('Codex com a chave do Notion abre sem copiar o ambiente em arquivo e sem o servidor dividido com outros terminais', () => {
+  let versao = null
+  const { spawnPty, calls } = createFakePty()
+  const manager = new PtyProcessManager({
+    spawnPty,
+    platform: fakePosixPlatform,
+    getCliVersion: () => versao,
+    buildNotionEnv: (id) => (id === 'conn-1' ? { NOTION_TOKEN: 'ntn_do_cofre' } : null),
+  })
+  const argsDe = (options) => {
+    manager.spawn('canvas:task', { args: ['--yolo'], cwd: process.cwd(), ...options })
+    return calls.at(-1).args
+  }
+  const semCopia = ['-c', 'features.shell_snapshot=false']
+
+  try {
+    const daTask = { command: 'codex', notionConnectionId: 'conn-1' }
+    assert.deepEqual(argsDe(daTask), ['--no-daemon', ...semCopia, '--yolo'])
+    assert.deepEqual(argsDe({ ...daTask, args: ['resume', 'id-1', '--no-daemon'] }), [...semCopia, 'resume', 'id-1', '--no-daemon'])
+    // Sem a chave, o Codex abre como a pessoa o deixou; outro agente nem conhece as flags.
+    assert.deepEqual(argsDe({ command: 'codex' }), ['--yolo'])
+    assert.deepEqual(argsDe({ ...daTask, notionConnectionId: 'inexistente' }), ['--yolo'])
+    assert.deepEqual(argsDe({ ...daTask, command: 'gemini' }), ['--yolo'])
+    // Até a 0.155 não há servidor dividido, e a CLI recusa a flag dele.
+    versao = '0.155.0'
+    assert.deepEqual(argsDe(daTask), [...semCopia, '--yolo'])
+  } finally {
+    manager.killAll({ force: true })
+  }
+})
+
 test('Codex com pasta de perfil longa sobe com --no-daemon; pasta curta e outras CLIs ficam como estavam', () => {
   // Medido no Windows (Codex 0.171.0-alpha.12): 64 caracteres abrem o TUI, 65 falham com SUN_LEN.
   const longa = '/perfis/' + 'x'.repeat(80)

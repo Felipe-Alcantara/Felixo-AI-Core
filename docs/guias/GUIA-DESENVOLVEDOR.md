@@ -1572,6 +1572,13 @@ Continuam fora disso, sem gravar a chave em arquivo (medido): o chat do Gemini, 
 mensagem `session/new` do ACP, e a consulta do estado dos MCPs em cada conta, que a leva no
 ambiente de um processo curto da CLI. "Também gravar nas CLIs do sistema" grava em texto porque a pessoa pediu.
 
+A exceção é a chave do bloco Tarefas Notion: a CLI `notion-tasks` só a lê de `NOTION_TOKEN`, então
+ela vai ao ambiente do terminal da task. Ali o Codex abre com `-c features.shell_snapshot=false`
+(não copia o ambiente) e `--no-daemon`: sem a segunda, o servidor que ele divide entre os terminais
+nasce com a chave e a passa aos seguintes, e a primeira para numa tela de conflito com esse servidor.
+O que sobra: um `env` do agente grava a chave na conversa, e um `codex` que outro agente rode dentro
+do terminal da task abre sem essas flags.
+
 A `openia` (`instalacao.tipo: "wheel"`) gasta dinheiro: o bilhete dela serve a um servidor por
 vez. Ela usa `confirmacao` e lista só o Claude em `agentes`. A imagem e o recibo (`openia-image-<id>.json`, com o envelope do Openia, a
 descrição e o `custoUsd`) vão para a pasta vigiada do bloco; `readImageReceipt`

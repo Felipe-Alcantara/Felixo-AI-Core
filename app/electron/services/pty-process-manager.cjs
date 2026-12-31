@@ -404,10 +404,12 @@ class PtyProcessManager {
     return injection
   }
 
-  /** `NOTION_TOKEN` da conexao do app, so no ambiente deste terminal (ver notion-agent-env.cjs). */
+  /** `NOTION_TOKEN` da conexao do app, so no ambiente deste terminal (ver notion-agent-env.cjs). Devolve se entrou. */
   injectNotionToken(options, env) {
-    if (!this.buildNotionEnv || !options.command || !options.notionConnectionId) return
-    Object.assign(env, this.buildNotionEnv(options.notionConnectionId))
+    if (!this.buildNotionEnv || !options.command || !options.notionConnectionId) return false
+    const notionEnv = this.buildNotionEnv(options.notionConnectionId)
+    Object.assign(env, notionEnv)
+    return Boolean(notionEnv)
   }
 
   /**
@@ -509,7 +511,7 @@ class PtyProcessManager {
       throw error
     }
     if (isClaude) env.CLAUDE_CODE_AUTO_CONNECT_IDE ??= 'false'
-    this.injectNotionToken(options, env)
+    const comChaveDoNotion = this.injectNotionToken(options, env)
     this.injectGithubEnv(options, env)
     const defaultShell = options.defaultShell || this.platform.getDefaultShell(env)
     const requestedCommand = options.command || defaultShell
@@ -525,7 +527,9 @@ class PtyProcessManager {
       ? createPtyLaunchSpec(
           command,
           juntarDisallowedTools([
-            ...codexNoDaemonArgs(requestedCommand, accountEnv, launchArgs, this.knownCliVersion('codex')),
+            ...codexNoDaemonArgs(requestedCommand, accountEnv, launchArgs, this.knownCliVersion('codex'), comChaveDoNotion),
+            // Sem isto o Codex copia o ambiente, com a chave, em texto para `shell_snapshots` (macOS e Linux).
+            ...(comChaveDoNotion && isCodexCommand(requestedCommand) ? ['-c', 'features.shell_snapshot=false'] : []),
             ...(mcp?.args ?? []),
             ...openCodeArgs(requestedCommand, this.knownCliVersion('opencode'), launchArgs),
           ]),
@@ -2240,6 +2244,10 @@ function resolveWindowsCodexPath(command, env, exists = fs.existsSync) {
  * shortcut: o limite é o menor entre os sistemas (macOS); com 100 caracteres e sem
  * a flag, a 0.171.0 e a 0.179.0 abriram nas máquinas do GitHub, então ela fica
  * por segurança onde o SUN_LEN já foi visto.
+ *
+ * O daemon também nasce com o ambiente do primeiro terminal e atende os seguintes. Um terminal com
+ * segredo próprio no ambiente fica fora dele: medido na 0.180.0 (macOS e Linux), a chave do Notion de
+ * uma task ia para o `shell_snapshots` de todo Codex aberto depois, e a segunda task usava a da primeira.
  */
 const CODEX_DAEMON_SOCKET_SUFFIX = 43
 const CODEX_MIN_SOCKET_PATH_LIMIT = 103
@@ -2249,13 +2257,14 @@ const CODEX_MIN_SOCKET_PATH_LIMIT = 103
  * @param {Record<string, string> | undefined} accountEnv - Ambiente da conta (só ele traz o CODEX_HOME do perfil).
  * @param {string[]} args
  * @param {string | null} [version] - Versão lida do Codex; sem ela, vale a CLI atual.
+ * @param {boolean} [hasSecret] - O ambiente deste terminal leva um segredo só dele.
  * @returns {string[]}
  */
-function codexNoDaemonArgs(command, accountEnv, args, version) {
+function codexNoDaemonArgs(command, accountEnv, args, version, hasSecret = false) {
   const home = accountEnv?.CODEX_HOME
-  if (!isCodexCommand(command) || typeof home !== 'string') return []
+  const longHome = typeof home === 'string' && home.length + CODEX_DAEMON_SOCKET_SUFFIX > CODEX_MIN_SOCKET_PATH_LIMIT
+  if (!isCodexCommand(command) || !(hasSecret || longHome)) return []
   if (Number(/^0\.(\d+)/.exec(version ?? '')?.[1]) < 156) return []
-  if (home.length + CODEX_DAEMON_SOCKET_SUFFIX <= CODEX_MIN_SOCKET_PATH_LIMIT) return []
   return args.includes('--no-daemon') ? [] : ['--no-daemon']
 }
 
