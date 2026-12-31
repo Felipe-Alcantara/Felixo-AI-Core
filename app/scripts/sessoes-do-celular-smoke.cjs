@@ -154,7 +154,8 @@ const toggle = (app) => settings(app).getByRole('switch', { name: 'Sessões do c
 async function quit(app) {
   await sleep(2_000) // os ganchos da abertura terminam: interrompidos pela saída, contariam como erro
   const before = living().map(({ pid }) => pid)
-  await app.main("(() => { setTimeout(() => require('electron').app.quit(), 50); return true })()")
+  // O `require` do inspetor só existe durante a avaliação: o `app` sai dela antes do relógio.
+  await app.main("(() => { const { app } = require('electron'); setTimeout(() => app.quit(), 50); return true })()")
   await until('o app sair', () => !alive(app.pid), 40_000)
   await app.browser.close().catch(() => {})
   assert.deepEqual(before.filter(alive), [], 'sobrou servidor ou conversa depois de sair do app')
