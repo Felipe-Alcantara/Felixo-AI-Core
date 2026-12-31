@@ -109,6 +109,7 @@ import {
   isClaudeAutoContinueCancelled,
   isClaudeBypassPermissionsWarning,
   isClaudeTrustPrompt,
+  isCodexConversationLocked,
   isCodexTrustPrompt,
   isCodexUpdateExitBanner,
   looksLikeApprovalPrompt,
@@ -258,6 +259,9 @@ const RESUME_ONBOARDING_WINDOW_MS = 5 * 60 * 1000
 
 /** Ms of output silence after which a running session is considered idle. */
 const IDLE_AFTER_MS = 1500
+/** Conversa do Codex presa em outro processo dele: de quanto em quanto o app tenta de novo, e por quanto tempo. */
+const CODEX_LOCK_RETRY_MS = 5_000
+const CODEX_LOCK_WAIT_MS = 90_000
 /** A configured agent should not terminate silently immediately after launch. */
 const SILENT_EARLY_EXIT_MS = 5000
 /**
@@ -2703,6 +2707,19 @@ export class TerminalSessionStore {
           // The CLI is still showing its "working" banner — only its elapsed-time
           // counter is ticking, which the signature check normalizes away. Stay
           // 'working' instead of settling to idle/green while it's still busy.
+          this.scheduleIdleCheck(session)
+          return
+        }
+        if (
+          session.command === 'codex' &&
+          !session.inputTouched &&
+          Date.now() - session.spawnedAt < CODEX_LOCK_WAIT_MS &&
+          isCodexConversationLocked(viewport)
+        ) {
+          // Quem segura é o servidor que o Codex divide entre terminais (o de uma versão antiga do app, ou de um
+          // Codex aberto fora dele), que solta a conversa um minuto depois de o último sair (medido na 0.180 e na
+          // 0.181). Um texto enviado aqui a bifurcaria (`f`): o bloco segue 'working' e tenta de novo até ela abrir.
+          if (quietFor >= CODEX_LOCK_RETRY_MS) this.writePtySafely(session, 'r', { automatic: true })
           this.scheduleIdleCheck(session)
           return
         }

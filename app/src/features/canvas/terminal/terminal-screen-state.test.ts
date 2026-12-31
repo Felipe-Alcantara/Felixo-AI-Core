@@ -12,6 +12,7 @@ import {
   isClaudeAutoContinueCancelled,
   isClaudeBypassPermissionsWarning,
   isClaudeTrustPrompt,
+  isCodexConversationLocked,
   isCodexTrustPrompt,
   isCodexUpdateExitBanner,
   looksLikeApprovalPrompt,
@@ -165,6 +166,23 @@ describe('hasEmptyCodexInput', () => {
 
   it('treats the CLI suggestion as content, so nobody writes over it', () => {
     expect(hasEmptyCodexInput('› Explain this codebase')).toBe(false)
+  })
+})
+
+describe('isCodexConversationLocked', () => {
+  const ask = ['› conserte o teste', '• Pronto.', '']
+  const lock = ['  🔒  This conversation is open in another app            r to retry', '     Close it there and press R to continue here.', '']
+  const composer = ['────────────', '› Ask Codex to do anything', '────────────', '  GPT-6.3 default · ~/projeto', '  ← for agents · ? for shortcuts']
+
+  it('reconhece a tela do Codex 0.181, também com o rodapé quebrado num bloco estreito', () => {
+    const wide = [...ask, ...lock, '   r retry   f fork   ←/esc command center   ctrl+c/q exit   ctrl+t transcript'].join('\n')
+    expect(isCodexConversationLocked(wide)).toBe(true)
+    expect(looksLikeApprovalPrompt(wide)).toBe(true)
+    expect(isCodexConversationLocked([...ask, ...lock, '   r retry   f fork', '   ctrl+c/q exit'].join('\n'))).toBe(true)
+  })
+
+  it('o mesmo texto citado na conversa fica acima da entrada e não conta', () => {
+    expect(isCodexConversationLocked([...ask, ...lock, '   r retry   f fork', ...composer].join('\n'))).toBe(false)
   })
 })
 
