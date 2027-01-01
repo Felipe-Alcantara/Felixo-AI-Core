@@ -1595,6 +1595,23 @@ esse servidor: a prova precisa de um usuário comum. Ao mexer nisso:
 - Memória por bloco a mais, sem MCP: 38 MB contra 20 MB no Linux, 45 contra 22 no macOS e 50 contra 34 no
   Windows. Em troca sai o servidor (30 a 240 MB, uma vez).
 
+**O crachá (`FELIXO_AGENT_PASS`) não vai para `shell_snapshots`.** O Codex do macOS e do Linux grava ali, em
+texto, o que o terminal exporta, e recarrega o arquivo em cada comando. Desligar isso
+(`features.shell_snapshot=false`) tem preço, medido na 0.180.0: some do PATH o que só o `.zshrc` ou o
+`.bashrc` põe (o `node` do nvm e o `python3` do pyenv viram os do sistema), e no Linux com bash cada comando
+passa de 30 para 200 ms. É o que o terminal da task do Notion paga hoje. O crachá usa outro caminho:
+
+- O app abre o Codex com `-c shell_environment_policy.set.FELIXO_AGENT_PASS="do-processo"`. O que a
+  configuração define fica fora do arquivo (a partir da 0.158.0; até a 0.157 a cópia continua).
+- O comando recebe a marca, e o `felixo` lê o crachá no ambiente do Codex, um processo acima
+  (`agent-pass-process.cjs`: `/proc` no Linux, `ps` no macOS, 1 a 15 ms). O `env` do agente também mostra só a marca.
+- Na caixa de areia do Codex (sem `--yolo`) essa leitura é negada e o pedido sairia sem autor. Ali o `felixo`
+  já não grava o pedido: a pasta do usuário, onde fica a do app, também é negada.
+- No Windows nada muda: o Codex não grava esse arquivo lá, e o comando recebe o crachá no ambiente.
+- Fica de fora: o crachá de outro agente, ou de um terminal comum, quando alguém roda `codex` dentro dele; o
+  ambiente dos processos, que qualquer programa da mesma conta lê (`/proc`, `ps`); e as cópias antigas, cujo
+  crachá continua valendo porque a chave do terminal não muda.
+
 A `openia` (`instalacao.tipo: "wheel"`) gasta dinheiro: o bilhete dela serve a um servidor por
 vez. Ela usa `confirmacao` e lista só o Claude em `agentes`. A imagem e o recibo (`openia-image-<id>.json`, com o envelope do Openia, a
 descrição e o `custoUsd`) vão para a pasta vigiada do bloco; `readImageReceipt`

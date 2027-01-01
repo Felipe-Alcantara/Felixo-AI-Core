@@ -2799,6 +2799,27 @@ test('todo Codex sobe com --no-daemon, uma vez só; outras CLIs e o Codex antigo
   }
 })
 
+test('o Codex do macOS e do Linux recebe a marca no lugar do crachá, que só fica no ambiente do processo', () => {
+  const { spawnPty, calls } = createFakePty()
+  const marca = ['-c', 'shell_environment_policy.set.FELIXO_AGENT_PASS="do-processo"']
+  const abrir = (platform, command) => {
+    const manager = new PtyProcessManager({ spawnPty, platform, agentPass: () => 'codex.chave' })
+    try {
+      manager.spawn('canvas:t1', { command, args: ['--yolo'], cwd: process.cwd() })
+      assert.equal(calls.at(-1).options.env.FELIXO_AGENT_PASS, 'codex.chave')
+      assert.ok(!calls.at(-1).args.join(' ').includes('codex.chave'))
+      return calls.at(-1).args
+    } finally {
+      manager.killAll({ force: true })
+    }
+  }
+
+  assert.deepEqual(abrir(fakePosixPlatform, 'codex'), ['--no-daemon', ...marca, '--yolo'])
+  assert.deepEqual(abrir(fakePosixPlatform, 'gemini'), ['--yolo'])
+  // No Windows o Codex não grava o ambiente do terminal: nada muda.
+  assert.ok(!abrir({ ...fakePosixPlatform, name: 'win32' }, 'codex').join(' ').includes('shell_environment_policy'))
+})
+
 test('OpenCode 2+ sobe com servidor próprio; a 1.x e a versão não lida saem sem as flags que ela recusa', () => {
   assert.deepEqual(openCodeArgs('opencode', '2.6.7', ['--auto']), ['--standalone', '--auto'])
   assert.deepEqual(openCodeArgs('opencode.cmd', '2.0.0', []), ['--standalone'])

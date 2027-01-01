@@ -17,6 +17,9 @@ const { createHmac, timingSafeEqual } = require('node:crypto')
 /** Sem KEY, TOKEN nem SECRET no nome: há CLI que tira essas variáveis do ambiente dos comandos que roda. */
 const CRACHA_ENV = 'FELIXO_AGENT_PASS'
 
+/** O que o comando do Codex recebe no lugar do crachá: ele está no ambiente do processo (`agent-pass-process.cjs`). */
+const CRACHA_NO_PROCESSO = 'do-processo'
+
 const hmac = (chave, texto) => createHmac('sha256', chave).update(texto).digest('hex')
 
 /** A chave de um terminal sai do segredo do app: vale depois de reiniciar, sem guardar uma por terminal. */
@@ -50,4 +53,4 @@ function conferirAutor(pedido, segredo) {
   return esperada.length === recebida.length && timingSafeEqual(esperada, recebida) ? autor : null
 }
 
-module.exports = { CRACHA_ENV, assinarPedido, conferirAutor, lerCredencial, montarCracha }
+module.exports = { CRACHA_ENV, CRACHA_NO_PROCESSO, assinarPedido, conferirAutor, lerCredencial, montarCracha }

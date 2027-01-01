@@ -443,7 +443,9 @@ Vale para todas as acoes da fila `agent-requests`.
   segredo do app para aquele terminal e aquele tipo. O `felixo` assina o pedido
   inteiro com ela (`agent-request-credential.cjs`, HMAC); a chave nunca vai para o
   arquivo. Assinatura que nao confere (outro agente, arquivo mexido, terminal de
-  antes desta versao) = pedido sem autor, que so a pessoa responde.
+  antes desta versao) = pedido sem autor, que so a pessoa responde. No Codex do
+  macOS e do Linux o comando recebe uma marca no lugar da chave, e o `felixo` a le no
+  ambiente do processo do Codex (`agent-pass-process.cjs`).
 - **O que esta liberado.** `agent-permissions.cjs` guarda acoes por tipo de agente em
   `config/agent-permissions.bin`, cifrado pelo sistema, junto com o segredo. Editar
   ou apagar o arquivo so faz voltar a perguntar. Muda por `agent-permissions:set`,
