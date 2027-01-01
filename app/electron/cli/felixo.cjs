@@ -31,6 +31,7 @@ const {
   criarRepositorioDePedidos,
   pedidoAindaVale,
 } = require('../services/fetch-all/agent-requests.cjs')
+const { comCrachaDoProcesso } = require('../services/agent-pass-process.cjs')
 const { lerCredencial } = require('../services/agent-request-credential.cjs')
 const { loadAgentScanState, saveAgentScanState } = require('./agent-scan-state.cjs')
 const { AJUDA, formatarDominio, formatarElementos, formatarLeitura, formatarPlano } = require('./agent-command-output.cjs')
@@ -847,7 +848,7 @@ async function aguardarResolucao(
 
 /** A fila do app, com os pedidos assinados pelo terminal em que o comando roda. */
 function criarPedidosPadrao() {
-  return criarRepositorioDePedidos({ pasta: getAppPaths().agentRequests, credencial: lerCredencial(process.env) })
+  return criarRepositorioDePedidos({ pasta: getAppPaths().agentRequests, credencial: lerCredencial(comCrachaDoProcesso(process.env)) })
 }
 
 /** O que o agente faz quando a pessoa ainda não respondeu. */

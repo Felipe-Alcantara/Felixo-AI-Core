@@ -47,7 +47,7 @@ const { juntarDisallowedTools } = require('./claude-disallowed-tools.cjs')
 const { ensureNodePtySpawnHelperExecutable } = require('./pty-native-assets.cjs')
 const { createNodePtySpawn } = require('./node-pty-windows-kill.cjs')
 const { codexProfileKey } = require('./codex-launch-gate.cjs')
-const { CRACHA_ENV } = require('./agent-request-credential.cjs')
+const { CRACHA_ENV, CRACHA_NO_PROCESSO } = require('./agent-request-credential.cjs')
 
 const DEFAULT_COLS = 80
 /** Com a ponte do VS Code ligada o agente não lê `.env`; a regra também tira dele a seleção e o aviso de arquivo aberto. */
@@ -528,6 +528,10 @@ class PtyProcessManager {
           command,
           juntarDisallowedTools([
             ...codexNoDaemonArgs(requestedCommand, launchArgs, this.knownCliVersion('codex')),
+            // O que a configuração define fica fora do arquivo em que o Codex copia o ambiente (agent-pass-process.cjs).
+            ...(this.agentPass && isCodexCommand(requestedCommand) && this.platform.name !== 'win32'
+              ? ['-c', `shell_environment_policy.set.${CRACHA_ENV}="${CRACHA_NO_PROCESSO}"`]
+              : []),
             // Sem isto o Codex copia o ambiente, com a chave, em texto para `shell_snapshots` (macOS e Linux).
             ...(comChaveDoNotion && isCodexCommand(requestedCommand) ? ['-c', 'features.shell_snapshot=false'] : []),
             ...(mcp?.args ?? []),
