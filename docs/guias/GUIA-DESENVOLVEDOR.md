@@ -1608,9 +1608,12 @@ passa de 30 para 200 ms. É o que o terminal da task do Notion paga hoje. O crac
 - Na caixa de areia do Codex (sem `--yolo`) essa leitura é negada e o pedido sairia sem autor. Ali o `felixo`
   já não grava o pedido: a pasta do usuário, onde fica a do app, também é negada.
 - No Windows nada muda: o Codex não grava esse arquivo lá, e o comando recebe o crachá no ambiente.
-- Fica de fora: o crachá de outro agente, ou de um terminal comum, quando alguém roda `codex` dentro dele; o
-  ambiente dos processos, que qualquer programa da mesma conta lê (`/proc`, `ps`); e as cópias antigas, cujo
-  crachá continua valendo porque a chave do terminal não muda.
+- As cópias que já estavam em arquivo não valem mais desde a 0.1.756: a chave do Codex no macOS e no Linux é
+  derivada de outro jeito (`chaveDoTerminal`, em `agent-request-credential.cjs`). Um Codex mantido vivo durante
+  essa atualização pede sem autor até ser reaberto. No Windows e nos outros agentes a chave é a mesma de antes.
+- Fica de fora: o crachá de outro agente, ou de um terminal comum, quando alguém roda `codex` dentro dele, que
+  ainda vai para o arquivo e continua valendo; e o ambiente dos processos, que qualquer programa da mesma conta
+  lê (`/proc`, `ps`).
 
 A `openia` (`instalacao.tipo: "wheel"`) gasta dinheiro: o bilhete dela serve a um servidor por
 vez. Ela usa `confirmacao` e lista só o Claude em `agentes`. A imagem e o recibo (`openia-image-<id>.json`, com o envelope do Openia, a

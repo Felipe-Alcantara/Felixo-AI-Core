@@ -22,9 +22,13 @@ const CRACHA_NO_PROCESSO = 'do-processo'
 
 const hmac = (chave, texto) => createHmac('sha256', chave).update(texto).digest('hex')
 
-/** A chave de um terminal sai do segredo do app: vale depois de reiniciar, sem guardar uma por terminal. */
+/**
+ * A chave de um terminal sai do segredo do app: vale depois de reiniciar, sem guardar uma por terminal.
+ * Até a 0.1.754, o Codex do macOS e do Linux gravava o crachá dele em arquivo: o `2` invalida esses, e só esses.
+ */
 function chaveDoTerminal(segredo, terminalId, agente) {
-  return hmac(segredo, JSON.stringify([terminalId, agente]))
+  const refeita = agente === 'codex' && process.platform !== 'win32'
+  return hmac(segredo, JSON.stringify(refeita ? [terminalId, agente, 2] : [terminalId, agente]))
 }
 
 function montarCracha(segredo, terminalId, agente) {
