@@ -551,6 +551,13 @@ function createCliAccountStore({
       }
     }
 
+    if (usesSecret(account) && vaultUnreadable()) {
+      return {
+        ok: false,
+        message: appText('O app não conseguiu ler a chave desta conta: o chaveiro do sistema não a liberou. Se ele está pedindo a senha, responda e abra o terminal de novo; se você negou, feche e abra o app.', 'The app couldn\'t read this account\'s key: the system keychain hasn\'t released it. If it is asking for the password, answer and open the terminal again; if you denied it, close and reopen the app.'),
+      }
+    }
+
     if (account.providerId === 'openia' && !hasConfiguredSecret(account.id)) {
       return {
         ok: false,
@@ -978,6 +985,16 @@ function createCliAccountStore({
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
     } catch {
       return {}
+    }
+  }
+
+  /** Há chaves guardadas e o cofre não as abre agora: diferente de a conta não ter chave. */
+  function vaultUnreadable() {
+    try {
+      JSON.parse(cofre.ler())
+      return false
+    } catch (error) {
+      return error?.code !== 'ENOENT'
     }
   }
 

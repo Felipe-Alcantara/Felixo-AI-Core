@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const { assincrono } = require('../__fixtures__/safe-storage.cjs')
+const { assincrono, comPedidoAberto } = require('../__fixtures__/safe-storage.cjs')
 const { ARQUIVOS_CIFRADOS, aquecerCofres, cifraDisponivel, createEncryptedFile } = require('./encrypted-file.cjs')
 
 const cofreCom = (prefixo) =>
@@ -100,6 +100,48 @@ test('a lista de arquivos aquecidos cobre tudo o que as lojas gravam', async () 
     .filter((nome) => nome.endsWith('.bin'))
     .map((nome) => nome.split(path.sep).join('/'))
   assert.deepEqual(gravados.sort(), [...ARQUIVOS_CIFRADOS].sort())
+})
+
+test('guardar um segredo com o pedido do chaveiro na tela soma ao que já estava lá, e negado não muda arquivo nenhum', async () => {
+  const { createCliAccountStore } = require('../services/cli-account-store.cjs')
+  const { createNotionConnectionStore } = require('../services/notion-connection-store.cjs')
+  const { createMcpRegistry } = require('../services/mcp/mcp-registry.cjs')
+  const { createAgentPermissions } = require('../services/agent-permissions.cjs')
+  const arquivos = ['config/cli-account-secrets.bin', 'config/notion-connection-secrets.bin', 'mcp/secrets.bin', 'config/agent-permissions.bin']
+
+  for (const resposta of [true, false]) {
+    const userData = pasta()
+    const cofre = cofreCom('v11')
+    const abrir = (safeStorage) => {
+      const contas = createCliAccountStore({ userData, safeStorage })
+      const notion = createNotionConnectionStore({ userData, safeStorage })
+      const mcp = createMcpRegistry({ userData, safeStorage })
+      const permissoes = createAgentPermissions({ userData, safeStorage })
+      const leitura = permissoes.carregar()
+      const guardar = (nome) =>
+        Promise.allSettled([
+          contas.setSecret(contas.create({ providerId: 'openia', label: nome }).id, `chave-${nome}`),
+          notion.save({ label: nome, token: `chave-${nome}` }),
+          mcp.save({ id: nome, transporte: 'http', url: 'http://127.0.0.1:1/mcp', segredos: ['X'] }, { X: `chave-${nome}` }),
+          permissoes.definir({ agente: 'claude', acoes: [`github-comando:chave-${nome}`], liberar: true }),
+        ])
+      return { leitura, guardar }
+    }
+    const noDisco = () => arquivos.map((nome) => fs.readFileSync(path.join(userData, nome), 'utf8'))
+
+    const primeira = abrir(cofre)
+    await primeira.leitura
+    await primeira.guardar('um')
+    const antes = noDisco()
+    const { safeStorage, responder } = comPedidoAberto(cofre)
+    const segunda = abrir(safeStorage)
+    const gravacoes = segunda.guardar('dois')
+    responder(resposta)
+    await Promise.all([segunda.leitura, gravacoes])
+
+    if (!resposta) assert.deepEqual(noDisco(), antes)
+    else noDisco().forEach((texto, i) => assert.ok(texto.includes('chave-um') && texto.includes('chave-dois'), arquivos[i]))
+  }
 })
 
 test('nenhum método síncrono do safeStorage no código do app (o Electron 46 os remove)', () => {

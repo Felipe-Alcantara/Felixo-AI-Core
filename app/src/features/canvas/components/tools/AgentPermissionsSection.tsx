@@ -65,6 +65,9 @@ export function AgentPermissionsSection() {
           {error}
         </p>
       )}
+      {permissions?.aguardando && (
+        <p role="status" className="mt-2 text-xs text-(--color-warning)">{t('semPerguntar.aguardando')}</p>
+      )}
       {permissions && !permissions.persistente && (
         <p className="mt-2 text-xs text-(--color-warning)">{t('semPerguntar.soAgora')}</p>
       )}

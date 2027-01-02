@@ -8,7 +8,7 @@ const os = require('node:os')
 const path = require('node:path')
 const { createCliAccountStore } = require('./cli-account-store.cjs')
 const { applyProfileEnv } = require('./cli-account-profiles.cjs')
-const { assincrono } = require('../__fixtures__/safe-storage.cjs')
+const { assincrono, comPedidoAberto } = require('../__fixtures__/safe-storage.cjs')
 
 /** `safeStorage` de mentira, com o backend configurável pelo teste. */
 function fakeSafeStorage(backend = 'kwallet') {
@@ -991,6 +991,30 @@ test('conta do Claude por chave de API guarda a chave cifrada e põe ANTHROPIC_A
 
     const arquivo = fs.readFileSync(path.join(env.userData, 'config', 'cli-account-secrets.bin'), 'utf8')
     assert.match(arquivo, /^cifrado:/)
+  } finally {
+    env.cleanup()
+  }
+})
+
+test('com o pedido do chaveiro na tela, a conta por chave não é dada como sem chave, e abre depois da resposta', async () => {
+  const env = createEnvironment()
+  try {
+    const contas = [['openia'], ['claude', 'api-key'], ['gemini', 'gemini-api-key']].map(([providerId, authKind]) => env.store.create({ providerId, label: 'chave', authKind }))
+    for (const { id } of contas) await env.store.setSecret(id, 'chave-de-teste')
+    const semChave = env.store.create({ providerId: 'openia', label: 'sem chave' })
+
+    const { safeStorage, responder } = comPedidoAberto(fakeSafeStorage())
+    const reaberta = createCliAccountStore({ userData: env.userData, homeDir: env.homeDir, safeStorage })
+    for (const { id, providerId } of contas) {
+      const recusa = reaberta.validateAccount(id, providerId)
+      assert.equal(recusa.ok, false)
+      assert.match(recusa.message, /chaveiro do sistema não a liberou/)
+    }
+
+    responder(true)
+    await reaberta.pronto
+    for (const { id, providerId } of contas) assert.equal(reaberta.validateAccount(id, providerId).ok, true)
+    assert.match(reaberta.validateAccount(semChave.id, 'openia').message, /não tem uma chave configurada/)
   } finally {
     env.cleanup()
   }
