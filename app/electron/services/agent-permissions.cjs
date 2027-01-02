@@ -68,13 +68,23 @@ function createAgentPermissions({ userData, safeStorage, getMainWindow, ipcMain,
   const ouvintes = new Set()
   /** Nasce perguntando tudo: é o que vale enquanto o arquivo não abre, e para quem nunca mexeu. */
   let dados = { segredo: randomBytes(32).toString('hex'), liberado: {}, antes: {} }
+  /**
+   * Assina os crachás dos blocos abertos antes de o arquivo abrir, que seguem valendo depois dele.
+   * shortcut: só na memória desta abertura; guardar no arquivo se agentes mantidos vivos numa atualização precisarem.
+   */
+  const segredoDaAbertura = dados.segredo
   /** `false`: o sistema não cifrou, e a escolha vale só até fechar o app. */
   let persistente = true
+  /** `aguardando`: o chaveiro ainda não respondeu. `falhou`: o arquivo existe e não abriu. Nos dois, o que ele guarda não é conhecido. */
+  let leitura = 'feita'
+  /** O que a pessoa escolheu em `aguardando`: entra por cima do que estava guardado. */
+  const escolhidasNaEspera = []
 
   async function gravar() {
     try {
       await arquivo.emFila(() => arquivo.gravar(JSON.stringify(dados), { mode: 0o600 }))
       persistente = true
+      leitura = 'feita'
     } catch {
       persistente = false
     }
@@ -100,15 +110,25 @@ function createAgentPermissions({ userData, safeStorage, getMainWindow, ipcMain,
   }
 
   async function carregar() {
+    leitura = 'aguardando'
     try {
       const lido = JSON.parse(await arquivo.carregar())
       if (!/^[0-9a-f]{64}$/.test(lido?.segredo)) throw new Error('Arquivo de permissões sem segredo.')
       dados = { segredo: lido.segredo, liberado: lerAcoes(lido.liberado), antes: lerAcoes(lido.antes) }
+      leitura = 'feita'
+      escolhidasNaEspera.forEach(aplicar)
       avisar()
+      if (escolhidasNaEspera.length > 0) await gravar()
     } catch (error) {
       // Ilegível (chaveiro travado, arquivo mexido) não é regravado: pode abrir da próxima vez.
-      if (error?.code === 'ENOENT') await gravar()
-      else persistente = false
+      if (error?.code === 'ENOENT') {
+        leitura = 'feita'
+        await gravar()
+      } else {
+        leitura = 'falhou'
+        persistente = false
+        avisar()
+      }
     }
   }
 
@@ -118,6 +138,7 @@ function createAgentPermissions({ userData, safeStorage, getMainWindow, ipcMain,
       // `antes`: a escolha que "Liberar tudo" cobriu, e que desligar a chave devolve.
       agentes: AGENTES.map((agente) => ({ agente, liberadas: dados.liberado[agente] ?? [], antes: dados.antes[agente] ?? [] })),
       persistente,
+      aguardando: leitura === 'aguardando',
     }
   }
 
@@ -133,10 +154,7 @@ function createAgentPermissions({ userData, safeStorage, getMainWindow, ipcMain,
     if (window && !window.isDestroyed?.()) window.webContents.send(CHANGED_CHANNEL, listar())
   }
 
-  async function definir({ agente, acoes, liberar } = {}) {
-    if (!AGENTES.includes(agente) || !Array.isArray(acoes) || !acoes.every((acao) => typeof acao === 'string' && acaoValida(acao)) || typeof liberar !== 'boolean') {
-      throw new Error('Permissão desconhecida.')
-    }
+  function aplicar({ agente, acoes, liberar }) {
     const escolha = dados.liberado[agente] ?? []
     const atuais = new Set(escolha)
     for (const acao of acoes) {
@@ -150,14 +168,27 @@ function createAgentPermissions({ userData, safeStorage, getMainWindow, ipcMain,
       return lista.length > 0 ? { ...outros, [agente]: lista } : outros
     }
     dados = { ...dados, liberado: trocar(dados.liberado, [...atuais]), antes: trocar(dados.antes, antes) }
+  }
+
+  async function definir({ agente, acoes, liberar } = {}) {
+    if (!AGENTES.includes(agente) || !Array.isArray(acoes) || !acoes.every((acao) => typeof acao === 'string' && acaoValida(acao)) || typeof liberar !== 'boolean') {
+      throw new Error('Permissão desconhecida.')
+    }
+    aplicar({ agente, acoes, liberar })
     avisar()
+    // Gravar antes de ler passaria por cima do que está guardado; quem grava é `carregar`.
+    if (leitura === 'aguardando') {
+      escolhidasNaEspera.push({ agente, acoes, liberar })
+      return listar()
+    }
     await gravar()
-    if (!persistente && !liberar) apagar()
+    // Só o arquivo que já foi lido: o que não abriu guarda escolhas que a pessoa nem viu aqui.
+    if (!persistente && !liberar && leitura === 'feita') apagar()
     return listar()
   }
 
   const agenteDe = (pedido) => {
-    const autor = conferirAutor(pedido, dados.segredo)
+    const autor = conferirAutor(pedido, dados.segredo) ?? conferirAutor(pedido, segredoDaAbertura)
     return autor && AGENTES.includes(autor.agente) ? autor.agente : null
   }
 

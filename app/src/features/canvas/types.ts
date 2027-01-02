@@ -661,6 +661,8 @@ export type AgentPermissions = {
   agentes: { agente: AgentKind; liberadas: string[]; antes: string[] }[]
   /** `false`: o sistema não cifrou o arquivo, e a escolha vale só até fechar o app. */
   persistente: boolean
+  /** O chaveiro ainda não respondeu: a lista é só o que foi escolhido nesta abertura, não o que está guardado. */
+  aguardando: boolean
 }
 
 export type CanvasWriteAgentRequest = AgentGrantNote & {

@@ -6,8 +6,10 @@ const os = require('node:os')
 const path = require('node:path')
 
 const { chaveiro, montarPermissoes } = require('../__fixtures__/agent-permissions.cjs')
+const { comPedidoAberto } = require('../__fixtures__/safe-storage.cjs')
 const { ACOES_LIBERAVEIS, agenteDoComando, createAgentPermissions } = require('./agent-permissions.cjs')
-const { ACOES_ACEITAS } = require('./fetch-all/agent-requests.cjs')
+const { CRACHA_ENV, lerCredencial } = require('./agent-request-credential.cjs')
+const { ACOES_ACEITAS, criarRepositorioDePedidos } = require('./fetch-all/agent-requests.cjs')
 
 const pastaDaFila = () => fs.mkdtempSync(path.join(os.tmpdir(), 'felixo-fila-'))
 const NOTA = { idDoElemento: 'n1', conteudo: 'oi' }
@@ -70,6 +72,71 @@ test('desfazer com o chaveiro travado não deixa no disco a permissão de antes'
   await permissoes.definir({ agente: 'claude', acoes: ACOES_LIBERAVEIS, liberar: false })
   travado = false
   assert.ok((await reabrir()).listar().agentes.every(({ liberadas }) => liberadas.length === 0))
+})
+
+/** O app aberto de novo no perfil de quem já liberou `canvas-escrever` ao Claude, com o pedido de senha do chaveiro na tela. */
+async function abrirComPedidoNaTela() {
+  const cofre = chaveiro()
+  const { permissoes, arquivo, userData, reabrir, filaDoTerminal } = await montarPermissoes({ safeStorage: cofre })
+  await permissoes.definir({ agente: 'claude', acoes: ['canvas-escrever'], liberar: true })
+  const { safeStorage, responder } = comPedidoAberto(cofre)
+  const avisos = []
+  const aberto = createAgentPermissions({ userData, safeStorage })
+  aberto.aoMudar(() => avisos.push(aberto.listar().aguardando))
+  const leitura = aberto.carregar()
+  return { aberto, arquivo, avisos, filaDeAntes: filaDoTerminal, reabrir, responder: (sim) => (responder(sim), leitura) }
+}
+
+test('com o pedido do chaveiro na tela, a lista diz que espera, e o que já estava liberado volta com a resposta', async () => {
+  const { aberto, avisos, filaDeAntes, responder } = await abrirComPedidoNaTela()
+  const pedido = filaDeAntes(pastaDaFila(), 'canvas:t1', 'claude').registrar('canvas-escrever', NOTA)
+  assert.equal(aberto.listar().aguardando, true)
+  assert.equal(aberto.liberado(pedido), false)
+
+  await responder(true)
+  assert.equal(aberto.listar().aguardando, false)
+  assert.deepEqual(avisos, [false])
+  assert.equal(aberto.liberado(pedido), true)
+})
+
+test('escolher com o pedido do chaveiro na tela vale na hora e não apaga o que estava guardado', async () => {
+  const { aberto, responder, reabrir } = await abrirComPedidoNaTela()
+  // Sem `await`: quem gravasse agora ficaria esperando a resposta, e com ela passaria por cima do arquivo.
+  const escolha = aberto.definir({ agente: 'codex', acoes: ['abrir-pagina'], liberar: true })
+  assert.deepEqual(aberto.listar().agentes.find(({ agente }) => agente === 'codex').liberadas, ['abrir-pagina'])
+
+  await Promise.all([responder(true), escolha])
+  for (const api of [await reabrir(), aberto]) {
+    const liberadas = Object.fromEntries(api.listar().agentes.map(({ agente, liberadas }) => [agente, liberadas]))
+    assert.deepEqual([liberadas.claude, liberadas.codex], [['canvas-escrever'], ['abrir-pagina']])
+    assert.equal(api.listar().persistente, true)
+  }
+})
+
+test('o bloco aberto com o pedido do chaveiro na tela continua reconhecido depois da resposta', async () => {
+  const { aberto, responder, reabrir } = await abrirComPedidoNaTela()
+  const credencial = lerCredencial({ FELIXO_TERMINAL_ID: 'canvas:t9', [CRACHA_ENV]: aberto.crachaPara('canvas:t9', 'claude') })
+  const pedir = () => criarRepositorioDePedidos({ pasta: pastaDaFila(), credencial }).registrar('canvas-escrever', NOTA)
+  const naEspera = pedir()
+  assert.deepEqual(aberto.anotar(naEspera), { agente: 'claude', liberado: false })
+
+  await responder(true)
+  assert.equal(aberto.liberado(naEspera), true)
+  assert.equal(aberto.liberado(pedir()), true)
+  assert.equal(aberto.liberado({ ...naEspera, conteudo: 'outra coisa' }), false)
+  // O segredo daquela abertura não vai para o arquivo: os blocos novos usam o de sempre.
+  assert.equal(aberto.crachaPara('canvas:t9', 'claude'), (await reabrir()).crachaPara('canvas:t9', 'claude'))
+})
+
+test('quem nega o chaveiro não perde o que estava guardado, nem ao ligar e desligar uma permissão', async () => {
+  const { aberto, arquivo, responder, reabrir } = await abrirComPedidoNaTela()
+  const guardado = fs.readFileSync(arquivo)
+  await responder(false)
+  await aberto.definir({ agente: 'codex', acoes: ['abrir-pagina'], liberar: true })
+  await aberto.definir({ agente: 'codex', acoes: ['abrir-pagina'], liberar: false })
+  assert.deepEqual(fs.readFileSync(arquivo), guardado)
+  assert.deepEqual([aberto.listar().aguardando, aberto.listar().persistente], [false, false])
+  assert.deepEqual((await reabrir()).listar().agentes[0].liberadas, ['canvas-escrever'])
 })
 
 test('"liberar tudo" nunca alcança o que o projeto sempre confirma', async () => {

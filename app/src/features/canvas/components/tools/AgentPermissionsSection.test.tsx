@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AgentPermissionsSection } from './AgentPermissionsSection'
 import type { AgentKind, AgentPermissions } from '../../types'
@@ -7,18 +7,20 @@ import type { AgentKind, AgentPermissions } from '../../types'
 const ACOES = ['canvas-escrever', 'pagina-agir']
 
 /** O main de mentira: guarda e devolve como `agent-permissions.cjs`. */
-function montar(liberadasDoClaude: string[] = [], persistente = true, antesDoClaude: string[] = []) {
+function montar(liberadasDoClaude: string[] = [], persistente = true, antesDoClaude: string[] = [], aguardando = false) {
+  let avisar: (lista: AgentPermissions) => void = () => {}
   const estado = new Map<AgentKind, string[]>([['claude', liberadasDoClaude], ['codex', []]])
-  const listar = (): AgentPermissions => ({ acoes: ACOES, agentes: [...estado].map(([agente, liberadas]) => ({ agente, liberadas, antes: agente === 'claude' ? antesDoClaude : [] })), persistente })
+  const listar = (): AgentPermissions => ({ acoes: ACOES, agentes: [...estado].map(([agente, liberadas]) => ({ agente, liberadas, antes: agente === 'claude' ? antesDoClaude : [] })), persistente, aguardando })
   const set = vi.fn(async ({ agente, acoes, liberar }: { agente: AgentKind; acoes: string[]; liberar: boolean }) => {
     const antes = (estado.get(agente) ?? []).filter((acao) => !acoes.includes(acao))
     estado.set(agente, liberar ? [...antes, ...acoes] : antes)
     return { ok: true, permissoes: listar() }
   })
-  vi.stubGlobal('felixo', { agentPermissions: { list: async () => ({ ok: true, permissoes: listar() }), set, onChanged: () => () => {} } })
+  vi.stubGlobal('felixo', { agentPermissions: { list: async () => ({ ok: true, permissoes: listar() }), set, onChanged: (ouvir: (lista: AgentPermissions) => void) => { avisar = ouvir; return () => {} } } })
   const { container } = render(<AgentPermissionsSection />)
+  const responderChaveiro = () => act(() => avisar({ ...listar(), aguardando: false }))
   const linha = (agente: AgentKind) => container.querySelector(`[data-agent-permissions="${agente}"] summary`)?.textContent
-  return { set, linha }
+  return { set, linha, responderChaveiro }
 }
 
 describe('O que os agentes fazem sem perguntar', () => {
@@ -65,5 +67,12 @@ describe('O que os agentes fazem sem perguntar', () => {
   it('avisa quando a escolha não vai sobreviver a fechar o app', async () => {
     montar([], false)
     expect(await screen.findByText(/valem só até fechar o app/)).toBeTruthy()
+  })
+
+  it('enquanto o chaveiro pede a senha, diz que as escolhas continuam guardadas, e para de dizer com a resposta', async () => {
+    const { responderChaveiro } = montar([], true, [], true)
+    expect(await screen.findByText(/Suas escolhas continuam guardadas/)).toBeTruthy()
+    responderChaveiro()
+    expect(screen.queryByText(/Suas escolhas continuam guardadas/)).toBeNull()
   })
 })

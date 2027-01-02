@@ -3310,6 +3310,7 @@ Sem controle próprio: as ações vêm de outros elementos.
 | Estado | Quando |
 | --- | --- |
 | normal | Uma linha recolhida por tipo de agente (Claude, Codex, Gemini, Antigravity, OpenCode, Hermes, Openia e Outros terminais) com "Pergunta sempre", "Liberado: N" ou "Tudo liberado"; aberta, "Liberar tudo", uma chave por tipo de pedido e as contas do GitHub liberadas pelo cartão. Embaixo, o que sempre pergunta |
+| loading | Chaveiro do sistema pedindo a senha: as linhas dizem "Pergunta sempre" e um aviso explica que as escolhas guardadas ainda não foram lidas; com a resposta a lista se atualiza sozinha |
 | empty | Sem a ponte do app: só o título, a explicação e o erro |
 | error | role="alert" com o motivo quando o main não lê ou não grava; a chave fica como estava |
 
