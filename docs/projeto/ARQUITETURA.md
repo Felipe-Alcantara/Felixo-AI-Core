@@ -54,6 +54,10 @@ o que a versão anterior cifrou continua sendo lido.
   decifrados antes de a janela abrir (`aquecerCofres`, com prazo de 5 s para um
   chaveiro que pergunte algo na tela) e a cada gravação. O texto em memória só
   vale enquanto os bytes do arquivo forem os mesmos.
+- **Chaveiro que ainda não respondeu (macOS, depois de atualizar):** `ler` lança e
+  cada loja trata como "sem segredo", mas quem grava lê antes (`carregar`) e
+  espera a resposta. Gravar sem ter lido passaria por cima do arquivo. O Electron
+  pergunta uma vez por abertura: negado, cifrar e decifrar falham até fechar o app.
 - **Linux sem chaveiro:** a API assíncrona não recusa; ela cifra com a chave
   fixa do Chromium (prefixo `v10`), que só ofusca. O app trata isso como "sem
   cifra" e não grava.
@@ -448,7 +452,10 @@ Vale para todas as acoes da fila `agent-requests`.
   ambiente do processo do Codex (`agent-pass-process.cjs`).
 - **O que esta liberado.** `agent-permissions.cjs` guarda acoes por tipo de agente em
   `config/agent-permissions.bin`, cifrado pelo sistema, junto com o segredo. Editar
-  ou apagar o arquivo so faz voltar a perguntar. Muda por `agent-permissions:set`,
+  ou apagar o arquivo so faz voltar a perguntar. Enquanto o chaveiro nao responde,
+  `listar` diz `aguardando`, a escolha da pessoa vale na hora e entra por cima do
+  arquivo quando ele abre, e os crachas saem de um segredo so daquela abertura, que
+  continua aceito ate fechar o app. Muda por `agent-permissions:set`,
   que so a janela principal alcanca. "Liberar tudo" grava a lista, nao um curinga.
   Fora da lista, sempre perguntam: `pagina-script`, `rotina-*`, `sistema-*`,
   `executar-plano`, `perguntar`, campo sensivel e teto de custo.

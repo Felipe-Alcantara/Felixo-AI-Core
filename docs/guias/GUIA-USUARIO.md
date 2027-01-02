@@ -113,6 +113,8 @@ xattr -dr com.apple.quarantine "/Applications/Felixo AI Core.app"
 
 **Senha do chaveiro depois de cada atualização.** Na primeira abertura de uma versão nova, aparece **Felixo AI Core deseja acessar a chave “felixo-ai-core Safe Storage” de suas chaves**, mesmo que você não tenha salvado nenhuma chave no app. Digite a senha do seu usuário do Mac e clique em **Permitir Sempre** (em inglês, *Always Allow*). O pedido volta na atualização seguinte: sem o certificado da Apple, o chaveiro trata cada versão como um programa novo.
 
+Enquanto você não responde, o app abre e funciona, mas ainda não consegue ler o que está guardado: os agentes perguntam tudo, a lista de contas só aparece depois da resposta e um terminal de conta por chave de API não abre, com um aviso do motivo. Nada se perde: com a resposta, as permissões voltam sozinhas, e é só abrir de novo o terminal que foi recusado. Se você clicar em **Negar**, o que estava guardado continua no lugar, mas só volta quando você fechar o app, abrir de novo e permitir.
+
 **Se você já usava o app no Mac e a atualização falha.** As versões antigas saíam sem o pacote selado: o macOS dizia que o app estava “danificado” e a atualização pelo app falhava (**Falha ao atualizar**). Baixe o `.dmg` mais novo uma vez e arraste por cima, em **Aplicativos**; daí em diante o app volta a se atualizar sozinho.
 
 ## 3. CLIs externas e contas de IA
@@ -790,7 +792,9 @@ agente não tem comando para isso, e mexer no arquivo delas só faz o app voltar
 Isto é separado do **acesso total**, que cuida do que a própria CLI pergunta (rodar comandos, mexer em
 arquivos). Terminais abertos antes da atualização precisam ser reiniciados para o app reconhecer o
 agente; até lá, eles continuam perguntando, sem o botão **Sempre permitir**. Se o chaveiro do sistema
-estiver indisponível, a tela avisa que a escolha vale só até fechar o app.
+estiver indisponível, a tela avisa que a escolha vale só até fechar o app. Se ele estiver pedindo a sua
+senha, a tela diz que está esperando: o que você mudar nessa hora vale logo e se soma ao que já estava
+guardado quando você responder.
 
 **Agente coordenador abrindo outros agentes.** Para o coordenador saber usar o comando, ligue no
 terminal dele a skill **Abrir um agente por task (coordenador)**. Um agente que coordena o trabalho
